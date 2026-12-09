@@ -1,0 +1,53 @@
+#!/bin/bash
+# R0583 Gate 1 REVISION 2 (Gate 2 B-2): the ALLOW-LIST of FP/SIMD-operand mnemonics, READ from the compiled kernels, plus a re-run of the differentials on the
+# spec-revision-2 forms (the kernels as separate units, linked to the proto drivers). Board compiler, the OBJECT library's flags (src/hal/rpi4/CMakeLists.txt:
+# -std=gnu17 -Wall -Wextra -Werror -ffreestanding -fno-builtin -O3 -mcpu=cortex-a72 -flto; variants for the layout options -ffunction-sections and the cores
+# image's -mno-outline-atomics; and a -fno-lto object). The LTO link has a -mgeneral-regs-only caller, as the image has.
+# Run under:  flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 bash run.sh.txt <outdir> [draws]
+# NOT part of src/ or of any verify. Model in force: Sonnet 5.5.
+set -u
+OUT=${1:?outdir}; N=${2:-3000000}; HERE=$(cd "$(dirname "$0")" && pwd); PROTO="$HERE/.."
+TCB=$(ls -d "$HOME"/.local/opt/arm-gnu-toolchain-*/bin | head -1); CC="$TCB/aarch64-none-elf-gcc"; OD="$TCB/aarch64-none-elf-objdump"; NM="$TCB/aarch64-none-elf-nm"
+FILTER=/home/francesco/aminds-build/r0583-gate0-wt/tools/rpi4_fpsimd_filter.sh
+mkdir -p "$OUT"; cd "$OUT" || exit 1
+cp "$HERE/den_kernel.c.txt" den_kernel.c; cp "$HERE/pa_kernel.c.txt" pa_kernel.c; cp "$HERE/caller.c.txt" caller.c
+cp "$PROTO/den_spr_proto.c.txt" dsp.c; cp "$PROTO/pa_tap_proto.c.txt" pap.c
+echo "== board compiler: $($CC --version | head -1); host compiler: $(gcc --version | head -1)"
+BASE="-std=gnu17 -Wall -Wextra -Werror -ffreestanding -fno-builtin -O3 -mcpu=cortex-a72 -flto"
+for V in base fsect noatom nolto; do
+  case $V in base) X="";; fsect) X="-ffunction-sections";; noatom) X="-mno-outline-atomics";; nolto) X="-fno-lto";; esac
+  echo; echo "==================== variant $V  (extra: ${X:-none}) ===================="
+  $CC $BASE $X -c den_kernel.c -o den_$V.o || { echo "COMPILE FAIL den"; continue; }
+  $CC $BASE $X -c pa_kernel.c  -o pa_$V.o  || { echo "COMPILE FAIL pa"; continue; }
+  $CC $BASE $X -mgeneral-regs-only -c caller.c -o caller_$V.o || { echo "COMPILE FAIL caller"; continue; }
+  if [ $V = nolto ]; then LNK="den_$V.o pa_$V.o"; $NM -S den_$V.o pa_$V.o | sed 's/^/   nm(obj) /'; ELF=""; 
+     for o in den_$V.o pa_$V.o; do echo "-- objdump $o"; $OD -d $o > $o.dis; done
+     DIS="den_$V.o.dis pa_$V.o.dis"
+  else
+     $CC $BASE $X -nostdlib -Wl,-e,anchor caller_$V.o den_$V.o pa_$V.o -o k_$V.elf || { echo "LINK FAIL"; continue; }
+     $NM -S k_$V.elf | grep -E " [Tt] " | sed 's/^/   nm(elf) /'
+     $OD -d k_$V.elf > k_$V.dis; DIS="k_$V.dis"
+  fi
+  for S in am_den_spr_step_neon am_pa_tap_neon; do
+    echo "-- symbol $S: the SIMD/FP-operand instructions the scan's own filter sees (tools/rpi4_fpsimd_filter.sh), mnemonic histogram:"
+    cat $DIS | awk -v s="$S" '/^[0-9a-f]+ <.*>:$/ {on = ($0 ~ "<" s "(\\.[A-Za-z_0-9.]+)?>:$")} on' > sym_${S}_$V.dis
+    echo "   instructions in the symbol: $(grep -cP '^\s+[0-9a-f]+:\t' sym_${S}_$V.dis)   calls (bl/blr) in the symbol: $(grep -cP '\t(bl|blr)\t' sym_${S}_$V.dis)"
+    bash "$FILTER" < sym_${S}_$V.dis > simd_${S}_$V.txt
+    awk -F'\t' '{print $1}' simd_${S}_$V.txt | sort | uniq -c | sort -k2 | sed 's/^/   /'
+    echo "   callee-saved d8-d15 / v8-v15 used (prologue/epilogue needed): $(grep -cP '\t(\w+)\t.*\b[vdsq](8|9|1[0-5])\b' sym_${S}_$V.dis)"
+  done
+  echo "-- function symbols in the object(s) (must be exactly the two kernels; caller's anchor is in a third unit):"
+  $NM den_$V.o pa_$V.o | grep -E " [Tt] " | sed 's/^/   /'
+done
+echo; echo "==================== UNION of mnemonics over the variants, per kernel ===================="
+for S in am_den_spr_step_neon am_pa_tap_neon; do echo "-- $S"; cat simd_${S}_*.txt | awk -F'\t' '{print $1}' | sort -u | tr '\n' ' '; echo; done
+echo; echo "==================== DIFFERENTIALS on the spec revision 2 forms (kernel units linked to the proto drivers; host gcc native) ===================="
+# the drivers: the proto's types and scalar twin (its own NEON half is compiled but unused) + its main with the NEON call redirected to the separate kernel unit
+for t in dsp pap; do awk '/^#ifdef AM_PROTO_MAIN/{exit} {print}' $t.c > ${t}_head.c; sed -n '/^#ifdef AM_PROTO_MAIN/,$p' $t.c | sed '1d;$d' > ${t}_main.inc; done
+sed -i 's/spr_step_neon(&b, q, c)/am_den_spr_step_neon_ext(\&b, q, c)/g' dsp_main.inc
+sed -i 's/tap_neon(&b, &e, &bl, &br)/am_pa_tap_neon_ext(\&b, \&e, \&bl, \&br)/' pap_main.inc
+{ cat dsp_head.c; echo 'extern uint8_t am_den_spr_step_neon(void *, unsigned, uint16_t); static uint8_t am_den_spr_step_neon_ext(mini_t *d, unsigned q, uint16_t c) { return am_den_spr_step_neon(d, q, c); }'; cat dsp_main.inc; } > dsp_drv.c
+{ cat pap_head.c; echo 'extern void am_pa_tap_neon(void *, const void *, int16_t *, int16_t *); static void am_pa_tap_neon_ext(pmini_t *p, const pentry_t *e, int16_t *l, int16_t *r) { am_pa_tap_neon(p, e, l, r); }'; cat pap_main.inc; } > pap_drv.c
+gcc -O3 -Wall -Wno-unused-function -o dsp_k dsp_drv.c den_kernel.c && gcc -O3 -Wall -Wno-unused-function -o pap_k pap_drv.c pa_kernel.c || { echo "DRIVER BUILD FAILED"; exit 1; }
+echo "-- Denise kernel unit vs verbatim scalar:"; ./dsp_k "$N"
+echo "-- Paula kernel unit (8-byte vld1_s8 form) vs verbatim scalar:"; ./pap_k "$N"

@@ -463,3 +463,11 @@ New rows (owner, trigger): **R-FIELD-WRAP-WAIT** (D7: the `wrap` wait and `ww`; 
 - **The Alternatives** 1-15 above (O2; the collision delta ring, with its trigger; an RMW-free lock; `-mno-outline-atomics` as a unit flag, link flag or attribute; a caller-owned pool; Gate 0's P cell with `mode` and `epoch`; a new field in `am_display_line_t`; the mark in the digest; a wait at the end of every step; a wait inside the line; splitting R0541 further; the S/P switch in shipped images; a `drain-window` wait; running `test_disk_drive` option-off only; a per-replay hook in the worker) are **not chosen by this answer**; Alternatives 2 keeps its stated trigger for reopening, and Alternatives 13 and 14 their listed triggers.
 
 Everything else in D1-D15 is the application of his answers of 2026-10-11 (Q1 S1, Q2 O1, Q3 a, Q4 a, Q5 sì, Q6 Opus) and of Gate 0's text. **No sitting is asked here**: R0541 has none (Q1 S1); sittings (b) and (c) are R0542's and are Francesco's alone.
+
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **The replay on core 1 (row 12, ANNOTATES).** The sprite kernel runs on the replay's core, called out of line from `den_sprites`; it holds no state between calls and writes only the four converter arrays the scalar text writes.

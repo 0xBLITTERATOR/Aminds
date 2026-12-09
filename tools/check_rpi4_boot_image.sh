@@ -13,9 +13,24 @@
 # releases/R0123_CPU_Bare_Metal_Bring_Up/specs/validation_strategy.md.
 #
 # Usage: check_rpi4_boot_image.sh <path-to-elf> <path-to-kernel8.img>
+#        check_rpi4_boot_image.sh --expect-simd neon|scalar <path-to-elf> <path-to-kernel8.img>   (R0583: the build's own expectation)
 
 set -u
 FAIL=0
+
+# R0583 (ADR-0094 D4, RATIFIED by Francesco 2026-12-08; specs/neon_paths.md revision 4, NP-6.4): which FP/SIMD rule the image is judged by.
+# The board build passes --expect-simd (neon when it assembled the kernels, scalar otherwise); every other caller passes nothing, and the
+# image's OWN banner decides: an image whose AMINDS_IMAGE_CONFIG carries " simd=neon" is judged by the permit scan, any other by the rule
+# every image before R0583 was judged by, unchanged. An argument that disagrees with the banner FAILS (an image that lost its token or its
+# kernels, or a build that never got AM_SIMD_NEON, can never pass under the other rule).
+SIMD_ARG=""
+if [ "${1:-}" = "--expect-simd" ]; then
+    SIMD_ARG="${2:-}"
+    case "${SIMD_ARG}" in
+        neon|scalar) shift 2 ;;
+        *) echo "usage: check_rpi4_boot_image.sh [--expect-simd neon|scalar] <elf> <kernel8.img>"; exit 2 ;;
+    esac
+fi
 
 ELF="${1:?usage: check_rpi4_boot_image.sh <elf> <kernel8.img>}"
 IMG="${2:?usage: check_rpi4_boot_image.sh <elf> <kernel8.img>}"
@@ -130,6 +145,92 @@ else
         echo "  [PASS] FP/SIMD scan controls hold (mnemonic, operand-only, clean)"
     fi
 fi
+# R0583 (ADR-0094 D4, RATIFIED by Francesco 2026-12-08, his Q3 a; specs/neon_paths.md revision 4, NP-6.1, NP-6.4, NP-6.5) - THE PERMIT SCAN.
+# An image that carries the two NEON kernels (its banner says " simd=neon") holds FP/SIMD operands by design, inside exactly two symbols. The
+# rule above would fail it; it is judged instead by an ALLOW-LIST BY ADDRESS (tools/rpi4_fpsimd_permitted.txt): every FP/SIMD line must lie
+# inside a permitted kernel's [st_value, st_value + st_size) AND be on that kernel's list (mnemonic and operand shape, each row with its DDI
+# 0487 page), and the kernels must be LEAVES (no bl/blr inside them: the leaf pass, which the filter cannot do - a call has no FP/SIMD
+# operand). The scalar rule below stays byte for byte as it was (R0539's and R0543's mutants edit its text), beside this branch.
+# Ten embedded controls in objdump's TAB-separated form, through a synthetic permit file and a synthetic `nm -S` file, run BEFORE the image
+# is read; a miss is "the permit scan is broken", not a statement about the image (R0468, ADR-0078 D3.5's C3).
+SIMD_TOKEN=scalar
+if grep -qa -F -- ' simd=neon' "${IMG}" 2>/dev/null; then
+    SIMD_TOKEN=neon
+fi
+SIMD_EXPECT="${SIMD_ARG:-${SIMD_TOKEN}}"
+if [ "${SIMD_EXPECT}" != "${SIMD_TOKEN}" ]; then
+    echo "  [FAIL] the build expects '${SIMD_EXPECT}' (--expect-simd) but the image's banner says '${SIMD_TOKEN}' (the token ' simd=neon' is the image's own witness, R0583)"
+    FAIL=1
+fi
+echo "  SIMD rule: ${SIMD_EXPECT} (banner: ${SIMD_TOKEN}${SIMD_ARG:+; --expect-simd ${SIMD_ARG}})"
+if [ "${SIMD_EXPECT}" = neon ]; then
+PERMIT="$(dirname "${BASH_SOURCE[0]}")/rpi4_fpsimd_permitted.txt"
+PHELPER="$(dirname "${BASH_SOURCE[0]}")/rpi4_fpsimd_permit.py"
+PSCAN_OK="${SCAN_OK}"
+PTMP=$(mktemp -d "${TMPDIR:-/tmp}/r0583-permit.XXXXXX")
+if ! { [ -f "${PERMIT}" ] && [ -r "${PERMIT}" ] && [ -f "${PHELPER}" ] && [ -r "${PHELPER}" ]; }; then
+    echo "  [FAIL] the permit scan is broken (permit list '${PERMIT}' or helper '${PHELPER}' missing or unreadable)"
+    PSCAN_OK=0; FAIL=1
+fi
+if [ "${PSCAN_OK}" = 1 ]; then
+    printf 'symbol am_den_spr_step_neon\nadd\tv.8b,v.8b,v.8b\tC7.2.2\tC7-2943..C7-2944\tADD (vector)\n' > "${PTMP}/permit"
+    printf '%s\n' '0000000000090000 0000000000000040 T am_den_spr_step_neon' '0000000000090100 0000000000000040 t am_denise_replay' \
+        '0000000000090300 0000000000000040 T am_den_spr_step_neon_x' '0000000000090400 0000000000000040 T xam_den_spr_step_neon' \
+        '0000000000090500 0000000000000040 t am_den_spr_step_neon.constprop.0' '0000000000090600 0000000000000040 t am_den_spr_step_neon.lto_priv.0' \
+        '0000000000090700 0000000000000040 t am_den_spr_step_neon.isra.0' '0000000000090800 0000000000000040 t am_den_spr_step_neon.part.0' \
+        '0000000000090900 0000000000000040 t am_den_spr_step_neon.cold' > "${PTMP}/nm"
+    printf '%s\n' '0000000000090100 0000000000000040 t am_denise_replay' > "${PTMP}/nm_absent"
+    : > "${PTMP}/nm_empty"
+    pctl() {   # pctl <address> <encoding> <mnemonic> <operands> [nm-file] [permit-file]
+        printf '   %s:\t%s \t%s\t%s\n' "$1" "$2" "$3" "$4" | bash "${FILTER}" --permit "${6:-${PTMP}/permit}" --symbols "${5:-${PTMP}/nm}" 2>/dev/null
+    }
+    pbad() { echo "  [FAIL] the permit scan is broken (control $1)"; PSCAN_OK=0; FAIL=1; }
+    [ -z "$(pctl 90000 0e348484 add 'v4.8b, v4.8b, v20.8b')" ] || pbad "(4): a listed instruction inside a permitted kernel was printed"
+    [ -n "$(pctl 90100 0e348484 add 'v4.8b, v4.8b, v20.8b')" ] || pbad "(5): an FP/SIMD line inside a non-permitted symbol passed"
+    [ -n "$(pctl 90040 0e348484 add 'v4.8b, v4.8b, v20.8b')" ] || pbad "(6): an FP/SIMD line one byte past a permitted kernel passed"
+    [ -n "$(pctl 90004 0e203820 suqadd 'v0.8b, v1.8b')" ] || pbad "(7): suqadd inside a permitted kernel passed"
+    [ -n "$(pctl 90008 1e232841 fadd 's1, s2, s3')" ] || pbad "(8): fadd inside a permitted kernel passed"
+    [ -n "$(pctl 90300 0e348484 add 'v4.8b, v4.8b, v20.8b')" ] || pbad "(9): the look-alike am_den_spr_step_neon_x passed"
+    [ -n "$(pctl 90400 0e348484 add 'v4.8b, v4.8b, v20.8b')" ] || pbad "(9): the look-alike xam_den_spr_step_neon passed"
+    for a in 90500 90600 90700 90800 90900; do
+        [ -z "$(pctl "${a}" 0e348484 add 'v4.8b, v4.8b, v20.8b')" ] || pbad "(9): a clone suffix of the permitted name at ${a} was printed"
+    done
+    LEAF_IN=$(printf '   90010:\t94000040 \tbl\t90110 <am_denise_replay>\n' | python3 -I "${PHELPER}" --leaf --permit "${PTMP}/permit" --symbols "${PTMP}/nm" 2>/dev/null)
+    LEAF_OUT=$(printf '   90110:\t97ffffc0 \tbl\t90010 <am_den_spr_step_neon+0x10>\n' | python3 -I "${PHELPER}" --leaf --permit "${PTMP}/permit" --symbols "${PTMP}/nm" 2>/dev/null)
+    [ -n "${LEAF_IN}" ] || pbad "(10): a bl inside a permitted kernel was not printed by the leaf pass"
+    [ -z "${LEAF_OUT}" ] || pbad "(10): a bl outside every permitted kernel was printed by the leaf pass"
+    [ -n "$(pctl 9000c 4e348484 add 'v4.16b, v4.16b, v20.16b')" ] || pbad "(11): a listed mnemonic in an unlisted shape passed"
+    [ -n "$(pctl 90000 0e348484 add 'v4.8b, v4.8b, v20.8b' "${PTMP}/nm" "${PTMP}/absent")" ] || pbad "(12): a missing permit list passed"
+    [ -n "$(pctl 90000 0e348484 add 'v4.8b, v4.8b, v20.8b' "${PTMP}/nm_empty")" ] || pbad "(13): an empty symbol file passed"
+    [ -n "$(pctl 90100 0e348484 add 'v4.8b, v4.8b, v20.8b' "${PTMP}/nm_absent")" ] || pbad "(13): a listed kernel absent from the symbols passed"
+    if [ "${PSCAN_OK}" = 1 ]; then
+        echo "  [PASS] permit scan controls hold (4) inside, (5) other symbol, (6) past the end, (7) suqadd, (8) fadd, (9) look-alikes and clone suffixes, (10) the leaf pass both ways, (11) an unlisted shape, (12) no list, (13) no symbols / an absent kernel"
+    fi
+fi
+if [ "${PSCAN_OK}" = 1 ]; then
+    "${NM}" -S --defined-only "${ELF}" > "${PTMP}/elf.nm" 2>/dev/null
+    PALL=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null | bash "${FILTER}" | grep -c .)
+    PFPSIMD=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null | bash "${FILTER}" --permit "${PERMIT}" --symbols "${PTMP}/elf.nm")
+    PLEAF=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null | python3 -I "${PHELPER}" --leaf --permit "${PERMIT}" --symbols "${PTMP}/elf.nm")
+    if [ -n "${PFPSIMD}${PLEAF}" ]; then
+        echo "  [FAIL] FP/SIMD outside the permitted kernels, or not on their allow-list, or a call inside a kernel (R0583's permit scan):"
+        printf '%s\n' "${PFPSIMD}" "${PLEAF}" | grep . | head -10 | sed 's/^/      /'
+        FAIL=1
+    elif [ "${PALL}" -eq 0 ]; then
+        echo "  [FAIL] the image's banner says ' simd=neon' but its disassembly holds no FP/SIMD instruction (the kernels are not in the image)"
+        FAIL=1
+    else
+        echo "  [PASS] FP/SIMD only inside the permitted kernels, each instruction on its allow-list, the kernels leaves (${PALL} FP/SIMD instructions; R0583's permit scan)"
+    fi
+fi
+rm -f "${PTMP}/permit" "${PTMP}/nm" "${PTMP}/nm_absent" "${PTMP}/nm_empty" "${PTMP}/elf.nm"
+rmdir "${PTMP}" 2>/dev/null
+fi
+if [ "${SIMD_EXPECT}" = scalar ]; then
+if [ "${HAVE_NM}" = 1 ] && "${NM}" --defined-only "${ELF}" 2>/dev/null | grep -qE '[[:space:]]am_(den_spr_step|pa_tap)_neon([.]|$)'; then
+    echo "  [FAIL] the image holds a NEON kernel symbol but is judged as scalar (its banner lacks ' simd=neon', or --expect-simd scalar on a NEON build)"
+    FAIL=1
+fi
 if [ "${SCAN_OK}" = 1 ]; then
 FPSIMD=$("${OBJDUMP}" -d "${ELF}" 2>/dev/null | bash "${FILTER}")
 if [ -n "${FPSIMD}" ]; then
@@ -138,6 +239,7 @@ if [ -n "${FPSIMD}" ]; then
     FAIL=1
 else
     echo "  [PASS] no floating-point/SIMD instruction or register operand in disassembly (instruction columns)"
+fi
 fi
 fi
 fi

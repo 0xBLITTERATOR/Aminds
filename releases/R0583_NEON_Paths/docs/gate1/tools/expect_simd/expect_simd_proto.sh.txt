@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# R0583 Gate 1 revision 3 (Gate 2 round 2 R-3): PROTOTYPE of the boot-image check's expectation logic. Research, outside every build; it
+# does not edit tools/check_rpi4_boot_image.sh. It reproduces ONLY the decision (which expectation applies) and the two checks that follow
+# from it that a real image can show without the kernels existing yet. Usage: expect_simd_proto.sh [--expect-simd neon|scalar] <elf> <img>
+# The positional arguments are the existing callers' (ELF, kernel8.img). The no-argument default reads the image's OWN witness, the
+# ' simd=neon' token of AMINDS_IMAGE_CONFIG, with the same grep tests/check_cores_default.sh CD3 uses for ' smp-cores=on' (grep -qa on kernel8.img).
+set -u
+NM="${RPI4_NM:-aarch64-none-elf-nm}"; EXPLICIT=""
+if [ "${1:-}" = "--expect-simd" ]; then EXPLICIT="${2:?}"; shift 2; fi
+ELF="${1:?}"; IMG="${2:?}"
+if grep -qa -F -- ' simd=neon' "${IMG}" 2>/dev/null; then WITNESS=neon; else WITNESS=scalar; fi
+if [ -n "${EXPLICIT}" ]; then
+  EXPECT="${EXPLICIT}"
+  [ "${EXPECT}" != "${WITNESS}" ] && { echo "[FAIL] the build says '${EXPECT}', the image's own configuration string says '${WITNESS}'"; exit 1; }
+  echo "[INFO] expectation ${EXPECT} (passed by the build, agrees with the image's configuration string)"
+else
+  EXPECT="${WITNESS}"; echo "[INFO] expectation ${EXPECT} (no --expect-simd: read from the image's configuration string)"
+fi
+KERN=$("${NM}" -S --defined-only "${ELF}" 2>/dev/null | grep -cE ' (am_den_spr_step_neon|am_pa_tap_neon)(\.[A-Za-z_0-9.]+)?$')
+if [ "${EXPECT}" = neon ]; then
+  [ "${KERN}" -ge 2 ] && echo "[PASS] neon: both kernels present" || { echo "[FAIL] neon expected and ${KERN} of 2 kernel symbols present (MS9: an image that says neon and lost its kernels)"; exit 1; }
+else
+  [ "${KERN}" -eq 0 ] && echo "[PASS] scalar: no kernel symbol; today's rule (any FP/SIMD operand fails) applies" || { echo "[FAIL] scalar expected and ${KERN} kernel symbol(s) present"; exit 1; }
+fi

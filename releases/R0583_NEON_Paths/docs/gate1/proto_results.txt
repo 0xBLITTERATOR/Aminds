@@ -1,0 +1,49 @@
+R0583 Gate 1 - PROTOTYPE RESULTS (2026-12-07, Sonnet 5.5). Raw logs of docs/gate1/tools/run_proto.sh.txt and lto_isolation/run.sh.txt, run under the timing lock after it was released. MEASURED: the differentials, the instruction counts (static, board compiler -O3, straight from -S) and the LTO facts. NOT measured: any cycle count (see spec NP-9, an ESTIMATE).
+READING: (1) both NEON prototypes equal their verbatim scalar twins on 3,000,000 x 3 random draws including unreachable states (0 mismatches), and the sprite kernel on 2000 sequences x 908 periods. Evidence for the forms of NP-3.3 and NP-4.3, NOT the release's test. (2) static instructions: sprite 256 scalar vs 53 NEON; tap 137 scalar vs 107 NEON (30 multiplies on the M pipe in the scalar tap). (3) LTO: item 1 confirms the target attribute does not lift the flag; item 2 the assembler is unrestricted; item 3 with the flag on the caller and off the kernel the kernel stays a separate bl symbol (no inlining) and the caller has no q-register use; item 4 (control, flag on neither) the kernel inlines and the caller uses q registers: so the flag mismatch is what keeps the SIMD inside its symbol.
+==== RAW ====
+== host compiler: gcc (Debian 14.2.0-19) 14.2.0; board compiler: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+== DIFFERENTIAL, Denise sprite kernel (scalar verbatim vs NEON)
+random draws 3000000 x 3 modes: mismatches 0 (matches fired 1041017); sequences 2000 x 908 periods: mismatches 0
+== DIFFERENTIAL, Paula tap (scalar verbatim vs NEON)
+random taps 3000000 x 3 modes: mismatches 0 (output at a clamp: 320557)
+== INSTRUCTION COUNTS, board compiler -O3 -mcpu=cortex-a72 -ffreestanding -fno-builtin -std=c17, static, straight from -S
+  dsp.s spr_step_scalar: 256 instructions
+  dsp.s spr_step_neon: 53 instructions
+  pap.s tap_scalar: 137 instructions
+  pap.s tap_neon: 107 instructions
+  SIMD/FP operand instructions in the NEON functions (cannot appear in a general-regs-only TU):
+    spr_step_neon: 35
+    tap_neon: 59
+  multiply-family instructions in the scalar tap (the M pipe):
+    30
+
+== compiler: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+== 1. a target attribute under -mgeneral-regs-only (expect: error ... incompatible with the use of vector types)
+arm_neon.h:24172:1: error: '-mgeneral-regs-only' is incompatible with the use of vector types
+arm_neon.h:24172:1: error: '-mgeneral-regs-only' is incompatible with the use of vector types
+   exit status of the compile: 2
+== 2. an assembly file with SIMD data instructions, assembled with -mgeneral-regs-only (expect: assembles)
+   exit status: 0
+      4:	0e208c00 	cmtst	v0.8b, v0.8b, v0.8b
+      8:	0e31b800 	addv	b0, v0.8b
+      c:	0e013c00 	umov	w0, v0.b[0]
+== 3. LTO link: kernel unit WITHOUT the flag, caller unit WITH it (the image's link flags: -O3 -mcpu=cortex-a72 -flto)
+   0000000000400000 <main>:
+     400018:	9400000a 	bl	400040 <copyit>
+     400020:	9400001c 	bl	400090 <simd_present>
+   0000000000400040 <copyit>:
+   0000000000400090 <simd_present>:
+     40009c:	0e3f8fff 	cmtst	v31.8b, v31.8b, v31.8b
+     4000a4:	0e31bbdf 	addv	b31, v30.8b
+== 4. the same with the flag on NEITHER unit (the kernel must now inline into its caller: no 'bl simd_present')
+   0000000000400000 <main>:
+     400010:	94000008 	bl	400030 <copyit>
+   0000000000400030 <copyit>:
+     400030:	ad406039 	ldp	q25, q24, [x1]
+     400034:	ad41683b 	ldp	q27, q26, [x1, #32]
+     400038:	ad42703d 	ldp	q29, q28, [x1, #64]
+     40003c:	ad43783f 	ldp	q31, q30, [x1, #96]
+     400040:	ad006019 	stp	q25, q24, [x0]
+     400044:	ad01681b 	stp	q27, q26, [x0, #32]
+     400048:	ad02701d 	stp	q29, q28, [x0, #64]
+     40004c:	ad03781f 	stp	q31, q30, [x0, #96]

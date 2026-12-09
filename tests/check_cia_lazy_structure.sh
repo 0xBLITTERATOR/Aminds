@@ -410,6 +410,9 @@ expect "(c) am_chipset_reset clears both fields after the two CIA resets (O7)" \
 #  init Z) and am_input_port_release_held (O); R0566's two am_keymap.c rows (am_keymap_build O, am_keymap_validate Z; R0566's usbhid_move.md
 #  2.6-2.7, the debt its freeze recorded for this list); and am_chipset_state_equal at 6 (R0563 D-A3.6 split its third range around
 #  ipl_clock_src: five ranges, plus the CIAs' exact views). 60 rows, the same list as check_audio_lazy_structure.sh (d).]
+# [Amended by R0583 (ADR-0094 D2, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; NP-10.6 (a)), found at R0583's rebase onto main e53c8077
+#  (R0561 frozen), 2026-12-08: den_sprites' selftest comparator under AM_DENISE_SPR_NEON_SELFTEST (12 memcpy, 4 memcmp on Denise's own arrays and locals),
+#  an O row, the row R0583 added to check_audio_lazy_structure.sh (d). 61 rows, the same list as check_audio_lazy_structure.sh (d).]
 want_d='src/hal/am_disk_io.c am_disk_io_init 1 Z
 src/hal/am_input_bridge.c am_input_bridge_init 1 Z
 src/hal/am_input_bridge.c process 1 O
@@ -435,6 +438,7 @@ src/machine/am_cia.c am_cia_init 1 Z
 src/machine/am_cpu.c am_cpu_init 1 Z
 src/machine/am_denise.c am_denise_init 1 Z
 src/machine/am_denise.c am_denise_replay 6 O
+src/machine/am_denise.c den_sprites 16 O
 src/machine/am_drive.c am_drive_init 1 Z
 src/machine/am_drive.c synth_sector 1 O
 src/machine/am_drive.c synth_track 1 O
@@ -476,7 +480,7 @@ while IFS= read -r f; do
     [ -n "$r" ] && got_d="${got_d}${r}
 "
 done < <(grep -rlE 'memcmp|memcpy|fwrite|memset' src tools --include='*.c' --include='*.h' | sort)
-expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (60 rows: R0559's list as main carries it, am_chipset_state_equal restated at 6, am_chipset_cia_exact's memcpy added; a new hit fails)" \
+expect "(d) every memcmp/memcpy/fwrite/memset in src/ and tools/ is listed by file and function with its disposition (61 rows: R0559's list as main carries it, R0583's den_sprites row, am_chipset_state_equal restated at 6, am_chipset_cia_exact's memcpy added; a new hit fails)" \
     "$(printf '%s' "${got_d}" | sort)" "$(printf '%s\n' "${want_d}" | awk '{print $1, $2, $3}' | sort)"
 # [R0561's rebase, 2026-12-07: main.c holds five size assertions since R0571 (ADR-0092, the AM_EXT_DRIVES arm's two), as
 #  check_audio_lazy_structure.sh (d) says; was three.]

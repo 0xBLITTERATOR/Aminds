@@ -1,0 +1,292 @@
+R0583 "NEON Paths" - GATE 2 ARCHITECTURE REVIEW, ROUND 2 (delta), of Gate 1 revision 2: specs/neon_paths.md (revision 2), the ADR-0094 draft (revision 2), the
+Release Document, the sitting plan, the allow-list and its DDI excerpts, the Italian ratification page (revision 2), against round 1's findings
+==========================================================================================================================================================
+
+Model in force: Opus (claude-opus-5-5, "Opus 5.5"), invoked as gate-architecture-review (frontmatter default; Gate 0's rule-13 decision, docs/gate0/findings.txt
+7.2). Configured effort, READ not assumed: ~/.claude/settings.json carries modelSettings "claude-opus-5-5": {"effortLevel": "high"}; the worktree's
+.claude/settings.json carries permissions only (no model pin). The Machine Timing design-phase override does not apply (closed 2026-08-24). No fallback observed.
+Date 2026-12-07. Worktree /home/francesco/aminds-build/r0583-gate0-wt, branch r0583-gate0, `git fetch` done, head = origin/r0583-gate0 = 2de1b352.
+Round 1: docs/gate2/review_round1.txt with its addendum (4ee319ce): PASS WITH CHANGES, B-1..B-4 blocking the ratification text and the change list, N-1..N-16.
+Revision 2's answers: docs/gate1/gate2_r1_answers.txt.
+Governing texts: Manifest v2.2 (4.4, 6.3, 6.4, 7.2, 7.3 in its v2.x order - Historical Fidelity, Architectural Correctness, PERFORMANCE, Maintainability,
+Reproducibility, Development Convenience, scanline determinism above it -, 7.5, 13.6, 14.2-14.4, 15.6, 16.2, 16.3), Roadmap v2.4 9B.
+Authority: a RECOMMENDATION for Francesco's approval. This review approves nothing past Gate 2 (Manifest, Human and AI Collaboration; Roadmap section 3).
+
+Scope: a DELTA review. Every B-n and N-n re-checked against the revised files and the code, not against the answers file's own claims; the allow-list re-derived
+from my own compile; the Q2 recommendation change weighed; the Italian page read claim by claim. The design verdict of round 1 (exactness, determinism,
+confinement, FP/SIMD state) is not re-opened: nothing in revision 2 changes the lane forms except Paula's entry load (one 8-byte vld1_s8, re-checked: bytes 2..9 of
+the 14-byte am_pa_entry_t, include/aminds/am_paula.h:40-45, wholly inside the entry; lanes 4..7 discarded).
+
+What this review DID (nothing else): read the revised documents in full; read code at 2de1b352 (include/aminds/am_denise.h :126-249, am_paula.h :30-80;
+src/hal/rpi4/CMakeLists.txt :25, :436-565, :1100-1110, :1345-1360; CMakeLists.txt :1-110, :4125-4160; tools/rpi4_fpsimd_filter.sh; tools/check_rpi4_boot_image.sh
+:95-140; tests/check_cores_default.sh :455-535; tests/check_smp_flip.sh :452-466; tests/check_bus_discipline.sh :394-433; the callers of the boot-image check
+found by grep, named in R-3); `git diff --stat origin/main...origin/r0561-rebase` and its root CMakeLists.txt / check_cores_default.sh hunks; grep of the
+allow-list excerpt file's Operation texts (python3 -I, read only); three board/host compile jobs in the session scratchpad only, each under
+flock -x /home/francesco/aminds-build/.timing.lock, TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19, queued behind R0561's verify2 (the lock was not
+bypassed): (1) the revision-2 kernel units (docs/gate1/tools/allowlist/den_kernel.c.txt, pa_kernel.c.txt, caller.c.txt, copied verbatim) with the board compiler
+and the OBJECT library's flags in five variants; (2) a hand-written .S holding one instance of every listed form, assembled by the board driver WITH the image's
+-mgeneral-regs-only and -flto, and by the host gcc, the two .text sections compared byte for byte; (3) the offsets of the kernels' members in am_denise_t and
+am_paula_t under both layouts (host gcc, with and without AM_CORES). No src/ build, no image, no edit outside this file, no board, no sitting simulated.
+Bare-Metal Target Validation is Francesco's alone.
+
+
+======================================================================
+1. VERDICT IN ONE PARAGRAPH
+======================================================================
+
+RECOMMENDED VERDICT: PASS WITH CHANGES (round 2). Round 1's architecture verdict stands unchanged (both lane forms exact on the scalar's defined domain, determinism
+untouched, the confinement and the FP/SIMD state argument sound). Of round 1's blocking findings, B-1 is CLOSED; B-2 is CLOSED in substance (the allow-list was read
+from compiled kernels, every listed mnemonic is sourced and its Operation text is clean; re-derived here, section 3); B-3 and B-4 are CLOSED IN SUBSTANCE BUT THEIR
+FIXES INTRODUCED FOUR NEW BLOCKING DEFECTS, all in the texts he ratifies or in the change list, none in the design: R-1 the Q2 option letters mean opposite things
+in the documents (the Italian page, the Release Document and the sitting plan call assembly "Q2 a"; the specification, the ADR draft and the answers file call it
+"Q2 b"), so his recorded answer would be read the wrong way by the ADR he ratifies; R-2 the recommended form (hand assembly) is presented without three of its real
+costs, one of which is the very coupling it is credited with removing (a .S cannot read offsetof; am_denise_t has two struct texts, AM_CORES and not, whose
+sprite offsets agree today - measured - only because they were written to); R-3 the N-5 fix ("called with neither argument the check behaves as today") makes every older caller that runs the boot-image check on an
+AMINDS_SMP=ON image of this tree FAIL, starting with CD6, which NP-10.6 (e) lists as "run unedited"; R-4 the ADR draft carries revision-1 text that contradicts
+revision 2 (D4 still says "fmov ... is allowed" and describes a deny-list by header) and its Amends rows record the end of his R0533 Q3 unconditionally, while the
+recommended form keeps it. N-1..N-16: closed or dispositioned, three with residues (M-1, M-2, M-3). The Q2 recommendation change to hand assembly is, in my
+judgement, DEFENSIBLE under Manifest 7.3 once R-2's costs are on the page; I do not ask for it to be reverted.
+
+
+======================================================================
+2. ROUND 1'S FINDINGS, ONE BY ONE
+======================================================================
+
+B-1 (the gain's premises; "cannot hurt")                                CLOSED.
+    Re-read: spec NP-0.4, NP-9.0 (new), NP-9.1, NP-9.3, NP-13, NP-14.3; ADR D6, D8, R-NEON-GAIN; Release Document sections 4 and 7; sitting_plan.txt items 4-5 and
+    the "lasciato fuori" paragraph; domanda_ratifica_draft.txt "COSA LA REGOLA L PUO' E NON PUO' DIRE" and Q5 a/b. Every text now says rule L is a no-regression
+    check, gives the reason (R0558: core 0 the late side, median 87.9 %, zero waits on core 1 - checked against docs/gate0/findings.txt:75-77 and
+    evidence/r0558_s1_map_reading_copy.txt:55), names the two ways it can regress (Paula on core 0; a core-1 kernel that becomes the limiter), strikes "non
+    puo' far male", and says that without Q5 b the gain stays unmeasured. The sitting plan's core-1 figures (median 56 %, 23 windows above 90 %) agree with
+    findings.txt:76 (54,064 / 96,000 = 56.3 %). Nothing over-promises.
+
+B-2 (allow-list; sourcing; SUQADD/USQADD)                               CLOSED IN SUBSTANCE (residues M-1, M-2, M-3, M-10).
+    (i) Allow-list by address replaces the deny-list (NP-6.1); (ii) MS13 added, control (7) is suqadd; (iii) Q3 a's Italian text says what the list guarantees and
+    what it does not; (iv) E9 cites LDR/STR (SIMD&FP) and the little-endian premise; E4 cites BIT/BIF. The list itself is re-derived in section 3: my own
+    board-compiler compile of the revision-2 kernel forms emits exactly the listed set (Denise 20 mnemonics, Paula 23), with 0 calls inside the kernels. Every listed mnemonic has its excerpt in
+    docs/gate1/sources/ddi0487_md_c7_allowlist_excerpts_r0583.txt, and a grep of each excerpt's Operation text (mine, not the Gate 1 script's) finds no FPSR, FPCR,
+    FPRounding*, FPProcess*, QC, SatQ or "sat" token in any of the 38 listed sections, and finds FPSR + QC + SatQ in exactly the three excluded saturating
+    sections (SQRSHRN C7.2.344, SUQADD C7.2.395, USQADD C7.2.453): the grep is not blind. FMOV (general) is correctly NOT listed (not emitted). Page label of
+    SUQADD (round 1's C7-3948 vs the excerpt's C7-3949): not re-verified (a pdfminer page scan timed out); immaterial to any rule.
+
+B-3 (the change list)                                                     PARTLY CLOSED -> R-3, M-5.
+    (a) B12 / R0549_PINS for am_paula.c and the new files: named (NP-10.6 (b), ADR row 25), with R0570's precedent. (b) main.c: not edited (banner token); the
+    frozen-view layer pins src/hal/rpi4/CMakeLists.txt only: closed. (c) F6 and mutate_flip.sh F6a-F6e: kept by construction (the non-permit branch verbatim):
+    closed as a design; Gate 3 shows it. (d)/(e) the named runs: listed, but "run unedited" is FALSE for the callers that run the check on an ON image of this tree
+    (R-3). Three readers of the check are still unnamed: R0571's bss_hotloop_r0571.sh and mutate_r0571.sh (BOOTIMG), R0540's check_reference_recipe.sh and
+    mutate_refbaseline.sh (M22 edits the recipe's call), R0543's mutate_default_flip.sh (CHK = tools/check_rpi4_boot_image.sh) - found by
+    `grep -rln 'check_rpi4_boot_image\|rpi4_fpsimd_filter' tests tools releases/*/tests`.
+
+B-4 (Q2/Q4 option texts)                                                  CLOSED IN SUBSTANCE -> R-1, R-2.
+    Q2 now states what each option keeps and costs; Q4 b's cost is restricted to what is true of b alone; the host-versus-board compiler difference is said to hold
+    for Q4 a too. The fix re-ordered Q2 so that the new recommendation is first, which created R-1; and the recommended option's cost list is incomplete (R-2).
+
+N-1  CLOSED (NP-2.1, D1).                N-2  CLOSED (0094.C, 0094.T, 0094.F).            N-3  CLOSED (NP-0.3 item 4, 0094.H, row 24, Q6 (4)); residue under form B: M-7.
+N-4  CLOSED (NP-5.7; main.c:4448 prints AMINDS_IMAGE_CONFIG, verified).    N-5  APPLIED, BUT THE FIX CREATES R-3; and see M-4.
+N-6  APPLIED; residue M-1 (the clone-suffix expression, present in revision 1 too, missed by round 1).
+N-7  APPLIED for form A; under the recommended form B the coupling is NOT gone: R-2 (a).
+N-8  CLOSED (NP-5.3, NP-10.4, MS14).     N-9  CLOSED AND MEASURED (0 bl/blr inside both kernels' address ranges in all four variants, my compile, 3.2); residue M-3 (how control (10) can see a `bl`).
+N-10 CLOSED (NP-10.4, NP-13; moot under form B).   N-11 CLOSED (NP-7.2).   N-12 CLOSED (NP-10.1 (f), MD16, MD20).   N-13 CLOSED (NP-3.7, NP-9.1, 0094.C2).
+N-14 PARTLY: the four shared scripts are named; two more shared files are not (M-5).   N-15 CLOSED (NP-10.6 (f)).   N-16 NOTED; stands.
+
+
+======================================================================
+3. THE ALLOW-LIST, RE-DERIVED (my compile, not the Gate 1 log)
+======================================================================
+
+3.1 Compile [MEASURED, 2026-12-07, session scratchpad, under the timing lock]. aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1, Build arm-15.86) 15.2.1 20251203;
+    the revision-2 kernel units copied verbatim from docs/gate1/tools/allowlist/; the OBJECT library's options (-std=gnu17 -Wall -Wextra -Werror -ffreestanding
+    -fno-builtin -O3 -mcpu=cortex-a72 -flto); the caller with -mgeneral-regs-only; five variants: LTO base, LTO + -ffunction-sections -falign-functions=64, LTO +
+    -mno-outline-atomics, -fno-lto objects, and (mine, extra) -fno-lto -fno-inline objects. Disassembly by the board objdump in its default format (the one
+    the check uses: the filter reads objdump's TAB columns 3-4, and a --no-show-raw-insn listing would show it nothing - my first pass did exactly that),
+    instructions attributed BY ADDRESS from nm -S, piped through tools/rpi4_fpsimd_filter.sh unchanged.
+3.2 Result. am_den_spr_step_neon (LTO: am_den_spr_step_neon.constprop.0, 0xb4 = 45 instructions, 41 with FP/SIMD operands; -fno-lto: 0xd4 = 53, 49): FP/SIMD
+    mnemonics, union = add addv and bic bif bit cmeq cmtst dup ldp ldr ldur movi orr stp stur sxtl umov ushr xtn (20). am_pa_tap_neon (LTO .constprop.0, 0x178 =
+    94, 78; -fno-lto 0x16c = 91, 78): add and ldp ldr ldur mov movi mul mvni rev64 shl shrn smax smin smlal smlsl srshr stp str sxtl umin zip1 zip2 (23).
+    BOTH SETS EQUAL THE LIST of allowlist_r0583.txt exactly: nothing emitted is unlisted, nothing listed is unemitted. bl/blr inside either kernel's address range:
+    0 in all four specified variants (N-9 confirmed; the two bl in the LTO ELF are anchor's calls of the kernels). No v8-v15 / d8-d15 operand. The one extra
+    line the filter prints in the -fno-lto object is `tbnz w1, #0, b4 <am_den_spr_step_neon+0xb4>` - the bare-hex branch target read as register b4, an unlinked-
+    object artefact, exactly as allowlist_r0583.txt:17 says (in a linked image the target is >= 0x80000 and is one 5+-digit token).
+3.3 The DDI side. Each of the 38 sections of ddi0487_md_c7_allowlist_excerpts_r0583.txt that back the list (among them the alias pages SXTL, MOV (scalar),
+    MOV (vector), and their base pages SSHLL, DUP (element), ORR) has an Operation text free of FPSR, FPCR, FPRounding*, FPProcess*, QC, SatQ and `sat`
+    (my grep, python3 -I); the excluded SQRSHRN, SUQADD, USQADD show FPSR + QC + SatQ (the control is positive); FMOV (general) shows neither and is excluded
+    because it is not emitted. Every non-alias Operation text begins with AArch64_CheckFPAdvSIMDEnabled() or (loads/stores) AArch64_CheckFPEnabled(): the same
+    CPACR_EL1/CPTR_EL2 enable FPEN covers. "Reads FPCR: no / writes FPSR: no" holds for every row, per the committed text.
+3.4 Two observations on the Gate 1 tool, both supporting the specification's own rules: (a) run.sh.txt attributes by objdump header, so its counts (48, 96)
+    include the alignment nops after the kernel's st_size (3 and 2 here: 0xb4..0xbc, and to 0x240) - by address the counts are 45 and 94: N-6's point,
+    shown in the measurement tool itself; (b) under -fno-inline the "static inline" helper bq_neon is emitted out of line as its own SIMD symbol and called twice
+    by am_pa_tap_neon (two `bl`): the one-function and leaf rules (MS14, MS17) are needed under form A, not decorative; at -O3 it is inlined.
+
+
+======================================================================
+4. THE Q2 RECOMMENDATION CHANGE (intrinsics -> hand assembly): IS THE ARGUMENT HONEST UNDER MANIFEST 7.3?
+======================================================================
+
+4.1 What B really keeps (agreed, each checked): (i) his R0533 Q3 untouched - no C unit leaves -mgeneral-regs-only; and the assembler is not restricted by the
+    flag: a .S holding one instance of every listed form assembles with the board driver given the image's own options INCLUDING -mgeneral-regs-only
+    and -flto (rc 0) [MEASURED]. (ii) The PC runs the board's own instructions: the same .S assembled by the host (gcc 14.2.0, GNU as 2.44, Debian) and by the board
+    toolchain (GNU as 2.45.1) gives byte-identical .text (156 bytes, cmp) [MEASURED]. So on an aarch64 host the
+    differentials, T-REPLAY and the host Oracle run the instructions the board runs (relocated adrp/add or literal addresses aside), T-IMG and its feasibility
+    question (U-3) disappear, and with them the conditional obligation of the hash sitting. The host in use is aarch64 (Linux on arm64); on any other host the
+    scalar contract is built and nothing about the lane form is proved there - true of A as well. (iii) The allow-list is the written text; no toolchain change
+    can add an instruction (R-NEON-ALLOW's trigger shrinks to "a kernel edit"). (iv) No OBJECT library, no option-list rewrite, no LTO isolation question, no
+    clone suffixes, no out-of-line compiler helpers. These are Architectural Correctness gains (second in 7.3, above Maintainability, fourth) and Reproducibility gains (fifth, below
+    it, but on B's side as well). On that ordering B is a defensible recommendation and I do not ask Gate 1 to revert it.
+4.2 What B costs that the texts do NOT say (R-2):
+    (a) THE LAYOUT. NP-3.2 and NP-4.2 give the kernels an `am_denise_t *` and an `am_paula_t *`. A .S cannot evaluate offsetof. am_denise_t has two definitions
+        (include/aminds/am_denise.h:126 `#ifdef AM_CORES` ... :192 `#else` ... :249), and the host links the same machine sources into aminds_machine (no
+        AM_CORES) and aminds_machine_cores/_switch/_check (AM_CORES; CMakeLists.txt:30, :94, :107-109): ONE .S would serve at least two struct texts. The sprite
+        members sit in two separate blocks of the struct (spr_pos..spr_armed at the head of the private image; spr_sr_a..spr_out after den_line/den_code/den_spr).
+        MEASURED (host gcc, include/ at 2de1b352, with and without -DAM_CORES): spr_pos 80, spr_ctl 96, spr_data 112, spr_datb 128, spr_armed 144,
+        spr_sr_a 7846, spr_sr_b 7862, spr_sr_left 7878, spr_out 7886; am_paula_t aud_flt_bq 0, aud_flt_op 64; am_pa_entry_t outsample 2, vol 6 - the SAME under both
+        layouts today, because the two struct texts were written to agree, not because anything makes them: spr_sr_a sits behind 7,846 bytes that include
+        den_line[2][AM_DEN_PERIODS] (912) and members other releases have edited (R0551's den_dl). The hazard N-7 named for form A (something that moves an spr_* offset on one side only, silently) does not
+        disappear under B: it becomes hand-copied numbers the compiler never checks. Revision 2 says B needs "no flags-parity rule" (NP-5.1 (iv), page Q2 a
+        "niente regola di parita' dei flag") and credits B with "no new build mechanism" under Architectural Correctness: true of the flags, untrue of the
+        coupling. A design exists and is cheap (the C call site passes the base address of each contiguous block - two for Denise, the state base and the entry
+        for Paula - and the C unit pins every in-block offset the .S uses with _Static_assert(offsetof(...) - offsetof(...) == n) under every layout it is built
+        in; the .S names those constants once, with a structure rule that ties each .equ to its assert), but it must be WRITTEN, and the contract signatures of
+        NP-3.2/NP-4.2 change with it.
+    (b) THE SECOND TEXT IS ASSEMBLY, FOREVER. ADR 0094.T1 says every future change of STEP 1/2 or of the filter is made twice and re-proved, and that the sprite
+        phase is a live correction site (R0553, R0580). Under B the second text is hand assembly: each such correction is an assembly edit, re-scheduled and
+        re-proved by hand. This is the Maintainability cost that separates B from A, and the page says only "piu' difficile da leggere e rivedere". The page
+        must say it in his terms (a correction of the sprite logic, like R0553's or R0580's, will also be written in assembly).
+    (c) WHAT THE STRUCTURE CHECKS CAN NO LONGER SEE. The name-based ownership rules read C: check_bus_discipline.sh (b) "aud_flt_* appears in code only in
+        am_paula.c and am_paula.h" (:394-433) and check_component_observation.sh R3 (no mutable file-scope state) cannot read a .S that touches the filter state by
+        offset; (b) would pass vacuously. With (a)'s design the names stay at the C call site in am_paula.c/am_denise.c, which keeps State Ownership (15.6)
+        visible; and an object-level rule (the kernel objects hold one global function symbol, .type/.size set, only .text and .rodata, no .data/.bss) replaces
+        R3 for the .S (M-6).
+    (d) Smaller, but the page states it the other way round: "l'host guadagna enable_language(ASM)" is presented as a new cost; the precedent exists
+        (CMakeLists.txt:4139, R0542's real assembly worker test on aarch64 hosts only, register row R-HOST-ASM). What is new is that the machine LIBRARIES, not
+        one test, depend on ASM on aarch64 hosts. Say that, with the precedent.
+    (e) The exactness text (NP-3.5 E1-E10, NP-4.4 P0-P9) is written against intrinsics; under B it is re-anchored instruction by instruction to the written .S
+        (easier - E4's intrinsic/emitted gap vanishes - but a Gate 3 obligation to name). And hand register discipline includes AAPCS64's rule that the unused
+        upper bits of a narrow argument (q is `unsigned`, c is `uint16_t`) are unspecified: the .S must not rely on them (the host and board compilers both
+        happen to extend, so the differentials would not catch it).
+    (f) N-3 under B: the ISA-not-board argument of 0094.H holds for a .S exactly as for intrinsics (Manifest 13.6/14.4: the model is identical across the ARM64
+        family; the FPEN precondition stays in the HAL and the build; ADR-0008's confinement is of board facts, and the kernels hold none). What is new is the
+        file type: every .S today lives in src/hal/rpi4 (M-7).
+4.3 Performance (third): "decided by neither" is fair: the kernel is out of line in both forms; under A the compiler schedules for -mcpu=cortex-a72, under B
+    the scheduling starts from that output. Nothing to correct.
+4.4 Conclusion: the change is honest in direction and the 7.3 ranking is applied correctly; the cost list of the recommended option is incomplete in (a)-(c),
+    and (a) is the exact coupling B is credited with removing. With R-2 discharged the recommendation may stand; it remains his to overrule.
+
+
+======================================================================
+5. THE ITALIAN PAGE (docs/gate1/domanda_ratifica_draft.txt, revision 2), CLAIM BY CLAIM
+======================================================================
+
+Checked as true: the route and path words ("d", "c: tutte e due"); Gate 2's verdict summary; the exactness statement ("per ogni stato su cui lo scalare e'
+definito"); Q6 (1)-(4) as statements (with R-1's lettering caveat); the estimate (53 vs 256 static, 10-40 cycles assumed, can be nil or negative, odd periods,
+part of it the scalar early exit; Paula 107 vs 137, at most about 0.4 %, 1.5 %, 268 ns); R0582's rule L figures (-1,920 us, median 2,784 us, 11 negative windows);
+the rule L paragraph (B-1); Q3 a's guarantee and its limits; Q4's lines; Q5 a/b/c costs ("circa nove minuti"; "due avvii a freddo"); "Nessun avvio di prova
+prima della ratifica, nessun avvio Pico".
+Paula: NOT re-asked; the page says "DECISA, non e' una domanda" with the reason (no new fact: findings.txt lines 27, 240). Correct.
+Nothing of his decided silently: the four points of Q6 are his; the banner token, the scalar twins compiled out of the board image (NP-2.3, ADR 0094.T3: the
+board has no scalar fallback) and the 25th frozen-view layer are technical. T3 is worth one clause on the page (M-11), not a question.
+Defects: R-1 (letters); R-2 (Q2 a's cost list: (a), (b), (d)); M-9 (one garbled line in the allow-list index, not on the page).
+
+
+======================================================================
+6. FINDINGS
+======================================================================
+
+R-1  THE Q2 OPTION LETTERS MEAN OPPOSITE THINGS IN THE DOCUMENTS HE RATIFIES (BLOCKING; introduced by the B-4 fix).
+     Evidence: domanda_ratifica_draft.txt:22-24 Q2 a) = "Assembly a mano (.S)", b) = intrinsics, c) = flag lifted; :11 "SOLO se scegli Q2 b o c ... Se scegli Q2
+     a (assembly)"; :28, :33, :39 follow (a = assembly). R0583_NEON_Paths.md:20, :40 and sitting_plan.txt:22, :27, :66 follow the page. But specs/neon_paths.md:23
+     "if he picks Q2 a or c [the flag off] ... if he picks Q2 b (hand assembly)", and :26, :146, :152, :210, :227, :237-239, :246, :251, :265 use b = assembly;
+     adr_0094_draft.txt:19 "(ONLY if Q2 a or c; under Q2 b this is not changed at all)", :51, :73, :84, :135-136 likewise; gate2_r1_answers.txt:23 "moot under
+     Q2 b-assembly"; allowlist_r0583.txt:8 "(Q2 a/b/c under intrinsics)" (garbled). The page's parenthesis maps only the capital "forma A/B/C", not the lower-case
+     "Q2 a/b/c" the specification and the ADR use. His answer "Q2 a" (the recommended one) would, read against ADR-0094's 0094.0 CHANGES (1) and D7, end his
+     R0533 Q3 and require T-LTO/T-IMG - the opposite of what he chose.
+     Required: one convention everywhere. Simplest: every technical document names the FORM ("form A intrinsics / form B assembly / form C whole units"), never
+     "Q2 a/b/c"; only the Italian page uses answer letters, with the mapping stated once beside Q2; the ratification record (risposte) writes his letter AND the
+     form name. A grep for 'Q2 [abc]' over the release folder then returns only the page.
+
+R-2  THE RECOMMENDED FORM'S COSTS ARE INCOMPLETE, AND ONE OMITTED COST IS THE COUPLING IT IS CREDITED WITH REMOVING (BLOCKING for the page and the spec).
+     Evidence: section 4.2 (a)-(e). Required: (i) the specification adds the form-B contract (call-site arguments, the in-block offsets pinned by _Static_assert
+     under every layout the unit is built in - at least AM_CORES and not - and named once in the .S; .type/.size; no .data/.bss; v8-v15 saved if used; no
+     reliance on the upper bits of narrow arguments; the exactness text re-anchored to the .S at Gate 3), and NP-5.1 (iv) / the page stop saying B needs no
+     parity rule without saying what replaces it; (ii) the page's Q2 a COSTA adds, in his terms: the kernel's view of Denise's and Paula's state is written by
+     hand and tied to the C by compile-time checks; every future correction of the sprite steps or of the filter (as R0553's and R0580's were) is also written
+     in assembly and re-proved; and it re-words enable_language(ASM) with its precedent (R0542, R-HOST-ASM); (iii) ADR D3's "no new build mechanism" is
+     corrected to what is true. The recommendation itself may stand.
+
+R-3  "CALLED WITH NEITHER ARGUMENT THE CHECK BEHAVES AS TODAY" BREAKS THE UNEDITED CALLERS ON ON-IMAGES (BLOCKING for the change list; introduced by the N-5 fix).
+     Evidence: NP-6.4 (spec :148): without --expect-simd the check runs today's rule, under which ANY FP/SIMD operand in the image fails. Every AMINDS_SMP=ON image of
+     this tree holds the kernels (NP-5.5), in either form. tests/check_cores_default.sh CD6 (:493-512) runs `bash "${BI}" .../b-on/aminds_rpi4_boot.elf` with no
+     argument on a default (ON) configure of the tree: it FAILS; yet NP-10.6 (e) and ADR row 28 list CD6 as "unedited; run and recorded". The same holds for
+     releases/R0577_USB_Default_Switch/tests/host/check_hu_elf.sh E2/P2 (:46, :78; ctest r0577_hu_elf on r0577-images built from the tree), and wherever
+     R0571's bss_hotloop_r0571.sh (:54) / mutate_r0571.sh (:46 BOOTIMG), R0463's check_r0463_clauses_bite.sh (:73) and R0540's check_reference_recipe.sh (:235)
+     are given an ON image of this tree. Also the board's own call is the `verify` custom target (src/hal/rpi4/CMakeLists.txt:1349-1359), not a POST_BUILD step
+     as NP-6.4 says (M-4).
+     Required: choose the no-argument behaviour explicitly and list its consequences: either (a) without --expect-simd the check derives the expectation from the
+     image's own build witness (the banner token ` simd=neon` in the kernel8.img's AMINDS_IMAGE_CONFIG string, or the build tree's CMakeCache AM_SIMD_NEON), which
+     is not "learned from the symbols" and so keeps N-5's MS9 killable (an image whose token says neon but whose kernels are missing fails); or (b) every caller
+     above is amended where it lives with the argument and a mutant. Then NP-10.6 (e) and ADR rows 20/28 say which callers change and which stay unedited.
+
+R-4  THE ADR DRAFT CONTRADICTS ITSELF AND RECORDS FORM A AS FACT (BLOCKING for the ratification text: "R0583: ratifico" ratifies ADR-0094).
+     Evidence (adr_0094_draft.txt): D4 :44-47 is revision 1's deny-list text left in place - "inside a permitted symbol an FP arithmetic ... and the saturating
+     family, remain offences (fmov between general and SIMD registers is allowed: it moves bits). Embedded controls: the three ... and four new (a SIMD line under
+     a permitted HEADER ...)" - contradicting D4 :43 (allow-list by address, seven controls), D2.3 and spec NP-6.3/6.7 (FMOV not listed). Stale duplicates: D1
+     :29-30, D3 :40-42, D7 :52, R-NEON-ALLOW's tail :137 ("disagrees with the PC."). Row 1 (:99) and 0094.0 CHANGES (2) (:20) say "no FP arithmetic inside
+     them" (revision 1's rule; spec NP-0.3 item 2, :24, likewise "none that is a floating-point operation inside them") while the page's Q6 (2) and the Release
+     Document say "only the allow-listed integer instructions". R-NEON-QC (:134) "the scan names the family as an offence" (a deny-list notion). Rows 5, 7 and 8
+     (:103, :105, :106) and D2.1/D2.2 (:32, :35: ".c" units, "the OBJECT library and its rewritten option list") state form A's facts unconditionally, while the
+     recommended form B keeps R0533 Q3 and has no OBJECT library.
+     Required: remove the stale lines; align row 1, 0094.0 (2) and NP-0.3 (2) with the allow-list rule; make rows 5, 7, 8, D2.1, D2.2 and 0094.H conditional on
+     the form ("form A/C: ...; form B: unchanged / two .S files"), or write the ADR for the recommended form with form A's text as the alternative; and let
+     0094.Q say that the ADR's text is finalised from his Q2 answer before it is copied to docs/adr.
+
+M-1  THE CLONE-SUFFIX EXPRESSION DOES NOT MATCH ITS OWN EXAMPLES. NP-6.1 `(\.[A-Za-z_]+[0-9]*)+` fully matches `.cold` but NOT `.constprop.0`, `.lto_priv.0`,
+     `.isra.0`, `.part.0` (each needs a group starting with a letter; `.0` has none) - tested with python re.fullmatch. Present in revision 1 too; round 1 missed it.
+     Fail-closed (a `.constprop.0` kernel - the toy LTO link's actual name, run1_log.txt - would be refused) and control (9) would expose it at Gate 3, but
+     the text is wrong: e.g. `(\.[A-Za-z_]+(\.[0-9]+)?)+`. Also NP-6.4's "a name of FILE absent from the ELF" must count the suffixed forms (the toy ELF has no
+     unsuffixed kernel symbol). Moot under form B (no clones).
+M-2  PERMISSION IS BY MNEMONIC, SOURCING IS BY FORM. The list admits every form of a listed mnemonic; forms not emitted and not excerpted are admitted too:
+     ORR/BIC (the other of register/immediate), LDR (literal, register), STR (register), MOV as an alias of INS (element, general), MUL/SMLAL/SMLSL (by
+     element), CMEQ (zero). (ADD scalar, DUP element and UMOV are on committed pages.) By instruction class all are integer moves/arithmetic with no FPCR/FPSR access, but the guarantee NP-6.2 states
+     ("for each listed instruction the Operation text ... committed") is per form. Either restrict the permit to operand shapes (natural under form B: the
+     written forms) or excerpt the remaining forms.
+M-3  CONTROL (10) / MS17 ("a bl inside a permitted symbol: output") cannot be done by the filter: `bl` has no FP/SIMD operand and the filter never prints it. The
+     leaf rule needs its own pass over the symbol's address range (as run.sh.txt counts calls). Say where it lives.
+M-4  NP-6.4 "passed by CMake's POST_BUILD call": the image's check is the `verify` custom target (src/hal/rpi4/CMakeLists.txt:1349-1359). Correct the wording.
+M-5  NP-15 MISSES TWO SHARED FILES WITH R0561: `git diff --stat origin/main...origin/r0561-rebase` shows tests/check_cores_default.sh (CD4's XD figure, +4) and
+     the root CMakeLists.txt (+30: R0561's tests and verify lines; not the aminds_machine block, so NP-15's sentence is literally true) - both files this release
+     edits (R-3's CD6 under option (b); the option AMINDS_SIMD_NEON, the libraries, the new tests). Name them with the rebase method.
+M-6  UNDER FORM B the C-reading rules (check_component_observation R3; check_bus_discipline (b)) need an object-level counterpart for the .S (one global
+     function symbol with .type/.size, only .text/.rodata, no .data/.bss); MS14's form-B equivalent.
+M-7  UNDER FORM B the kernels are the first .S files in src/machine (every .S today is in src/hal/rpi4). 0094.H should say so and state why src/machine (the
+     component's directory, State Ownership) rather than an ISA subdirectory; B12's os.walk sees .S files (good).
+M-8  RELEASE DOCUMENT: section 3 "In:" names .c units only; "Amends rows 1-21" (now 1-28); section 7 "T-IMG ... or its stated fallback" unconditional (moot under
+     form B); gate1_record.txt's "OPEN FOR HIM ... Paula in or out" and "U-1 .. U-7" are stale history (leave, but the revision-2 note should say so).
+M-9  allowlist_r0583.txt:8 "(Q2 a/b/c under intrinsics)" is garbled; fold into R-1.
+M-10 allowlist_r0583.txt "the four variants emit the same mnemonics (... the only extra is dup in the -fno-lto object)": the LTO variants are .constprop.0
+     clones specialised to the toy caller's constants (q = 0, c = 1: caller.c.txt), so they contain the even branch only and no DUP; the union is right because the
+     -fno-lto object is in it, not because the variants agree. Say so; Gate 3's read of the shipped ELF is the one that counts (form A).
+M-11 The page could say in one clause that the board image keeps only the NEON form of the two paths (NP-2.3, 0094.T3); not a question.
+
+
+======================================================================
+7. WHAT SHOULD GO BACK TO GATE 0 OR GATE 1
+======================================================================
+
+Gate 0 (scope): nothing. His "d" and "c: tutte e due" stand; Paula is correctly not re-asked.
+Gate 1 (specification): a revision 3 for R-1..R-4 and the M-items Gate 1 accepts. No redesign: R-2's layout contract and R-3's no-argument rule are two
+paragraphs of design each; R-1 and R-4 are editorial but sit in the ratified text.
+
+
+======================================================================
+8. GATE 2 VERDICT, ROUND 2 (a recommendation for Francesco's approval)
+======================================================================
+
+PASS WITH CHANGES, round 2.
+ - The architecture passes as in round 1; nothing found here changes it. B-1 closed; B-2 closed in substance (the allow-list re-derived and its sourcing
+   re-checked here); B-3 and B-4 closed in substance, with new defects created by their fixes.
+ - BLOCKING, to be discharged in revision 3 before the page goes to the question-check agent: R-1 (one lettering convention), R-2 (the recommended form's real
+   costs and its layout contract), R-3 (the no-argument behaviour of the boot-image check and the callers it breaks), R-4 (the ADR's stale and unconditional text).
+ - NON-BLOCKING: M-1..M-11, discharged or dispositioned in the revision record.
+ - Condition on the PASS: a narrow delta check of revision 3 against R-1..R-4 only (this subagent, Opus; R-1 and R-4 are checkable by grep, R-2 and R-3 need a
+   reading), then his question-check rule, then his ratification. Gate 3 does not start before it (Manifest 6.3). Gate 3 on Opus stands; under form B Gate 3
+   writes hand assembly, which is still the "new mechanism" shape rule 13 assigned to Opus; no Fable finding is needed.
+ - The Q2 recommendation (hand assembly) is not a finding: it is defensible under 7.3 and remains his to overrule.

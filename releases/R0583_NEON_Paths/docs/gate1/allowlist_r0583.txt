@@ -1,0 +1,71 @@
+R0583 Gate 1 REVISION 2 - THE ALLOW-LIST (spec NP-6.7; Gate 2 round 1 B-2 and its addendum). Model in force: Sonnet 5.5.
+==================================================================================================================================
+WHAT THIS IS. The FP/SIMD-operand instructions the BOARD COMPILER (aarch64-none-elf-gcc 15.2.1 20251203) emitted for the two kernel units in their spec-revision-2 form
+(docs/gate1/tools/allowlist/den_kernel.c.txt, pa_kernel.c.txt: ONE external function each, Paula's entry read by one 8-byte vld1_s8, no memcpy), with the OBJECT library's flags
+(-std=gnu17 -Wall -Wextra -Werror -ffreestanding -fno-builtin -O3 -mcpu=cortex-a72 -flto), linked with a -mgeneral-regs-only caller as the image links; four variants
+(base, -ffunction-sections, -mno-outline-atomics, and -fno-lto objects); the filter used is tools/rpi4_fpsimd_filter.sh itself. Raw log: tools/allowlist/run1_log.txt
+(run under flock -x /home/francesco/aminds-build/.timing.lock, TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19; MEASURED 2026-12-07).
+THIS LIST IS THE REVISION-2 READING OF A TOY LINK. The list that counts is re-read at Gate 3 from the SHIPPED ELF (form A: the compiler's output) or is the written .S (the recommended hand-assembly form): same mnemonics
+are the starting text. Each mnemonic below has its DDI 0487 M.d C7 excerpt committed in docs/gate1/sources/ddi0487_md_c7_allowlist_excerpts_r0583.txt.
+
+MEASURED FACTS (run1_log.txt)
+ - am_den_spr_step_neon: 48 instructions (LTO, constprop clone .constprop.0 of 0xb4 bytes), 53 in the -fno-lto object; calls (bl/blr): 0.
+ - am_pa_tap_neon: 96 instructions (LTO, .constprop.0, 0x178 bytes), 91 in the -fno-lto object; calls (bl/blr): 0 (the Gate 1 prototype's `bl memcpy` is gone with the memcpy: Gate 2 addendum, N-9 measured, fixed in NP-4.3/P0).
+ - callee-saved d8-d15/v8-v15 used: none (no prologue/epilogue). The union of the four variants is the list below. [Revision 3, Gate 2 M-10: the variants do NOT all agree. The two LTO variants are `.constprop.0` clones specialised to the toy caller's constants (q = 0, c = 1, docs/gate1/tools/allowlist/caller.c.txt), so they contain the EVEN branch only and no `dup`; the `dup` comes from the -fno-lto object, where c is not a constant. The union is right because the -fno-lto object is in it, not because the variants agree; under form A the SHIPPED ELF, with the real callers' arguments, is the read that counts at Gate 3. Revision 3 also makes the permit per (mnemonic, operand shape): Gate 3 turns each row below into one row per emitted shape, each with its DDI form page (Gate 2 M-2).]
+ - Only the two kernel symbols hold SIMD operands in the toy ELF ('anchor', the -mgeneral-regs-only caller, holds none: the scan's filter prints only the two kernels' instructions).
+ - The compiler lowered every vbslq_u16/vbsl_u8 to BIT and BIF (never BSL): the exactness text E4 (spec NP-3.5) is corrected to cite BIT/BIF (C7.2.24, C7.2.23). Also emitted: LDR/LDUR/LDP/STR/STUR/STP (SIMD&FP), MOVI, MVNI, UMOV, MOV (alias forms), BIC (immediate), DUP (general): all sourced below.
+ - tools/rpi4_fpsimd_filter.sh printed a `tbnz w1, #0, b4 <...+0xb4>` line in the UNLINKED -fno-lto object: its bare-hex branch target `b4` looks like the SIMD register token b4. A false positive of the existing filter that cannot occur in a linked image (targets are 5+ hex digits at 0x80000 and up); recorded, not changed here (the filter is byte for byte ADR-0078 D3.5's).
+ - Differentials on these exact forms (the kernels as separate units linked to the proto drivers, host gcc 14.2.0): Denise 3,000,000 x 3 draws + 2000 x 908 periods: 0 mismatches; Paula (8-byte vld1_s8 form) 3,000,000 x 3 taps: 0 mismatches.
+
+THE LIST (mnemonic as objdump prints it; "reads FPCR: no / writes FPSR: no" is derived by grep over the committed excerpt's Operation text for FPSR, FPCR, FPRounding*, FPProcess*, FPDefaultNaN*, FPUnpack*, FPStatus*, QC: none found for any of the rows)
+
+--- am_den_spr_step_neon : 20 mnemonics
+  add    | add v.8b/.8h, v, v (ADD vector) | C7.2.2 ADD (vector) [C7-2943..C7-2944] | reads FPCR: no / writes FPSR: no
+  addv   | addv b, v.8b | C7.2.6 ADDV [C7-2951..C7-2952] | reads FPCR: no / writes FPSR: no
+  and    | and v.8b, v, v | C7.2.11 AND (vector) [C7-2957..C7-2958] | reads FPCR: no / writes FPSR: no
+  bic    | bic v.8h, #0xff, lsl #8 (immediate form) | C7.2.21 BIC (vector, immediate) [C7-2975..C7-2976] | reads FPCR: no / writes FPSR: no
+  bif    | bif v.8b, v, v | C7.2.23 BIF [C7-2979..C7-2980] | reads FPCR: no / writes FPSR: no
+  bit    | bit v.8b, v, v | C7.2.24 BIT [C7-2981..C7-2982] | reads FPCR: no / writes FPSR: no
+  cmeq   | cmeq v.8h, v, v (register) | C7.2.28 CMEQ (register) [C7-2989..C7-2991] | reads FPCR: no / writes FPSR: no
+  cmtst  | cmtst v.8b, v, v | C7.2.38 CMTST [C7-3014..C7-3016] | reads FPCR: no / writes FPSR: no
+  dup    | dup v.8h, w (general; seen in the -fno-lto object where c is a run-time argument) | C7.2.41 DUP (general) [C7-3023..C7-3024] | reads FPCR: no / writes FPSR: no
+  ldp    | ldp q/d, q/d, [x, #imm] | C7.2.229 LDP (SIMD&FP) [C7-3524..C7-3527] | reads FPCR: no / writes FPSR: no
+  ldr    | ldr d/q, [x, #imm] (immediate form) | C7.2.230 LDR (immediate, SIMD&FP) [C7-3528..C7-3532] | reads FPCR: no / writes FPSR: no
+  ldur   | ldur q/d, [x, #imm] | C7.2.235 LDUR (SIMD&FP) [C7-3545..C7-3546] | reads FPCR: no / writes FPSR: no
+  movi   | movi v.8b/.8h/.2s, #imm (incl. msl) | C7.2.247 MOVI [C7-3570..C7-3572] | reads FPCR: no / writes FPSR: no
+  orr    | orr v.8b, v, v | C7.2.256 ORR (vector, register) [C7-3589..C7-3590] | reads FPCR: no / writes FPSR: no
+  stp    | stp d/q, d/q, [x, #imm] | C7.2.386 STP (SIMD&FP) [C7-3922..C7-3925] | reads FPCR: no / writes FPSR: no
+  stur   | stur q, [x, #imm] | C7.2.391 STUR (SIMD&FP) [C7-3940..C7-3941] | reads FPCR: no / writes FPSR: no
+  sxtl   | sxtl v.8h, v.8b; sxtl v.4s, v.4h (alias of SSHLL #0) | C7.2.396 SXTL, SXTL2 [C7-3952..C7-3953] ; C7.2.360 SSHLL, SSHLL2 [C7-3848..C7-3850] | reads FPCR: no / writes FPSR: no
+  umov   | umov w, v.b[n] | C7.2.430 UMOV [C7-4026..C7-4027] | reads FPCR: no / writes FPSR: no
+  ushr   | ushr v.8h, v.8h, #15 | C7.2.451 USHR [C7-4084..C7-4086] | reads FPCR: no / writes FPSR: no
+  xtn    | xtn v.8b, v.8h | C7.2.461 XTN, XTN2 [C7-4105..C7-4106] | reads FPCR: no / writes FPSR: no
+
+--- am_pa_tap_neon : 23 mnemonics
+  add    | add v.8b/.8h, v, v (ADD vector) | C7.2.2 ADD (vector) [C7-2943..C7-2944] | reads FPCR: no / writes FPSR: no
+  and    | and v.8b, v, v | C7.2.11 AND (vector) [C7-2957..C7-2958] | reads FPCR: no / writes FPSR: no
+  ldp    | ldp q/d, q/d, [x, #imm] | C7.2.229 LDP (SIMD&FP) [C7-3524..C7-3527] | reads FPCR: no / writes FPSR: no
+  ldr    | ldr d/q, [x, #imm] (immediate form) | C7.2.230 LDR (immediate, SIMD&FP) [C7-3528..C7-3532] | reads FPCR: no / writes FPSR: no
+  ldur   | ldur q/d, [x, #imm] | C7.2.235 LDUR (SIMD&FP) [C7-3545..C7-3546] | reads FPCR: no / writes FPSR: no
+  mov    | mov d, v.d[n]; mov s, v.s[n] (MOV (scalar), alias of DUP (element)); mov v.8b, v.8b (MOV (vector), alias of ORR) | C7.2.242 MOV (scalar) [C7-3561..C7-3562] ; C7.2.40 DUP (element) [C7-3019..C7-3022] ; C7.2.245 MOV (vector) [C7-3567..C7-3567] ; C7.2.256 ORR (vector, register) [C7-3589..C7-3590] | reads FPCR: no / writes FPSR: no
+  movi   | movi v.8b/.8h/.2s, #imm (incl. msl) | C7.2.247 MOVI [C7-3570..C7-3572] | reads FPCR: no / writes FPSR: no
+  mul    | mul v.4h, v, v (vector) | C7.2.249 MUL (vector) [C7-3576..C7-3577] | reads FPCR: no / writes FPSR: no
+  mvni   | mvni v.2s, #imm, msl | C7.2.251 MVNI [C7-3579..C7-3580] | reads FPCR: no / writes FPSR: no
+  rev64  | rev64 v.4h, v.4h | C7.2.264 REV64 [C7-3605..C7-3606] | reads FPCR: no / writes FPSR: no
+  shl    | shl v.2s, v.2s, #12 | C7.2.298 SHL [C7-3666..C7-3668] | reads FPCR: no / writes FPSR: no
+  shrn   | shrn v.2s, v.2d, #30 | C7.2.300 SHRN, SHRN2 [C7-3672..C7-3674] | reads FPCR: no / writes FPSR: no
+  smax   | smax v.2s | C7.2.312 SMAX [C7-3697..C7-3698] | reads FPCR: no / writes FPSR: no
+  smin   | smin v.2s | C7.2.315 SMIN [C7-3703..C7-3704] | reads FPCR: no / writes FPSR: no
+  smlal  | smlal v.2d, v.2s, v.2s | C7.2.319 SMLAL, SMLAL2 (vector) [C7-3712..C7-3714] | reads FPCR: no / writes FPSR: no
+  smlsl  | smlsl v.2d, v.2s, v.2s | C7.2.321 SMLSL, SMLSL2 (vector) [C7-3718..C7-3720] | reads FPCR: no / writes FPSR: no
+  srshr  | srshr v.2s, v.2s, #12 | C7.2.357 SRSHR [C7-3839..C7-3841] | reads FPCR: no / writes FPSR: no
+  stp    | stp d/q, d/q, [x, #imm] | C7.2.386 STP (SIMD&FP) [C7-3922..C7-3925] | reads FPCR: no / writes FPSR: no
+  str    | str h, [x] (immediate form) | C7.2.387 STR (immediate, SIMD&FP) [C7-3926..C7-3930] | reads FPCR: no / writes FPSR: no
+  sxtl   | sxtl v.8h, v.8b; sxtl v.4s, v.4h (alias of SSHLL #0) | C7.2.396 SXTL, SXTL2 [C7-3952..C7-3953] ; C7.2.360 SSHLL, SSHLL2 [C7-3848..C7-3850] | reads FPCR: no / writes FPSR: no
+  umin   | umin v.4h | C7.2.422 UMIN [C7-4007..C7-4008] | reads FPCR: no / writes FPSR: no
+  zip1   | zip1 v.2s | C7.2.462 ZIP1 [C7-4107..C7-4108] | reads FPCR: no / writes FPSR: no
+  zip2   | zip2 v.2s | C7.2.463 ZIP2 [C7-4109..C7-4110] | reads FPCR: no / writes FPSR: no
+
+PAGES THAT NAME NO TRAP-CHECK OF THEIR OWN. The excerpts of the alias pages SXTL (C7.2.396), MOV (scalar) (C7.2.242), MOV (vector) (C7.2.245) carry no Operation text of their own (they point to the base instruction): the base pages SSHLL (C7.2.360), DUP (element) (C7.2.40) and ORR (vector, register) (C7.2.256) are committed too and hold the Operation (AArch64_CheckFPAdvSIMDEnabled). The loads and stores (LDP/LDR/LDUR/STP/STR/STUR SIMD&FP) call AArch64_CheckFPEnabled: the same CPACR_EL1/CPTR_EL2 enable (FPEN, proved on every core).
+EXCLUDED, NOT ON THE LIST (read their pages: they SET FPSR.QC; Gate 2 B-2): SUQADD (C7.2.395, C7-3949..3951) and USQADD (C7.2.453, C7-4088..4090), SQRSHRN (C7.2.344, C7-3797..3800), every SQ*/UQ*; every floating-point operation; FMOV (general) (C7.2.157, C7-3327..3329; its page shows no FPCR/FPSR access) is not emitted by the kernels in these four variants and is therefore not listed. The four excluded pages are committed at the end of the excerpt file.
+HOW A MNEMONIC IS ADDED: a person reads the instruction's DDI page, commits the excerpt, writes the row with the "reads FPCR / writes FPSR" line, and the list file changes in the same commit (NP-6.1).

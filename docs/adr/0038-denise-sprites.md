@@ -723,3 +723,11 @@ Marks: [SOURCED] | [ADOPTED] (his 2026-12-04 "a: adotto come ipotesi (Recommende
 
 ### A1.8 Register
   C-DS1's trigger unchanged (a hardware capture aligning a sprite's left edge with the window's); R-DIW-WRAP-HW's sprite band (A1.5) added to it.
+
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **D3 (row 9, ANNOTATES).** STEP 1 and STEP 2 of the sprite phase may be computed by `am_den_spr_step_neon` (the AArch64 kernel, eight channels at once) where the build defines AM_SIMD_NEON; their scalar text, moved verbatim into `den_spr_step_scalar`, is the contract; the single call site of `den_sprites` in `den_tick` is unchanged.

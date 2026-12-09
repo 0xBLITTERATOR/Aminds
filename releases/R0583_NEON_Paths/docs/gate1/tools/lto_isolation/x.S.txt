@@ -1,0 +1,8 @@
+    .text
+    .global simd_asm
+simd_asm:
+    ldr     d0, [x0]
+    cmtst   v0.8b, v0.8b, v0.8b
+    addv    b0, v0.8b
+    umov    w0, v0.b[0]
+    ret

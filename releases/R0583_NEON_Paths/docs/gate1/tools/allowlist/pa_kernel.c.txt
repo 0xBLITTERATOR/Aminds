@@ -1,0 +1,75 @@
+/*
+ * R0583 Gate 1 REVISION 2 - the Paula kernel UNIT as spec revision 2 NP-4 writes it: exactly ONE external function, the helper inlined (a macro-free static
+ * inline: the allow-list run checks that the object holds no other function), the entry's outsample read as ONE 8-byte vld1_s8 (bytes 2..9 of the 14-byte
+ * entry, all inside it; Gate 2 N-9: no memcpy, so no call under -fno-builtin). PROTOTYPE, NOT src/. The types mirror am_pa_entry_t (include/aminds/am_paula.h:40-45)
+ * and the two state arrays of am_paula_t. Model in force: Sonnet 5.5.
+ */
+#include <stdint.h>
+#include <arm_neon.h>
+
+#define AUD_FLT_Q      30
+#define AUD_FLT_SHIFT  12
+#define AUD_FLT_RND    (((int64_t)1) << (AUD_FLT_Q - 1))
+
+static const int32_t k_aud_flt_bq[2][5] = {
+    {   58541099,  117082200,   58541099, -1262928566,  423351140 },
+    {   72022117,  144044236,   72022117, -1553759504,  768106150 }
+};
+static const int32_t k_aud_flt_op[3] = { 242206115,  242206114, -589329595 };
+
+typedef struct { int32_t aud_flt_bq[2][2][4]; int32_t aud_flt_op[2][2]; } am_paula_t;
+typedef struct { uint8_t kind; uint8_t hpos; int8_t outsample[4]; uint16_t vol[4]; } am_pa_entry_t;
+_Static_assert(sizeof(am_pa_entry_t) == 14u, "am_pa_entry_t is 14 bytes: the 8-byte load at outsample ends at byte 9");
+
+static inline int32x2_t bq_neon(int32_t *stL, int32_t *stR, const int32_t *k, int32x2_t x)
+{
+    int32x4_t a0 = vld1q_s32(stL), a1 = vld1q_s32(stR);
+    int32x4_t xs = vzip1q_s32(a0, a1);
+    int32x4_t ys = vzip2q_s32(a0, a1);
+    int32x2_t x1 = vget_low_s32(xs), x2 = vget_high_s32(xs), y1 = vget_low_s32(ys), y2 = vget_high_s32(ys);
+    int64x2_t acc = vdupq_n_s64(AUD_FLT_RND);
+    int32x2_t y;
+    acc = vmlal_s32(acc, x1, vdup_n_s32(k[1]));
+    acc = vmlal_s32(acc, x2, vdup_n_s32(k[2]));
+    acc = vmlsl_s32(acc, y1, vdup_n_s32(k[3]));
+    acc = vmlsl_s32(acc, y2, vdup_n_s32(k[4]));
+    acc = vmlal_s32(acc, x,  vdup_n_s32(k[0]));
+    y = vshrn_n_s64(acc, AUD_FLT_Q);
+    vst1q_s32(stL, vcombine_s32(vzip1_s32(x, x1), vzip1_s32(y, y1)));
+    vst1q_s32(stR, vcombine_s32(vzip2_s32(x, x1), vzip2_s32(y, y1)));
+    return y;
+}
+
+void am_pa_tap_neon(am_paula_t *p, const am_pa_entry_t *e, int16_t *fl, int16_t *fr)
+{
+    int8x8_t o8;
+    int16x4_t o, s, m;
+    int32x2_t yr;
+    uint16x4_t v;
+    int32x2_t x, y, xo, yo, o0, o1;
+    int64x2_t acc;
+
+    o8 = vld1_s8(e->outsample);                       /* 8 bytes from outsample: outsample[0..3] and the first 4 bytes of vol[]; only the low 4 lanes are used */
+    o  = vget_low_s16(vmovl_s8(o8));
+    v  = vmin_u16(vand_u16(vld1_u16(e->vol), vdup_n_u16(0x7Fu)), vdup_n_u16(64u));
+    s  = vmul_s16(o, vreinterpret_s16_u16(v));
+    m  = vadd_s16(s, vrev64_s16(s));
+    x  = vshl_n_s32(vget_low_s32(vmovl_s16(m)), AUD_FLT_SHIFT);
+    x  = bq_neon(p->aud_flt_bq[0][0], p->aud_flt_bq[1][0], k_aud_flt_bq[0], x);
+    x  = bq_neon(p->aud_flt_bq[0][1], p->aud_flt_bq[1][1], k_aud_flt_bq[1], x);
+    o0 = vld1_s32(p->aud_flt_op[0]);
+    o1 = vld1_s32(p->aud_flt_op[1]);
+    xo = vzip1_s32(o0, o1);
+    yo = vzip2_s32(o0, o1);
+    acc = vdupq_n_s64(AUD_FLT_RND);
+    acc = vmlal_s32(acc, xo, vdup_n_s32(k_aud_flt_op[1]));
+    acc = vmlsl_s32(acc, yo, vdup_n_s32(k_aud_flt_op[2]));
+    acc = vmlal_s32(acc, x,  vdup_n_s32(k_aud_flt_op[0]));
+    y = vshrn_n_s64(acc, AUD_FLT_Q);
+    vst1_s32(p->aud_flt_op[0], vzip1_s32(x, y));
+    vst1_s32(p->aud_flt_op[1], vzip2_s32(x, y));
+    yr = vrshr_n_s32(y, AUD_FLT_SHIFT);
+    yr = vmin_s32(vmax_s32(yr, vdup_n_s32(-32768)), vdup_n_s32(32767));
+    *fl = (int16_t)vget_lane_s32(yr, 0);
+    *fr = (int16_t)vget_lane_s32(yr, 1);
+}

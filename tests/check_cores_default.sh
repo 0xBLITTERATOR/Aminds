@@ -104,6 +104,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  2026-12-03: a twenty-first layer, the first to come off - R0578's pinned declared patch of the board CMakeLists (the option AMINDS_USB_PAD2, its computed default, the refusal R0578-1, the macro on every unit, the
 #  banner token) comes off first of all, before R0577's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0578_DECLARED (cut by releases/R0578_USB_Two_Players/tests/host/recut_declared_r0578.sh). TERMS
 #  unchanged: the cores default does not read AMINDS_USB_PAD2 (CD7 exempts it).]
+# [Amended by ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08 ("a: ratifico (Recommended)"; form B); AMENDED BY NAME at R0583's Gate 3, 2026-12-08 (found by R0583's development pass over the
+#  verify recipe): a twenty-fifth layer, the first to come off - R0583's pinned declared patch of the board CMakeLists (the option AMINDS_SIMD_NEON computed from AMINDS_SMP, its refusal, the two .S
+#  sources, the definition, the banner token, --expect-simd) comes off first of all, before R0578's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0583_DECLARED (cut by
+#  releases/R0583_NEON_Paths/tests/host/recut_declared_r0583.sh). TERMS unchanged: the cores default does not read AMINDS_SIMD_NEON (CD7 exempts it).]
+pf83 = os.path.join(root, "releases/R0583_NEON_Paths/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod83 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m83 = re.search(r'R0583_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod83)
+if not os.path.exists(pf83) or not m83 or m83.group(1) != hashlib.sha256(open(pf83, "rb").read()).hexdigest():
+    bad.append("R0583's declared patch is missing or differs from R0583_DECLARED's pin")
+else:
+    t83 = tempfile.mkdtemp(prefix="cd1r0583.")
+    p83 = os.path.join(t83, "pre_r0583")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p83, p, pf83], capture_output=True).returncode != 0:
+        bad.append("R0583's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p83
 pf78 = os.path.join(root, "releases/R0578_USB_Two_Players/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod78 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m78 = re.search(r'R0578_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod78)
@@ -598,6 +614,8 @@ EXEMPT = {
     "AMINDS_USB_PTR": "a feature of the shipped configuration since P6 (R0577, ADR-0090 A6.1), default computed by S, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it: the mouse and the Competition Pro joystick on core 3 (R0574; refused without AMINDS_USB_KBD, R0574-1)",
     # [Amended by R0578 (ADR-0090 A7, ADR-0093 A3; spec usb_two_players.txt revision 4, TP-3.2; RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"; Gate 3, 2026-12-03): the new input AMINDS_USB_PAD2, by name]
     "AMINDS_USB_PAD2": "a feature of the shipped configuration from R0578 (ADR-0090 A7), default computed by S AND the effective AMINDS_USB_PAD, a dependent of AMINDS_FLIP_CORE through S; the cores condition does not read it: two USB joysticks as two players (R0578; refused without AMINDS_USB_PAD, R0578-1)",
+    # [Amended by R0583 (ADR-0094 D3, D4.2; spec neon_paths.md revision 4, NP-5.6; RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; Gate 3, 2026-12-08): the new input AMINDS_SIMD_NEON, by name]
+    "AMINDS_SIMD_NEON": "a machine-build option of the shipped configuration from R0583 (ADR-0094 D3), default AUTO computed from AMINDS_SMP (NEON in every AMINDS_SMP image, the scalar text otherwise; ON refused without AMINDS_SMP); the cores condition does not read it: the two NEON kernels change how Denise's sprite steps and Paula's tap compute the same integers, not whether the cores are on",
 }
 inputs = set()
 inputs |= set(re.findall(r"^\s*option\((AMINDS_[A-Z0-9_]+)\b", txt, re.M))

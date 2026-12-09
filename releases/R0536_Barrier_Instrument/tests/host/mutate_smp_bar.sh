@@ -121,7 +121,11 @@ def fresh():
                "releases/R0581_Full_Height/tests/host/declared",
                # [Amended by ADR-0084 Amendment A-4 (R0582), RATIFIED by Francesco 2026-12-07 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0582 Gate 3, 2026-12-07 (specs/clean_core2.md
                #  CC-15.12 row 10): the twenty-fourth layer's declared directory is copied too (the frozen view takes R0582's am_fb_rpi4.c, am_fb_rpi4.h and main.c patches off first). Nothing else changes.]
-               "releases/R0582_Clean_Core2/tests/host/declared"):
+               "releases/R0582_Clean_Core2/tests/host/declared",
+               # [Amended by ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08 ("a: ratifico (Recommended)"; form B); AMENDED BY NAME at R0583 Gate 3, 2026-12-08: the twenty-fifth layer's
+               #  declared directory is copied too (the frozen view and CD1 take R0583's board CMakeLists patch off first; without it the unmutated copy fails CD1). Found by R0583 Gate 3's
+               #  development pass over the verify recipe (R0543's runner stopped on the unmutated copy). Nothing else changes.]
+               "releases/R0583_NEON_Paths/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 

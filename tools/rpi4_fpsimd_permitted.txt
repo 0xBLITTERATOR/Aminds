@@ -1,0 +1,78 @@
+# tools/rpi4_fpsimd_permitted.txt - R0583 (ADR-0094 D4, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", his Q3 a; specs/neon_paths.md
+# revision 4, NP-6.1, NP-6.7). THE ALLOW-LIST OF THE IMAGE'S FP/SIMD SCAN, BY ADDRESS: the only symbols in which an FP/SIMD operand may appear, and
+# in each the only (mnemonic, operand shape) pairs that may. Read by tools/rpi4_fpsimd_permit.py through tools/rpi4_fpsimd_filter.sh --permit,
+# from tools/check_rpi4_boot_image.sh on every image whose banner carries ' simd=neon'.
+#
+# UNDER FORM B THIS LIST IS THE WRITTEN .S's OWN INSTRUCTION LIST (NP-5.8 (e)): every row is a (mnemonic, shape) that src/machine/am_den_neon.S
+# or am_pa_neon.S assembles to, and nothing else; releases/R0583_NEON_Paths/tests/host/check_r0583_structure.sh T-ALLOW proves the two sets
+# EQUAL (each kernel's assembled FP/SIMD lines against its block) and that each row's DDI 0487 M.d section is committed in
+# releases/R0583_NEON_Paths/docs/gate1/sources/ddi0487_md_c7_allowlist_excerpts_r0583.txt with no FPSR, FPCR, FPRounding*, FPProcess*,
+# FPDefaultNaN*, FPUnpack*, FPStatus* or QC token in its text (re-derivable by that grep: "reads FPCR: no / writes FPSR: no"). An alias row names
+# its base page too (SXTL -> SSHLL, MOV (vector) -> ORR, MOV (scalar) -> DUP (element)).
+# HOW A ROW IS ADDED (NP-6.1): a person reads the instruction's DDI page, commits the excerpt, writes the row, in the same commit as the .S edit.
+# The shape: the operand text with annotations and whitespace removed, immediates as #, lane indices as [], register numbers dropped.
+# Format: "symbol <name>" opens a block; rows are <mnemonic> TAB <shape> TAB <section(s), ';'-separated> TAB <manual pages> TAB <title>.
+
+symbol am_den_spr_step_neon
+add	v.8b,v.8b,v.8b	C7.2.2	C7-2943..C7-2944	ADD (vector)
+addv	b,v.8b	C7.2.6	C7-2951..C7-2952	ADDV
+and	v.16b,v.16b,v.16b	C7.2.11	C7-2957..C7-2958	AND (vector)
+and	v.8b,v.8b,v.8b	C7.2.11	C7-2957..C7-2958	AND (vector)
+bic	v.8h,#,lsl#	C7.2.21	C7-2975..C7-2976	BIC (vector, immediate)
+bit	v.16b,v.16b,v.16b	C7.2.24	C7-2981..C7-2982	BIT
+bit	v.8b,v.8b,v.8b	C7.2.24	C7-2981..C7-2982	BIT
+cmeq	v.8h,v.8h,v.8h	C7.2.28	C7-2989..C7-2991	CMEQ (register)
+cmtst	v.8b,v.8b,v.8b	C7.2.38	C7-3014..C7-3016	CMTST
+dup	v.8h,w	C7.2.41	C7-3023..C7-3024	DUP (general)
+ldr	q,[x]	C7.2.230	C7-3528..C7-3532	LDR (immediate, SIMD&FP)
+ldr	q,[x,#]	C7.2.230	C7-3528..C7-3532	LDR (immediate, SIMD&FP)
+ldr	d,[x]	C7.2.230	C7-3528..C7-3532	LDR (immediate, SIMD&FP)
+ldr	d,[x,#]	C7.2.230	C7-3528..C7-3532	LDR (immediate, SIMD&FP)
+movi	v.8h,#	C7.2.247	C7-3570..C7-3572	MOVI
+movi	v.8b,#	C7.2.247	C7-3570..C7-3572	MOVI
+orr	v.16b,v.16b,v.16b	C7.2.256	C7-3589..C7-3590	ORR (vector, register)
+shl	v.8h,v.8h,#	C7.2.298	C7-3666..C7-3668	SHL
+str	q,[x]	C7.2.387	C7-3926..C7-3930	STR (immediate, SIMD&FP)
+str	q,[x,#]	C7.2.387	C7-3926..C7-3930	STR (immediate, SIMD&FP)
+str	d,[x,#]	C7.2.387	C7-3926..C7-3930	STR (immediate, SIMD&FP)
+sxtl	v.8h,v.8b	C7.2.396;C7.2.360	C7-3952..C7-3953; C7-3848..C7-3850	SXTL, SXTL2; SSHLL, SSHLL2
+umov	w,v.b[]	C7.2.430	C7-4026..C7-4027	UMOV
+ushr	v.8h,v.8h,#	C7.2.451	C7-4084..C7-4086	USHR
+xtn	v.8b,v.8h	C7.2.461	C7-4105..C7-4106	XTN, XTN2
+
+symbol am_pa_tap_neon
+add	v.4h,v.4h,v.4h	C7.2.2	C7-2943..C7-2944	ADD (vector)
+and	v.8b,v.8b,v.8b	C7.2.11	C7-2957..C7-2958	AND (vector)
+ldp	q,q,[x,#]	C7.2.229	C7-3524..C7-3527	LDP (SIMD&FP)
+ldp	d,d,[x,#]	C7.2.229	C7-3524..C7-3527	LDP (SIMD&FP)
+ldr	q,[x]	C7.2.230	C7-3528..C7-3532	LDR (immediate, SIMD&FP)
+ldr	q,[x,#]	C7.2.230	C7-3528..C7-3532	LDR (immediate, SIMD&FP)
+ldr	d,[x]	C7.2.230	C7-3528..C7-3532	LDR (immediate, SIMD&FP)
+ldr	d,[x,#]	C7.2.230	C7-3528..C7-3532	LDR (immediate, SIMD&FP)
+ldur	d,[x,#]	C7.2.235	C7-3545..C7-3546	LDUR (SIMD&FP)
+mov	v.16b,v.16b	C7.2.245;C7.2.256	C7-3567..C7-3567; C7-3589..C7-3590	MOV (vector); ORR (vector, register)
+mov	h,v.h[]	C7.2.242;C7.2.40	C7-3561..C7-3562; C7-3019..C7-3022	MOV (scalar); DUP (element)
+movi	v.4h,#	C7.2.247	C7-3570..C7-3572	MOVI
+movi	v.2s,#,msl#	C7.2.247	C7-3570..C7-3572	MOVI
+mul	v.4h,v.4h,v.4h	C7.2.249	C7-3576..C7-3577	MUL (vector)
+mvni	v.2s,#,msl#	C7.2.251	C7-3579..C7-3580	MVNI
+rev64	v.4h,v.4h	C7.2.264	C7-3605..C7-3606	REV64
+shl	v.2s,v.2s,#	C7.2.298	C7-3666..C7-3668	SHL
+shrn	v.2s,v.2d,#	C7.2.300	C7-3672..C7-3674	SHRN, SHRN2
+smax	v.2s,v.2s,v.2s	C7.2.312	C7-3697..C7-3698	SMAX
+smin	v.2s,v.2s,v.2s	C7.2.315	C7-3703..C7-3704	SMIN
+smlal	v.2d,v.2s,v.2s	C7.2.319	C7-3712..C7-3714	SMLAL, SMLAL2 (vector)
+smlal2	v.2d,v.4s,v.4s	C7.2.319	C7-3712..C7-3714	SMLAL, SMLAL2 (vector)
+smlsl	v.2d,v.2s,v.2s	C7.2.321	C7-3718..C7-3720	SMLSL, SMLSL2 (vector)
+smlsl2	v.2d,v.4s,v.4s	C7.2.321	C7-3718..C7-3720	SMLSL, SMLSL2 (vector)
+srshr	v.2s,v.2s,#	C7.2.357	C7-3839..C7-3841	SRSHR
+stp	d,d,[x]	C7.2.386	C7-3922..C7-3925	STP (SIMD&FP)
+stp	d,d,[x,#]	C7.2.386	C7-3922..C7-3925	STP (SIMD&FP)
+str	h,[x]	C7.2.387	C7-3926..C7-3930	STR (immediate, SIMD&FP)
+sxtl	v.8h,v.8b	C7.2.396;C7.2.360	C7-3952..C7-3953; C7-3848..C7-3850	SXTL, SXTL2; SSHLL, SSHLL2
+sxtl	v.4s,v.4h	C7.2.396;C7.2.360	C7-3952..C7-3953; C7-3848..C7-3850	SXTL, SXTL2; SSHLL, SSHLL2
+umin	v.4h,v.4h,v.4h	C7.2.422	C7-4007..C7-4008	UMIN
+zip1	v.4s,v.4s,v.4s	C7.2.462	C7-4107..C7-4108	ZIP1
+zip1	v.2s,v.2s,v.2s	C7.2.462	C7-4107..C7-4108	ZIP1
+zip2	v.4s,v.4s,v.4s	C7.2.463	C7-4109..C7-4110	ZIP2
+zip2	v.2s,v.2s,v.2s	C7.2.463	C7-4109..C7-4110	ZIP2

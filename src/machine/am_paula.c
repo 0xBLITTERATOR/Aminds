@@ -28,6 +28,15 @@
 #include "aminds/am_timing.h"    /* AM_TIMING_CCK_HZ_PAL, the filter's rate */
 #include <stddef.h>
 #include <string.h>
+/* R0583 (ADR-0094 D3, NP-4.2, NP-5.8 (c)): the filter's numbers, ONE text read by this file's tables and by am_pa_neon.S's pool */
+#include "am_pa_coef.h"
+#ifdef AM_SIMD_NEON
+/* R0583: the tap kernel's interface and the _Static_asserts that pin every offset it uses */
+#include "am_pa_neon_layout.h"
+#endif
+#if defined(AM_PAULA_TAP_SELFTEST) && !defined(AM_SIMD_NEON)
+#error "AM_PAULA_TAP_SELFTEST keeps the scalar text beside the kernel: it needs AM_SIMD_NEON"
+#endif
 
 /*
  * THE AUDIO OUTPUT'S LOW-PASS FILTER (ADR-0045 Amendment A1, R0498,
@@ -136,8 +145,7 @@
  * profile (ADR-0020's subject), which is also when the polarity must be
  * sourced.
  */
-#define AUD_FLT_Q      30
-#define AUD_FLT_SHIFT  12
+/* R0583 (Gate 3 D-3): AUD_FLT_Q (30) and AUD_FLT_SHIFT (12) are am_pa_coef.h's, moved there unchanged so that the assembler reads them too */
 #define AUD_FLT_RND    (((int64_t)1) << (AUD_FLT_Q - 1))
 
 /*
@@ -164,15 +172,19 @@ _Static_assert(AM_TIMING_CCK_HZ_PAL == 3546895u
                "the colour clock over the output stage's cadence - re-derive "
                "k_aud_flt_bq/k_aud_flt_op before changing either");
 
+/* R0583 (Gate 3 D-3): THE NUMBERS ARE am_pa_coef.h's (R0498's, unchanged, moved there as integer literals so that am_pa_neon.S's pool is
+ * written from the same text); the tables are written from those macros here, beside the arithmetic that reads them. Compiled where the
+ * scalar text is (below). */
+#if !defined(AM_SIMD_NEON) || defined(AM_PAULA_TAP_SELFTEST)
 static const int32_t k_aud_flt_bq[2][5] = {
     /* Q = 0.6180339887: b0, b1, b2, a1, a2 */
-    {   58541099,  117082200,   58541099, -1262928566,  423351140 },
+    { AM_PA_K_BQ0_B0, AM_PA_K_BQ0_B1, AM_PA_K_BQ0_B2, AM_PA_K_BQ0_A1, AM_PA_K_BQ0_A2 },
     /* Q = 1.6180339887 */
-    {   72022117,  144044236,   72022117, -1553759504,  768106150 }
+    { AM_PA_K_BQ1_B0, AM_PA_K_BQ1_B1, AM_PA_K_BQ1_B2, AM_PA_K_BQ1_A1, AM_PA_K_BQ1_A2 }
 };
 /* the real pole: b of the CURRENT input, b of the PREVIOUS input, a1 */
 static const int32_t k_aud_flt_op[3] = {
-       242206115,  242206114, -589329595
+    AM_PA_K_OP_B0, AM_PA_K_OP_B1, AM_PA_K_OP_A1
 };
 
 static int32_t aud_flt_bq_step(int32_t *st, const int32_t *k, int32_t x)
@@ -290,6 +302,33 @@ static void pa_stage_output(const am_pa_entry_t *e,
     }
 }
 
+/*
+ * R0583 (ADR-0094 D3, RATIFIED by Francesco 2026-12-08; specs/neon_paths.md revision 4, NP-2.1, NP-4.1) - THE TAP, as am_paula_process
+ * did it in its TAP branch: the stage's per-channel output, the mix by the published side map (ADR-0046 D2/C3), then the output stage's
+ * filter - MOVED VERBATIM into a function of its own (the statements and their order are the branch's; only the locals moved with them).
+ * THIS TEXT IS THE CONTRACT of am_pa_tap_neon (src/machine/am_pa_neon.S): the kernel must give the same two outputs and leave the same
+ * filter state for every state and entry on which this text is defined (NP-2.1). Compiled where the kernel is not, and beside it under
+ * AM_PAULA_TAP_SELFTEST (T-PA-DIFF).
+ */
+static void pa_tap_scalar(am_paula_t *p, const am_pa_entry_t *e, int16_t *fl, int16_t *fr)
+{
+    am_chipset_audio_output_t out;
+    int32_t left = 0;
+    int32_t right = 0;
+    unsigned x;
+
+    pa_stage_output(e, &out);
+    for (x = 0u; x < 4u; x++) {
+        if (out.side[x] == (uint8_t)AM_AUDIO_SIDE_LEFT) {
+            left += (int32_t)out.sample[x];
+        } else {
+            right += (int32_t)out.sample[x];
+        }
+    }
+    pa_filter(p, (int16_t)left, (int16_t)right, fl, fr);
+}
+#endif /* !AM_SIMD_NEON || AM_PAULA_TAP_SELFTEST */
+
 /* ------------------------------------------------------------------------
  * The process (ADR-0067 D3)
  * ------------------------------------------------------------------------ */
@@ -344,12 +383,8 @@ am_status_t am_paula_process(am_paula_t *p, const am_den_record_t *rec,
         const am_pa_entry_t *e = &rec->pa[p->cursor.entry];
 
         if (e->kind == (uint8_t)AM_PA_KIND_TAP) {
-            am_chipset_audio_output_t out;
-            int32_t left = 0;
-            int32_t right = 0;
             int16_t fl = 0;
             int16_t fr = 0;
-            unsigned x;
             am_pa_sample_t *s;
 
             if (free_slots == 0u) {
@@ -359,16 +394,14 @@ am_status_t am_paula_process(am_paula_t *p, const am_den_record_t *rec,
             }
             /* the Reference's tap, in its order: the stage's per-channel
              * output, the mix by the published side map (ADR-0046 D2/C3),
-             * then the output stage's filter */
-            pa_stage_output(e, &out);
-            for (x = 0u; x < 4u; x++) {
-                if (out.side[x] == (uint8_t)AM_AUDIO_SIDE_LEFT) {
-                    left += (int32_t)out.sample[x];
-                } else {
-                    right += (int32_t)out.sample[x];
-                }
-            }
-            pa_filter(p, (int16_t)left, (int16_t)right, &fl, &fr);
+             * then the output stage's filter - R0583 (ADR-0094 D3): in
+             * the kernel, or in pa_tap_scalar, its contract; after the
+             * stop above, so a refused entry never touches the filter */
+#ifdef AM_SIMD_NEON
+            am_pa_tap_neon(&p->aud_flt_bq[0][0][0], &e->outsample[0], &fl, &fr);
+#else
+            pa_tap_scalar(p, e, &fl, &fr);
+#endif
             s = &p->ring[p->ring_w];
             s->serial = rec->serial;
             s->frame = rec->frame;

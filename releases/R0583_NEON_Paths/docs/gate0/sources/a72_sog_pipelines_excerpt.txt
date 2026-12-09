@@ -1,0 +1,44 @@
+# Cortex-A72 Software Optimization Guide, ARM UAN 0016A, 10 March 2015; fetched 2026-12-07 from https://documentation-service.arm.com/static/5ed75eeeca06a95ce53f93c7 (sha256 b74576514a8e4ee3be567cc5d9884cc9a70ae59e4411542da2c77375c7c40c4c), text extracted with pdfminer; lines of the extraction as marked; column layout of the tables is flattened by the extractor.
+
+Integer 0/1 (I) 
+
+Integer ALU µops 
+
+Multi-cycle (M) 
+
+Integer shift-ALU, multiply, divide, CRC and sum-of-absolute-differences 
+µops 
+
+Load (L) 
+
+Store (S) 
+
+Load and register transfer µops 
+
+Store and special memory µops 
+
+FP/ASIMD-0 (F0) 
+
+ASIMD ALU, ASIMD misc, ASIMD integer multiply, FP convert, FP misc, 
+FP add, FP multiply, FP divide, crypto µops 
+
+Copyright © 2015 ARM. All rights reserved. 
+ARM UAN 0016A 
+
+Page 6 of 42 
+
+  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+FP/ASIMD-1 (F1) 
+
+ASIMD ALU, ASIMD misc, FP misc, FP add, FP multiply, FP sqrt, ASIMD 
+shift µops 
+
+3  INSTRUCTION CHARACTERISTICS 
+

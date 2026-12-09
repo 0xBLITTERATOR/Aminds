@@ -20,6 +20,14 @@
 #include "aminds/am_engine_profile.h"
 #include <string.h>
 #include <stddef.h>
+#ifdef AM_SIMD_NEON
+/* R0583 (ADR-0094 D2, NP-5.8): the sprite kernel's interface and the _Static_asserts that pin every offset it uses, compiled in every
+ * configuration this unit is built in with the kernel */
+#include "am_den_neon_layout.h"
+#endif
+#if defined(AM_DENISE_SPR_NEON_SELFTEST) && !defined(AM_SIMD_NEON)
+#error "AM_DENISE_SPR_NEON_SELFTEST compares the kernel with the scalar text: it needs AM_SIMD_NEON"
+#endif
 
 static void den_load_words(am_denise_t *den, const uint16_t *words)
 {
@@ -400,92 +408,20 @@ static uint16_t den_colour_reference(const am_denise_t *den, uint8_t b, uint8_t 
 #error "AM_DENISE_SPRQ_SELFTEST needs AM_DENISE_SPRQ_UNGATED, the comparator's switch expression"
 #endif
 
+#if !defined(AM_SIMD_NEON) || defined(AM_DENISE_SPR_NEON_SELFTEST)
 /*
- * ====================================================================
- * R0428 - THE SPRITE PHASE OF ONE HIRES PERIOD (ADR-0038 Decisions 3
- * and 4). ONE CALL SITE, inside den_tick, between ADR-0037 D3's step 5
- * and its step 6 - and the count is a constraint, not an observation:
- * tests/check_denise_structure.sh check (10) asserts it.
- *
- * WHAT IT READS: spr_pos, spr_ctl, spr_data, spr_datb, spr_armed - all
- * R0412's, consumed as stored - plus bplcon0's DBLPF, bplcon2's PF2P
- * and PF1P, and den_color[16..31]. THAT IT READS THE SPRITE REGISTERS
- * DIRECTLY IS LICENSED BY THE CHIP COLUMNS and is not one engine
- * reaching into another's state (Manifest Sec 14.2, Sec 15.6): node0060
- * gives SPRxDATA/SPRxDATB column D and SPRxPOS/SPRxCTL columns A D, so
- * these are DENISE'S OWN REGISTERS which Agnus's DMA merely writes.
- * spr_tick reads their vertical half, den_tick reads their horizontal
- * half, and that division is the hardware's own (ADR-0038 D3, O7).
- *
- * WHAT IT WRITES: only spr_sr_a, spr_sr_b, spr_sr_left and spr_out.
- * The presence byte and the merged colour leave through the return
- * value and *out_present; den_tick does the emitting. SINCE R0433
- * (ADR-0042 D3) IT MAY ALSO WRITE NONE OF THEM: the skip at the head of
- * the function returns the playfield colour with presence 0 when
- * den_spr_quiet says every converter holds no code, has both shifters
- * empty, and is unarmed or armed with both data words 0 (R0553, ADR-0042
- * Amendment A1, D1-A1). The ungated body would have left every field as
- * it is but one: the counter spr_sr_left of a zero-shifter channel,
- * which it would count down or reload and which nothing can read until
- * the next match reloads it or a reset zeroes it (D2-A1). The skip is
- * inside this function and not at its call site, so check (10)'s
- * single-call-site count is untouched.
- *
- * WHY A HELPER AND NOT A SECOND ENGINE AFTER den_tick (ADR-0038's
- * Alternatives): a separate pass would walk 908 periods a second time
- * and would need its own copy of the window and priority state. The
- * merge is one pass with one owner.
- * ====================================================================
+ * R0583 (ADR-0094 D2, RATIFIED by Francesco 2026-12-08; specs/neon_paths.md revision 4, NP-2.1, NP-3.1) - den_sprites' STEP 1 AND STEP 2,
+ * MOVED VERBATIM into a function of their own (the comments are their own; "den_sprites" in them names the phase this function is part
+ * of). It returns the presence byte STEP 2 forms. THIS TEXT IS THE CONTRACT of am_den_spr_step_neon (src/machine/am_den_neon.S): the
+ * kernel must leave the same bytes and return the same byte for EVERY state and argument, reachable or not. It is compiled where the
+ * kernel is not (an x86 host, an AMINDS_SMP=OFF image, the single-TU harnesses, the -DAMINDS_SIMD_NEON=OFF host build) and beside it
+ * under AM_DENISE_SPR_NEON_SELFTEST (the comparator in den_sprites, T-DEN-DIFF, T-REPLAY). It reads spr_pos, spr_ctl, spr_data, spr_datb,
+ * spr_armed and writes only spr_sr_a, spr_sr_b, spr_sr_left and spr_out (ADR-0038's list, unchanged).
  */
-static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t c,
-                            int in_window, uint16_t rgb, uint8_t code,
-                            uint8_t pf1, uint8_t pf2, uint8_t *out_present)
+static uint8_t den_spr_step_scalar(am_denise_t *den, unsigned q, uint16_t c)
 {
     unsigned n;
-    unsigned k;
-    unsigned group = 0u;
     uint8_t present = 0u;
-    uint16_t sprite_rgb = 0u;
-    int found = 0;
-    uint8_t v1;
-    uint8_t v2;
-    int pf1_blocks;
-    int pf2_blocks;
-
-    /*
-     * R0433 (ADR-0042 D3) - THE SPRITE SKIP, AS THE FIRST STATEMENT OF
-     * THE FUNCTION, INSIDE THE ONE CALL SITE'S CALLEE.
-     *
-     * By D1's predicate no converter could RELOAD (none armed), SHIFT
-     * (none loaded) or HOLD a stale code. R0553 (ADR-0042 Amendment A1,
-     * D1-A1): an armed channel with both data words 0 is admitted too, so
-     * a converter CAN reload and shift here - but only zeros: a match
-     * loads 0 into both shifters, a shift of 0-valued shifters emits 0,
-     * and every spr_out is 0 by the predicate. So step 1 would write only
-     * the counter spr_sr_left of a zero-shifter channel (unobservable,
-     * D2-A1), step 2's presence byte is 0, step 3 finds no object and
-     * step 4's resolver is never reached. The ungated function returns
-     * `rgb` with *out_present 0 - and that is exactly what these lines do.
-     *
-     * IT RETURNS `rgb` AND NOT `sprite_rgb`, and the distinction is a
-     * mutation ADR-0042 D5 obligation 10 names: `sprite_rgb` is the
-     * local's initial 0 here, and returning it would paint black over
-     * every idle line. *out_present is written BEFORE the return, so
-     * the period's presence still reaches den_collide and the den_spr
-     * buffer, carrying the 0 the ungated loop would have carried
-     * (ADR-0038 D5, C-DS4).
-     *
-     * The eight spr_out stay 0, which is what the ungated loop would
-     * have left them.
-     */
-    if (den->den_spr_quiet != 0u
-#ifdef AM_DENISE_SPRQ_SELFTEST
-            && !(AM_DENISE_SPRQ_UNGATED)
-#endif
-            ) {
-        *out_present = 0u;
-        return rgb;
-    }
 
     /*
      * STEP 1 - THE PIXEL BOUNDARY, AND ONLY ON AN EVEN q.
@@ -616,7 +552,148 @@ static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t c,
             present = (uint8_t)(present | (uint8_t)(1u << n));
         }
     }
+    return present;
+}
+#endif
+
+#ifdef AM_DENISE_SPR_NEON_SELFTEST
+/* R0583 T-REPLAY / T-DEN-DIFF (NP-10.3): the comparator's report, DEFINED BY THE HARNESS that defines the selftest macro (no file-scope state
+ * here: check_component_observation.sh (7) R3) */
+void am_den_spr_neon_selftest_fail(const am_denise_t *den, unsigned q, uint16_t c, uint8_t present_neon, uint8_t present_scalar);
+#endif
+
+/*
+ * ====================================================================
+ * R0428 - THE SPRITE PHASE OF ONE HIRES PERIOD (ADR-0038 Decisions 3
+ * and 4). ONE CALL SITE, inside den_tick, between ADR-0037 D3's step 5
+ * and its step 6 - and the count is a constraint, not an observation:
+ * tests/check_denise_structure.sh check (10) asserts it.
+ *
+ * WHAT IT READS: spr_pos, spr_ctl, spr_data, spr_datb, spr_armed - all
+ * R0412's, consumed as stored - plus bplcon0's DBLPF, bplcon2's PF2P
+ * and PF1P, and den_color[16..31]. THAT IT READS THE SPRITE REGISTERS
+ * DIRECTLY IS LICENSED BY THE CHIP COLUMNS and is not one engine
+ * reaching into another's state (Manifest Sec 14.2, Sec 15.6): node0060
+ * gives SPRxDATA/SPRxDATB column D and SPRxPOS/SPRxCTL columns A D, so
+ * these are DENISE'S OWN REGISTERS which Agnus's DMA merely writes.
+ * spr_tick reads their vertical half, den_tick reads their horizontal
+ * half, and that division is the hardware's own (ADR-0038 D3, O7).
+ *
+ * WHAT IT WRITES: only spr_sr_a, spr_sr_b, spr_sr_left and spr_out.
+ * The presence byte and the merged colour leave through the return
+ * value and *out_present; den_tick does the emitting. SINCE R0433
+ * (ADR-0042 D3) IT MAY ALSO WRITE NONE OF THEM: the skip at the head of
+ * the function returns the playfield colour with presence 0 when
+ * den_spr_quiet says every converter holds no code, has both shifters
+ * empty, and is unarmed or armed with both data words 0 (R0553, ADR-0042
+ * Amendment A1, D1-A1). The ungated body would have left every field as
+ * it is but one: the counter spr_sr_left of a zero-shifter channel,
+ * which it would count down or reload and which nothing can read until
+ * the next match reloads it or a reset zeroes it (D2-A1). The skip is
+ * inside this function and not at its call site, so check (10)'s
+ * single-call-site count is untouched.
+ *
+ * WHY A HELPER AND NOT A SECOND ENGINE AFTER den_tick (ADR-0038's
+ * Alternatives): a separate pass would walk 908 periods a second time
+ * and would need its own copy of the window and priority state. The
+ * merge is one pass with one owner.
+ * ====================================================================
+ */
+static uint16_t den_sprites(am_denise_t *den, unsigned q, uint16_t c,
+                            int in_window, uint16_t rgb, uint8_t code,
+                            uint8_t pf1, uint8_t pf2, uint8_t *out_present)
+{
+    unsigned k;
+    unsigned group = 0u;
+    uint8_t present = 0u;
+    uint16_t sprite_rgb = 0u;
+    int found = 0;
+    uint8_t v1;
+    uint8_t v2;
+    int pf1_blocks;
+    int pf2_blocks;
+
+    /*
+     * R0433 (ADR-0042 D3) - THE SPRITE SKIP, AS THE FIRST STATEMENT OF
+     * THE FUNCTION, INSIDE THE ONE CALL SITE'S CALLEE.
+     *
+     * By D1's predicate no converter could RELOAD (none armed), SHIFT
+     * (none loaded) or HOLD a stale code. R0553 (ADR-0042 Amendment A1,
+     * D1-A1): an armed channel with both data words 0 is admitted too, so
+     * a converter CAN reload and shift here - but only zeros: a match
+     * loads 0 into both shifters, a shift of 0-valued shifters emits 0,
+     * and every spr_out is 0 by the predicate. So step 1 would write only
+     * the counter spr_sr_left of a zero-shifter channel (unobservable,
+     * D2-A1), step 2's presence byte is 0, step 3 finds no object and
+     * step 4's resolver is never reached. The ungated function returns
+     * `rgb` with *out_present 0 - and that is exactly what these lines do.
+     *
+     * IT RETURNS `rgb` AND NOT `sprite_rgb`, and the distinction is a
+     * mutation ADR-0042 D5 obligation 10 names: `sprite_rgb` is the
+     * local's initial 0 here, and returning it would paint black over
+     * every idle line. *out_present is written BEFORE the return, so
+     * the period's presence still reaches den_collide and the den_spr
+     * buffer, carrying the 0 the ungated loop would have carried
+     * (ADR-0038 D5, C-DS4).
+     *
+     * The eight spr_out stay 0, which is what the ungated loop would
+     * have left them.
+     */
+    if (den->den_spr_quiet != 0u
+#ifdef AM_DENISE_SPRQ_SELFTEST
+            && !(AM_DENISE_SPRQ_UNGATED)
+#endif
+            ) {
+        *out_present = 0u;
+        return rgb;
+    }
+
+#ifdef AM_SIMD_NEON
+    /*
+     * R0583 (ADR-0094 D2, RATIFIED by Francesco 2026-12-08; specs/neon_paths.md revision 4, NP-3.4) - STEP 1 AND STEP 2 IN THE KERNEL.
+     * am_den_spr_step_neon (am_den_neon.S) does den_spr_step_scalar's work for the eight converters at once and returns the same presence
+     * byte; the scalar text below IS its contract (NP-2.1), proved by T-DEN-DIFF and, inside the replay, by the selftest comparator here.
+     * The two base addresses are the two contiguous blocks of am_den_neon_layout.h, whose offsets are pinned against this structure.
+     *
+     * THE EARLY EXIT IS EXACT (NP-3.4): STEP 3's four branches each need a non-zero spr_out of the pair, so present == 0 means found stays
+     * 0 and the scalar text's `if (!found || !in_window) return rgb;` is taken with *out_present 0 - the same rgb, NOT sprite_rgb (ADR-0042
+     * D5 obligation 10; mutant MD15), and *out_present written BEFORE the return (MD16).
+     */
+#ifdef AM_DENISE_SPR_NEON_SELFTEST
+    /* the comparator (T-REPLAY, NP-10.3): the scalar text on the saved state, the state restored, then the kernel; any difference in the
+     * presence byte or in the four written arrays is reported to the harness's hook. The kernel's result is the state left behind. */
+    uint16_t st_a0[8], st_b0[8], st_a1[8], st_b1[8];
+    uint8_t st_l0[8], st_o0[8], st_l1[8], st_o1[8];
+    uint8_t st_ps;
+    memcpy(st_a0, den->spr_sr_a, sizeof st_a0);
+    memcpy(st_b0, den->spr_sr_b, sizeof st_b0);
+    memcpy(st_l0, den->spr_sr_left, sizeof st_l0);
+    memcpy(st_o0, den->spr_out, sizeof st_o0);
+    st_ps = den_spr_step_scalar(den, q, c);
+    memcpy(st_a1, den->spr_sr_a, sizeof st_a1);
+    memcpy(st_b1, den->spr_sr_b, sizeof st_b1);
+    memcpy(st_l1, den->spr_sr_left, sizeof st_l1);
+    memcpy(st_o1, den->spr_out, sizeof st_o1);
+    memcpy(den->spr_sr_a, st_a0, sizeof st_a0);
+    memcpy(den->spr_sr_b, st_b0, sizeof st_b0);
+    memcpy(den->spr_sr_left, st_l0, sizeof st_l0);
+    memcpy(den->spr_out, st_o0, sizeof st_o0);
+#endif
+    present = am_den_spr_step_neon(&den->spr_pos[0], &den->spr_sr_a[0], q, c);
+#ifdef AM_DENISE_SPR_NEON_SELFTEST
+    if (present != st_ps || memcmp(st_a1, den->spr_sr_a, sizeof st_a1) != 0 || memcmp(st_b1, den->spr_sr_b, sizeof st_b1) != 0
+        || memcmp(st_l1, den->spr_sr_left, sizeof st_l1) != 0 || memcmp(st_o1, den->spr_out, sizeof st_o1) != 0) {
+        am_den_spr_neon_selftest_fail(den, q, c, present, st_ps);   /* the period: den_line_vpos, c (the lores position), q */
+    }
+#endif
     *out_present = present;
+    if (present == 0u) {
+        return rgb;
+    }
+#else
+    present = den_spr_step_scalar(den, q, c);
+    *out_present = present;
+#endif
 
     /*
      * STEP 3 - THE WINNING OBJECT: "the lower-numbered sprites appearing

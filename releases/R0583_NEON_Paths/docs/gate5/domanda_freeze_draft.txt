@@ -1,0 +1,14 @@
+R0583 - Gate 5: draft of the freeze question (2026-12-09), to be checked by a fresh agent before it is put.
+
+QUESTION (Italian):
+"R0583, avvio S1: PASSA. I due lettori dicono la stessa cosa; il banco era quello della cattura di R0582 (DF1 con ARKANOID.ADF). Regola L: tutte le 73 finestre fino a t=365 dentro il limite; la peggiore e' t=325 con -28 µs. Le tue risposte: sprite sbagliati no, suono diverso no, immagine e suono come sempre si', scatti o strappi no, firmware uguale si'. Riportato, non giudicato: contro la cattura di R0582 una sola finestra negativa invece di 11, la peggiore -28 invece di -1920, la mediana 3489 invece di 2784. L'immagine contiene R0561 e R0583 insieme e l'avvio e' uno solo: non dice quanto viene da ciascuna e non misura il guadagno dei nuclei NEON (la tua risposta 5 a). Come procedo?"
+
+ a "congela e unisci (Recommended)": "Unisco R0583 in main, verifica completa su un clone pulito (circa 2 ore e 15), registri del congelamento. Immagine di serie: kernel8-r0583-shipped, gli stessi byte di kernel8-r0583-f appena provata, con il suo config.txt; primo rientro kernel8-r0561-shipped. Da qui il NEON e' acceso di serie sulla scheda (sprite sul core 1, Paula sul core 0). Come a R0561, la base di check_cck_structure passa all'immagine provata. La macchina di riferimento non si corregge (R0583 e' esatta). I rilievi del Gate 3 che c'erano gia' prima (vecchi controlli fuori dalla verifica che falliscono uguale sulla base) restano registrati e non bloccano."
+ b "aspetta": "R0583 resta sul suo ramo, l'immagine di serie resta kernel8-r0561-shipped, senza NEON. Decidi tu quando."
+
+SOURCES (worktree /home/francesco/aminds-build/r0583-gate0-wt):
+- releases/R0583_NEON_Paths/docs/gate4/reading_s1.txt, runs/s1/*.txt
+- releases/R0583_NEON_Paths/docs/gate3/run_sheet_s1.txt (incl. AGGIUNTA AL BANCO), gate3_record.txt (findings F-4..F-10, Oracle, verify)
+- releases/R0583_NEON_Paths/docs/gate1/risposte_ratifica.md (his ratification answers, incl. 5 a and 4 a)
+- main /home/francesco/projects/Aminds: releases/R0561_Lazy_CIA/docs/gate5_freeze.txt (precedent), releases/R0561_Lazy_CIA/docs/gate5_finding_bench.txt, CLAUDE.md item 1
+- logs/r0583_s1_f.log and tests' base r0582_s1_f2.log (root-owned, NUL bytes: tr -d '\0' | grep -a)

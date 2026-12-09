@@ -508,3 +508,11 @@ N3 Layout (D3.1 of ADR-0080, the cores layout): the four bytes live in Denise's 
 N4 The Oracle: Denise's rows are the compared quantity (Manifest 17.8); the Reference's chipset holds the same four bytes (appended last in am_chipset_t, ADR-0023 A1's procedure) so the two trees
    compare equal at epsilon = 0 on the acceptance set; the barrier stream (AMBAR2) of each title is cmp-equal to the base's.
 N5 What does not move: the record queue and its depth (Manifest v2.2), the sinks, the presentation (R0579 reads rows), Agnus, the bus process, the Copper, the CIAs, Paula.
+
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **D5 (row 11, AMENDS).** Denise's process has a second unit, `src/machine/am_den_neon.S` (with its private header `am_den_neon_layout.h`), compiled only where AM_SIMD_NEON is defined; the rules that name `am_denise.c` name it too (check_bus_discipline.sh's participant lists; the structure checks of R0583).

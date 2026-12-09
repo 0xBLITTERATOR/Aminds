@@ -1,0 +1,14 @@
+R0583 Gate 3 - T-REPLAY (NP-10.3): run_replay_r0583.sh <host build> 3000, under the timing lock, nice -n 19 (dev3.sh), at the implementation (a4eba6d7's tree). Model in force: Opus 5.5. 2026-12-08.
+Result: rc 0, 264 s.
+-----
+=== R0583 T-REPLAY on the titles: /tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0583-g3/host/refexport_r0583_st, 3000 fields each (ROM sha256 ee05862d8102a084..., read in place) ===
+  [PASS] (W) the exporter holds the kernel and the comparator's hook (AM_DENISE_SPR_NEON_SELFTEST linked)
+  [PASS] (R) workbench_13: 3000 fields replayed with both forms at every period, no difference (exit 0, 64 s)
+  [PASS] (R) workbench_13: its 3000 F lines equal the first 3000 of golden/workbench_13/manifest.txt
+  [PASS] (R) state_of_the_art: 3000 fields replayed with both forms at every period, no difference (exit 0, 67 s)
+  [PASS] (R) state_of_the_art: its 3000 F lines equal the first 3000 of golden/state_of_the_art/manifest.txt
+  [PASS] (R) capricorn_one: 3000 fields replayed with both forms at every period, no difference (exit 0, 56 s)
+  [PASS] (R) capricorn_one: its 3000 F lines equal the first 3000 of golden/capricorn_one/manifest.txt
+  [PASS] (R) spooky: 3000 fields replayed with both forms at every period, no difference (exit 0, 77 s)
+  [PASS] (R) spooky: 3000 F lines (no golden for this title; its frames are T-ORACLE's)
+=== R0583 T-REPLAY on the titles: PASS ===

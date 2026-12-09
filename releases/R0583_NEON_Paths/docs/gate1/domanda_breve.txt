@@ -1,0 +1,5 @@
+R0583 - the SHORT ratification questions as put to Francesco (final, 2026-12-08), after question_check_ratifica.txt (36 claims: 23 TRUE, 10 LOOSE, 1 FALSE, 2 NO SOURCE; corrections E1-E9 applied: rule L no longer said to show "nothing got worse"; the gain may be negative, upper end ~38 %; Paula's 0.4 % an estimate under an assumed 25 % ceiling; the proof on C prototypes, the .S unwritten; R0533 quoted verbatim (the flag); R0558 dated; form B's full costs; 826 are FP/SIMD copies and zeroing; the host default asked (fifth question, second call); "il resto del progetto" replaced by what is ratified).
+The full page is domanda_ratifica_draft.txt revision 4.
+
+CONTEXT (message): as in E1-E4 of question_check_ratifica.txt, in plain Italian.
+Call 1: Forma (E5, E6), Controllo, Avvio (E7), PC (E9). Call 2: Ratifica (E8).

@@ -295,3 +295,11 @@ The large questions (Q1–Q6 of Gate 0) were answered 2026-10-09 and are recorde
    > **[Annotated by ADR-0077 (R0538), DECIDED by Francesco 2026-10-10 ("Go per SMP Substrate"; method ratified with "A-Q1: sì").]** The milestone's go/no-go is DECIDED: GO. The trigger of R-SMP-FLIP ("the milestone's acceptance") is met, and its owner, the first release after the go, is **R0539 = R-SMP-FLIP** (ADR-0077 D5): `AMINDS_SMP` on by default with core 0's FP/SIMD enable (R-SMP-FP0) and the shipped-image benchmark Roadmap `:302` requires (a board benchmark: Francesco's sitting), and the rewording of R-SMP-COMMENTS' three comments. A-Q3 (a) itself stands unchanged.
 
 > **[Annotation, 2026-10-09, Francesco's decision "guardia: a", made at R0535's Gate 3.]** A-Q1's allow-list grows from one file to four. `smp_layout.h`, `smp_rpi4.h` and `smp_rpi4.c` join `smp_entry.S` in `tests/check_pmu_confinement.sh`'s `ALLOWED`, because they name `mdcr_el2` only as a field and an output token. Rule R29 of `tests/check_smp_release.sh` forbids any `mrs`/`msr` of a PMU register in those three files (`releases/R0535_Secondary_Release/docs/gate3_implementation_notes.md`).
+
+---
+
+## Annotation by R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)", form B "a: assembly, forma B (Recommended)"); placed at R0583's Gate 3, 2026-12-08
+
+The clauses above are kept as they were ratified; this note records what ADR-0094 (docs/adr/0094-neon-kernels.md, its Amends table 0094.A) changes or annotates in them.
+
+- **D5.2 and Register R-SMP-ASYNC (row 6, ANNOTATES).** From R0583 cores 0 and 1 use the V registers (inside the kernels, caller-saved v0-v7 and v16-v31 only); the trigger "the first release that unmasks an interrupt must save FP/SIMD state" is NOT fired (no core unmasks an interrupt), and that release must now save them (ADR-0094 F2).

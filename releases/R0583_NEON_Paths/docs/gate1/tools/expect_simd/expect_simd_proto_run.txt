@@ -1,0 +1,18 @@
+T1 no argument, image without token (every pre-R0583 image, every AMINDS_SMP=OFF image): 
+[INFO] expectation scalar (no --expect-simd: read from the image's configuration string)
+[PASS] scalar: no kernel symbol; today's rule (any FP/SIMD operand fails) applies
+rc=0
+T2 no argument, image WITH the token but no kernels (a NEON build that lost its kernels: MS9):
+[INFO] expectation neon (no --expect-simd: read from the image's configuration string)
+[FAIL] neon expected and 0 of 2 kernel symbols present (MS9: an image that says neon and lost its kernels)
+rc=1
+T3 explicit neon, image without token (the build says neon, the image does not):
+[FAIL] the build says 'neon', the image's own configuration string says 'scalar'
+rc=1
+T4 explicit scalar, image with token:
+[FAIL] the build says 'scalar', the image's own configuration string says 'neon'
+rc=1
+T5 explicit scalar, image without token:
+[INFO] expectation scalar (passed by the build, agrees with the image's configuration string)
+[PASS] scalar: no kernel symbol; today's rule (any FP/SIMD operand fails) applies
+rc=0

@@ -1,0 +1,20 @@
+# R0583 Gate 3 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; form B; specs/neon_paths.md revision 4, NP-10.6 (f); R0582's CC-14.2
+# method, Gate 2 N-15): the functions whose object code (objdump -dr, R0579's normalisation, R0581's method) may differ between B = 67965c5d (R0583's base, main
+# after R0581's and R0582's freeze) and the R0583 commit, in the F image's configuration. Model in force: Opus 5.5. object<TAB>function; a trailing '*' is a
+# prefix (a compiler clone: .constprop, .isra, .part, .lto_priv). WRITTEN BEFORE THE IDENTITY RUN, from the source edits (git diff 67965c5d -- src/machine):
+#   am_denise.o: STEP 1 and STEP 2 of den_sprites move into den_spr_step_scalar, and the image's den_sprites calls am_den_spr_step_neon in their place;
+#     den_sprites is static, called from den_tick only, which is called from den_replay_range only, which am_denise_replay calls: the chain the compiler may
+#     inline den_sprites into (NP-10.6 (f): "den_sprites inlined in am_denise_replay"). den_spr_step_scalar is compiled out of the image (#else branch).
+#   am_paula.o: the TAP branch of am_paula_process calls am_pa_tap_neon; pa_tap_scalar, pa_stage_output, pa_filter and the coefficient tables are compiled
+#     out of the image (#if !defined(AM_SIMD_NEON) || defined(AM_PAULA_TAP_SELFTEST)): they exist on the base side only, which the script reports.
+# The objects' initialised data: am_paula.o's (the tables gone) may differ; main.o and substrate_probe.o hold the banner string (AMINDS_IMAGE_CONFIG, " simd=neon"
+# appended, NP-5.7) and may differ IN DATA ONLY, no function (declared_hal_files_r0583.txt lists no src/hal source: the banner comes from the CMakeLists).
+am_denise.o	den_sprites*
+am_denise.o	den_spr_step_scalar*
+am_denise.o	den_tick*
+am_denise.o	den_replay_range*
+am_denise.o	am_denise_replay*
+am_paula.o	am_paula_process*
+am_paula.o	pa_tap_scalar*
+am_paula.o	pa_stage_output*
+am_paula.o	pa_filter*

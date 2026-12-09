@@ -1,0 +1,57 @@
+/*
+ * R0583 Gate 1 REVISION 2 - the Denise kernel UNIT as spec revision 2 NP-3 writes it (a separate translation unit: exactly ONE external function, nothing
+ * else out of line). PROTOTYPE, NOT src/. The struct below has the same member TYPES and ORDER as the sprite members of am_denise_t (the real unit includes
+ * aminds/am_denise.h); only the instructions matter here. Compiled with the OBJECT library's flags by allowlist/run.sh.txt. Model in force: Sonnet 5.5.
+ */
+#include <stdint.h>
+#include <arm_neon.h>
+
+typedef struct {
+    uint16_t spr_pos[8], spr_ctl[8], spr_data[8], spr_datb[8];
+    uint8_t  spr_armed[8];
+    uint16_t spr_sr_a[8], spr_sr_b[8];
+    uint8_t  spr_sr_left[8];
+    uint8_t  spr_out[8];
+} am_denise_t;
+
+uint8_t am_den_spr_step_neon(am_denise_t *den, unsigned q, uint16_t c)
+{
+    static const uint8_t k_bit[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
+    uint8x8_t out;
+
+    if ((q & 1u) == 0u) {
+        uint16x8_t pos  = vld1q_u16(den->spr_pos);
+        uint16x8_t ctl  = vld1q_u16(den->spr_ctl);
+        uint16x8_t sa   = vld1q_u16(den->spr_sr_a);
+        uint16x8_t sb   = vld1q_u16(den->spr_sr_b);
+        uint8x8_t  left = vld1_u8(den->spr_sr_left);
+        uint8x8_t  arm8 = vld1_u8(den->spr_armed);
+        uint16x8_t hs = vorrq_u16(vshlq_n_u16(vandq_u16(pos, vdupq_n_u16(0x00FFu)), 1),
+                                  vandq_u16(ctl, vdupq_n_u16(1u)));
+        uint16x8_t match;
+        uint8x8_t  match8;
+        uint8x8_t  act8;
+        uint16x8_t act;
+        uint16x8_t o16;
+        match = vandq_u16(vceqq_u16(hs, vdupq_n_u16(c)),
+                          vreinterpretq_u16_s16(vmovl_s8(vreinterpret_s8_u8(vtst_u8(arm8, arm8)))));
+        match8 = vmovn_u16(match);
+        sa   = vbslq_u16(match, vld1q_u16(den->spr_data), sa);
+        sb   = vbslq_u16(match, vld1q_u16(den->spr_datb), sb);
+        left = vbsl_u8(match8, vdup_n_u8(16u), left);
+        act8 = vtst_u8(left, left);
+        act  = vreinterpretq_u16_s16(vmovl_s8(vreinterpret_s8_u8(act8)));
+        o16  = vorrq_u16(vshlq_n_u16(vshrq_n_u16(sb, 15), 1), vshrq_n_u16(sa, 15));
+        out  = vand_u8(vmovn_u16(o16), act8);
+        sa   = vbslq_u16(act, vshlq_n_u16(sa, 1), sa);
+        sb   = vbslq_u16(act, vshlq_n_u16(sb, 1), sb);
+        left = vadd_u8(left, act8);
+        vst1q_u16(den->spr_sr_a, sa);
+        vst1q_u16(den->spr_sr_b, sb);
+        vst1_u8(den->spr_sr_left, left);
+        vst1_u8(den->spr_out, out);
+    } else {
+        out = vld1_u8(den->spr_out);
+    }
+    return vaddv_u8(vand_u8(vtst_u8(out, out), vld1_u8(k_bit)));
+}

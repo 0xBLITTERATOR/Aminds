@@ -1,0 +1,150 @@
+R0583 "NEON Paths" - GATE 3 RECORD (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; form B "a: assembly, forma B (Recommended)";
+Q3 a the allow-list by address; Q4 a NEON the host default on aarch64; Q5 a one F boot, the gain unmeasured; specs/neon_paths.md revision 4;
+docs/gate1/sitting_plan.txt revision 3).
+MODEL IN FORCE: Opus 5.5 (claude-opus-5-5; gate-new-mechanism-implementation: the escalated Gate 3 that Gate 0 and Gate 2 called for; no deviation).
+Worktree /home/francesco/aminds-build/r0583-gate0-wt, branch r0583-gate0, REBASED onto main e53c8077 (R0561 FROZEN and merged). 2026-12-08.
+The mechanism in the project's conventions, the exactness tables E1-E10 and P0-P9 (sections 3 and 4), the decisions (D-1 .. D-RB), the findings for Francesco
+(F-1 .. F-10) and the test-authoring bugs and slips (TA-0 .. TA-12) are in gate3_implementation_notes.txt; this file is the results. Every output named here
+is in docs/gate3/runs/. Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+GATE 3'S STATE: DONE at the host layer. The clean-clone verify at cff155b5 EXIT 0 (attempt 1; 0 lines starting [FAIL]). The Oracle
+ at epsilon = 0 on four titles for the NEON and the scalar build, NEON = scalar at every barrier. The exports equal to the base's. T-ID as declared.
+ One F image, built twice byte-identical. No Frozen Reference change.
+ NEXT: Gate 4, ONE sitting S1 on ONE F image (kernel8-r0583-f; R0582's shipped machine + R0561's lazy CIA + R0583's two kernels), Francesco's alone.
+
+======================================================================
+1. THE MECHANISM (the notes' section 1, in short)
+======================================================================
+ Two AAPCS64 leaf routines in hand-written AArch64 assembly (form B), assembled only where AM_SIMD_NEON is defined (every AMINDS_SMP board image; the
+ aarch64 host's machine libraries by default, his Q4 a):
+   am_den_spr_step_neon (src/machine/am_den_neon.S, 50 instructions): den_sprites' STEP 1+2 for the eight sprite converters at once; core 1, inside
+     am_denise_replay, once per period of every non-quiet line.
+   am_pa_tap_neon (src/machine/am_pa_neon.S, 74 instructions): one TAP entry's volume clamp and products, the side mix and the five-pole output filter
+     for both sides at once; core 0, am_paula_process's TAP branch.
+ The scalar text MOVED VERBATIM into den_spr_step_scalar / pa_tap_scalar, compiled where the kernels are not and beside them under the SELFTEST
+ switches; every kernel behaviour is defined as "what the scalar text does". Layout offsets in am_den_neon_layout.h / am_pa_neon_layout.h pinned by
+ _Static_assert; the coefficients one text in am_pa_coef.h. The image scan: tools/rpi4_fpsimd_permit.py + tools/rpi4_fpsimd_permitted.txt (two
+ symbols, each with its (mnemonic, shape) rows and DDI 0487 M.d sections); the banner token " simd=neon".
+ MASK/MATCH: no 68000 instruction decoded or changed (not applicable); the compile-time selection is shown explicitly in the notes. CCR: none read or
+ written, no NZCV, no FPSR, no FPCR; the arithmetic REUSED from the scalar (R0437/R0498 tap and filter, R0433/R0553 sprite steps), the lane forms NEWLY
+ DERIVED instruction by instruction (notes sections 3, 4). Fallible operations: 0 in each kernel; the callers' counts unchanged. A7 aliasing (read as memory
+ aliasing): disjoint blocks, stated. PC advancement: no 68000 PC; the replay and the process advance as before. Registers: caller-saved only, leaves, no
+ context save (ADR-0094 D5).
+
+======================================================================
+2. COMMITS (after B = e53c8077 and the rebased Gate 0-2 and ratification commits 1be51f7a .. f0163b8b)
+======================================================================
+5a103394  the acceptance tests, written before the implementation and run RED (runs/red_run.txt, on the pre-rebase f13b12ff)
+be651627  the NEON kernels (form B) and their contract; ADR-0094 final with its Amends rows; the older checks amended where they live
+86302099  R0568 check_usbh_refusals.sh T0 amended like T1-T3 (TA-10)
+8ba79286  the rebase's own amendment: R0561's check_cia_lazy_structure.sh (d) gains R0583's den_sprites row (D-RB)
+cff155b5  MW1's selftest clauses re-stated (TA-11; finding F-10).  THE IMAGES' COMMIT AND THE VERIFIED HEAD
+(last)    this record, the notes, the run sheet, runs/ (text only, outside every build input)
+The pre-rebase head is the local branch r0583-gate0-prerebase (41a893ba). git diff --stat e53c8077..cff155b5 -- reference include golden tools/refexport
+tools/oracle third_party: EMPTY. In src/: CMakeLists.txt, src/hal/rpi4/CMakeLists.txt, am_den_neon.S, am_pa_neon.S, am_den_neon_layout.h,
+am_pa_neon_layout.h, am_pa_coef.h, am_denise.c, am_paula.c. NO FROZEN REFERENCE CHANGE.
+
+======================================================================
+3. THE HOST TESTS (each exit 0 on the rebased head: ctest -R r0583, 11 of 11, runs/oracle_rebased.txt; the counts from runs/dev5.txt, deterministic)
+======================================================================
+ T-DEN-DIFF (test_den_spr_neon.c, the kernel against the scalar text): 21,834,240 kernel calls, 0 differing - modes a0-a2 3,000,000 each, the comparator
+   (b) 10,485,760, the counter (c) 8,192, the shifter (d) 524,288, the sequence (e) 1,816,000 periods, the selftest comparator (g) 300,000.
+ T-PA-DIFF (test_pa_tap_neon.c): 9,016,800 taps, 0 differing (both sides, the filter state carried).
+ T-SPRQ-NEON (R0553's sprite-queue harness with the kernel): PASS.
+ Kernel mutants (mutate_neon_kernels.sh): 43 run - M0D and M0P pass, 41 of 41 killed (MD1-MD20 and MP1-MP15, some in a/b forms; each named in runs/dev5.txt).
+ Structure (check_r0583_structure.py): PASS; its mutants (mutate_r0583_structure.sh): 13 of 13 killed.
+ T-LAYOUT (run_layout_r0583.sh): 20 cases, every configuration that assembles the kernels; 6 of 6 layout mutants killed.
+ T-REPLAY (run_replay_r0583.sh, the replay's comparator on the titles; on the rebased head): PASS (runs/oracle_rebased.txt).
+ CD2's mutant (mutate_cd2_r0583.sh), the scan mutants (mutate_scan_r0583.sh, 26 PASS on F), the worker-scan mutants (mutate_den_worker_r0583.sh: M0,
+   MW1 x2, the tree's own selftest, MW2: 5 PASS on F): runs/images.txt.
+
+======================================================================
+4. THE SITTING'S READERS
+======================================================================
+ read_s1_r0583.py --selftest PASS; read_s1b_r0583.py --selftest PASS (two readers, no function shared).
+ inject_s1_r0583.py: 75 cases (g1-g7 and the plan's scale), every one read as declared by BOTH readers, which agree on every reading line
+   (VERDICT, ALSO APPLIES, REPORTED).                                                                                              inject_s1_table.txt
+ mutate_read_s1_r0583.sh: M0 PASS; 46 mutants (38 planted in BOTH readers, 4 in reader A only, 4 in reader B only), every one killed, every pair by a case
+   read otherwise than declared (38 of 38).                                                                                                    mutate_read_s1.txt
+
+======================================================================
+5. THE IMAGE, T-ID, THE STRUCTURE (runs/images.txt; the pre-rebase images in runs/images_prerebase.txt)
+======================================================================
+ kernel8-r0583-f (the shipped configure: R0581's tall frame, R0582's clean on core 2, R0561's lazy CIA, R0583's kernels; DF0 Wb13_1.adf; USB host,
+   keyboard, mouse, two pads, external drives, the F12 menu), built TWICE from cff155b5, kernel8.img and ELF cmp-identical:
+     kernel8-r0583-f.img  sha256 2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643  1,164,044 bytes  (ELF b0015c031e31382c98fe6e06e1f6ef3fb91f80d87c5330424e7b3a36846462a1)
+     config.txt           sha256 451aa5109aebba2f1fc075a81d28f75aca9524113e0f108fa52323e91be5cd80  (the repository's src/hal/rpi4/config.txt, only kernel= changed,
+                                                                                                    plus an Italian first line; max_framebuffer_height=1500 kept;
+                                                                                                    check_config_r0581.sh 6 PASS)
+   Folder: /home/francesco/aminds-build/r0583-g3/images/deliver/kernel8-r0583-f/ (three files, SHA256SUMS). NOT copied to /home/francesco/aminds-target-images.
+   No Pico image (his "c: non mi serve piu' il Pico").
+ tools/check_rpi4_boot_image.sh: 44 PASS 0 FAIL, with and without --expect-simd neon (SIMD rule: neon from the banner). The permit scan on the ELF: 117
+   FP/SIMD instructions, all inside am_den_spr_step_neon (0x146c00+200) and am_pa_tap_neon (0x146cd0+296), each on its row; the kernels leaves.
+ tests/check_flip_worker.sh (cores) 12 PASS, --selftest 48 PASS. -DAMINDS_SIMD_NEON=OFF builds the scalar contract (no token, no kernel symbol, the scalar
+   rule PASS).
+ check_cck_structure.sh strict (finding F-9): F against the pinned base as e53c8077 carries it (R0582's F, ELF 2dcf8395...): DIFFERS at SC1
+   enter_one_cck.part.0 (3,156 -> 3,612 instructions) - R0561's tick; F against base-f (e53c8077 built here): SAME on every listed function; F against
+   R0561's F (the check's pinned base since fab5e802, ELF 46b4c43d...): SAME on every listed function, PASS.                                                      cck_vs_r0561_base.txt
+ T-ID (identity_objects_r0583.sh, base e53c8077 against cff155b5): only the declared functions of am_denise.o and am_paula.o differ, the two kernels are
+   new objects, the banner is the HAL difference.
+
+======================================================================
+6. THE ORACLE (runs/oracle_rebased.txt; runs/oracle_vs_r0561.txt; pre-rebase runs/oracle.txt, runs/oracle_vs_r0582.txt)
+======================================================================
+ run_oracle_r0583.sh (T-ORACLE, NP-10.4) on the rebased head, the NEON host build and the scalar build (-DAMINDS_SIMD_NEON=OFF), Workbench 1.3, State of
+ the Art, Capricorn One and Spooky Town, one title at a time: rc 0, 54 [PASS], 0 [FAIL]: (W) 6 - the Frozen Reference's refexport holds neither kernel,
+ the NEON build's exporters both, the scalar build's neither; (O) 8 - BOTH builds at epsilon = 0 against the Frozen Reference on every title (frames and
+ audio; every F line equal to the golden manifest's; D10's prefixes); (X) 40 - the NEON build's barriers, rows, audio and F/S/END lines EQUAL to the
+ scalar build's on every title. Every (O) exits 5: the rcm host FINDING (the worker's per-replay CPU time on this loaded host), R0579-R0582's same exit.
+ NP-13, the exports equal to the base's (D-BASE): pre-rebase against 67965c5d (R0582's machine): 54 [PASS], 0 [FAIL]; on the rebased head against
+ e53c8077 (R0561's machine): rc 0, 54 [PASS], 0 [FAIL] ((W) 6, (O) 8, (X) 40): the NEON build's barriers, rows, audio and F/S/END lines EQUAL to the base's on all four titles (runs/oracle_vs_r0561.txt).
+
+======================================================================
+7. THE DEVELOPMENT PASSES AND THE CLEAN-CLONE VERIFY (runs/verify_summary.txt)
+======================================================================
+ Development pass 1 (runs/devverify_pass1.txt; pre-rebase): the worktree build's verify recipe command by command, continuing past failures; its finds are
+   the "found by the development pass" rows of the notes' section 5 (each amended by name) and TA-10.
+ Development pass 2 (runs/devverify_pass2.txt; on the rebased head): 624 commands, 624 exit 0, 0 failing (meant as a selective re-run, it ran
+   in full: TA-12).
+ The clean-clone verify: a fresh clone of cff155b5 outside every work tree, alone under /home/francesco/aminds-build/.timing.lock,
+   nice -n 19, -j3. Attempt 1 (the only one), 19:33-21:49: VERIFY_EXIT=0, "[100%] Built target verify".
+     - 486 stages; 38,495 [PASS] lines; 0 lines starting [FAIL]; 413 [FAIL] lines further in a line, all inside steps that exited 0.
+     - 28 FINDING lines: 27 the rcm host FINDING, 1 G3-F1 as designed.
+     - R0583's stages all PASS (75 injected cases; 46 reader mutants, 38 of 38 pairs killed by a case; 43 kernel mutants; N1-N8; T-LAYOUT).
+     - R0561's six stages PASS on the rebased tree; every amended older suite passes; the load-sensitive R0536, R0541 and R0542 steps pass (no re-run).
+     - One tracked file rewritten by the run (R0574's committed __pycache__ .pyc): pre-existing, recorded.
+   - Log /home/francesco/aminds-build/r0583-g3-verify.attempt1.log, sha256 9a957e00...; the clone deleted after the run.
+
+======================================================================
+8. THE OLDER RUNNERS OUTSIDE THE VERIFY RECIPE (NP-10.6; runs/callers.txt, runs/dev6.txt)
+======================================================================
+ Run on the rebased head's F image AND on the base e53c8077's: passing on both - R0532 mutate_window_check.sh (10 of 10), R0540 mutate_refbaseline.sh
+ (47 of 47); failing IDENTICALLY on both (pre-existing drift, finding F-8, not repaired) - R0463 clauses_bite, R0571 bss_hotloop and mutate (40 run, 32
+ killed), R0525 (runner ERROR, ks_disk_swap; one more symptom on the NEON image, the same stop). Run on the rebased head only (as on the pre-rebase
+ commit, runs/dev6.txt): passing - R0527 mutate_paula_backedge.sh (35) and mutate_paula_code.sh, R0528 mutate_presentation_code.sh (7, JC7 declared
+ equivalent), R0562 check_r0562_instrument.sh --selftest (10 of 10); stopping on an anchor not found, the same stop and the same outcomes before it as
+ on the pre-rebase commit (F-8) - R0524 mutate_component_observation.sh, R0526 mutate_denise_record.sh.
+ NOT RUN (finding F-7): R0577 check_hu_elf.sh (no RP2040 image), the offbuild_identity and build_identity_* scripts (bound to their own bases).
+
+======================================================================
+9. THE REBASE ONTO e53c8077 (D-RB)
+======================================================================
+ R0561 froze and merged as e53c8077 while R0583's Gate 3 ran; at the coordinator's instruction ("whichever of R0561 and R0583 lands second rebases")
+ r0583-gate0 was rebased onto it before the clean-clone verify and the image build. Three textual conflicts, each resolved by keeping both releases'
+ amendments (R0541 off_preprocessed_identity.sh: R0561's declared hunks, then R0583's; check_audio_lazy_structure.sh (d): 61 rows; check_smp_barrier.sh:
+ both annotation blocks, the pins auto-merged); one semantic amendment, R0561's check_cia_lazy_structure.sh (d) gains R0583's den_sprites row (8ba79286;
+ R0561's unamended text FAILS (d) on the rebased tree on exactly that row and PASSES amended: runs/cia_lazy_mutant.txt). Everything final was re-run on cff155b5: ctest r0583, T-REPLAY, T-ORACLE, NP-13 against e53c8077, the images, T-ID, the callers, development
+ pass 2 and the clean-clone verify. Main moved after e53c8077 (fab5e802, c3ab3b12: R0561's freeze records and check_cck_structure.sh's base moved to
+ R0561's F); no file in common with R0583; not rebased again (integration is the coordinator's, rule 4). Pushed with --force-with-lease.
+
+======================================================================
+10. THE BOARD (Francesco's alone; nothing attempted, nothing simulated)
+======================================================================
+ ONE sitting, ONE boot: kernel8-r0583-f, log r0583_s1_f.log; Spooky Town from power-on to the status line t=390s, menu closed; rule L (every 5-s window
+ to t=365, lead_min_us >= -5,000, ratio 100, throttled 0 from t=35) as a NO-REGRESSION check against R0582's capture (r0582_s1_f2.log, copied into the
+ release, D-LOG); the six answers; two minutes of drain. Both readers read the capture; their reading lines must be identical. The run sheet:
+ docs/gate3/run_sheet_s1.txt (Italian), led by the table kernel | nome log | esito da verificare. Rollback: kernel8-r0561-shipped (342f2397...), then
+ kernel8-r0582-shipped (9eedb7df...), then the order CLAUDE.md gives.
+ THE IMAGE HOLDS R0561 AND R0583: a rule-L FAIL cannot be attributed by the reader alone (R0561's own sitting passed against the same capture: 73
+ windows, worst -1,752 us at t = 110). What only the board can show: the first FP/SIMD data instructions this machine executes on the BCM2711's cores 0
+ and 1, no trap, no stall, no fault, the sprites and the sound as before to his eye and ear, rule L kept with the kernels in place.

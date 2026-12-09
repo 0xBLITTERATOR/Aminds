@@ -15,6 +15,26 @@ endif()
 
 add_compile_options(-Wall -Wextra -Werror)
 
+# --- R0583 (ADR-0094 D3, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; specs/neon_paths.md revision 4, NP-5.1, NP-5.4,
+# his Q4 a) - THE NEON KERNELS ARE THE HOST DEFAULT ON AN aarch64 HOST. Two hand-written AArch64 units (src/machine/am_den_neon.S,
+# am_pa_neon.S) join the machine libraries' sources, and AM_SIMD_NEON is a PRIVATE definition of EVERY target that assembles them (the loop
+# at the end of this file), never add_compile_definitions: a harness that compiles am_denise.c or am_paula.c itself stays scalar (NP-2.2).
+# -DAMINDS_SIMD_NEON=OFF builds the scalar contract (the second T-ORACLE build). An x86 host cannot assemble AArch64 and builds the scalar
+# text only; asking for the kernels there is refused (a stale option must not silently do nothing).
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+    set(R0583_NEON_HOST ON)
+else()
+    set(R0583_NEON_HOST OFF)
+endif()
+option(AMINDS_SIMD_NEON "R0583 (ADR-0094): the machine libraries assemble the NEON kernels (default ON on an aarch64 host; OFF = the scalar contract)" ${R0583_NEON_HOST})
+if(AMINDS_SIMD_NEON AND NOT R0583_NEON_HOST)
+    message(FATAL_ERROR "R0583: AMINDS_SIMD_NEON=ON needs an aarch64 host (this host is ${CMAKE_SYSTEM_PROCESSOR}); configure with -DAMINDS_SIMD_NEON=OFF")
+endif()
+if(AMINDS_SIMD_NEON)
+    enable_language(ASM)
+endif()
+message(STATUS "R0583 simd: ${AMINDS_SIMD_NEON}")
+
 # --- R0001 placeholder target ----------------------------------------------
 # Proves the toolchain and build system work end-to-end.
 add_executable(amcheck src/bootstrap/amcheck.c)
@@ -68,6 +88,11 @@ add_library(aminds_machine STATIC
     src/machine/am_machine.c
 )
 target_include_directories(aminds_machine PUBLIC include)
+# R0583 (ADR-0094 D3): the two kernels, BEFORE R0541's get_target_property below, so every library built from R0541_MACHINE_SOURCES
+# (the cores, xd, tsan, d32 and tp libraries) assembles them too and gets AM_SIMD_NEON from the loop at the end of this file
+if(AMINDS_SIMD_NEON)
+    target_sources(aminds_machine PRIVATE src/machine/am_den_neon.S src/machine/am_pa_neon.S)
+endif()
 # R0401 - see the note at add_executable(amcheck) above.
 target_link_libraries(amcheck PRIVATE aminds_machine)
 
@@ -5061,6 +5086,79 @@ add_test(NAME r0582_reader_selftest COMMAND python3 -I -B ${R0582_TARGET}/read_s
 add_test(NAME r0582_reader_b_selftest COMMAND python3 -I -B ${R0582_TARGET}/read_s1b_r0582.py --selftest)
 add_test(NAME r0582_reader_injections COMMAND python3 -I -B ${R0582_TARGET}/inject_s1_r0582.py --quiet)
 add_test(NAME r0582_reader_mutants COMMAND bash ${R0582_TARGET}/mutate_read_s1_r0582.sh)
+# R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: assembly, forma B (Recommended)", "a: ratifico (Recommended)"; specs/neon_paths.md revision 4,
+# NP-10, NP-11; registered at Gate 3): THE NEON KERNELS. On an aarch64 host with AMINDS_SIMD_NEON (the default there, his Q4 a): T-DEN-DIFF
+# (test_den_spr_neon: the sprite kernel against STEP 1+2 of den_sprites, the scalar text, single TU, the kernel assembled from the image's own .S),
+# T-PA-DIFF (test_pa_tap_neon: the tap kernel against pa_tap_scalar), the synthetic half of T-REPLAY (test_denise_sprq_neon: R0553's harness
+# included with the selftest comparator armed), the structure rules N1-N8, T-LAYOUT and the layout mutants MS19-MS21, the kernel mutants
+# MD1-MD20 / MP1-MP15 / MS22 and the structure mutants, and the sitting's readers. The exporter refexport_r0583_st (the serial machine with
+# AM_DENISE_SPR_NEON_SELFTEST: both forms at every period, abort on the first difference) is BUILT here and RUN by run_replay_r0583.sh (the
+# four titles, ROM and diskettes: not in verify, as the Oracle runs are not). Not in verify either: run_oracle_r0583.sh (T-ORACLE),
+# mutate_scan_r0583.sh and mutate_den_worker_r0583.sh (the linked board images), mutate_cd2_r0583.sh (the Arm toolchain's configures).
+# With -DAMINDS_SIMD_NEON=OFF (or on another host) nothing of this block is built or run: the scalar contract alone, which the older suites test.
+set(R0583_TESTS ${CMAKE_SOURCE_DIR}/releases/R0583_NEON_Paths/tests/host)
+set(R0583_TARGET ${CMAKE_SOURCE_DIR}/releases/R0583_NEON_Paths/tests/target)
+set(R0583_VERIFY "")
+set(R0583_DEPS "")
+if(AMINDS_SIMD_NEON)
+    add_executable(test_den_spr_neon ${R0583_TESTS}/test_den_spr_neon.c src/machine/am_den_neon.S ${R0583_TESTS}/r0583_den_shim.S)
+    target_include_directories(test_den_spr_neon PRIVATE src/machine include)
+    add_executable(test_pa_tap_neon ${R0583_TESTS}/test_pa_tap_neon.c src/machine/am_pa_neon.S)
+    target_include_directories(test_pa_tap_neon PRIVATE src/machine include)
+    add_executable(test_denise_sprq_neon ${R0583_TESTS}/test_denise_sprq_neon.c src/machine/am_den_neon.S)
+    target_include_directories(test_denise_sprq_neon PRIVATE ${R0553_TESTS} src/machine include)
+    # T-REPLAY's exporter: the machine library's sources (the kernels among them) with the comparator armed, the serial exporter over it
+    add_library(aminds_machine_r0583_st STATIC ${R0541_MACHINE_SOURCES})
+    target_include_directories(aminds_machine_r0583_st PUBLIC include)
+    target_compile_definitions(aminds_machine_r0583_st PRIVATE AM_DENISE_SPR_NEON_SELFTEST)
+    add_library(refexport_core_r0583_st STATIC tools/refexport/refexport.c src/hal/am_input_record.c)
+    target_include_directories(refexport_core_r0583_st PUBLIC tools/refexport)
+    target_link_libraries(refexport_core_r0583_st PUBLIC aminds_machine_r0583_st)
+    target_compile_definitions(refexport_core_r0583_st PRIVATE RX_NEW_MACHINE=1)
+    add_executable(refexport_r0583_st tools/refexport/refexport_main.c ${R0583_TESTS}/r0583_selftest_hook.c)
+    target_link_libraries(refexport_r0583_st PRIVATE refexport_core_r0583_st)
+    target_include_directories(refexport_r0583_st PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+    add_dependencies(refexport_r0583_st aminds_build_identity)
+    add_test(NAME r0583_den_diff COMMAND test_den_spr_neon)
+    add_test(NAME r0583_pa_diff COMMAND test_pa_tap_neon)
+    add_test(NAME r0583_sprq_neon COMMAND test_denise_sprq_neon)
+    add_test(NAME r0583_structure COMMAND python3 -I -B ${R0583_TESTS}/check_r0583_structure.py)
+    add_test(NAME r0583_layout COMMAND bash ${R0583_TESTS}/run_layout_r0583.sh)
+    add_test(NAME r0583_kernel_mutants COMMAND bash ${R0583_TESTS}/mutate_neon_kernels.sh)
+    add_test(NAME r0583_structure_mutants COMMAND bash ${R0583_TESTS}/mutate_r0583_structure.sh)
+    add_test(NAME r0583_replay COMMAND bash ${R0583_TESTS}/run_replay_r0583.sh ${CMAKE_BINARY_DIR})
+    set_tests_properties(r0583_replay PROPERTIES DISABLED TRUE)   # the ROM and the diskettes, read in place (R0541's Oracle precedent)
+    set(R0583_DEPS test_den_spr_neon test_pa_tap_neon test_denise_sprq_neon)
+    set(R0583_VERIFY
+        COMMAND ${CMAKE_COMMAND} -E echo "Running R0583 T-DEN-DIFF - the sprite kernel against STEP 1 and STEP 2 of den_sprites, the scalar text, ADR-0094..."
+        COMMAND $<TARGET_FILE:test_den_spr_neon>
+        COMMAND ${CMAKE_COMMAND} -E echo "Running R0583 T-PA-DIFF and T-PA-SIDE - the tap kernel against pa_tap_scalar, every draw inside the scalar text domain..."
+        COMMAND $<TARGET_FILE:test_pa_tap_neon>
+        COMMAND ${CMAKE_COMMAND} -E echo "Running R0583 T-REPLAY synthetic half - the R0553 sprite cases with the selftest comparator armed..."
+        COMMAND $<TARGET_FILE:test_denise_sprq_neon>
+        COMMAND ${CMAKE_COMMAND} -E echo "Running R0583 structure rules N1-N8 - the objects, the allow-list, the banner token, the build, the moved texts, the permit controls..."
+        COMMAND python3 -I -B ${R0583_TESTS}/check_r0583_structure.py
+        COMMAND ${CMAKE_COMMAND} -E echo "Running R0583 T-LAYOUT - the layout pins in every configuration, and the layout mutants MS19-MS21..."
+        COMMAND bash ${R0583_TESTS}/run_layout_r0583.sh
+        COMMAND ${CMAKE_COMMAND} -E echo "Running R0583 the kernel mutants MD1-MD20, MP1-MP15 and MS22 - each must be killed by the differentials..."
+        COMMAND bash ${R0583_TESTS}/mutate_neon_kernels.sh
+        COMMAND ${CMAKE_COMMAND} -E echo "Running R0583 the structure mutants MS7, MS9b, MS13, MS18, MS23, MS24 and MP15 - each must be killed by its rule..."
+        COMMAND bash ${R0583_TESTS}/mutate_r0583_structure.sh
+    )
+endif()
+# the sitting's readers (NP-14.4, his rule of 2026-11-25): pure Python on committed captures, so registered on every host, NEON or not
+add_test(NAME r0583_reader_selftest COMMAND python3 -I -B ${R0583_TARGET}/read_s1_r0583.py --selftest)
+add_test(NAME r0583_reader_b_selftest COMMAND python3 -I -B ${R0583_TARGET}/read_s1b_r0583.py --selftest)
+add_test(NAME r0583_reader_injections COMMAND python3 -I -B ${R0583_TARGET}/inject_s1_r0583.py --quiet)
+add_test(NAME r0583_reader_mutants COMMAND bash ${R0583_TARGET}/mutate_read_s1_r0583.sh)
+list(APPEND R0583_VERIFY
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0583 the sitting readers - read_s1_r0583.py and read_s1b_r0583.py selftests, the foreseen failures g1-g7 of S1 injected into both, the readers agree to the digit..."
+    COMMAND python3 -I -B ${R0583_TARGET}/read_s1_r0583.py --selftest
+    COMMAND python3 -I -B ${R0583_TARGET}/read_s1b_r0583.py --selftest
+    COMMAND python3 -I -B ${R0583_TARGET}/inject_s1_r0583.py --quiet
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0583 the readers mutants - each planted reading must be killed by an injected case..."
+    COMMAND bash ${R0583_TARGET}/mutate_read_s1_r0583.sh
+)
 add_test(NAME display_window COMMAND test_display_window)
 add_test(NAME sd_rpi4 COMMAND test_sd_rpi4)
 add_test(NAME sha256 COMMAND test_sha256)
@@ -6238,6 +6336,7 @@ add_custom_target(verify
     COMMAND python3 -I -B ${R0582_TARGET}/inject_s1_r0582.py --quiet
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0582 the readers mutants - each must be killed by the injected set, every pair by a case read otherwise than declared..."
     COMMAND bash ${R0582_TARGET}/mutate_read_s1_r0582.sh
+    ${R0583_VERIFY}
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 EMMC2 block device - identification, divider, transactions, error path and wait hook against a fake controller..."
     COMMAND $<TARGET_FILE:test_sd_rpi4>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0463 SHA-256 - FIPS 180-4 against the NIST example values and sha256sum..."
@@ -6356,4 +6455,26 @@ add_custom_target(verify
             test_cia_lazy_diff test_cia_lazy_diff_ref test_cia_lazy_barrier test_cia_lazy_equal
             test_den_worker_asm_w32 test_den_worker_asm_w32_at256
             test_digest_skip test_cores_digest_skip test_cores_clx_read test_clx_dump test_cores_clxseq test_cores_marks test_cores_hold test_cores_pfull
+            ${R0583_DEPS}
 )
+
+# R0583 (ADR-0094 D3, NP-2.2, NP-5.4; RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"): AM_SIMD_NEON IS PRIVATE TO EVERY TARGET THAT
+# ASSEMBLES A KERNEL - aminds_machine (above) and every library built from R0541_MACHINE_SOURCES (the cores, xd, tsan, d32 and tp libraries, the
+# T-REPLAY library), and R0583's own tests - and to no other target: a harness that compiles am_denise.c or am_paula.c itself stays the scalar
+# text. Read from each target's SOURCES after every target exists (this is the file's end), so a library added later from the same list is
+# covered without an edit here. Never add_compile_definitions (check_r0583_structure.py N5).
+if(AMINDS_SIMD_NEON)
+    get_property(_r0583_all DIRECTORY ${CMAKE_SOURCE_DIR} PROPERTY BUILDSYSTEM_TARGETS)
+    set(_r0583_n 0)
+    foreach(_r0583_t IN LISTS _r0583_all)
+        get_target_property(_r0583_type ${_r0583_t} TYPE)
+        if(_r0583_type MATCHES "^(STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY|EXECUTABLE)$")
+            get_target_property(_r0583_src ${_r0583_t} SOURCES)
+            if(_r0583_src MATCHES "am_(den|pa)_neon\\.S(;|$)")
+                target_compile_definitions(${_r0583_t} PRIVATE AM_SIMD_NEON=1)
+                math(EXPR _r0583_n "${_r0583_n} + 1")
+            endif()
+        endif()
+    endforeach()
+    message(STATUS "R0583 simd: AM_SIMD_NEON on ${_r0583_n} targets")
+endif()

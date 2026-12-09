@@ -1,0 +1,33 @@
+R0583 - the SHORT form of the ratification questions as they will be put to Francesco by AskUserQuestion (draft, 2026-12-08). The full page is domanda_ratifica_draft.txt revision 4; this short form must say nothing it does not say.
+
+CONTEXT (in the message before the questions)
+- Gate 2 on Opus, three rounds, PASS WITH CHANGES each time; the design held from the first round (both NEON forms equal to today's code on every state where today's C is defined); the changes were in the texts and in the list of older checks.
+- Measured on the PC: 0 differences in 3 million x 3 random draws for each kernel; instructions per call: sprites 256 -> 53, Paula 137 -> 107 (static counts).
+- The gain is an estimate: sprites from 0 to about a third of a line when armed sprites are present; Paula at most about 0.4% of a core.
+- Rule L can show no gain: core 0 was the late side, the sprites run on core 1. Rule L only says nothing got worse.
+- Five of his decisions change (Q4 below): (1) only with intrinsics: his R0533 Q3 "the NEON ban stays until SIMD Paths" ends for two files; with assembly it does not change; (2) the image scan: "no NEON" becomes "none outside the two kernels, and inside only the listed integer instructions, each with its Arm manual page"; (3) "the arithmetic is moved, not rewritten": the filter and the mix get a second, lane form; (4) the first assembly files inside src/machine (until now only in the board's HAL); (5) ADR-0081: the fixed list of functions core 1 may call gains the sprite kernel, as R0582 did for core 2.
+
+Q1 (header "Forma")
+"R0583, la forma del codice NEON. Raccomando l'assembly scritto a mano: tiene intatta la tua decisione di ottobre (R0533: niente NEON fino a SIMD Paths, salvo questi due nuclei) e il PC prova esattamente le istruzioni della scheda. Il prezzo: ogni correzione futura degli sprite o del filtro va scritta due volte, la seconda in assembly. Il margine è stretto: la scelta è tua."
+ a "a: assembly, forma B (Recommended)": "Due file .S. La tua R0533 resta intera; il PC esegue gli stessi byte della scheda. Costi: correzioni future scritte due volte; le posizioni dei campi fissate da controlli di compilazione; primi file assembly in src/machine."
+ b "b: intrinseci C, forma A": "C leggibile, correzioni future in C. Costi: per due file il divieto del NEON cade (la tua R0533 finisce lì); il PC prova i byte della scheda solo con una prova in più, e se quella non si costruisce servono due tuoi avvii in più (l'immagine dell'hash)."
+ c "c: divieto tolto a file interi, forma C": "Nessun lavoro a mano, ma 826 istruzioni NEON accidentali in Denise e il controllo diventa cieco dentro i due file. Il progetto torna al Gate 1: niente ratifica oggi."
+
+Q2 (header "Controllo")
+"R0583: come controlla l'immagine dove sta il NEON?"
+ a "a: elenco chiuso (Recommended)": "Solo i due nuclei, e dentro solo le istruzioni intere dell'elenco, ognuna con la sua pagina del manuale Arm. Va riletto a ogni cambio di nucleo."
+ b "b: sezione dedicata": "Il controllo legge una sezione a parte; tocca il linker script e la disposizione fissata da R0460."
+ c "c: file interi permessi": "Controllo cieco dentro i due file. Serve solo con la forma C."
+
+Q3 (header "Avvio")
+"R0583: l'avvio sulla scheda. La regola L può non mostrare nessun guadagno (era il core 0 in ritardo, gli sprite girano sul core 1): dice solo che niente è peggiorato."
+ a "a: un avvio, guadagno non misurato (Recommended)": "Un avvio di circa nove minuti: regola L su Spooky e le tue risposte. Il guadagno resta non misurato."
+ b "b: più un avvio strumento": "Un secondo avvio di circa nove minuti con un'immagine strumento: l'unico modo di dare un numero al guadagno."
+
+Q4 (header "Ratifica")
+"R0583: ratifichi i cinque cambi alle tue decisioni (scritti sopra) e il resto del progetto? Poi il Gate 3 su Opus, l'immagine e l'avvio."
+ a "a: ratifico (Recommended)"
+ b "b: ratifico con altre parole": "Le dici tu."
+ c "c: non ratifico": "La release non si apre."
+
+(Q4 of the page, the host default, is not asked: the recommended a is the existing pattern; it is stated in the message as "sul PC i test girano con il NEON, come la scheda" and he can object. — CHECK whether dropping it is honest.)

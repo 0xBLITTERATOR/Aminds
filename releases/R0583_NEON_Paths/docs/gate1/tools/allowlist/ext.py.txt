@@ -1,0 +1,11 @@
+import sys
+from pdfminer.high_level import extract_pages
+from pdfminer.layout import LTTextContainer
+pdf="/home/francesco/aminds-sources/ddi0487/DDI0487M_d_a-profile_architecture_reference_manual.pdf"
+a,b=int(sys.argv[1]),int(sys.argv[2])
+out=open(sys.argv[3],"w")
+for i,pg in enumerate(extract_pages(pdf,page_numbers=range(a-1,b)),start=a):
+    out.write("\n@@@PDFPAGE %d\n"%i)
+    for el in pg:
+        if isinstance(el,LTTextContainer): out.write(el.get_text())
+out.close()

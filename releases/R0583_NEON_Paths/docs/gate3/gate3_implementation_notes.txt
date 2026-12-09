@@ -1,0 +1,419 @@
+R0583 "NEON Paths" - GATE 3 IMPLEMENTATION NOTES (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; form B "a: assembly, forma B
+(Recommended)"; Q3 a the allow-list by address; Q4 a NEON the host default on aarch64; Q5 a one F boot, the gain unmeasured; specs/neon_paths.md revision 4;
+docs/gate1/sitting_plan.txt).
+MODEL IN FORCE: Opus 5.5 (the gate-new-mechanism-implementation subagent: the escalated Gate 3 that Gate 0 and Gate 2 called for - the first FP/SIMD data
+instructions the machine executes, in two hand-written AArch64 kernels inside src/machine, on core 1 and core 0). Worktree /home/francesco/aminds-build/r0583-gate0-wt,
+branch r0583-gate0; B = e53c8077 (main with R0561 FROZEN and merged): Gate 3 first ran on 67965c5d (origin/main 3a161d04 merged into the ratified branch at
+its start) and was REBASED onto e53c8077 at the coordinator's instruction ("whichever of R0561 and R0583 lands second rebases onto the other"), before the
+clean-clone verify and the image build; every result the record calls final is on the rebased head cff155b5 (section 2). 2026-12-08.
+The method, the exactness tables the two .S headers promise (sections 3 and 4), the decisions, the findings for Francesco and the test-authoring bugs are here;
+gate3_record.txt holds the results. Gate 3 does NOT perform Bare-Metal Target Validation (Francesco's alone) and does NOT declare the release frozen (Gate 5).
+
+======================================================================
+1. THE MECHANISM, IN THE PROJECT'S DOCUMENTATION CONVENTIONS
+======================================================================
+ WHAT IT IS. Two leaf routines in AArch64 assembly, assembled only where the build defines AM_SIMD_NEON (every AMINDS_SMP board image; the aarch64 host's machine
+ libraries by default, his Q4 a):
+   am_den_spr_step_neon (src/machine/am_den_neon.S, 50 instructions + an 8-byte table): den_sprites' STEP 1 (the eight comparators, loads, shifts) and STEP 2
+     (the presence byte) for the eight sprite converters at once, one 16-bit or 8-bit lane per converter; called from den_sprites (inlined in am_denise_replay)
+     on core 1 once per period of every non-quiet line.
+   am_pa_tap_neon (src/machine/am_pa_neon.S, 74 instructions with the biquad macro expanded twice + a 128-byte coefficient pool): one TAP entry's volume clamp and products, the side mix and the
+     five-pole output filter for both sides at once, one 64-bit accumulator lane per side; called from am_paula_process's TAP branch on core 0.
+ THE CONTRACT. The scalar text, MOVED VERBATIM out of its caller into a function of its own (den_spr_step_scalar, am_denise.c; pa_tap_scalar with
+ pa_stage_output and pa_filter, am_paula.c), compiled where the kernel is not (x86 hosts, AMINDS_SMP=OFF images, -DAMINDS_SIMD_NEON=OFF, the single-TU
+ harnesses) and beside it under the two SELFTEST switches (the differentials and the replay's comparator). Every behaviour of the kernels is defined as
+ "what the scalar text does"; sections 3 and 4 tie each instruction to the scalar line it computes.
+ THE LAYOUT CONTRACT (form B's cost, NP-5.8). The kernels name no structure member: the byte offsets are macros in am_den_neon_layout.h and am_pa_neon_layout.h,
+ read by the assembler and pinned against am_denise_t / am_paula_t / am_pa_entry_t by _Static_assert in every configuration that assembles the kernels
+ (T-LAYOUT builds each configuration with AM_SIMD_NEON defined, Gate 2's note); the coefficients are am_pa_coef.h's literals, one text for the C tables and
+ the .S pool (D-3).
+ THE SCAN. tools/rpi4_fpsimd_permitted.txt names the two symbols and, per symbol, every (mnemonic, operand shape) its kernel assembles to, each with its DDI 0487
+ M.d section and pages; tools/rpi4_fpsimd_permit.py reads an image's disassembly and fails any FP/SIMD operand outside those two symbols' address ranges or not
+ on its symbol's rows; tools/check_rpi4_boot_image.sh applies it when the banner carries " simd=neon" (or --expect-simd neon), today's rule otherwise.
+ THE BANNER. " simd=neon" between " usb-pad2=on" and " ext-drives=on" (src/hal/rpi4/CMakeLists.txt; main.c is not edited, NP-5.7).
+
+ IN THE PROJECT'S CONVENTIONS (CPU_MILESTONE_STATE.md's headings, read for a mechanism that is not a 68000 instruction):
+ - MASK/MATCH: NO 68000 INSTRUCTION IS DECODED OR CHANGED (not applicable). The dispatch analogue is a compile-time selection, shown explicitly:
+     AM_SIMD_NEON defined   <=> (board) AMINDS_SMP=ON and AMINDS_SIMD_NEON not OFF  |  (host) CMAKE_SYSTEM_PROCESSOR aarch64 and AMINDS_SIMD_NEON not OFF
+     defined   -> the call `am_den_spr_step_neon(&spr_pos[0], &spr_sr_a[0], q, c)` / `am_pa_tap_neon(&aud_flt_bq[0][0][0], &e->outsample[0], &fl, &fr)`
+     undefined -> the scalar text, the same statements as before R0583
+   and the scan's "match" is by symbol address range AND (mnemonic, shape) row; anything else is an offence.
+ - CCR / flags: none read or written. No NZCV write (the one branch is TBNZ on a general register), no FPSR write (no saturating form: SQRSHRN/SQSHRN excluded,
+   P8), no FPCR read (no FP arithmetic). The arithmetic formulas are the scalar's, REUSED unchanged (R0437/R0498's tap and filter, R0433/R0553's sprite
+   steps); their lane forms are NEWLY DERIVED, instruction by instruction, in sections 3 and 4 (NP-3.5, NP-4.4 re-anchored).
+ - Fallible-operation count: 0 in each kernel (no call, no allocation, no status; neither can fail). The callers' counts are unchanged: den_sprites returns a
+   colour and writes *out_present; am_paula_process's only fallible step in the TAP branch stays the ring-full test, BEFORE the kernel (MP12).
+ - A7 aliasing, read as memory aliasing: the sprite kernel's two blocks are disjoint members of one am_denise_t (block 1 read only, block 2 written on an even
+   q only); the tap kernel's state block (x0), the ring entry (x1, read only) and the two output locals (x2, x3) are disjoint objects. No kernel reads what it
+   wrote in the same call except through registers.
+ - PC advancement: no 68000 PC (not applicable). The replay and the process advance exactly as before: the kernel replaces statements, not control flow; the
+   sprite kernel returns the presence byte STEP 3 reads; the early exit `if (present == 0u) return rgb;` is NP-3.4's exact form.
+ - Registers: caller-saved only (v0-v7, v16-v31, x9; no v8-v15, no x19-x28, no stack); leaves (no bl/blr); NO CONTEXT SAVE is needed (ADR-0094 D5: FP/SIMD
+   state is per core, no interrupt is unmasked, the callers hold nothing in v registers).
+ - Core-1 call list: am_den_spr_step_neon is added to tests/den_worker_scan.py ALLOW (ADR-0081 D4 rule 4, annotated by ADR-0094 row 29, his Q6 point 5); W9's
+   failures stay exactly the carried F-1 (bl to den_load_words).
+ - Test and check counts: gate3_record.txt.
+
+======================================================================
+2. ORDER OF WORK (tests first, Manifest 5.1, 5.5)
+======================================================================
+ 67965c5d  origin/main (3a161d04, two CLAUDE.md item 1 commits) merged into the ratified branch at Gate 3's start.
+ f13b12ff  THE TESTS (after the rebase: 5a103394), written before any implementation file and run RED (runs/red_run.txt): the differentials (test_den_spr_neon.c with its shim,
+           test_pa_tap_neon.c, test_denise_sprq_neon.c), the structure check and its mutants (check_r0583_structure.py, mutate_r0583_structure.sh),
+           T-LAYOUT and its mutants (run_layout_r0583.sh), the kernel mutants (mutate_neon_kernels.sh: MD1-MD20, MP1-MP15), the scan mutants
+           (mutate_scan_r0583.sh), CD2's mutant, the worker-scan mutants (mutate_den_worker_r0583.sh MW1/MW2), T-REPLAY (run_replay_r0583.sh), T-ORACLE
+           (run_oracle_r0583.sh), the declared lists and the identity script (identity_objects_r0583.sh), the image build script (build_r0583_images.sh),
+           the sitting's two readers, the injected failures and the readers' mutants.
+ (impl.)   THE IMPLEMENTATION: the two .S kernels, the two layout headers, am_pa_coef.h; den_spr_step_scalar and pa_tap_scalar (the scalar text moved
+           verbatim) with the kernel calls under AM_SIMD_NEON; the host and board CMake (AMINDS_SIMD_NEON, the refusal, the banner token, --expect-simd);
+           the permit scan (tools/rpi4_fpsimd_permit.py, tools/rpi4_fpsimd_permitted.txt, rpi4_fpsimd_filter.sh --permit, check_rpi4_boot_image.sh);
+           ADR-0094 final with its Amends rows in the eleven ADRs it names; the older checks amended where they live (section 5); the declared patches;
+           the readers' corrections TA-4..TA-6 and run_oracle_r0583.sh's TA-2 and D-O1.
+ (rebase)  R0561 froze and merged as e53c8077; the branch was rebased onto it (the pre-rebase head kept as the local branch r0583-gate0-prerebase,
+           41a893ba): 5a103394 the tests, be651627 the implementation, 86302099 R0568 T0 (TA-10), 8ba79286 the rebase's own amendment
+           (check_cia_lazy_structure.sh (d) gains den_sprites's row; the conflicts' resolutions, D-RB), cff155b5 MW1's re-statement (TA-11). Every test,
+           the Oracle, the replay, the images and the clean-clone verify were RE-RUN on cff155b5; the pre-rebase runs are kept as evidence (runs/*prerebase*,
+           runs/oracle.txt, runs/dev5.txt, runs/dev6.txt) and nothing final rests on them alone.
+ (records) this file, the record, the run sheet, runs/ (text only, outside every build input).
+ The commit hashes are in gate3_record.txt section 2.
+======================================================================
+3. THE SPRITE KERNEL'S EXACTNESS TABLE (E1-E10 re-anchored to src/machine/am_den_neon.S, NP-3.5, NP-5.8 (e))
+======================================================================
+ THE LEFT-HAND SIDE IS THE SCALAR TEXT: den_spr_step_scalar, src/machine/am_denise.c :421-556 (STEP 1 :444-536, STEP 2 :550-555), moved verbatim
+ from den_sprites (ADR-0094 D2). Lane n of every vector is converter n. Line numbers below are the worktree's at the implementation commit.
+ Register map: v0 position -> hstart -> the match (halfword mask); v1 control; v6, v7 the two data words; v5 the armed bytes -> armed mask; v2, v3
+ shifters a, b; v4 the counters; v17 c; v18 the match (byte mask); v19 the constant 16; v20 active (byte mask); v21 active (halfword mask); v22 the
+ output codes; v23-v25 temporaries; v26 the bit table; x9 its address. All caller-saved (AAPCS64 6.1.2); no v8-v15, no x19-x28, no stack, no call.
+
+ E1  Lane independence. Scalar :445 `for (n...)`: every read and write in :483-534 is index n only. The kernel has no instruction that moves data
+     between lanes in STEP 1 (no EXT, ZIP, TRN, DUP (element), ADDV, REV): the only cross-lane instructions are `dup v17.8h, w3` (replicates a
+     general register, reads no lane) and STEP 2's `addv`, which is STEP 2's own reduction (E8). Evaluating eight lanes then storing = the loop.
+ E2  hstart. Scalar :483-484 `(uint16_t)(((pos & 0x00FF) << 1) | (ctl & 1))`.
+       bic   v0.8h, #0xff, lsl #8        pos & ~0xFF00 = pos & 0x00FF (C7.2.21, 16-bit lanes)
+       shl   v0.8h, v0.8h, #1            << 1, at most 510: nothing reaches bit 16 (C7.2.298)
+       movi  v16.8h, #0x1 ; and v1.16b   ctl & 1 (C7.2.247, C7.2.11)
+       orr   v0.16b, v0.16b, v1.16b      the OR (C7.2.256)
+     Bitwise and equal for every pos, ctl (the (uint16_t) cast truncates nothing: the value is <= 511).
+ E3  The match. Scalar :489 `spr_armed[n] != 0u && c == hstart`.
+       dup   v17.8h, w3                  c's low 16 bits per lane (C7.2.41); the scalar's c is uint16_t, so the comparison is 16-bit exact.
+                                         Only w3 is read: AAPCS64 leaves bits above a narrow argument unspecified (NP-5.8 (c)); DUP .8h reads w3[15:0].
+       cmeq  v0.8h, v0.8h, v17.8h        0xFFFF where equal (C7.2.28)
+       cmtst v5.8b, v5.8b, v5.8b         0xFF where the byte is non-zero, ANY non-zero byte (C7.2.38): the scalar's `!= 0u`, not `== 1`
+       sxtl  v5.8h, v5.8b                0xFF -> 0xFFFF (C7.2.396 = SSHLL #0, C7.2.360). UXTL would give 0x00FF (MD17)
+       and   v0.16b, v0.16b, v5.16b      the conjunction (C7.2.11)
+       xtn   v18.8b, v0.8h               the byte mask, 0xFFFF -> 0xFF, 0 -> 0 (C7.2.461)
+ E4  The load. Scalar :490-492 (shifter a := data, shifter b := data b, counter := 16, where matched).
+       bit   v2.16b, v6.16b, v0.16b      Vd := Vd XOR ((Vd XOR Vn) AND Vm): data where the mask is set, old elsewhere (C7.2.24)
+       bit   v3.16b, v7.16b, v0.16b      the same for b
+       movi  v19.8b, #0x10 ; bit v4.8b, v19.8b, v18.8b       the counter := 16 where matched (byte mask)
+     The two data words are loaded for every lane (`ldr q6`, `ldr q7`); an unmatched lane's data is never selected. BIT is the selection the
+     specification's BSL names (NP-3.5 E4: the compiler's own lowering of vbsl; form B writes BIT directly, the same per-bit select, MD19 is its
+     operand-swap mutant).
+ E5  The shift gate. Scalar :525 `if (spr_sr_left[n] > 0u)` on a uint8_t, evaluated AFTER the load (:489-493 precede :525).
+       cmtst v20.8b, v4.8b, v4.8b        active: counter != 0 after the load (byte mask)
+       sxtl  v21.8h, v20.8b              active, halfword mask (as E3)
+     The else branch :532-534 (`spr_out = 0`, shifters and counter untouched) is the `and v22.8b, v22.8b, v20.8b` of E6 and the masked selects of E7.
+     Equal for every counter byte 0..255, including the unreachable 17..255 (the differentials' mode 2 draws them).
+ E6  The output code. Scalar :526-528 `((b >> 15) & 1) << 1 | ((a >> 15) & 1)`, from the shifters after the load, before the shift.
+       ushr  v22.8h, v3.8h, #15 ; shl v22.8h, v22.8h, #1      b's top bit, at bit 1 (C7.2.451, C7.2.298)
+       ushr  v23.8h, v2.8h, #15 ; orr v22.16b, v22.16b, v23.16b  a's top bit at bit 0
+       xtn   v22.8b, v22.8h              0..3 per lane, whole in a byte
+       and   v22.8b, v22.8b, v20.8b      0 where inactive (the else branch, :533)
+     The order is the scalar's: v2, v3 here already hold the loaded words (E4) and are not yet shifted (E7 follows).
+ E7  The shift and the decrement. Scalar :529-531.
+       shl   v24.8h, v2.8h, #1 ; shl v25.8h, v3.8h, #1           (uint16_t)(a << 1), (uint16_t)(b << 1): lane-wise, bit 15 discarded
+       bit   v2.16b, v24.16b, v21.16b ; bit v3.16b, v25.16b, v21.16b   only where active
+       add   v4.8b, v4.8b, v20.8b        + 0xFF where active = - 1 modulo 2^8 (C7.2.2, modular); + 0 elsewhere. The scalar's `--` on a uint8_t that
+                                         is non-zero under the gate: never wraps in the scalar, and the kernel's +0xFF on a non-zero byte equals it.
+ E8  Presence. Scalar :550-555 (every period, even or odd): bit n where spr_out[n] != 0.
+       (odd q) tbnz w2, #0, 1f ; 1: ldr d22, [x1, #OUT]     STEP 1 skipped, the stored codes read (the scalar's :444 test, bit 0 of q only)
+       (even q) v22 holds the codes just stored (the scalar reads spr_out after STEP 1 wrote it: the same bytes)
+       cmtst v22.8b ; and v22.8b, v22.8b, v26.8b ; addv b22, v22.8b ; umov w0, v22.b[0]
+     The table {1,2,4,...,128} (.rodata, 8-byte aligned) has distinct powers of two: the byte sum has no carry and is the OR. MD13 reverses it,
+     MD14 reads the code before the update.
+ E9  Memory. Every load and store is LDR/STR (SIMD&FP, immediate), 8 or 16 bytes, at the layout header's offsets (am_den_neon_layout.h, pinned by
+     _Static_assert in every configuration that assembles the kernel: T-LAYOUT). Block 1 (x0 = &spr_pos[0]: pos, ctl, data, datb at 0/16/32/48,
+     armed at 64) is only read; block 2 (x1 = &spr_sr_a[0]: sr_a, sr_b at 0/16, left at 32, out at 40) is written on an even q only (four stores:
+     the four arrays the scalar writes, ADR-0038's list). Little-endian data (SCTLR_EL1.EE = 0 on all four cores, NP-3.5 E9): the bytes land where
+     the scalar's element stores put them. The odd-q path stores nothing (the scalar writes nothing in STEP 1 on an odd q).
+ E10 No flag or FP state. No instruction above reads FPCR or writes FPSR or NZCV (integer SIMD, no saturating form; `tbnz` reads a general
+     register, writes no flag). Each (mnemonic, shape) is a row of tools/rpi4_fpsimd_permitted.txt with its DDI page; the structure check proves
+     the assembled set equals the rows (T-ALLOW).
+ THE CALLER (am_denise.c :642-696): the kernel's result is stored to *out_present BEFORE the early exit (MD16), and `if (present == 0u) return
+ rgb;` is NP-3.4's exact early exit (STEP 3 needs a non-zero code; the scalar text would reach `if (!found || !in_window) return rgb;`). The
+ quiet-period skip stays BEFORE the call (MD20).
+
+======================================================================
+4. THE PAULA KERNEL'S EXACTNESS TABLE (P0-P9 re-anchored to src/machine/am_pa_neon.S, NP-4.4, NP-5.8 (e))
+======================================================================
+ THE LEFT-HAND SIDE IS THE SCALAR TEXT: pa_tap_scalar, src/machine/am_paula.c :313-329, with pa_stage_output :271-303, pa_filter :215-254 and
+ aud_flt_bq_step :190-204 (the statements of am_paula_process's TAP branch, moved verbatim, ADR-0094 D3). Two lanes: lane 0 LEFT, lane 1 RIGHT
+ (64-bit accumulators .2d, 32-bit values .2s). The domain is the one on which the scalar is defined C (no signed overflow): every state the
+ machine reaches, and the differentials' states up to |s| < 2^28 (NP-4.4 P5).
+ Register map: v0 samples -> products -> the mix -> x; v1 volumes; v2, v3 constants; v4-v7, v16-v21 the biquad macro's scratch; v17 the first
+ section's output, then the pole's y, then the output; v22, v23, v30 the pole's k0, k1, k2; v24-v29 the sections' coefficients; v31 RND; x9 the
+ pool's address. All caller-saved; no stack, no call.
+
+ P0  The entry. Scalar :297-300 reads e->outsample[x] (int8) and e->vol[x] (uint16). x1 = &e->outsample[0] (the caller, :401).
+       ldr   d0, [x1, #0]                bytes 0..7 from outsample: the four samples, then the first two volumes' bytes (unused lanes)
+       ldur  d1, [x1, #4]                the four volumes (8 bytes; LDUR: the offset 4 is not a multiple of 8, C7.2.235)
+     The entry is 14 bytes with outsample at byte 2 (am_pa_neon_layout.h _Static_assert): the two loads end at bytes 9 and 13, inside it. No
+     memcpy (a call in the freestanding image, N-9).
+ P1  Volume. Scalar :297-298 `masked = vol & 0x7F; vol = masked > 64 ? 64 : masked`.
+       movi  v2.4h, #0x7f ; and v1.8b, v1.8b, v2.8b       vol & 0x007F per halfword (the AND is bitwise; .8b on the same 64 bits)
+       movi  v3.4h, #0x40 ; umin v1.4h, v1.4h, v3.4h       min(masked, 64) unsigned (C7.2.422)
+ P2  The product. Scalar :300 `(int16_t)((int)outsample * vol)`.
+       sxtl  v0.8h, v0.8b                each int8 sample as int16 (only lanes 0..3 are used afterwards)
+       mul   v0.4h, v0.4h, v1.4h         the low 16 bits of the product (C7.2.249); |sample x vol| <= 128 x 64 = 8192: exact in int16
+ P3  The mix. Scalar :322-327 `left += sample[x]` for side LEFT, right otherwise, k_side = {L, R, R, L} (:280-285), then (int16_t)left/right
+     at the call to pa_filter (:328).
+       rev64 v1.4h, v0.4h                {s3, s2, s1, s0} (C7.2.264)
+       add   v0.4h, v0.4h, v1.4h         lane 0 = s0 + s3 (LEFT), lane 1 = s1 + s2 (RIGHT); |sum| <= 16,384: exact in int16 = the scalar's int32 sum
+                                         cast to int16. THE SIDE MAP IS HARD-CODED HERE (the REV64 pairing); T-PA-SIDE ties it to k_side and
+                                         AM_AUDIO_SIDE_* (MP1 is its mutant).
+ P4  x. Scalar :224 `(int32_t)in[side] << AUD_FLT_SHIFT`.
+       sxtl  v0.4s, v0.4h ; shl v0.2s, v0.2s, #AUD_FLT_SHIFT       (int32) then << 12; |x| <= 2^26: no bit lost
+ P5  The accumulations. Scalar :192-196 (biquad) and :231-233 (pole), int64.
+       mov   v16.16b, v31.16b            acc := RND (the scalar's `+ AUD_FLT_RND`, placed first: P5 below)
+       smlal  v16.2d, x.2s,  {b0,b0}     + b0 * x      (C7.2.319: 32 x 32 -> 64, signed, added modulo 2^64)
+       smlal  v16.2d, v6.2s, {b1,b1}     + b1 * st[0]  (x1)
+       smlal2 v16.2d, v6.4s, {b2,b2}     + b2 * st[1]  (x2; the upper half of {x1L,x1R,x2L,x2R} against the upper half of {b1,b1,b2,b2})
+       smlsl  v16.2d, v7.2s, {a1,a1}     - a1 * st[2]  (y1, C7.2.321)
+       smlsl2 v16.2d, v7.4s, {a2,a2}     - a2 * st[3]  (y2)
+     The pole: + k0 * x, + k1 * op[0], - k2 * op[1] (am_pa_neon.S, after the two macros). Integer addition modulo 2^64 is associative and
+     commutative, and the scalar's exact sum fits int64 in the domain (A1.D4's bound: the widest product about 1.8e17): the order is free.
+     ZIP1/ZIP2 (C7.2.462/463) gather the two sides' state: {x1L, x1R, x2L, x2R} and {y1L, y1R, y2L, y2R} from the two 16-byte rows.
+ P6  The shift. Scalar :197 and :234 `(int32_t)((acc + RND) >> 30)`.
+       shrn  out.2s, v16.2d, #AUD_FLT_Q  bits [61:30] of each lane, truncated (C7.2.300): the cast keeps the same 32 bits. NOT the saturating SQSHRN.
+ P7  The state. Scalar :199-202 `st[1] = st[0]; st[0] = x; st[3] = st[2]; st[2] = y` and :235-236 `op[0] = x; op[1] = y`.
+       zip1/zip2 v18..v21 then `stp d18, d20, [x0, #BQ_L]`, `stp d19, d21, [x0, #BQ_R]`: per side {x, x1, y, y1} = the new {st[0..3]}
+       zip1/zip2 v18, v19 then `stp d18, d19, [x0, #OP_L]`: per side {x, y} = the new {op[0], op[1]}
+     The layout of aud_flt_bq[side][sec][4] and aud_flt_op[side][2] is unchanged (am_pa_neon_layout.h's _Static_asserts). The sections run in
+     the scalar's order: section 0's output is section 1's input (MP9), then the pole.
+ P8  The output. Scalar :238-249 `y = (y + (1 << 11)) >> 12`, then the two clamps, then (int16_t).
+       srshr v17.2s, v17.2s, #12         RShr(SInt, 12, round) = (y + 2^11) >> 12 without an intermediate overflow (C7.2.357)
+       mvni v18.2s, #0x7f, msl #8 ; movi v19.2s, #0x7f, msl #8       -32768 (~0x00007FFF) and 32767 (0x00007FFF)
+       smax / smin                       the two clamps (C7.2.312, C7.2.315); the bounds are disjoint, the order is free
+       str h17, [x2] ; mov h18, v17.h[2] ; str h18, [x3]      the low halfword of each 32-bit lane: (int16_t)y; lane 1's low half is h[2] (LE)
+     SQRSHRN is NOT used (its saturation writes FPSR.QC; MP15 / MS13 are its scan-level mutants).
+ P9  No flag or FP state. As E10: no saturating instruction, no FP instruction; every (mnemonic, shape) is a row of the allow-list (T-ALLOW).
+ THE CALLER (am_paula.c :385-410): the kernel runs AFTER the ring-full test (`free_slots == 0u` returns first: a refused entry never advances
+ the filter, MP12) and writes only the filter state and the two locals fl, fr.
+======================================================================
+5. THE OLDER CHECKS AMENDED WHERE THEY LIVE (NP-10.6; the authority: ADR-0094's ratification and its Amends rows; each annotated "Amended by R0583")
+======================================================================
+ ON NP-10.6's LIST, amended at the implementation (each read, run, amended where it lives):
+  tests/check_bus_discipline.sh   the participant sweeps (:106 ... :494) read the two .S and the two layout headers too; the TAP's single call (rule (b)) counted
+                                  in either build; the filter state named only in am_paula.c and in am_pa_neon_layout.h's offset pins (no .S names it).
+  tests/check_smp_barrier.sh B12  am_paula.c and the five new files (the two .S, the two layout headers, am_pa_coef.h) join R0549_PINS, "first changed by
+                                  R0583"; am_denise.c stays R0541's exception (held by CS7 with R0583's declared hunk). The .S pin re-cut once (TA: the comment).
+  R0541 off_preprocessed_identity.sh (CS7)   R0583's declared hunks of am_denise.c, am_paula.c and the new-file patch of am_pa_coef.h applied strictly last
+                                  (recut_declared_r0583.sh, R0580's method): the OFF-visible text is held byte for byte.
+  tests/r0542_frozen_view.py      R0583_DECLARED / undo_r0583: the TWENTY-FIFTH layer, the board CMakeLists only, taken off first (NP-10.6 (c)).
+  tests/den_worker_scan.py ALLOW  am_den_spr_step_neon added (ADR-0081 D4 rule 4, ADR-0094 row 29, his Q6 point 5); W9 stays exactly the carried F-1.
+  tools/check_rpi4_boot_image.sh, tools/rpi4_fpsimd_filter.sh   --expect-simd and the banner-token default (NP-6.4); --permit (NP-6.1, NP-6.5): the
+                                  non-permit branch keeps today's text, so check_smp_flip.sh F6 and R0539's mutate_flip F6a-F6e run UNEDITED (NP-10.6 (d)).
+  tests/check_cores_default.sh    CD7's EXEMPT gains AMINDS_SIMD_NEON (D-CD7, finding F-2).
+ READ, RUN AND UNEDITED (they pass on this tree; WHERE each ran is stated, because not all are in the verify recipe):
+  - in the verify recipe (the development pass and the clean-clone verify): check_component_observation.sh (7), (8), R1-R15 and its pin R0541_CCO_PIN;
+    check_denise_process_structure.sh (10), (14), (18); check_cores_structure.sh CS3; check_hash_coverage.sh; check_board_hash.sh; check_reference_frozen.sh;
+    check_pmu_confinement.sh; check_storage_confinement.sh; R0566 check_usbhid_move.sh; check_cores_default.sh CD2 and CD6 (both NEON images, both pass
+    the permit branch); check_smp_flip.sh F6 and R0539's mutate_flip.sh F6a-F6e; R0539's fpsimd_filter_test.sh; R0540 check_reference_recipe.sh;
+    check_fatfs_vendoring.sh, check_disk_disclosure_spelling.sh, check_smp_release.sh, check_substrate_probe.sh, tools/check_rpi4_driver_syntax.sh.
+  - NOT in the verify recipe, run by Gate 3 on the implementation commit (runs/dev6.txt) and again on the rebased head cff155b5 (runs/callers.txt): R0524 mutate_component_observation.sh, R0526
+    mutate_denise_record.sh, R0527 mutate_paula_backedge.sh and mutate_paula_code.sh, R0528 mutate_presentation_code.sh, R0562 check_r0562_instrument.sh
+    (and --selftest).
+  - NOT in the verify recipe, run by Gate 3 on the F image of the rebased head cff155b5 AND of the base e53c8077 (runs/callers.txt; finding F-8): R0463 check_r0463_clauses_bite.sh, R0532
+    mutate_window_check.sh, R0571 bss_hotloop_r0571.sh and mutate_r0571.sh, R0540 mutate_refbaseline.sh, R0525 mutate_disk_observation.sh (the
+    pre-existing defect NP-10.6 (e) names). tests/check_den_worker.sh on F: inside mutate_den_worker_r0583.sh M0 (runs/images.txt).
+  - NOT RUN (finding F-7): R0577 check_hu_elf.sh (it needs an RP2040 ELF, and no RP2040 image is built: his "c: non mi serve piu' il Pico"; its E3/P3
+    content, W9's failures exactly the carried F-1, is checked on F by mutate_den_worker_r0583.sh M0); the offbuild_identity.sh scripts of R0534-R0541 and
+    the build_identity_* scripts of R0566-R0578 (differential tools bound to their own release's base and baseline files: read, not run).
+ FOUND BY THE DEVELOPMENT PASS (runs/devverify_pass1.txt; NOT on NP-10.6's list - recorded, R0581's and R0582's precedent; each "AMENDED BY NAME"):
+  [300] R0567 check_usbp_refusals.sh T0 and [309] R0568 check_usbh_refusals.sh T0-T3 (T0 only at 41a893ba, TA-10): the configure banners of those AMINDS_SMP configurations carry
+        " simd=neon"; the regexes accept it, optional (a -DAMINDS_SIMD_NEON=OFF build reads the old banner).
+  [301] R0567 check_usbp_structure.sh (a) and [310] R0568 check_usbh_structure.sh (a): R0583's layer comes off FIRST (undo_r0583) for the board CMakeLists.
+  [396] tests/check_audio_lazy_structure.sh (d) (NP-10.6 (a) names :319-331): one row, "src/machine/am_denise.c den_sprites 16 O" - the selftest comparator's
+        twelve memcpy and four memcmp on Denise's own arrays (the sweep reads the text whatever the #ifdef); 60 rows, 61 after the rebase onto R0561.
+  [495] R0577 check_default_switch.sh S-CW: AMINDS_SIMD_NEON exempt with its reason (S does not read it; its default follows AMINDS_SMP).
+  [496] R0577 check_hu_refusals.sh A1: the H+U banner (an AMINDS_SMP image, so a NEON image) read with grep -E, the token optional.
+  [517] tests/check_cores_default.sh CD1: R0583's layer comes off first (before R0578's), zero fuzz, its pin read from R0583_DECLARED.
+  [518] R0543 mutate_default_flip.sh and R0536 mutate_smp_bar.sh: R0583's declared directory joins the scratch copy list (R0582's precedent).
+ AMENDED AT THE REBASE ONTO e53c8077 (8ba79286; D-RB):
+  R0561 tests/check_cia_lazy_structure.sh (d): the same row "src/machine/am_denise.c den_sprites 16 O" R0583 gave R0563's (d) list, which R0561's own copy
+        of the list now also sweeps; "Amended by R0583"; 61 rows. Before the amendment the check FAILED on the rebased tree on exactly that row (the mutant).
+  R0541 off_preprocessed_identity.sh, tests/check_audio_lazy_structure.sh, tests/check_smp_barrier.sh: textual conflicts, resolved by keeping both sides
+        (R0561's declared hunks first, R0583's strictly after; both annotations; the pins as auto-merged and re-checked by the development pass).
+ THE MUTANT THAT SHOWS EACH AMENDED RULE STILL BITES: for every row above the unamended text IS the mutant (the development pass ran the amended rule's
+ predecessor against this tree and it failed, so the rule reads the new text); after the amendment the checks' own mutation runners ran again (runs/dev5.txt:
+ R0543 mutate_default_flip 76 mutants, R0536 mutate_smp_bar, r0567_mutants, r0568_mutants, r0577_mutants, r0578_mutants), and R0583's own (mutate_cd2_r0583.sh,
+ mutate_r0583_structure.sh, mutate_scan_r0583.sh, mutate_den_worker_r0583.sh MW1/MW2, mutate_neon_kernels.sh).
+ recut_declared_r0583.sh --pin must be re-run in any later commit that edits src/hal/rpi4/CMakeLists.txt, am_denise.c, am_paula.c or am_pa_coef.h.
+======================================================================
+6. DECISIONS AND READINGS GATE 3 MADE (each within the ratified text; listed so that none is silent)
+======================================================================
+ D-1 The per-bit select is written as BIT (C7.2.24) directly: the specification names BSL (the intrinsic's instruction) and records that the board compiler
+     lowers every vbsl to BIT/BIF (NP-3.5 E4, the Gate 2 addendum); with the old value already in the destination, BIT is the same select in one instruction
+     and needs no extra copy. MD19 (the operands swapped) is its mutant.
+ D-2 The tap kernel receives &e->outsample[0], not the entry: its two 8-byte loads (+0 the samples, +4 the volumes, LDUR) then end at the entry's bytes 9 and
+     13, inside the 14-byte entry (P0; am_pa_neon_layout.h pins the 14 bytes and outsample at byte 2).
+ D-3 THE COEFFICIENTS. The NUMBERS move, unchanged, to src/machine/am_pa_coef.h as integer literals (AM_PA_K_*; AUD_FLT_Q 30, AUD_FLT_SHIFT 12); the C tables
+     k_aud_flt_bq and k_aud_flt_op, AUD_FLT_RND and the cadence _Static_assert stay in am_paula.c, written from the macros, beside the arithmetic that reads
+     them. The smaller change: R0524 M39's anchor and check_bus_discipline's rule (b) keep reading the tables where they were. NP-4.2's text placed the tables
+     themselves in the header; NP-5.8 (c) asks only that the .S and the C read ONE text of the numbers, which this does.
+ D-4 The sitting readers' tests (selftests, injections, reader mutants) are registered on EVERY host (they read text, not the machine); the kernel tests only
+     where the kernels assemble.
+ D-R2 picture_sound_usual = no reads STOP-STATEMENT NOT-USUAL at rank 4 (his words, before rule L). The plan's question u1 asks it and its scale (4) names only
+     sprites_wrong, sound_wrong and streaks/tearing: a "no" there had no row. Gate 3 chose the reading that can never turn his "no" into a PASS (finding F-6).
+ D-O1 T-ORACLE compares the NEON and the scalar build BY DIGEST (size and sha256 of the serial barriers, rows and audio; the cores run's on the serial length;
+     the F and S/END lines copied), each side's work directory deleted before the other runs: the disk held 1.3 GB free when the script was written.
+ D-DISK The development build trees and the clean-clone verify sit on the session scratchpad (tmpfs, 7.8 GB), as R0561's verify 4 did; the lock, TMPDIR
+     (/home/francesco/aminds-build/tmp) and nice are as instructed. The instruction said "trees under /home/francesco/aminds-build/": a recorded deviation,
+     forced by / at 98% (1.3 GB free) at Gate 3's start (F-3). The image builds are under /home/francesco/aminds-build/r0583-g3/images as instructed.
+ D-LOG R0582's S1 capture (logs/r0582_s1_f2.log, read PASS 2026-12-07) is copied byte for byte into releases/R0583_NEON_Paths/tests/target/r0582_s1_f2.log and
+     pinned by sha256 in the readers (BASE_SHA): logs/* is ignored by .gitignore (R0498, only logs/README.md is tracked), so a clean clone has no R0582
+     capture and the sitting's comparison base must live with the release: R0581's F-9 method, his "a: copialo nella release" (R0581 copied r0580_s2_f.log).
+ D-BASE NP-13's "exports cmp-equal to R0582's": run_oracle_r0583.sh, unedited, called a second time with the base B's build (67965c5d, no kernel) in the
+     scalar position: (W) the base holds neither kernel, (O) the base at epsilon = 0, (X) the NEON build's barriers, rows, audio and F/S/END lines equal to
+     the base's (runs/oracle_vs_r0582.txt). REPEATED on the rebased head: the same script, the base e53c8077 (R0561 frozen, no kernel) in the scalar
+     position: rc 0, 54 [PASS], 0 [FAIL] ((W) 6, (O) 8, (X) 40): the NEON build's barriers, rows, audio and F/S/END lines EQUAL to the base's on all four titles (runs/oracle_vs_r0561.txt).
+ D-RB THE REBASE onto e53c8077 (the coordinator's instruction after R0561's freeze; his rule: whichever of R0561 and R0583 lands second rebases). A rebase,
+     not a merge (R0561's own rebase was a merge because its records cite its commit hashes; R0583's Gate 3 records were not yet committed, and the two
+     Gate 3 commit hashes they cite are the rebased ones). Three textual conflicts, each resolved by keeping BOTH releases' amendments: R0541's
+     off_preprocessed_identity.sh (R0561's declared hunks, then R0583's, strictly after; disjoint files); tests/check_audio_lazy_structure.sh (d) (R0561's
+     O8 row and R0583's den_sprites row: 61 rows); tests/check_smp_barrier.sh (both annotation blocks; the pins as auto-merged, re-checked by the
+     development pass). One semantic amendment with no textual conflict: R0561's new tests/check_cia_lazy_structure.sh (d) carries the same list and gains
+     R0583's row (8ba79286; its unamended text fails on the rebased tree on that row and passes amended: R0561's unamended text FAILS (d) on the rebased tree on exactly that row and PASSES amended, runs/cia_lazy_mutant.txt). The pre-rebase
+     head stays reachable as the local branch r0583-gate0-prerebase (41a893ba). Main moved after e53c8077 (fab5e802, c3ab3b12: R0561's freeze records,
+     CLAUDE.md, the state file, an ADR note and check_cck_structure.sh's pinned base moved to R0561's F); none touches a file R0583 changes, so the branch
+     was NOT rebased again: integration is serial and the coordinator's (rule 4).
+ D-CD7 tests/check_cores_default.sh CD7 (every AMINDS_* option classified): AMINDS_SIMD_NEON joins EXEMPT by name with its reason (the cores condition does
+     not read it), annotated "Amended by R0583" (finding F-2: CD7 is not on NP-10.6's list).
+
+======================================================================
+7. FINDINGS FOR FRANCESCO (every departure from the specification's letter, and what Gate 3 found that the specification did not foresee)
+======================================================================
+ F-1 A CORE-1 TRAP DOES NOT PRINT "FATAL ... ec=fp-simd-trap" FROM CORE 1's LINE. The sitting plan's g2 expects one; the board's code (smp_rpi4.c) latches a
+     secondary core's fault and prints it as " WARNING smp: core N fault esr=0x... " on core 0's next status line - but on the cores path core 0 waits for
+     core 1 inside the line, its wait expires first, and it halts with "FATAL cores-stall wait=... site=step" BEFORE any status line can print the latched
+     fault. So a NEON trap on core 1 reads, by the board's real output, CORES-STALL with no exception class: distinguishable from g7 and from any other FATAL,
+     but NOT named NEON by the log alone. The readers read what the board prints (I-G2-STALL-HALT), and also the latched form if it ever prints
+     (I-G2-C1-LATCHED). Nothing is changed in the board's code (outside this release's scope); the run sheet tells him what CORES-STALL most probably means.
+ F-2 tests/check_cores_default.sh CD7 needed an amendment NP-10.6 does not name (it names CD2 and CD6, both UNEDITED and both passing): the new option
+     AMINDS_SIMD_NEON must be classified, and joins EXEMPT by name (D-CD7). No behaviour changes; recorded because the specification's change list is "BY NAME".
+ F-3 THE DISK. / was at 98% (1.3 GB free) when Gate 3 started (R0561's rebase verifies held most of it); the development trees therefore sit on the session's
+     tmpfs (D-DISK), the Oracle compares by digest (D-O1). R0561's run freed space during Gate 3 (13 GB free at 02:52). The shared disk is the project's
+     narrowest resource for concurrent releases; nothing for Gate 3 to decide.
+ F-4 A HALTED CAPTURE IS READ BY R0582's RANKING. The sitting plan says, for a board that stops, "FINISCI LO STESSO il giro (il Pi si ferma) e dimmelo; e' un
+     risultato, non un tuo errore", while its own scale puts the capture (to t >= 390) at rank 1 above the hard faults. R0582's identical question (its F-7) he
+     answered "a: lascia cosi'" (the ranking as ratified). Gate 3 at first wrote D-R1 (a FATAL halt excuses the short capture, so a NEON trap reads STOP at the
+     head); that reversed his R0582 ruling and is WITHDRAWN (TA-6). The readers now print INVALID SHORT-CAPTURE at the head and, under ALSO APPLIES, the STOP
+     with its cause AND its digits (NEON-NOT-EXECUTED core=0, FATAL ec=dabt-same, CORES-STALL) - the digits were added to every ALSO APPLIES line so that g2's
+     "con il core giusto nel messaggio" holds under an INVALID head. The run sheet keeps the plan's instruction (do not repeat on your own, send the capture:
+     a NEON halt is already the result). If he prefers the halt at the head, the withdrawn D-R1 is the change (mutant H1 is exactly that edit).
+ F-5 The frozen readers of R0581 and R0582 read a capture with NO status line as n = 0 and fire rank 3g TALL-BUT-N4 beside whatever stopped the board
+     (`nb = next(..., N_BUF if n_vals else 0)`). Latent: their recorded sittings all had status lines. R0583's readers are corrected (TA-4); the closed
+     releases' readers are not amended (no ratified rule changed there).
+ F-6 picture_sound_usual = no had no row in the plan's scale; Gate 3 reads it as STOP-STATEMENT NOT-USUAL (D-R2). His to change if he wants it only reported.
+ F-7 THREE KINDS OF CALLER NP-10.6 NAMES "run and recorded" WERE READ, NOT RUN. (i) R0577 check_hu_elf.sh needs an RP2040 ELF as its second argument and
+     no RP2040 image is built from R0581 on (his "c: non mi serve piu' il Pico"); what its E3/P3 rows assert (W9's failures exactly the carried F-1) is
+     asserted on the F image by mutate_den_worker_r0583.sh M0, and E2/P2's boot-image check by build_r0583_images.sh on F. (ii) The offbuild_identity.sh
+     scripts of R0534-R0541 compare a build of the tree with baseline hashes of their own release's base (R0539's: R0538's images), and (iii) the
+     build_identity_* scripts of R0566-R0578 compare their own release's B and R (R0577's U set even reads kernel8-r0575-shipped from the delivery
+     directory): on any commit after their freeze they report differences that have nothing to do with R0583, and on their own arguments they run their
+     own commit's tools, independent of this tree (R0571's build_identity_r0571.sh :83 `${T}/tools`, read at Gate 1). Gate 3 judged running them to be
+     measurement without information and spent the lock's hours on the Oracle and the verify instead. If he wants them run (for example each on B and on
+     the R0583 commit, to show the same outcome), that is a Gate 4 item; nothing in the release depends on it.
+ F-8 SEVEN RUNNERS NP-10.6 NAMES, NONE IN THE VERIFY RECIPE, HAVE DRIFTED FROM MAIN AND FAIL ON THE BASE AS ON R0583 (pre-existing; not repaired, Smallest
+     Correct Change; each repair is "where it lives", his to order): each run on the rebased head cff155b5 AND on
+     the base e53c8077 by the same job (runs/callers.txt; failure lines compared with paths, hashes and timings masked): (1) R0463
+     check_r0463_clauses_bite.sh rc 1 on both, two main.c mutations "changed nothing", identical; (2) R0571 bss_hotloop_r0571.sh rc 1 on both (it expects
+     the menu+drives refusal R0572 removed), the only differing lines the .bss byte counts; (3) R0571 mutate_r0571.sh rc 1 on both, 40 run, 32 killed, 8 not
+     (X14's anchor twice, X19/X19h survive, X20-X29 need R0571_XD_ELF), identical; (4) R0525 mutate_disk_observation.sh rc 2 on both (runner ERROR,
+     ks_disk_swap not found in main.c); the commit's run carries ONE more line before the same stop: its scratch copy (the check script alone, the
+     pre-existing defect NP-10.6 (e) names) lacks the permit files an image with " simd=neon" needs - the same defect, one more symptom; (5) R0524
+     mutate_component_observation.sh and (6) R0526 mutate_denise_record.sh rc 2 (an anchor not found), the same stops and the same outcomes before them as
+     on the pre-rebase commit (runs/dev6.txt, dev6b); (7) R0562 check_r0562_instrument.sh: --selftest rc 0 (10 of 10), its P3c/P3d bound to R0562's own
+     base by construction. Passing, on both where run: R0532 mutate_window_check.sh (10 of 10 killed), R0540 mutate_refbaseline.sh (47 of 47), R0527
+     mutate_paula_backedge.sh (35 killed) and mutate_paula_code.sh, R0528 mutate_presentation_code.sh (7 killed, JC7 declared equivalent). R0583 changes
+     no outcome any of them reports.
+ F-9 check_cck_structure.sh (NP-10.6 (f)): the specification's hypothesis was "DIFFERS in the replay's and Paula's functions only". The check's list
+     (SC1 enter_one_cck.part.0; SC2 the tick's clones, the bus calls, the hand-overs, cores_spin, memory read/write; SC3 the step loop, am_bus_cpu_cycle,
+     ks_field) holds neither am_denise_replay nor bus_pa_through, so it cannot see the kernels' callers: before the rebase it read SAME against R0582's
+     pinned base; after the rebase onto e53c8077 it reads DIFFERS at SC1 enter_one_cck.part.0 (3,156 -> 3,612 instructions, 2,327 in changed regions) against
+     the same pinned base - R0561's lazy-CIA tick, which R0561's own S1 preparation recorded as "cck DIFFERS at SC1 as expected" - and SAME (SC1 3,612, all
+     715 internal branch targets equal; SC2, SC3 SAME) against base-f, R0561's F recipe built from e53c8077 by the same job (runs/images.txt). R0583 itself
+     changes no function the check lists. Since R0561's freeze (fab5e802, on main after e53c8077) the check's pinned base IS R0561's F (ELF 46b4c43d...);
+     against it the strict reading is SAME on every listed function, PASS (runs/cck_vs_r0561_base.txt, run after the verify). The hypothesis's wording ("DIFFERS in the replay's and
+     Paula's functions") is therefore NOT what the check can show; the run sheet states the reading as it is. Reported, never re-based by Gate 3.
+ F-10 tests/check_den_worker.sh --selftest IS RED ON EVERY CORES IMAGE SINCE THE CARRIED F-1, R0582's shipped image included (runs/den_worker_selftest.txt):
+     its identity case fails W9-4 (bl to den_load_words) and every planted mutant fails its rule plus W9-4, so the selftest no longer shows that each
+     rule bites ALONE. Not caused by R0583; NP-11's MW1 assumed it green (TA-11). The repair (the selftest discounting the carried F-1, or F-1's own
+     resolution) is where it lives, not R0583's.
+
+======================================================================
+8. TEST-AUTHORING BUGS AND IMPLEMENTATION SLIPS FOUND AND FIXED (recorded, not silently corrected)
+======================================================================
+ TA-0 The two .S files were assembled once on the host OUTSIDE the timing lock (a seconds-long `as` check while R0561's verify held the lock), before the
+      tests commit. No result from that run is recorded or relied on; every recorded result comes from runs under the lock.
+ TA-1 Both readers read the FATAL line's and the latched warning's esr WITHOUT "0x"; the board prints "0x" and eight upper-case digits (smp_rpi4.c,
+      smp_put_hex). Found by reading the printing code before the injector existed; fixed in both readers and their selftests (which now also assert that
+      the form without 0x does NOT match: I-G2-LOWER-HEX, mutant N6).
+ TA-2 run_oracle_r0583.sh's witness required refexport (the Frozen Reference's exporter, aminds_reference) to hold the kernels on the NEON build, which it
+      never can (the Reference is untouched). Found reading CMakeLists.txt's refexport_core before the first run; the witness now requires refexport to
+      hold NEITHER kernel on either build and the two machine exporters to carry the NEON witness.
+ TA-3 Reader A checked only the FIRST latched warning on a status line for EC 0x07; reader B checked every one. The injector's parity case
+      (I-G2-C3-AFTER-C1-DABT: core 1 a data abort, core 3 an FP/SIMD trap on the same line) made them differ; reader A now scans every warning (mutant N4).
+ TA-4 FOUND BY THE RED RUN: both readers fired rank 3g TALL-BUT-N4 with n=0 on a capture with no status line (I-G2-C0-BOOT); the expression came from
+      R0581's and R0582's readers (F-5). Fixed: no status line, no n, rank 3g "not read". Mutant X3's anchor in reader B moved with the fix (an elif).
+ TA-5 FOUND BY THE RED RUN: a comment in reader B named reader A's file, which the injector's independence check forbids outside the docstring. Reworded.
+ TA-6 D-R1 WITHDRAWN (F-4): the readers first excused a capture ended by a FATAL halt from SHORT-CAPTURE and LOG-NOT-DRAINED, reversing the ranking
+      Francesco kept for R0582 ("a: lascia cosi'", R0582 F-7). Found while drafting these notes against R0582's records, after the RED run. Withdrawn in
+      both readers; every ALSO APPLIES line now carries its row's digits so the STOP under an INVALID head still names its core or ec; the injector's
+      halt cases are declared INVALID SHORT-CAPTURE with the STOP's cause and digits checked under ALSO APPLIES (a new per-case check, alsod); mutants
+      H1 (the withdrawn D-R1 put back) and H2 (no short capture read) replace the old pair; the run sheet's text follows.
+ TA-7 (slip) The R0583 layer block was inserted TWICE into R0567's check_usbp_structure.sh (a script that failed half-way, then re-run); the check
+      itself failed on the second reverse-apply; the duplicate removed.
+ TA-8 (process) A few seconds-long text checks (the two readers' selftests, the injector, R0567's and R0568's structure checks) were run outside the lock
+      while the development verify held it, to test edits; their recorded results are those of the locked runs.
+ TA-9 (process, not a test bug) AN INTERRUPTION ON FRANCESCO'S SIDE (2026-12-08, about 07:45; his "a: si', riprendilo") ended every background job:
+      T-ORACLE NEON-vs-scalar (dev3) was killed during capricorn_one's scalar run, after workbench_13 and state_of_the_art had completed (their lines
+      kept: runs/oracle.txt part 1); dev5-dev7 had not started. Nothing half-written was used: the partial work directory was deleted, capricorn_one and
+      spooky were run again from the start (part 2), and dev5-dev7 ran in full afterwards.
+ TA-10 (slip) R0568 check_usbh_refusals.sh: the development pass showed FOUR failing rows (T0, T1, T2, T3: each banner now carries " simd=neon"); the
+      amendment covered T1-T3 and missed T0. Found by dev5's re-run of the amended command (rc 1, T0 alone); T0 amended the same way, re-run PASS
+      (runs/dev5.txt). Not a reading error of the rule: a row skipped while editing.
+ TA-11 FOUND BY THE FIRST IMAGE BUILD (a4eba6d7, 12:01): mutate_den_worker_r0583.sh's MW1 required tests/check_den_worker.sh --selftest to be GREEN, on
+      the mutated copy and on the tree. It is red on every cores image since the carried F-1: measured on R0582's shipped image with the base tree's
+      own scripts, identically (runs/den_worker_selftest.txt). NP-11's text ("stays green") carried the same wrong premise; Gate 3 wrote it without
+      running the selftest on a real image first. Re-stated (cff155b5): red ONLY by the carried F-1 (plus, on MW1's copy, the kernel's own W9-4
+      line); any other selftest failure still fails; the parser shown to reject a doctored line before use (finding F-10).
+ TA-12 (slip, harmless) dev9.sh, the post-rebase development pass, was meant to re-run only the commands the rebase could touch: its filter (RX, an
+      extended regex over each command's text) includes "r0583", which every command matches because the worktree path itself is
+      /home/francesco/aminds-build/r0583-gate0-wt. The whole recipe ran (624 commands, all exit 0, runs/devverify_pass2.txt): more than intended, not
+      less, and recorded as what it is (a full development pass), not as a selective one.
+ Earlier slips at the tests commit, not test bugs: the python heredoc that generated identity_objects_r0583.sh broke on a nested terminator (redone with a
+ separate file); one splice of run_oracle_r0583.sh used the wrong index (rebuilt from the committed text, both edits re-applied); inject's also=None
+ crashed set() (removed); a comment in am_pa_neon.S said "defined C" (reworded; B12's pin re-cut); the ADR's D5->D3 cite; an am_paula.c comment; the
+ r0583_oracle add_test's path.
+
+======================================================================
+9. WHAT GATE 3 DID NOT DO, AND WHAT THE BOARD STILL HAS TO SHOW
+======================================================================
+ NOT DONE BY GATE 3 (outside its authority, or by his decisions):
+  - No Bare-Metal Target Validation: nothing was booted, nothing simulated (Francesco's alone). The two kernels have executed on the host's own AArch64
+    cores (this host is an arm64 machine: the differentials, T-REPLAY and the Oracle ran the same .S text the image assembles), never on the BCM2711.
+  - No freeze, no merge into main (Gate 5). Nothing written to /home/francesco/aminds-target-images. No Pico image (his "c: non mi serve piu' il Pico").
+  - The gain is NOT measured (his Q5 a): no K image, no timing claim. Rule L is read as a NO-REGRESSION check against R0582's sitting (r0582_s1_f2.log,
+    copied into the release, D-LOG), as R0561's sitting was. The image holds R0561 AND R0583 (the rebase): a rule-L FAIL cannot be attributed by the
+    reader alone; R0561's own sitting (r0561_s1_f.log: 73 windows, worst -1,752 us at t = 110) is the context for that reading.
+  - No H image (form B: the host runs the very bytes of the two .S files; NP-14.1).
+ THE BARE-METAL TARGET VALIDATION THIS RELEASE STILL NEEDS (sitting S1, run sheet docs/gate3/run_sheet_s1.txt, his alone):
+  - ONE boot of kernel8-r0583-f: the banner with " simd=neon" once after usb-pad2=on; Spooky Town from power-on to the status line t=390s, menu closed;
+    rule L (every 5-s window to t=365 with lead_min_us >= -5,000, ratio 100, throttled 0 from t=35) as a no-regression check; his six answers; two minutes
+    of drain; the capture r0583_s1_f.log read by BOTH readers, which must agree line for line.
+  - What only the board can show: the FIRST FP/SIMD data instructions this machine executes on the BCM2711's Cortex-A72 cores 0 and 1 (CPACR_EL1.FPEN
+    as the boot code sets it, the A72's own NEON pipeline); that no trap, no stall and no fault follows (g2, g7); that the picture's sprites and the
+    sound are as R0582's to his eye and ear (g3, g4); that the core-1 replay and the core-0 bus loop keep rule L with the kernels in place (g1).
+  - A halted board reads INVALID SHORT-CAPTURE at the head with the STOP and its digits under ALSO APPLIES (R0582's ranking, his F-7 "lascia cosi'";
+    finding F-4).

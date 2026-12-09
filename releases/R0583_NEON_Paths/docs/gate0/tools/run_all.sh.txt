@@ -1,0 +1,23 @@
+#!/bin/bash
+# R0583 Gate 0 research: build the scratch sampler exporter, then sample three titles (all under one flock by the caller)
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+W=/home/francesco/aminds-build/r0583-prof-wt
+B=/home/francesco/aminds-build/r0583-prof-build
+O=/home/francesco/aminds-build/r0583-prof-out
+TC=$(ls -d /home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-*/bin)
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+mkdir -p $B
+cmake -S $W -B $B -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="-g -fno-pie" -DCMAKE_EXE_LINKER_FLAGS="-no-pie" > $O/cfg.log 2>&1 || { echo CFGFAIL; exit 1; }
+nice -n 19 cmake --build $B -j2 --target refexport_new > $O/build.log 2>&1 || { echo BUILDFAIL; exit 1; }
+echo BUILT > $O/built.flag
+wins() { local n=$1 s=""; for t in $(seq 5 5 $n); do s="$s$((50*(t-5)))-$((50*t)),"; done; echo ${s%,}; }
+run() { # name adf fields tmax
+  mkdir -p $O/$1
+  R0583_WINDOWS=$(wins $4) R0583_OUT=$O/$1/p nice -n 19 $B/refexport_new --rom $ROM --adf "$2" --fields $3 --title $1 --commit r0583prof --out $O/$1/m.manifest > /dev/null 2> $O/$1/err.log
+  echo "$1 done $?" >> $O/progress.log
+}
+run spooky "/home/francesco/Amiga_Floppy/spooky_town_fixed.adf" 18500 370
+run capri  "/home/francesco/Amiga_Floppy/Capricorn One (Cydonia).adf" 11000 220
+run sota   "/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf" 12800 255
+echo ALLDONE >> $O/progress.log

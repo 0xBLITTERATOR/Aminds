@@ -1,0 +1,133 @@
+R0583 - Gate 5: fresh check of the freeze question draft (2026-12-09)
+Checked: docs/gate5/domanda_freeze_draft.txt (commit 5a219e42). Nothing changed in the draft; no other file edited.
+Paths below are relative to releases/R0583_NEON_Paths/ unless absolute. D = the draft's line numbers (4 = the question, 6 = option a, 7 = option b).
+Rerun by me: both readers on /home/francesco/projects/Aminds/logs/r0583_s1_f.log with docs/gate4/runs/s1/statement.txt and --cck DIFFERS: both exit with
+VERDICT: PASS, and the REPORTED lines are identical (R2 windows=73 negative=1 worst=-28@t=325 median=3489 | R0582 negative=11 worst=-1920@t=110 median=2784).
+The log's sha256 is 7de6de04... as docs/gate4/reading_s1.txt line 4 says. tests/target/r0582_s1_f2.log is byte-identical (cmp) to logs/r0582_s1_f2.log.
+
+CLAIMS, one at a time
+ 1. "avvio S1: PASSA" - TRUE. Both readers VERDICT: PASS (rerun); reading_s1.txt:19.
+ 2. "I due lettori dicono la stessa cosa" - TRUE. Rerun; VERDICT, ROW lines semantics, REPORTED equal. reading_s1.txt:17.
+ 3. "il banco era quello della cattura di R0582 (DF1 con ARKANOID.ADF)" - TRUE. Both logs carry "[XD] drives.txt: external=1 profile=a500_pal_df1" and
+    "[XD] df1 power-on: ARKANOID.ADF" (tr -d '\0' | grep -a). Note: "il banco" is only the drive profile and the disk (Wb13_1.adf in both banners); the USB set is not
+    compared by any file (run_sheet_s1.txt:60-62 asks for the same, the log shows no difference). Fine as put.
+ 4. "tutte le 73 finestre fino a t=365 dentro il limite" - TRUE. Reader ROW 5 "73 windows to t=365, none violated"; reading_s1.txt:18.
+ 5. "la peggiore e' t=325 con -28 µs" - TRUE. Reader ROW 5 and REPORTED R2 (rerun).
+ 6. His answers (sprite no, suono no, come sempre si', scatti o strappi no, firmware si') - TRUE word for word: reading_s1.txt:9-13; runs/s1/statement.txt:1-7.
+    (u3 and s0 were put as one question with four options, reading_s1.txt:14; the draft's "scatti o strappi no" is the same answer.)
+ 7. "una sola finestra negativa invece di 11" - TRUE. REPORTED R2 negative=1 (R0582 negative=11); reading_s1.txt:20.
+ 8. "la peggiore -28 invece di -1920" - TRUE (R0582 -1920@t=110, which is the worst of R0582's second capture, the base).
+ 9. "la mediana 3489 invece di 2784" - TRUE. REPORTED R2.
+10. "contro la cattura di R0582" (= its second capture, r0582_s1_f2.log) - TRUE (the base of the readers and the run sheet, run_sheet_s1.txt:84-86).
+    Not stated, though sourced: the largest fall against R0582 is -189 at t=5 and the largest rise +4295 at t=110 (reading_s1.txt:20-21). The question gives
+    only the favourable aggregates (1 vs 11, -28 vs -1920, median). The 189 us fall is small and the question says "riportato, non giudicato"; see omission O4.
+11. "L'immagine contiene R0561 e R0583 insieme e l'avvio e' uno solo" - TRUE. run_sheet_s1.txt:8-12; gate3_record.txt:148; reading_s1.txt:22 ("One boot").
+    The banner in the log reads r0583-f with " simd=neon" once (logs/r0583_s1_f.log; ROW 2 of the reader).
+12. "non dice quanto viene da ciascuna e non misura il guadagno dei nuclei NEON (la tua risposta 5 a)" - TRUE. docs/gate1/risposte_ratifica.md:9 ("a: un avvio, guadagno
+    non misurato (Recommended)"); gate3_record.txt:148-150. The label "5 a" is the question number in the ratification set (gate3_record.txt:2, "Q5 a"); in
+    risposte_ratifica.md the row is headed "Avvio", fifth of five. TRUE.
+13. "Come procedo?" with two options - n/a.
+
+OPTION a
+14. "Unisco R0583 in main" - TRUE as an intention; branch r0583-gate0 at 5a219e42, based on e53c8077, while main is at 773a0f6c (fab5e802, 779f364e, c3ab3b12, 773a0f6c
+    after it). gate3_record.txt:137-139 says no file in common, not rebased again, integration is the coordinator's. Not a claim he needs to decide.
+15. "verifica completa su un clone pulito (circa 2 ore e 15)" - TRUE as an estimate. gate3_record.txt:109-111: clean-clone verify 19:33-21:49 = 2 h 16, one attempt,
+    nice 19, -j3, alone under the lock. R0561's freeze (main: releases/R0561_Lazy_CIA/docs/gate5/domanda_freeze.txt) said "circa 2 ore". It is a re-run of a verify
+    already done at cff155b5, on a clone of the merged commit, as R0561's freeze did.
+16. "Immagine di serie: kernel8-r0583-shipped, gli stessi byte di kernel8-r0583-f appena provata, con il suo config.txt" - LOOSE. The naming follows the precedent
+    (R0561 freeze record, main: gate5_freeze.txt section 7: kernel8-r0561-shipped, cmp-identical to the sat image, config.txt with only kernel= changed). Sat bytes
+    are sha256 2863b104...c643 (docs/gate3/run_sheet_s1.txt:34; /home/francesco/aminds-target-images/kernel8-r0583-f/ matches; the banner in the log is r0583-f).
+    "Gli stessi byte" is a promise, not yet a fact: at R0561 the image was rebuilt from the merged commit and cmp-identical; here main has moved after e53c8077
+    (text only per gate3_record.txt:137-139) and the rebuild from the merged commit has not been made. Likely true, and the question could say "come a R0561".
+    Also the shipped config.txt is a different file from kernel8-r0583-f's (kernel= line changes) - the draft says "con il suo config.txt", fine.
+17. "primo rientro kernel8-r0561-shipped" - TRUE. gate3_record.txt:147 and run_sheet_s1.txt:177 (sha256 342f2397..., present at /home/francesco/aminds-target-images/kernel8-r0561-shipped/,
+    SHA256SUMS agrees). The rest of the rollback order (r0582, r0580, ...) is not repeated in the draft; it is not needed, and it is sourced in run_sheet_s1.txt:177-179.
+18. "Da qui il NEON e' acceso di serie sulla scheda (sprite sul core 1, Paula sul core 0)" - TRUE. gate3_record.txt:18-23 (every AMINDS_SMP board image; den_spr_step on core 1,
+    am_pa_tap on core 0); the banner token " simd=neon". Not said and sourced: the PC's default is NEON too (his Q4 a, risposte_ratifica.md:10,19), and -DAMINDS_SIMD_NEON=OFF
+    is the scalar contract (CMakeLists.txt:29). Not needed for the board.
+    Not said: this is the first release whose board code executes FP/SIMD data instructions (run_sheet_s1.txt:55-57): the boot S1 proved they run on the A72 with no trap on cores 0
+    and 1 (log: no FATAL, no WARNING; reader ROW 3 none). The question gives the outcome indirectly. See O5.
+19. "Come a R0561, la base di check_cck_structure passa all'immagine provata" - LOOSE. R0561 moved the base because check_cck_structure read DIFFERS on its image (main:
+    gate5_freeze.txt section 6, ADR-0023 D-A3.8 item 4 (g)); R0582 moved it too. For R0583 the check reads SAME against the base now pinned on main (R0561's F, 46b4c43d...):
+    gate3_record.txt:85-87, docs/gate3/runs/cck_vs_r0561_base.txt (PASS, SC1-SC3 same). R0583 changes no listed function (F-9). So the move is an allowed choice, not a consequence,
+    and it is not "come a R0561" in motive: there the DIFFERS had to be absorbed. The question does not say that the check reads SAME and that the move is optional. Also the sat
+    image's disk name (Wb13_1.adf) differs from the check's own F recipe (R0561's base was built with spooky_town_fixed.adf, gate5_freeze.txt section 6), so "all'immagine provata" means
+    the check's recipe built from the R0583 commit, as for R0561, not the sat bytes literally.
+20. "La macchina di riferimento non si corregge (R0583 e' esatta)" - TRUE. gate3_record.txt:43-45 (git diff e53c8077..cff155b5 on reference, include, golden, tools/refexport, tools/oracle,
+    third_party: EMPTY), :94-100 (Oracle at epsilon 0 on four titles, NEON and scalar, 54 PASS 0 FAIL; NEON = scalar at every barrier; = R0561's machine at every barrier). The
+    latest Frozen Reference tag stays frozen-reference-r0580 (CLAUDE.md item 1). The Oracle (O) lines exit 5 on the rcm host FINDING as in R0579-R0582 (gate3_record.txt:98) - designed.
+21. "I rilievi del Gate 3 che c'erano gia' prima (vecchi controlli fuori dalla verifica che falliscono uguale sulla base) restano registrati e non bloccano" - LOOSE (see the table below).
+    Only F-8 and F-10 fit that description exactly. The draft says "i rilievi del Gate 3" without naming which, and F-4 and F-6 are NOT pre-existing and are marked "his to change".
+
+THE GATE 3 FINDINGS F-4 TO F-10 (gate3_implementation_notes.txt:307-352; the record's own list is in the notes, gate3_record.txt:6-7)
+ F-4 (:307-316) A halted capture is read by R0582's ranking (INVALID at the head, STOP under ALSO APPLIES). NOT pre-existing: it is a choice in the new readers which follows his R0582 ruling
+     ("a: lascia cosi'"). Marked: "If he prefers the halt at the head, the withdrawn D-R1 is the change". NOT triggered: the board did not halt, the capture is complete (reader ROW 1 no).
+     No decision needed for the freeze. It is a reader rule of a closed sitting.
+ F-5 (:314-316) The frozen readers of R0581 and R0582 read a capture with no status line as n = 0 (latent, TALL-BUT-N4). Pre-existing in closed readers, not amended. Not blocking. Not an old check
+     that fails on the base; it is a latent defect. No decision.
+ F-6 (:317) picture_sound_usual = no had no row in the plan's scale; Gate 3 reads it as STOP-STATEMENT NOT-USUAL (D-R2). "His to change if he wants it only reported." NOT pre-existing. The wording asks him
+     to choose in principle, but his answer was "si" (statement.txt:3), so it did not fire; the change would matter only for a future sitting. It is flagged as his, so it should be told in one
+     clause or recorded openly in the freeze record; it does not block the freeze. (The draft's closing sentence does not cover it.)
+ F-7 (:318-326) Three kinds of caller read, not run (R0577 check_hu_elf.sh needs an RP2040 ELF; offbuild_identity.sh R0534-R0541; build_identity_* R0566-R0578). Pre-existing/structural; "If he wants them
+     run ... that is a Gate 4 item; nothing in the release depends on it." They are not "falliscono uguale sulla base": they were NOT RUN (gate3_record.txt:127). Not blocking, but not
+     what the draft's parenthesis says either.
+ F-8 (:327-339) Seven runners outside the verify recipe have drifted and fail on the base as on R0583 (checked on both: runs/callers.txt; gate3_record.txt:121-127). PRE-EXISTING, matches the draft's words. "not
+     repaired ... each repair is 'where it lives', his to order." Not blocking.
+ F-9 (:340-348) check_cck_structure: hypothesis said DIFFERS in the replay's and Paula's functions; the check's list holds neither; against the pinned base now it reads SAME. Not an old failing check; it is the
+     hypothesis' wording that was wrong. Not blocking. It is the one that bears on claim 19 (the base move).
+ F-10 (:349-352) check_den_worker.sh --selftest is RED on every cores image since the carried F-1, R0582's shipped image included (runs/den_worker_selftest.txt: red identically on base-f, the F image and the
+     base tree's scripts). PRE-EXISTING, matches the draft's words ("falliscono uguale sulla base"). "Not caused by R0583 ... the repair is where it lives." Not blocking; no decision on R0583; nobody
+     flagged it as needing his decision, only that its repair is not R0583's. It is not in the verify recipe (verify exit 0, 0 lines starting [FAIL]; gate3_record.txt:110-111). It touches the shipped image
+     of R0582 too, so it is a standing red selftest on the machine he already ships.
+ (F-1, F-2, F-3 are not in the draft's range: F-1 a core-1 trap prints CORES-STALL rather than a named NEON fault - not triggered, the boot ran clean; F-2 an amended CD7, no behaviour; F-3 the disk, nothing to decide.)
+ Summary: of F-4..F-10, none blocks and none needs a decision for the freeze to be right. Two (F-4, F-6) are reader rules he may change for a future sitting, and are neither pre-existing nor old checks.
+ One of the Gate 3 notes names F-8 and F-10 as "his to order" (the repair of old runners); that is a later work item, not part of the freeze.
+
+22. "ADR-0094 ... his ratification" appears nowhere in the question; the sources line (D:12) points to risposte_ratifica.md including "5 a and 4 a". "4 a" is Q4 a (NEON on the host by default), which the question text does
+    not use. The sources list is slightly wider than the question. Not a claim.
+
+OPTION b
+23. "R0583 resta sul suo ramo" - TRUE. "l'immagine di serie resta kernel8-r0561-shipped, senza NEON" - TRUE (CLAUDE.md item 1 says the shipped image is r0582 until R0561's records;
+    main now: kernel8-r0561-shipped is on the card folder, c3ab3b12 "shipped kernel8-r0561-shipped"). CLAUDE.md item 1 still names r0582 as "the shipped image" in its body text at HEAD 773a0f6c; the freeze
+    record of R0561 (fab5e802/c3ab3b12) says r0561. Not the draft's claim. "Decidi tu quando." - TRUE as framing.
+    Not stated: with b the branch is two or more main commits behind; the next to land still rebases (the rule "whichever lands second rebases", risposta_rebase.md of R0561, line 28). With R0561 merged it is only R0583's own cost.
+
+TALLY
+ TRUE 17 (1, 2, 3, 4, 5, 6, 7, 8, 9, 10 as stated, 11, 12, 15, 17, 18, 20, 23), LOOSE 3 (16 "gli stessi byte", 19 the cck base "come a R0561", 21 the Gate 3 findings sentence), NO SOURCE 0, FALSE 0.
+ Strict count over the numbered claims: TRUE 17, LOOSE 3, NO SOURCE 0, FALSE 0 (claim 13, 14 and 22 are not factual claims; 14 TRUE in spirit).
+
+OMISSIONS (what he would need and the question leaves out)
+ O1. The bench finding on R0561 (main: releases/R0561_Lazy_CIA/docs/gate5_finding_bench.txt). R0561's own S1 ran with drives.txt refused (DF0 only: "[XD] drives.txt: line 3: external repeated - profile a500_pal"), while the
+     base it was compared to had DF1. The finding says "That sitting reads rule L for R0561+R0583 on the base's profile" and "reported to Francesco". The draft says the bench was R0582's (3) but not why that is stated
+     (R0561's PASS was on the lighter bench and R0583's PASS is the first rule-L pass of R0561's code on the DF1 profile). He should be told in one clause that this sitting also settles what R0561's sitting could not.
+     Not a decision for him in itself; it is why the comparison is fair, and it supports a. Not needed to decide, but the question mentions the bench without saying why it matters.
+ O2. The question does not say that the check_cck_structure move is optional and that the check reads SAME (claim 19). He is asked to approve "come a R0561" when the situation is different. A one-clause correction
+     is enough: "il controllo legge UGUALE contro la base di oggi; la sposto comunque all'immagine provata / non la sposto".
+ O3. F-6 (picture_sound_usual = no reads STOP-STATEMENT NOT-USUAL; "his to change if he wants it only reported") and F-4 (a halted board reads INVALID at the head; "if he prefers the halt at the head, the withdrawn D-R1
+     is the change") are flagged in the Gate 3 notes as his to change. Neither was triggered by the sitting; neither is a blocker. They are not covered by the draft's closing sentence, which speaks only of old failing
+     checks. Either name them ("due regole dei lettori restano come le hai gia' scelte per R0582; non scattate") or leave them out knowingly. Not a decision needed now.
+ O4. The question gives the favourable side of the R2 comparison only. The reader also prints "largest fall 189 @t=5" (reading_s1.txt:20). The question states that the window comparison is context, not judged: a fair
+     statement; the 189 us fall at t=5 is the one number that goes the other way and costs one clause. At R0561 the freeze question gave the 8 worse windows and the worst loss (-641 at t=160), so the precedent had both
+     sides; this one has only the improvement. (The count of worse windows is derivable only with the reader's per-window table, not printed; I have not computed it.)
+ O5. The boot is also the first run of FP/SIMD data instructions on the board (run_sheet_s1.txt:55-57: never executed on the A72 before). The question does not say that S1 settled it (no FATAL, no WARNING, no
+     cores-stall in the capture; reader ROW 3 none). It says PASSA and the rule-L numbers; the NEON-executed result is implied. One clause makes option a's "NEON acceso di serie" a stated consequence.
+ O6. Option a vs the ratification (docs/gate1/risposte_ratifica.md): a matches. The ratification covers form B (assembly), the closed allow-list, one boot with the gain unmeasured, NEON default on the PC, and ADR-0094
+     rev 4. Nothing in option a changes any of those. One consequence the ratification did name and the question leaves out: after a, every Oracle and verify on the aarch64 PC runs the NEON kernels (Q4 a); not
+     a decision, already his.
+ O7. The sitting's single-boot, single-title basis (Spooky Town only; run_sheet_s1.txt:27-29, :40-57): the PC decided the exactness on four titles; the board decided only rule L and his eye and ear on Spooky Town.
+     The question says "l'avvio e' uno solo" which covers the count, not the title.
+ O8. What b costs: nothing is stated. The branch stays two or more main commits behind (text only) and R0583's records stay on the branch. Not an omission of weight: b is "wait", and it states that the image
+     remains r0561-shipped.
+ O9. After the merge: the shipped folder is made in /home/francesco/aminds-build/..., not copied to the card; he copies it (R0561 freeze, section 7: "the coordinator delivers"). The question says "(da copiare...)"? It does
+     not; R0561's version had "(da copiare sulla scheda, come sempre)". Minor: the draft lost that parenthesis.
+
+FAIRNESS OF THE OPTIONS
+ Option a is marked Recommended and carries the steps; option b is two sentences and states what stays (image, no NEON) but not what it costs. That is the same shape as the R0561 question that he answered "a".
+ The evidence given (PASS, 73 of 73, 1 negative against 11) favours a and is not overstated: the question itself says the gain is unmeasured and that the image holds two releases. Fair, with the asymmetry
+ that only a's gains are numbers and b's cost is not (b means the machine keeps running the scalar kernels, i.e. R0583's measured exactness and the sitting are held, with no cost to the shipped image).
+ The one place the wording leans: option a's closing sentence says the Gate 3 findings "non bloccano", which is true, but it lumps F-4..F-10 under "vecchi controlli" (see claim 21, O3).
+
+COUNTS: TRUE 17, LOOSE 3, FALSE 0, NO SOURCE 0.
+FALSE: none. LOOSE: 16 "gli stessi byte" (rebuild from the merged commit not yet made), 19 "Come a R0561" cck base move (check reads SAME, move optional), 21 the findings sentence (only F-8, F-10 fit; F-4/F-6 not pre-existing).
+Omissions: O1 R0561's bench finding (DF0-only bench of R0561's own sitting); O2 cck SAME / move optional; O3 F-6 and F-4 are "his to change" (not triggered); O4 only favourable R2 numbers (fall 189 at t=5 omitted);
+O5 S1 also proved the first NEON data instructions run on the A72 (not said); O7 Spooky Town only; O9 the copy-to-card parenthesis lost.

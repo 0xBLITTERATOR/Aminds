@@ -1,0 +1,11 @@
+ROW 1 capture: no - complete to t=530
+ROW 2 image: no - tag r0583-f, simd=neon once, both boot lines, the keys
+ROW 3 stop: no - none
+ROW 3g grant: no - TALL, n=5
+ROW 3n noclean: no - no
+ROW 4 words: no - as expected
+ROW 5 rule L: no - held to t=365
+ROW 6 statement: no - ok
+VERDICT: PASS | CAUSE: - | DIGITS: -
+REPORTED: R2 VS-R0582 windows=73 negative=1 worst=-28@t=325 median=3489 | R0582 windows=73 negative=11 worst=-1920@t=110 median=2784 | change: largest fall 189@t=5, largest rise +4295@t=110, 73 windows compared (a rise is not a gain of the kernel)
+REPORTED: R5 fcmax_max=131 fcl=143 fl=25748 (recorded, not judged)

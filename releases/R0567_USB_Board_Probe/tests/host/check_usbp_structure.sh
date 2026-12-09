@@ -43,6 +43,14 @@ echo "=== R0567 check_usbp_structure.sh: the probe's structure (spec 11, T-STRUC
 out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/rpi4/am_fb_rpi4.c src/hal/rpi4/am_fb_rpi4.h src/hal/rpi4/CMakeLists.txt; do
     git cat-file -e "${BASE}:${f}" 2>/dev/null || { echo "NOBASE ${f}"; continue; }
     git show "${BASE}:${f}" > "${X}/base"; cp "${f}" "${X}/cur"
+    # [Amended by ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08 ("a: ratifico (Recommended)"; form B); AMENDED BY NAME at R0583's Gate 3, 2026-12-08 (found by R0583's development pass over
+    #  the verify recipe; NP-10.6 (c) names the frozen-view layer but not this reader, R0581's and R0582's precedent): R0583's edit of src/hal/rpi4/CMakeLists.txt (the option AMINDS_SIMD_NEON, its
+    #  refusal, the two .S sources, the definition, the banner token, --expect-simd) is computed from AMINDS_SMP, not under an option this view resolves, so R0583 is the latest layer (the TWENTY-FIFTH):
+    #  its pinned declared patch (r0542_frozen_view.py's undo_r0583) comes off FIRST, zero fuzz, before R0582's and R0578's, so that (a) compares this release's own blocks with B as before.]
+    if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0583(".", sys.argv[2], open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" "${f}" \
+            || { echo "BAD ${f}: R0583's declared patch is missing, differs from its pin or does not reverse-apply"; continue; }
+    fi
     # [Amended by ADR-0084 Amendment A-4 (R0582), RATIFIED by Francesco 2026-12-07 ("a: ratifico (Recommended)"); L1; AMENDED BY NAME at R0582's Gate 3, 2026-12-07 (releases/R0582_Clean_Core2/
     #  specs/clean_core2.md CC-15.12 row 10): R0582's edits of am_fb_rpi4.c, am_fb_rpi4.h and main.c (the publication's clean removed, the clean stride, fc_start's clean range and boot line, fcl / fcmax,
     #  the WARNING flip-span) are not under an option, so R0582 is the latest layer (the TWENTY-FOURTH): its pinned declared patches (r0542_frozen_view.py's undo_r0582) come off FIRST, zero fuzz,

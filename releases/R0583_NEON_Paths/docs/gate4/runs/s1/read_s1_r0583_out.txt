@@ -1,0 +1,11 @@
+ROW 1 capture: no - complete, one identity line, Spooky Town, to t=530, drained
+ROW 2 image: no - tag r0583-f; ' simd=neon' once in the banner; the [R0581] line once, 784 x 572, 5 buffers; the [R0582] line once, rule L1; fcl=/fcmax= on 106 flip lines
+ROW 3 stop: no - no FATAL, no WARNING, throttled 0, the flip core on, fstall fmis mix 0, ratio 100
+ROW 3g grant: no - the TALL form 784 x 572, n=5
+ROW 3n noclean: no - fcmax > 0 wherever fl grew by 2 or more
+ROW 4 words: no - sprites_wrong no, sound_wrong no, streaks_or_tearing_seen no, picture_sound_usual yes
+ROW 5 rule L: no - 73 windows to t=365, none violated (worst -28 at t=325)
+ROW 6 statement: no - six keys, each yes or no
+VERDICT: PASS | CAUSE: - | DIGITS: -
+REPORTED: R2 VS-R0582 windows=73 negative=1 worst=-28@t=325 median=3489 | R0582 windows=73 negative=11 worst=-1920@t=110 median=2784 | change: largest fall 189@t=5, largest rise +4295@t=110, 73 windows compared (a rise is not a gain of the kernel)
+REPORTED: R5 fcmax_max=131 fcl=143 fl=25748 (recorded, not judged)

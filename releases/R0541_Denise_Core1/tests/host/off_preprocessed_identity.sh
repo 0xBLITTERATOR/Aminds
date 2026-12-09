@@ -168,9 +168,24 @@ for R0561_DECL in "${ROOT}"/releases/R0561_Lazy_CIA/tests/host/declared/include_
                   "${ROOT}"/releases/R0561_Lazy_CIA/tests/host/declared/src__machine__am_memory.c.patch; do
     ( cd "${X}/base" && git apply "${R0561_DECL}" ) || { echo "  [FAIL] R0561's declared hunk ${R0561_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
+# [R0583 (ADR-0094, RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; form B, "a: assembly, forma B (Recommended)"; Amends row 16): the NEON kernels changed
+# src/machine/am_denise.c (STEP 1 and STEP 2 of den_sprites moved verbatim into den_spr_step_scalar, called from den_sprites' #else branch; the kernel's call under
+# #ifdef AM_SIMD_NEON) and src/machine/am_paula.c (the coefficient literals moved, unchanged, to the new private header src/machine/am_pa_coef.h and the tables written
+# from its macros; the TAP branch's statements moved verbatim into pa_tap_scalar, called from its #else branch). With AM_CORES and AM_SIMD_NEON undefined both
+# preprocess differently. Amended where it lives: R0583's declared hunks (releases/R0583_NEON_Paths/tests/host/declared/), cut against 09558f1d's text plus every
+# earlier declared hunk by applying the release's own edit to that sequence and taking git diff --no-index (R0580's method; recut_declared_r0583.sh), am_pa_coef.h
+# as a new-file patch (am_paula.c includes it unconditionally), applied strictly last - every other byte is still held, and a later change still fails here until it
+# is declared. The two .S kernels and the two layout headers are not read by this script (no *.c, not in include/aminds). Was: 09558f1d plus R0549's ... R0565's
+# and R0580's declared hunks. R0583's rebase onto main e53c8077 (R0561 frozen, 2026-12-08): applied strictly after R0561's; R0561's hunks touch
+# no file R0583's touch, so R0583's apply unchanged.]
+for R0583_DECL in "${ROOT}"/releases/R0583_NEON_Paths/tests/host/declared/src__machine__am_pa_coef.h.patch \
+                  "${ROOT}"/releases/R0583_NEON_Paths/tests/host/declared/src__machine__am_denise.c.patch \
+                  "${ROOT}"/releases/R0583_NEON_Paths/tests/host/declared/src__machine__am_paula.c.patch; do
+    ( cd "${X}/base" && git apply "${R0583_DECL}" ) || { echo "  [FAIL] R0583's declared hunk ${R0583_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's, R0565's, R0580's and R0561's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's, R0565's, R0580's, R0561's and R0583's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

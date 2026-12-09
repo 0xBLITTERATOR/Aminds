@@ -51,8 +51,8 @@ REAL="${ROOT}/src/hal/rpi4"; COPY="${X}/copy/src/hal/rpi4"
 P=(-DAMINDS_IMAGE_NAME=r0567-tref -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_PROBE=ON)
 # T0
 cfg t0 "${REAL}" "${P[@]}" "-DAMINDS_KICKSTART_ROM=${ROM}"
-if [ "$(cat "${X}/t0.rc")" = 0 ] && grep -qE "R0460 image name: r0567-tref \[.* flip-core=on flip-cut=on disk-menu=on usb-probe=on( ext-drives=on)? disk=Wb13_1.adf\]" "${X}/t0.log"; then   # [Amended by R0572 (ADR-0091 A1.2, RATIFIED 2026-11-25): the probe image is the shipped configuration plus the probe, so it carries the computed default's banner token ext-drives=on before disk= (the token is optional here: a build that types -DAMINDS_EXT_DRIVES=OFF reads the old banner)]
-    echo "  [PASS] T0 the probe configuration configures; its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-probe=on [ext-drives=on] disk=Wb13_1.adf'"
+if [ "$(cat "${X}/t0.rc")" = 0 ] && grep -qE "R0460 image name: r0567-tref \[.* flip-core=on flip-cut=on disk-menu=on usb-probe=on( simd=neon)?( ext-drives=on)? disk=Wb13_1.adf\]" "${X}/t0.log"; then   # [Amended by R0583 (ADR-0094 D3, NP-5.7, RATIFIED 2026-12-08): an AMINDS_SMP image carries " simd=neon" after the USB tokens and before ext-drives=on (optional: an image built with -DAMINDS_SIMD_NEON=OFF reads the old banner)] [Amended by R0572 (ADR-0091 A1.2, RATIFIED 2026-11-25): the probe image is the shipped configuration plus the probe, so it carries the computed default's banner token ext-drives=on before disk= (the token is optional here: a build that types -DAMINDS_EXT_DRIVES=OFF reads the old banner)]
+    echo "  [PASS] T0 the probe configuration configures; its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-probe=on [simd=neon] [ext-drives=on] disk=Wb13_1.adf'"
 else echo "  [FAIL] T0 the probe configuration does not configure as required ($(first_err "${X}/t0.log"))"; FAIL=1; fi
 # the five combinations: name, message prefix, args
 COMBO=(

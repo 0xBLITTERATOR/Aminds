@@ -1,0 +1,148 @@
+/*
+ * R0583 Gate 1 - PROTOTYPE, NOT src/ (Architecture before implementation, Manifest 4.1): the Denise sprite-converter kernel in its scalar
+ * form (copied VERBATIM from src/machine/am_denise.c den_sprites, STEP 1 and STEP 2, main 059ff565, lines 508-619, with the state held in a
+ * mini struct whose members have the SAME TYPES as am_denise_t's) and in its NEON form. Compiled and run by tools/run_proto.sh (in this folder)
+ * with the board compiler (-O3 -mcpu=cortex-a72, no -flto for counting) and on the host. Model in force: Sonnet 5.5.
+ */
+#include <stdint.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <arm_neon.h>
+
+typedef struct {
+    uint16_t spr_pos[8], spr_ctl[8], spr_data[8], spr_datb[8];
+    uint8_t  spr_armed[8];
+    uint16_t spr_sr_a[8], spr_sr_b[8];
+    uint8_t  spr_sr_left[8];
+    uint8_t  spr_out[8];
+} mini_t;
+
+/* ---- the scalar reference: den_sprites STEP 1 and STEP 2, verbatim ---- */
+__attribute__((noinline)) uint8_t spr_step_scalar(mini_t *den, unsigned q, uint16_t c)
+{
+    unsigned n;
+    uint8_t present = 0u;
+    if ((q & 1u) == 0u) {
+        for (n = 0u; n < 8u; n++) {
+            uint16_t hstart = (uint16_t)(((den->spr_pos[n] & 0x00FFu) << 1)
+                                         | (den->spr_ctl[n] & 1u));
+            if (den->spr_armed[n] != 0u && c == hstart) {
+                den->spr_sr_a[n] = den->spr_data[n];
+                den->spr_sr_b[n] = den->spr_datb[n];
+                den->spr_sr_left[n] = 16u;
+            }
+            if (den->spr_sr_left[n] > 0u) {
+                den->spr_out[n] =
+                    (uint8_t)((uint8_t)(((den->spr_sr_b[n] >> 15) & 1u) << 1)
+                              | (uint8_t)((den->spr_sr_a[n] >> 15) & 1u));
+                den->spr_sr_a[n] = (uint16_t)(den->spr_sr_a[n] << 1);
+                den->spr_sr_b[n] = (uint16_t)(den->spr_sr_b[n] << 1);
+                den->spr_sr_left[n]--;
+            } else {
+                den->spr_out[n] = 0u;
+            }
+        }
+    }
+    for (n = 0u; n < 8u; n++) {
+        if (den->spr_out[n] != 0u) {
+            present = (uint8_t)(present | (uint8_t)(1u << n));
+        }
+    }
+    return present;
+}
+
+/* ---- the NEON form: eight u16 lanes, one lane per channel ---- */
+__attribute__((noinline)) uint8_t spr_step_neon(mini_t *den, unsigned q, uint16_t c)
+{
+    static const uint8_t k_bit[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
+    uint8x8_t out;
+
+    if ((q & 1u) == 0u) {
+        uint16x8_t pos  = vld1q_u16(den->spr_pos);
+        uint16x8_t ctl  = vld1q_u16(den->spr_ctl);
+        uint16x8_t sa   = vld1q_u16(den->spr_sr_a);
+        uint16x8_t sb   = vld1q_u16(den->spr_sr_b);
+        uint8x8_t  left = vld1_u8(den->spr_sr_left);
+        uint8x8_t  arm8 = vld1_u8(den->spr_armed);
+        /* hstart = ((pos & 0xFF) << 1) | (ctl & 1) */
+        uint16x8_t hs = vorrq_u16(vshlq_n_u16(vandq_u16(pos, vdupq_n_u16(0x00FFu)), 1),
+                                  vandq_u16(ctl, vdupq_n_u16(1u)));
+        uint16x8_t match;
+        uint8x8_t  match8;
+        uint8x8_t  act8;
+        uint16x8_t act;
+        uint16x8_t o16;
+        /* match = armed != 0 && c == hstart, as an all-ones/all-zeros u16 lane. The armed byte's mask (0xFF) is widened with SXTL, so that it is 0xFFFF. */
+        match = vandq_u16(vceqq_u16(hs, vdupq_n_u16(c)),
+                          vreinterpretq_u16_s16(vmovl_s8(vreinterpret_s8_u8(vtst_u8(arm8, arm8)))));
+        match8 = vmovn_u16(match);
+        sa   = vbslq_u16(match, vld1q_u16(den->spr_data), sa);
+        sb   = vbslq_u16(match, vld1q_u16(den->spr_datb), sb);
+        left = vbsl_u8(match8, vdup_n_u8(16u), left);
+        /* the shift, only where the counter is non-zero */
+        act8 = vtst_u8(left, left);
+        act  = vreinterpretq_u16_s16(vmovl_s8(vreinterpret_s8_u8(act8)));
+        o16  = vorrq_u16(vshlq_n_u16(vshrq_n_u16(sb, 15), 1), vshrq_n_u16(sa, 15));
+        out  = vand_u8(vmovn_u16(o16), act8);
+        sa   = vbslq_u16(act, vshlq_n_u16(sa, 1), sa);
+        sb   = vbslq_u16(act, vshlq_n_u16(sb, 1), sb);
+        left = vadd_u8(left, act8);                 /* act8 is 0xFF = -1 where the counter runs */
+        vst1q_u16(den->spr_sr_a, sa);
+        vst1q_u16(den->spr_sr_b, sb);
+        vst1_u8(den->spr_sr_left, left);
+        vst1_u8(den->spr_out, out);
+    } else {
+        out = vld1_u8(den->spr_out);
+    }
+    return vaddv_u8(vand_u8(vtst_u8(out, out), vld1_u8(k_bit)));
+}
+
+#ifdef AM_PROTO_MAIN
+static uint64_t rs = 0x9e3779b97f4a7c15ull;
+static uint32_t rnd(void) { rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17; return (uint32_t)(rs >> 16); }
+static void rand_state(mini_t *s, int mode)
+{
+    unsigned n;
+    for (n = 0; n < 8; n++) {
+        s->spr_pos[n] = (uint16_t)rnd(); s->spr_ctl[n] = (uint16_t)rnd();
+        s->spr_data[n] = (mode == 1 && (rnd() & 1)) ? 0 : (uint16_t)rnd();
+        s->spr_datb[n] = (mode == 1 && (rnd() & 1)) ? 0 : (uint16_t)rnd();
+        s->spr_armed[n] = (uint8_t)(rnd() % 3 == 0 ? rnd() : 0);          /* 0, or any non-zero byte */
+        s->spr_sr_a[n] = (uint16_t)rnd(); s->spr_sr_b[n] = (uint16_t)rnd();
+        s->spr_sr_left[n] = (uint8_t)(rnd() % 4 == 0 ? 0 : (mode == 2 ? rnd() : rnd() % 17));   /* mode 2: ANY byte, beyond the reachable 0..16 */
+        s->spr_out[n] = (uint8_t)(rnd() % 3 == 0 ? rnd() : 0);
+    }
+}
+int main(int argc, char **argv)
+{
+    unsigned long iters = argc > 1 ? strtoul(argv[1], 0, 10) : 1000000ul, i;
+    unsigned long bad = 0, seqbad = 0, matches = 0;
+    unsigned m;
+    for (m = 0; m < 3; m++) {                                          /* modes: 0 random, 1 half the data words zero, 2 any counter byte */
+        for (i = 0; i < iters; i++) {
+            mini_t a, b; uint16_t c; unsigned q; uint8_t pa, pb;
+            rand_state(&a, (int)m); b = a;
+            /* make the comparator fire in about a third of the draws: a channel's hstart equals c */
+            c = (uint16_t)(rnd() % 456u);
+            if (rnd() % 3 == 0) { unsigned n = rnd() % 8; c = (uint16_t)(((a.spr_pos[n] & 0xFF) << 1) | (a.spr_ctl[n] & 1)); b = a; }
+            q = rnd() % 4;
+            pa = spr_step_scalar(&a, q, c); pb = spr_step_neon(&b, q, c);
+            if (pa != pb || memcmp(&a, &b, sizeof a) != 0) { if (bad++ < 3) printf("MISMATCH mode %u iter %lu q %u c %u: present %02x vs %02x\n", m, i, q, c, pa, pb); }
+            { unsigned n; for (n = 0; n < 8; n++) matches += (a.spr_armed[n] != 0 && c == (uint16_t)(((a.spr_pos[n] & 0xFF) << 1) | (a.spr_ctl[n] & 1))); }
+        }
+    }
+    /* a SEQUENCE test: 200,000 whole lines of 908 periods on one state each, the two machines stepped in lock step, compared after every period */
+    for (i = 0; i < 2000; i++) {
+        mini_t a, b; unsigned p;
+        rand_state(&a, 1); b = a;
+        for (p = 0; p < 908; p++) {
+            unsigned q = p & 3u, hpos = p >> 2; uint16_t c = (uint16_t)(hpos < 1 ? 454u + (q >= 2) : 2u * hpos + (q >= 2));
+            uint8_t pa = spr_step_scalar(&a, q, c), pb = spr_step_neon(&b, q, c);
+            if (pa != pb || memcmp(&a, &b, sizeof a) != 0) { if (seqbad++ < 3) printf("SEQ MISMATCH line %lu period %u\n", i, p); }
+        }
+    }
+    printf("random draws %lu x 3 modes: mismatches %lu (matches fired %lu); sequences 2000 x 908 periods: mismatches %lu\n", iters, bad, matches, seqbad);
+    return (bad || seqbad) ? 1 : 0;
+}
+#endif

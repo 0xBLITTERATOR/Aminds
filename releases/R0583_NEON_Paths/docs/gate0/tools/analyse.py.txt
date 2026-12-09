@@ -1,0 +1,43 @@
+# R0583 Gate 0: per-window path shares of Denise's replay from PC samples (adapted from R0553's samples2.py, docs/research/r0553_denise_replay/evidence).
+# usage: analyse.py BIN OUTDIR TITLE tmax  -> prints per-window table and writes <outdir>/<title>/shares.tsv
+import sys,subprocess,collections,os,glob,re
+BIN,OD,TITLE,TMAX=sys.argv[1],sys.argv[2],sys.argv[3],int(sys.argv[4])
+PATHMAP={'den_sprites':'sprites','den_collide':'collision','den_collide_rebuild':'collision','den_shift_cck':'serializers',
+ 'den_colour':'palette','den_cpath':'palette','den_emit':'emit','den_emit_run':'emit','den_quiet_run':'emit',
+ 'den_tick':'tick_glue','den_window':'tick_glue','den_qr_seg':'tick_glue'}
+REPLAYLOOP={'den_replay_range','den_apply_entry','den_load_words','den_fold','am_denise_replay','am_denise_continue','am_denise_reset','am_denise_init','am_denise_process_reset_only','den_take_merge_body','am_denise_ring_release','den_lock_me'}
+RECORD={'am_den_record_open','am_den_record_append','den_fnv','am_den_record_close','am_den_record_seal'}
+files={}
+for f in glob.glob('%s/%s/p.w*.pcs'%(OD,TITLE)):
+    w=int(re.search(r'\.w(\d+)\.pcs',f).group(1)); files[w]=f
+data={w:{int(a,16):int(n) for a,n in (l.split() for l in open(f))} for w,f in files.items()}
+pcs=sorted(set().union(*[set(d) for d in data.values()]))
+out=subprocess.run(['addr2line','-a','-f','-i','-e',BIN]+['%x'%p for p in pcs],capture_output=True,text=True).stdout.split('\n')
+chain={}; i=0; cur=None
+while i<len(out):
+    l=out[i]
+    if l.startswith('0x'): cur=int(l,16); chain[cur]=[]; i+=1; continue
+    if not l: i+=1; continue
+    chain[cur].append((l,out[i+1] if i+1<len(out) else '')); i+=2
+cats=['sprites','collision','serializers','tick_glue','emit','palette','replay_loop']
+rows=[]
+for w in sorted(data):
+    tot=sum(data[w].values()); rep=collections.Counter(); rec=0; outside=0
+    for p,n in data[w].items():
+        c=chain.get(p,[])
+        if not c or c[0][0]=='??': outside+=n; continue
+        den=[fn for fn,loc in c if 'am_denise.c' in loc]
+        if not den: continue
+        fn=den[0]
+        if fn in PATHMAP: rep[PATHMAP[fn]]+=n
+        elif fn in REPLAYLOOP: rep['replay_loop']+=n
+        elif fn in RECORD: rec+=n
+        else: rep['replay_loop']+=n
+    R=sum(rep.values())
+    rows.append((5*(w+1),tot,R,rec,outside,rep))
+os.makedirs('%s/%s'%(OD,TITLE),exist_ok=True)
+with open('%s/%s/shares.tsv'%(OD,TITLE),'w') as o:
+    o.write('t\tsamples\treplay_samples\treplay_frac\trecord_frac\t'+'\t'.join(cats)+'\n')
+    for t,tot,R,rec,outside,rep in rows:
+        o.write('%d\t%d\t%d\t%.4f\t%.4f\t'%(t,tot,R,R/tot if tot else 0,rec/tot if tot else 0)+'\t'.join('%.4f'%(rep[k]/R if R else 0) for k in cats)+'\n')
+print(open('%s/%s/shares.tsv'%(OD,TITLE)).read())

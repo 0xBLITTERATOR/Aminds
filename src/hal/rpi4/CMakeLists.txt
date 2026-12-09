@@ -243,6 +243,36 @@ endif()
 message(STATUS "R0535 secondary release: ${AMINDS_SMP}, fault test: ${AMINDS_SMP_FAULT_TEST}")
 
 # ------------------------------------------------------------------
+# R0583 (ADR-0094 D3, RATIFIED by Francesco 2026-12-08, "a: assembly, forma B (Recommended)", "a: ratifico (Recommended)"; specs/neon_paths.md
+# revision 4, NP-5.4-NP-5.7) - THE NEON KERNELS IN THE IMAGE. src/machine/am_den_neon.S and am_pa_neon.S (hand-written AArch64, integer
+# Advanced SIMD only) are assembled into the image and AM_SIMD_NEON is defined for it, so am_denise.c and am_paula.c call them; every C unit
+# keeps -mgeneral-regs-only (his R0533 Q3 unchanged). THE KERNELS FOLLOW AMINDS_SMP (NP-5.6, Gate 2 round 3): an AMINDS_SMP image opens FP/SIMD
+# on every core (boot.S, smp_entry.S: FPEN), an AMINDS_SMP=OFF image never configures CPACR_EL1, so there the kernels would trap. The option
+# is therefore a cache STRING with three values: AUTO (the default) follows AMINDS_SMP at EVERY configure; ON asks for the kernels and is
+# REFUSED without AMINDS_SMP (a stale option must not silently do nothing); OFF builds the scalar text. tests/check_cores_default.sh CD2's
+# -DAMINDS_SMP=OFF rows therefore configure unedited (AUTO -> OFF). The image says which it is: the banner token " simd=neon" below and the
+# configure line "R0583 simd: ON/OFF"; tools/check_rpi4_boot_image.sh judges it by that token (verify passes the expectation).
+set(AMINDS_SIMD_NEON "AUTO" CACHE STRING "R0583 (ADR-0094): the NEON kernels in the image - AUTO (default: follow AMINDS_SMP), ON (refused without AMINDS_SMP), OFF (the scalar text)")
+set_property(CACHE AMINDS_SIMD_NEON PROPERTY STRINGS AUTO ON OFF)
+if(AMINDS_SIMD_NEON STREQUAL "AUTO")
+    if(AMINDS_SMP)
+        set(R0583_SIMD_NEON ON)
+    else()
+        set(R0583_SIMD_NEON OFF)
+    endif()
+elseif(AMINDS_SIMD_NEON STREQUAL "ON")
+    if(NOT AMINDS_SMP)
+        message(FATAL_ERROR "R0583: AMINDS_SIMD_NEON=ON needs AMINDS_SMP=ON - an AMINDS_SMP=OFF image never enables FP/SIMD on core 0, so the kernels would trap (a stale option must not silently do nothing). Configure with -DAMINDS_SIMD_NEON=AUTO (the default) or OFF")
+    endif()
+    set(R0583_SIMD_NEON ON)
+elseif(AMINDS_SIMD_NEON STREQUAL "OFF")
+    set(R0583_SIMD_NEON OFF)
+else()
+    message(FATAL_ERROR "R0583: AMINDS_SIMD_NEON must be AUTO, ON or OFF (got '${AMINDS_SIMD_NEON}')")
+endif()
+message(STATUS "R0583 simd: ${R0583_SIMD_NEON}")
+
+# ------------------------------------------------------------------
 # R0536 (SMP Substrate; ADR-0075 D1) - THE BARRIER INSTRUMENT: the cross-core barrier
 # primitive and its in-image measurement (a boot micro-benchmark and a shadow barrier
 # at every line boundary of the Kickstart stage). OFF by default; with it OFF every
@@ -518,6 +548,9 @@ if(AMINDS_SMP)
     endif()
     if(AMINDS_USB_PAD2)
         string(APPEND _img_cfg " usb-pad2=on")      # R0578 (TP-3.4): after usb-pad=on, before disk=
+    endif()
+    if(R0583_SIMD_NEON)
+        string(APPEND _img_cfg " simd=neon")        # R0583 (NP-5.7): after usb-pad2=on, before disk=; the boot-image check's witness
     endif()
 endif()
 if(AMINDS_EXT_DRIVES)
@@ -1188,6 +1221,15 @@ if(AMINDS_SUBSTRATE_PROBE)
     set_source_files_properties(substrate_probe.c PROPERTIES COMPILE_OPTIONS "-fno-lto")
 endif()
 
+# R0583 (ADR-0094 D3; NP-5.4): the two kernels and the definition that makes am_denise.c and am_paula.c call them (above, R0583_SIMD_NEON)
+if(R0583_SIMD_NEON)
+    target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/machine/am_den_neon.S ${AMINDS_ROOT}/src/machine/am_pa_neon.S)
+    target_compile_definitions(aminds_rpi4_boot PRIVATE AM_SIMD_NEON=1)
+    set(R0583_EXPECT_SIMD neon)
+else()
+    set(R0583_EXPECT_SIMD scalar)
+endif()
+
 if(AMINDS_SMP)
     # R0535 (ADR-0074 D1.1, spec 2.7): core 0's side compiled WITHOUT LTO, as the
     # probe's is, and for the same reason: tests/check_smp_release.sh R2/R3 read
@@ -1353,6 +1395,7 @@ add_custom_target(verify
             RPI4_READELF=${RPI4_READELF}
             RPI4_NM=${RPI4_TOOLCHAIN_BIN}/aarch64-none-elf-nm
             bash ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/check_rpi4_boot_image.sh
+            --expect-simd ${R0583_EXPECT_SIMD}
             $<TARGET_FILE:aminds_rpi4_boot>
             ${CMAKE_CURRENT_BINARY_DIR}/kernel8.img
     DEPENDS aminds_rpi4_boot

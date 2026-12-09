@@ -103,7 +103,7 @@ fi
 # would have let escape silently. The list is explicit rather than a
 # wildcard: a new participant file must be ADDED here deliberately, which
 # is the moment to think about whether it may reach the CPU.
-for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c src/machine/am_paula.c; do   # R0518: Denise's process (ADR-0066 D5: the replay reaches only am_denise_t and the record); R0519: Paula's output (ADR-0067 D5)
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c src/machine/am_paula.c src/machine/am_den_neon.S src/machine/am_pa_neon.S src/machine/am_den_neon_layout.h src/machine/am_pa_neon_layout.h src/machine/am_pa_coef.h; do   # R0518: Denise's process (ADR-0066 D5: the replay reaches only am_denise_t and the record); R0519: Paula's output (ADR-0067 D5); R0583 (ADR-0094 Amends row 14): Denise's and Paula's second units (the NEON kernels) and their private headers, named here deliberately
     if grep -n 'am_cpu' "$participant_tu"; then
         echo "  [FAIL] $participant_tu references the CPU (see matches above) - a clocked"
         echo "         participant must have no path to am_cpu_t (ADR-0013 Decision 5)"
@@ -142,7 +142,7 @@ done
 # participant file must be ADDED here deliberately, which is the moment
 # to think about what it may reach.
 STRIP_CC="${CC:-cc}"
-for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c src/machine/am_paula.c; do   # R0519: Paula's output (ADR-0067 D5)
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c src/machine/am_drive.c src/machine/am_denise.c src/machine/am_paula.c src/machine/am_den_neon.S src/machine/am_pa_neon.S src/machine/am_den_neon_layout.h src/machine/am_pa_neon_layout.h src/machine/am_pa_coef.h; do   # R0519: Paula's output (ADR-0067 D5); R0583 (ADR-0094 Amends row 14): the kernels and their headers (the stripper reads a .S's C comments and // lines as C's)
     code=$("$STRIP_CC" -fpreprocessed -dD -E "$participant_tu" 2>/dev/null)
     if [ -z "$code" ]; then
         echo "  [FAIL] could not strip comments from $participant_tu with"
@@ -409,28 +409,60 @@ if [ -z "$pa_code" ] || [ -z "$bus_code" ]; then
     echo "  [FAIL] could not strip comments from am_paula.c or am_bus.c - reported as failed, not skipped"
     FAIL=1; CHECK8_FAIL=1
 else
+    # [Amended by R0583 (ADR-0094 D2.2, D3, Amends row 14; RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; Gate 3, 2026-12-08):
+    #  the TAP branch's three statements (the stage, the mix, the filter) MOVED VERBATIM into pa_tap_scalar, the contract of the NEON kernel
+    #  am_pa_tap_neon (src/machine/am_pa_neon.S); am_paula_process calls the kernel under #ifdef AM_SIMD_NEON and pa_tap_scalar under its
+    #  #else. The double-step guard is kept and follows the move: pa_stage_output and pa_filter each called exactly once, inside pa_tap_scalar;
+    #  pa_tap_scalar and am_pa_tap_neon each called exactly once, inside am_paula_process, as the two branches of ONE #ifdef AM_SIMD_NEON
+    #  (so no build steps the filter twice). Was: pa_stage_output and pa_filter each called exactly once, inside am_paula_process.]
     n_stage=$(printf '%s\n' "$pa_code" | grep -vE '^static void pa_stage_output' | grep -oE '(^|[^a-zA-Z_])pa_stage_output[[:space:]]*\(' | wc -l)
     n_filt=$(printf '%s\n' "$pa_code" | grep -vE '^static void pa_filter' | grep -oE '(^|[^a-zA-Z_])pa_filter[[:space:]]*\(' | wc -l)
+    n_tap=$(printf '%s\n' "$pa_code" | grep -vE '^static void pa_tap_scalar' | grep -oE '(^|[^a-zA-Z_])pa_tap_scalar[[:space:]]*\(' | wc -l)
+    n_neon=$(printf '%s\n' "$pa_code" | grep -oE '(^|[^a-zA-Z_])am_pa_tap_neon[[:space:]]*\(' | wc -l)
     f_stage=$(c5_fn src/machine/am_paula.c '[^a-zA-Z_]pa_stage_output[[:space:]]*\(e')
     f_filt=$(c5_fn src/machine/am_paula.c '[^a-zA-Z_]pa_filter[[:space:]]*\(p,')
-    if [ "$n_stage" -eq 1 ] && [ "$n_filt" -eq 1 ] && [ "$f_stage" = "am_paula_process " ] && [ "$f_filt" = "am_paula_process " ]; then
+    f_tap=$(c5_fn src/machine/am_paula.c '[^a-zA-Z_]pa_tap_scalar[[:space:]]*\(p,')
+    f_neon=$(c5_fn src/machine/am_paula.c '[^a-zA-Z_]am_pa_tap_neon[[:space:]]*\(&')
+    br=$(printf '%s\n' "$pa_code" | sed -n '/^am_status_t am_paula_process(/,/^}/p' \
+        | grep -E '^#(ifdef|else|endif)|(^|[^a-zA-Z_])(am_pa_tap_neon|pa_tap_scalar)[[:space:]]*\(' | sed -E 's/^[[:space:]]+//; s/\(.*//' | tr '\n' '|')
+    if [ "$n_stage" -eq 1 ] && [ "$n_filt" -eq 1 ] && [ "$f_stage" = "pa_tap_scalar " ] && [ "$f_filt" = "pa_tap_scalar " ] \
+       && [ "$n_tap" -eq 1 ] && [ "$n_neon" -eq 1 ] && [ "$f_tap" = "am_paula_process " ] && [ "$f_neon" = "am_paula_process " ] \
+       && [ "$br" = "#ifdef AM_SIMD_NEON|am_pa_tap_neon|#else|pa_tap_scalar|#endif|" ]; then
         echo "  [PASS] (a) the stage's arithmetic and the filter are each called exactly once,"
-        echo "         inside am_paula_process (once per TAP)"
+        echo "         inside pa_tap_scalar; pa_tap_scalar and the kernel am_pa_tap_neon each once,"
+        echo "         inside am_paula_process, as the two branches of one #ifdef AM_SIMD_NEON"
+        echo "         (once per TAP, in either build; R0583)"
     else
         echo "  [FAIL] (a) pa_stage_output calls $n_stage in [$f_stage], pa_filter calls $n_filt in"
-        echo "         [$f_filt] (want 1 each, in am_paula_process) - a double step (ADR-0045 A1)"
+        echo "         [$f_filt] (want 1 each, in pa_tap_scalar); pa_tap_scalar $n_tap in [$f_tap],"
+        echo "         am_pa_tap_neon $n_neon in [$f_neon] (want 1 each, in am_paula_process); the"
+        echo "         branches [$br] - a double step (ADR-0045 A1, ADR-0094 D2.2)"
         FAIL=1; CHECK8_FAIL=1
     fi
+    # [Amended by R0583 (ADR-0094 0094.T T8, Amends row 14; spec neon_paths.md NP-5.8; RATIFIED by Francesco 2026-12-08; Gate 3, 2026-12-08): the
+    #  sweep ALSO reads src/machine/*.h (the private headers, which it did not read before) and admits there exactly one more file,
+    #  am_pa_neon_layout.h, whose _Static_asserts name aud_flt_* inside offsetof to pin the kernel's offsets (NP-5.8); and the assembly a
+    #  name-based rule cannot parse is held to NAME NO filter member AT ALL, comments included: no src/machine/*.S holds the text aud_flt_
+    #  (the kernel receives the state's base address; check_r0583_structure.py N2 holds every state member's name out of the .S). Was: the
+    #  sweep of src/machine/*.c and include/aminds/*.h, wanting am_paula.c and am_paula.h only.]
     flt_tus=""
-    for f in src/machine/*.c include/aminds/*.h; do
+    for f in src/machine/*.c include/aminds/*.h src/machine/*.h; do
         c=$("$STRIP_CC" -fpreprocessed -dD -E "$f" 2>/dev/null)
         if [ -z "$c" ]; then echo "  [FAIL] could not strip comments from $f"; FAIL=1; CHECK8_FAIL=1; continue; fi
         printf '%s\n' "$c" | grep -v '^# [0-9]' | grep -qE 'aud_flt_' && flt_tus="$flt_tus $(basename "$f")"
     done
-    if [ "$flt_tus" = " am_paula.h am_paula.c" ] || [ "$flt_tus" = " am_paula.c am_paula.h" ]; then
-        echo "  [PASS] (b) the filter state aud_flt_* appears in code only in am_paula.c and am_paula.h"
+    flt_s=""
+    for f in src/machine/*.S; do
+        [ -f "$f" ] || continue
+        grep -q 'aud_flt_' "$f" && flt_s="$flt_s $(basename "$f")"
+    done
+    flt_sorted=$(printf '%s\n' $flt_tus | sort | tr '\n' ' ')
+    if [ "$flt_sorted" = "am_pa_neon_layout.h am_paula.c am_paula.h " ] && [ -z "$flt_s" ]; then
+        echo "  [PASS] (b) the filter state aud_flt_* appears in code only in am_paula.c and am_paula.h,"
+        echo "         and in am_pa_neon_layout.h's offset pins (R0583); no .S names it"
     else
-        echo "  [FAIL] (b) aud_flt_* appears in code in [$flt_tus] (want am_paula.c am_paula.h only)"
+        echo "  [FAIL] (b) aud_flt_* appears in code in [$flt_tus] (want am_paula.c am_paula.h and"
+        echo "         am_pa_neon_layout.h only); in assembly in [$flt_s] (want none)"
         FAIL=1; CHECK8_FAIL=1
     fi
     # [R0570 (ADR-0091 D4.7, RATIFIED by Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; spec 12.10, review N2-6), amended where it

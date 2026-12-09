@@ -1,0 +1,6 @@
+#include <stdint.h>
+extern uint8_t simd_present(const uint8_t *o);
+typedef struct { uint64_t a[16]; } big;
+__attribute__((noinline)) void copyit(big *d, const big *s) { *d = *s; }
+uint8_t caller(const uint8_t *o) { return simd_present(o) + 1; }
+int main(void){ big a,b; uint8_t o[8]={1}; copyit(&a,&b); return caller(o) + (int)a.a[3]; }

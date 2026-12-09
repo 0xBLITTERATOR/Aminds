@@ -1,0 +1,164 @@
+/*
+ * R0583 Gate 1 - PROTOTYPE, NOT src/ (Manifest 4.1): Paula's per-tap work (the stage's volume clamp and product, the side-map mix, the five-pole filter) in
+ * its scalar form (copied VERBATIM from src/machine/am_paula.c at main 059ff565: pa_stage_output :259-289 with its caller's mix :363-371, aud_flt_bq_step :178-193,
+ * pa_filter :203-246) and in its NEON form (two lanes, L and R). Model in force: Sonnet 5.5.
+ */
+#include <stdint.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <arm_neon.h>
+
+#define AUD_FLT_Q      30
+#define AUD_FLT_SHIFT  12
+#define AUD_FLT_RND    (((int64_t)1) << (AUD_FLT_Q - 1))
+
+static const int32_t k_aud_flt_bq[2][5] = {
+    {   58541099,  117082200,   58541099, -1262928566,  423351140 },
+    {   72022117,  144044236,   72022117, -1553759504,  768106150 }
+};
+static const int32_t k_aud_flt_op[3] = { 242206115,  242206114, -589329595 };
+
+typedef struct { int32_t aud_flt_bq[2][2][4]; int32_t aud_flt_op[2][2]; } pmini_t;
+typedef struct { uint8_t kind; uint8_t hpos; int8_t outsample[4]; uint16_t vol[4]; } pentry_t;
+
+/* ---- scalar, verbatim ---- */
+static int32_t aud_flt_bq_step(int32_t *st, const int32_t *k, int32_t x)
+{
+    int64_t acc = (int64_t)k[0] * (int64_t)x
+                + (int64_t)k[1] * (int64_t)st[0]
+                + (int64_t)k[2] * (int64_t)st[1]
+                - (int64_t)k[3] * (int64_t)st[2]
+                - (int64_t)k[4] * (int64_t)st[3];
+    int32_t y = (int32_t)((acc + AUD_FLT_RND) >> AUD_FLT_Q);
+    st[1] = st[0]; st[0] = x; st[3] = st[2]; st[2] = y;
+    return y;
+}
+static void pa_filter(pmini_t *p, int16_t in_left, int16_t in_right, int16_t *out_left, int16_t *out_right)
+{
+    const int16_t in[2] = { in_left, in_right };
+    int16_t out[2];
+    unsigned side;
+    for (side = 0u; side < 2u; side++) {
+        int32_t x = (int32_t)in[side] << AUD_FLT_SHIFT;
+        int32_t y;
+        int64_t acc;
+        x = aud_flt_bq_step(p->aud_flt_bq[side][0], k_aud_flt_bq[0], x);
+        x = aud_flt_bq_step(p->aud_flt_bq[side][1], k_aud_flt_bq[1], x);
+        acc = (int64_t)k_aud_flt_op[0] * (int64_t)x
+            + (int64_t)k_aud_flt_op[1] * (int64_t)p->aud_flt_op[side][0]
+            - (int64_t)k_aud_flt_op[2] * (int64_t)p->aud_flt_op[side][1];
+        y = (int32_t)((acc + AUD_FLT_RND) >> AUD_FLT_Q);
+        p->aud_flt_op[side][0] = x;
+        p->aud_flt_op[side][1] = y;
+        y = (y + (1 << (AUD_FLT_SHIFT - 1))) >> AUD_FLT_SHIFT;
+        if (y > 32767) { y = 32767; }
+        if (y < -32768) { y = -32768; }
+        out[side] = (int16_t)y;
+    }
+    *out_left = out[0];
+    *out_right = out[1];
+}
+__attribute__((noinline)) void tap_scalar(pmini_t *p, const pentry_t *e, int16_t *fl, int16_t *fr)
+{
+    static const uint8_t k_side[4] = { 0, 1, 1, 0 };          /* LEFT = 0, RIGHT = 1 (ADR-0045 D4 SRC-4: channels 0 and 3 left, 1 and 2 right) */
+    int16_t sample[4];
+    int32_t left = 0, right = 0;
+    unsigned x;
+    for (x = 0u; x < 4u; x++) {
+        uint16_t masked = (uint16_t)(e->vol[x] & 0x7Fu);
+        int vol = (masked > 64u) ? 64 : (int)masked;
+        sample[x] = (int16_t)((int)e->outsample[x] * vol);
+    }
+    for (x = 0u; x < 4u; x++) {
+        if (k_side[x] == 0u) { left += (int32_t)sample[x]; } else { right += (int32_t)sample[x]; }
+    }
+    pa_filter(p, (int16_t)left, (int16_t)right, fl, fr);
+}
+
+/* ---- NEON ---- */
+static inline int32x2_t bq_neon(int32_t *stL, int32_t *stR, const int32_t *k, int32x2_t x)
+{
+    int32x4_t a0 = vld1q_s32(stL), a1 = vld1q_s32(stR);            /* side L, side R: {x1, x2, y1, y2} */
+    int32x4_t xs = vzip1q_s32(a0, a1);                              /* {x1L, x1R, x2L, x2R} */
+    int32x4_t ys = vzip2q_s32(a0, a1);                              /* {y1L, y1R, y2L, y2R} */
+    int32x2_t x1 = vget_low_s32(xs), x2 = vget_high_s32(xs), y1 = vget_low_s32(ys), y2 = vget_high_s32(ys);
+    int64x2_t acc = vdupq_n_s64(AUD_FLT_RND);                       /* the rounding constant is the accumulator's start */
+    int32x2_t y;
+    acc = vmlal_s32(acc, x1, vdup_n_s32(k[1]));
+    acc = vmlal_s32(acc, x2, vdup_n_s32(k[2]));
+    acc = vmlsl_s32(acc, y1, vdup_n_s32(k[3]));
+    acc = vmlsl_s32(acc, y2, vdup_n_s32(k[4]));
+    acc = vmlal_s32(acc, x,  vdup_n_s32(k[0]));
+    y = vshrn_n_s64(acc, AUD_FLT_Q);                                /* (int32_t)(acc >> 30): the narrowing keeps the low 32 bits */
+    vst1q_s32(stL, vcombine_s32(vzip1_s32(x, x1), vzip1_s32(y, y1)));   /* {x, x1, y, y1} = {st0, st1, st2, st3} of side L */
+    vst1q_s32(stR, vcombine_s32(vzip2_s32(x, x1), vzip2_s32(y, y1)));
+    return y;
+}
+__attribute__((noinline)) void tap_neon(pmini_t *p, const pentry_t *e, int16_t *fl, int16_t *fr)
+{
+    int32_t ow;
+    int8x8_t o8;
+    int16x4_t o, s, m;
+    int32x2_t yr;
+    uint16x4_t v;
+    int32x2_t x, y, xo, yo, o0, o1;
+    int64x2_t acc;
+
+    memcpy(&ow, e->outsample, 4);
+    o8 = vreinterpret_s8_s32(vdup_n_s32(ow));
+    o  = vget_low_s16(vmovl_s8(o8));
+    v  = vmin_u16(vand_u16(vld1_u16(e->vol), vdup_n_u16(0x7Fu)), vdup_n_u16(64u));   /* min(v & 0x7F, 64) */
+    s  = vmul_s16(o, vreinterpret_s16_u16(v));                                        /* |sample| <= 128 * 64 = 8192: fits int16 */
+    m  = vadd_s16(s, vrev64_s16(s));                                                  /* lane 0 = s0 + s3 (left), lane 1 = s1 + s2 (right) */
+    x  = vshl_n_s32(vget_low_s32(vmovl_s16(m)), AUD_FLT_SHIFT);
+    x  = bq_neon(p->aud_flt_bq[0][0], p->aud_flt_bq[1][0], k_aud_flt_bq[0], x);
+    x  = bq_neon(p->aud_flt_bq[0][1], p->aud_flt_bq[1][1], k_aud_flt_bq[1], x);
+    o0 = vld1_s32(p->aud_flt_op[0]);                                                  /* side L {x1, y1} */
+    o1 = vld1_s32(p->aud_flt_op[1]);
+    xo = vzip1_s32(o0, o1);
+    yo = vzip2_s32(o0, o1);
+    acc = vdupq_n_s64(AUD_FLT_RND);
+    acc = vmlal_s32(acc, xo, vdup_n_s32(k_aud_flt_op[1]));
+    acc = vmlsl_s32(acc, yo, vdup_n_s32(k_aud_flt_op[2]));
+    acc = vmlal_s32(acc, x,  vdup_n_s32(k_aud_flt_op[0]));
+    y = vshrn_n_s64(acc, AUD_FLT_Q);
+    vst1_s32(p->aud_flt_op[0], vzip1_s32(x, y));
+    vst1_s32(p->aud_flt_op[1], vzip2_s32(x, y));
+    yr = vrshr_n_s32(y, AUD_FLT_SHIFT);                                               /* SRSHR: (y + 2048) >> 12, rounded, no saturation, no FPSR.QC (see spec PK-4) */
+    yr = vmin_s32(vmax_s32(yr, vdup_n_s32(-32768)), vdup_n_s32(32767));               /* the scalar's two clamps, exactly */
+    *fl = (int16_t)vget_lane_s32(yr, 0);
+    *fr = (int16_t)vget_lane_s32(yr, 1);
+}
+
+#ifdef AM_PROTO_MAIN
+static uint64_t rs = 0x2545f4914f6cdd1dull;
+static uint32_t rnd(void) { rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17; return (uint32_t)(rs >> 16); }
+static int32_t rstate(int wide) { int32_t b = wide ? (1 << 28) : (1 << 27); return (int32_t)(rnd() % (2u * (uint32_t)b)) - b; }
+int main(int argc, char **argv)
+{
+    unsigned long n = argc > 1 ? strtoul(argv[1], 0, 10) : 1000000ul, i, bad = 0, sat = 0;
+    unsigned mode;
+    for (mode = 0; mode < 3; mode++) {                       /* 0: realistic states (|s| < 2^27, Q12 of the 23,363 bound), 1: wider (|s| < 2^28), 2: mix inputs at the extremes */
+        pmini_t a, b; unsigned k;
+        memset(&a, 0, sizeof a); b = a;
+        for (i = 0; i < n; i++) {
+            pentry_t e; int16_t al, ar, bl, br; unsigned j;
+            if (mode != 2 || (i % 1000) == 0) {            /* re-randomise the state now and then, so that the recurrence is also entered from arbitrary states */
+                if ((i % 64) == 0) { for (k = 0; k < 16; k++) ((int32_t *)a.aud_flt_bq)[k] = rstate(mode == 1); for (k = 0; k < 4; k++) ((int32_t *)a.aud_flt_op)[k] = rstate(mode == 1); b = a; }
+            }
+            for (j = 0; j < 4; j++) {
+                e.outsample[j] = (int8_t)(mode == 2 ? ((rnd() & 1) ? 127 : -128) : (int8_t)rnd());
+                e.vol[j] = (uint16_t)(rnd() % 5 == 0 ? rnd() : (rnd() % 70));        /* raw, unclamped: bit 6 and above set sometimes */
+            }
+            if (mode == 2 && (rnd() & 3) != 0) { for (j = 0; j < 4; j++) e.vol[j] = 64; }
+            e.kind = 0; e.hpos = 0;
+            tap_scalar(&a, &e, &al, &ar); tap_neon(&b, &e, &bl, &br);
+            sat += (al == 32767 || al == -32768 || ar == 32767 || ar == -32768);
+            if (al != bl || ar != br || memcmp(&a, &b, sizeof a) != 0) { if (bad++ < 3) printf("MISMATCH mode %u iter %lu: %d,%d vs %d,%d\n", mode, i, al, ar, bl, br); }
+        }
+    }
+    printf("random taps %lu x 3 modes: mismatches %lu (output at a clamp: %lu)\n", n, bad, sat);
+    return bad ? 1 : 0;
+}
+#endif
