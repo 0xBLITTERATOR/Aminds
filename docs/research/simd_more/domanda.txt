@@ -1,0 +1,16 @@
+DOMANDA COME POSTA (2026-12-09). Revisione 3 della bozza: applicati i 9 LOOSE e 1 NO SOURCE di question_check_2.txt (nessun WRONG). Modello: Opus (sessione principale).
+
+Testo dato a Francesco (riassunto in chat + AskUserQuestion):
+
+Oltre R0583 il SIMD non paga: il core 0 (il bus) e' fatto di macchine a stati seriali, il Blitter ha una parola per slot di bus, il disegno e' lo 0,4 % del core 0, Paula e' gia' di R0583. Restano due ristrutturazioni SCALARI sul core 1 (Denise):
+- "sprite a riposo": nel 59 % delle chiamate su Spooky nessuno sprite e' attivo; un salto esatto lo evita. Sul PC uscita identica fino a t=350 e circa -10 % del lavoro di Denise fino a t=160 [derivato]; nel tratto pesante t=300-350 non misurabile (stima ~5 %).
+- "Denise per parola": molto piu' veloce sul PC, esatta; release grande (Opus, ADR) [mia stima]; il NEON sopra aggiunge circa lo 0,6 % del tempo di riga.
+Due avvertenze: le misure sono sul codice di PRIMA di R0583, che ha riscritto la fase sprite (mi aspetto un guadagno minore, non misurato); e i guadagni sul PC non passano pari pari sulla scheda (a R0553: 36,5 % sul PC, 4,5 % sulla scheda, su titoli diversi).
+Sulla scheda: l'ultima lettura per core e' di R0558 (15 novembre): core 0 fino al 103,8 % del tempo di riga, core 1 fino al 97,2 %. Da allora il core 0 ha perso circa 7-10 punti [stima, senza R0561], il core 1 solo il kernel sprite di R0583 (non misurato): oggi il core 1 potrebbe essere quello piu' vicino al limite. La regola L passa con R0561 + R0583 (peggiore -28 us, soglia -5000).
+
+Domanda: cosa faccio?
+a) Prima una lettura per core sulla scheda (Recommended): un'immagine di misura (non identica a quella di serie: contatori per core, come le K di R0542/R0552/R0558, con una lettura a vuoto per tararla) e una tua seduta su Spooky. Dice quale core limita oggi; potrebbe anche dire "fermati" (e). Non isola il guadagno di R0583.
+b) Apro subito "sprite a riposo" (scalare, da rifare sul codice di R0583, Oracle epsilon 0, una tua seduta F; probabile un ADR di nota come a R0553) [dimensioni stimate].
+c) b, poi "Denise per parola" in scalare (grande, Opus, ADR, un'immagine K prima/dopo) [stimato].
+d) c, piu' il NEON sopra "Denise per parola": l'unico SIMD che resta, circa 0,6 % del tempo di riga.
+e) Niente: la regola L passa, chiudo la ricerca.
