@@ -179,7 +179,7 @@ reproduces the integer result bit for bit.
   RESULT [measured, job D, evidence/idle_path_jobD.txt]: a clean origin/main build and the patched build, Spooky Town to field 8,000 (t = 160), three alternating runs each, under the timing lock:
   user time base 47.54 / 46.63 / 46.54 s, idle 45.22 / 45.90 / 45.21 s (mean 46.90 -> 45.44 = -3.1 % of the whole host run; the replay is ~30 % of it, so about -10 % of the replay on t <= 160).
   EXACTNESS on the real run: the manifests (a hash of every line and every field's audio) of the two builds are byte-identical in all three runs; with --barriers --barrier-groups (the AMBAR2 group hashes at every line,
-  220 MB) the two files have the same sha256 (8d2a9e89...). [JOB E: the same over fields to 17,500 (t = 350), the heavy stretch: pending; see 4.2b.]
+  220 MB) the two files have the same sha256 (8d2a9e89...). [JOB E, 2026-12-08 18:40-18:47, under the timing lock: Spooky Town to field 17,500 (t = 350), two alternating runs each: the four manifests (mL_base_1/2, mL_idle_1/2, 916,902 bytes) are byte-identical: the idle path stays EXACT through the heavy stretch [measured; barrier hashes not taken on this run]. User time base 101.57 / 105.04 s, idle 99.51 / 107.16 s: means 103.31 and 103.34 s, a spread of +-3.5 % inside each build, larger than the effect sought; the gain over t <= 350 is NOT MEASURABLE on the host with two runs each. It is neither shown nor excluded; the t <= 160 result above stands (three runs, non-overlapping ranges).]
   LIMIT: the gain is large where the sprites are mostly idle (t 15-60, 100-115, 155-170, 225-260: 73-95 % idle) and small in the heavy stretch t 300-350 (30 % idle), which is where the board's D_1 is highest (96.9-97.2 %).
   [estimate] in the near-edge windows as a whole (49 % idle calls, sprite phase ~46-58 % of the replay, an idle call costing most of a live one's loop): about 10-15 % of the replay; at t 300-350 about 5 %.
   OVERLAP WITH R0583: R0583's NEON kernel computes STEP 1-2 for all eight channels each call (53 instructions against 256); the idle path removes ~59 % of the calls (Spooky) and leaves the
@@ -191,7 +191,7 @@ reproduces the integer result bit for bit.
   (overlapping C/D): there is no lane to fill without breaking ADR-0036 D5's slot order. [read: am_chipset.c:7356-7470]. PROTOTYPE tools/blt_bench.c [measured, evidence/blt_bench_host.txt]:
   minterm LF = $CA, ns a word: today's eight conditionals 3.53, eight per-blit masks 2.25, a three-level select tree 2.01 (5,120,000 cases, all 256 LF: 0 mismatches);
   area fill: today's 16-iteration loop 11.58, parallel-prefix XOR 2.08 (exhaustive: 65,536 words x 2 modes x 2 carries + 4,000,000 random: 0 mismatches). Both bounded by < 1 % of core 0 [computed:
-  minterm + fill are a part of the 0.7-2.3 % that blt_area_word carries]. Static counts of the two kernels with the board compiler: [pending job E; not taken]. VERDICT: DOES NOT PAY as SIMD; the scalar
+  minterm + fill are a part of the 0.7-2.3 % that blt_area_word carries]. Static counts of the two kernels with the board compiler: NOT TAKEN (job E: tools/blt_bench.c does not compile freestanding: clock_gettime/CLOCK_MONOTONIC undeclared, evidence/board_kern.err; evidence/board_static_blt.txt is empty). The verdict does not rest on them. VERDICT: DOES NOT PAY as SIMD; the scalar
   prefix-xor fill is exact, free, and worth only the blits that use fill.
 
  4.4 PRESENTATION DRAW (core 0, HAL).   VERDICT: DOES NOT PAY.

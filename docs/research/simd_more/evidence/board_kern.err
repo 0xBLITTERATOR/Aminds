@@ -1,0 +1,8 @@
+/home/francesco/aminds-build/research-simd-more-wt/docs/research/simd_more/tools/blt_bench.c: In function 'now':
+/home/francesco/aminds-build/research-simd-more-wt/docs/research/simd_more/tools/blt_bench.c:65:46: error: implicit declaration of function 'clock_gettime' [-Wimplicit-function-declaration]
+   65 | static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9 * t.tv_nsec; }
+      |                                              ^~~~~~~~~~~~~
+/home/francesco/aminds-build/research-simd-more-wt/docs/research/simd_more/tools/blt_bench.c:65:60: error: 'CLOCK_MONOTONIC' undeclared (first use in this function)
+   65 | static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9 * t.tv_nsec; }
+      |                                                            ^~~~~~~~~~~~~~~
+/home/francesco/aminds-build/research-simd-more-wt/docs/research/simd_more/tools/blt_bench.c:65:60: note: each undeclared identifier is reported only once for each function it appears in
