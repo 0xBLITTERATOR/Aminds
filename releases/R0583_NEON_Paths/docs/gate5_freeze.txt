@@ -1,0 +1,112 @@
+R0583 (NEON Paths, ADR-0094): Gate 5, the freeze record, 2026-12-09
+===========================================================================================
+Model in force: Sonnet (Gate 5 ran on Sonnet 5.5, claude-sonnet-5-5, a subagent of the coordinating session, as the Gate Model Policy requires; R0583's Gates 2 and 3 ran on
+Opus). Written as .txt.
+Paths are relative to releases/R0583_NEON_Paths/ unless they start with src/, tests/, tools/, docs/adr/ or releases/. The calendar date of the freeze is 2026-12-09.
+
+1. HIS WORDS, verbatim
+   - Gate 0 (docs/gate0/risposte.md): "d: apro una release NEON"; for the path "c: tutte e due" (Denise's sprite phase and Paula's mix and filter in one release).
+   - Ratification of ADR-0094 (2026-12-08, docs/gate1/risposte_ratifica.md): "a: assembly, forma B (Recommended)", "a: elenco chiuso (Recommended)", "a: un avvio, guadagno non
+     misurato (Recommended)", "a: sì, NEON di default (Recommended)", "a: ratifico (Recommended)".
+   - The sitting S1 (2026-12-09; docs/gate4/reading_s1.txt): sprites wrong or missing "no"; sound different from usual "no"; picture and sound as usual "si"; jerks or flashes,
+     streaks or tearing "no, nessuno dei due"; the board's firmware the same as always "si"; then "cattura chiusa".
+   - The freeze question (docs/gate5/risposta_freeze.md; the question as put, docs/gate5/domanda_freeze.txt; checked first by a fresh agent, docs/gate5/question_check_freeze.txt:
+     17 TRUE, 3 LOOSE, 0 FALSE, corrections applied): "a: congela e unisci (Recommended)". Option a's words: R0583 merges into main; a full verify on a clean clone; the freeze
+     records; the shipped image becomes kernel8-r0583-shipped (rebuilt from main, the bytes of the sat kernel8-r0583-f) with its config.txt; the first rollback becomes
+     kernel8-r0561-shipped; NEON is on by default on the board (sprites on core 1, Paula on core 0); check_cck_structure's base moves to the sat image (it already reads SAME, so
+     this is an update); no Frozen Reference correction; no Gate 3 finding blocks the freeze.
+
+2. WHAT IS FROZEN
+   ADR-0094 (the NEON kernels, form B: two assembly leaf kernels, am_den_spr_step_neon in src/machine/am_den_neon.S and am_pa_tap_neon in src/machine/am_pa_neon.S, with their
+   layout headers am_den_neon_layout.h and am_pa_neon_layout.h and the one coefficient text am_pa_coef.h; the closed list of FP/SIMD instructions, tools/rpi4_fpsimd_permit.py and
+   tools/rpi4_fpsimd_permitted.txt; the banner token " simd=neon"; the option AMINDS_SIMD_NEON, default AUTO = ON with SMP; -DAMINDS_SIMD_NEON=OFF builds the scalar contract); the
+   host tests and mutants (T-DEN-DIFF 21,834,240 kernel calls and T-PA-DIFF 9,016,800 taps with 0 differing; the kernel mutants 41 of 41 killed; the structure check and its 13 mutants;
+   T-LAYOUT 20 cases; T-REPLAY; the Oracle at epsilon = 0 on four titles, NEON and scalar builds, 54 PASS), the two sitting readers with their 75 injected cases and 46 mutants
+   (docs/gate3/gate3_record.txt sections 3-4), the image recipe tests/target/build_r0583_images.sh.
+   There is NO Frozen Reference correction and NO new frozen-reference tag (the latest stays frozen-reference-r0580): git diff e53c8077..cff155b5 -- reference include golden
+   tools/refexport tools/oracle third_party is empty (Gate 3 record section 2). There is NO Pico image (his "c: non mi serve piu' il Pico").
+
+3. THE SITTING (his; docs/gate4/reading_s1.txt)
+   ONE F boot, kernel8-r0583-f (sha256 2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643), Spooky Town, the capture logs/r0583_s1_f.log (207,593 bytes, sha256
+   7de6de04cccd3f278399d69628b10ec876ec25be9a3f8fabf7efbbcfdd492ff3; not tracked), read only after "cattura chiusa". The bench was checked by the coordinator ("[XD] drives.txt:
+   external=1 profile=a500_pal_df1", "[XD] df1 power-on: ARKANOID.ADF": the base r0582_s1_f2.log's bench). Both readers: VERDICT PASS, the VERDICT, ALSO APPLIES and REPORTED lines
+   identical. Rule L: 73 windows to t = 365, none violated, worst -28 us at t = 325. Reported, not judged: negative windows 1 (R0582's 11), median 3,489 us (R0582's 2,784), largest
+   fall 189 us at t = 5, largest rise +4,295 us at t = 110; R5 fcmax_max = 131 us. The image contains R0561 and R0583: a rise is not a gain of the kernels. The boot says NEON does no
+   harm on Spooky Town and that the kernels ran (no trap, no halt); it does NOT measure their gain, which stays unmeasured (his "a: un avvio, guadagno non misurato").
+
+4. THE MERGE AND THE VERIFY, on a clean clone of the merged commit
+   - Merged commit 2d65220e78cc676599d102d93454f77bab099981 (r0583-gate0 merged into main, --no-ff, by the coordinating session; pushed). The freeze documents of this record are
+     committed on main after the merge (text, the check's pin; no src, include, tools, firmware or third_party byte).
+   - Clone /home/francesco/aminds-build/r0583-g5-verify (git clone --no-hardlinks of the main checkout, checked out at 2d65220e), cmake -S . -B build-verify, then
+     flock -x /home/francesco/aminds-build/.timing.lock env TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build build-verify -j3 --target verify, alone under the lock
+     (07:47-10:01, 2 h 14).
+   - RESULT (ONE run; no flake met; no rerun): "verify exit 0"; "[100%] Built target verify"; 57,411 log lines; 486 Running stages; 38,496 lines containing [PASS]; 0 lines starting
+     [FAIL] (also none after leading blanks); 4 [SKIP] by design; 24 lines containing FINDING (the cores runs' host findings, as at Gate 3). R0583's rows ran and passed
+     (the reader selftests, the 75 injections, the reader mutants, the kernel mutants, T-LAYOUT); check_cck_structure --verify PASS and its selftest PASS (against R0561's base, as
+     before the move). Log /home/francesco/aminds-build/r0583-g5-verify.log sha256 27271742ead2359ad7508c8ea18b6d46cc75ea60044cb2f8253e014a184ea2fa. One tracked file is rewritten by the
+     run, R0574's committed __pycache__ read_s3b .pyc (pre-existing, recorded at Gate 3). The clone and its build tree were removed by literal path afterwards.
+   - The known flakes (R0536 T10/T11, R0541 T-WAKE-LAT, r0542_bf_e2e) did not fire.
+
+5. Identity: the delivered bytes are the tested and the sat bytes
+   - The F image was REBUILT from the merged commit 2d65220e with tests/target/build_r0583_images.sh 2d65220e e53c8077 /home/francesco/aminds-build/r0583-images (log
+     /home/francesco/aminds-build/r0583-g5-images.log; SOURCE_DATE_EPOCH=1795003200; Arm GNU Toolchain 15.2.Rel1 15.2.1 20251203): built twice, kernel8.img and ELF cmp-identical;
+     tools/check_rpi4_boot_image.sh 44 PASS 0 FAIL with and without --expect-simd neon (--expect-simd scalar FAILS as it must); both kernels sized global functions each reached by bl
+     (am_den_spr_step_neon from am_denise_replay, am_pa_tap_neon from bus_pa_through); check_flip_worker.sh (cores) 12 PASS, --selftest 48 PASS; mutate_scan 26 PASS;
+     mutate_den_worker 5 PASS; -DAMINDS_SIMD_NEON=OFF builds the scalar contract; the delivered config.txt: check_config_r0581 PASS (6); "IMAGES: ALL CHECKS PASS".
+   - kernel8.img sha256 2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643 (1,164,044 bytes), ELF b0015c031e31382c98fe6e06e1f6ef3fb91f80d87c5330424e7b3a36846462a1.
+     cmp against /home/francesco/aminds-target-images/kernel8-r0583-f/kernel8-r0583-f.img (the sat bytes): IDENTICAL. The banner inside reads r0583-f, disk=Wb13_1.adf, simd=neon.
+   - The images script's own check_cck_structure line against the base it carries (R0582's, ELF 2dcf8395...) reads DIFFERS at SC1 enter_one_cck.part.0 (3,156 -> 3,612: R0561's
+     tick, Gate 3 finding F-9); against base-f (R0561's F built from e53c8077) SAME. Neither is the check's pin since fab5e802; see section 6.
+
+6. check_cck_structure.sh and its base: MOVED (ADR-0023 D-A3.8 item 4 (g); R0561's and R0582's mechanics)
+   - The reading: the check reads SAME STRUCTURE for R0583's F image against R0561's base (the kernels change no function the check lists, finding F-9); the sitting S1 carried the
+     Spooky Town rule-L row and rule L held (73 windows, 0 violated). The base moves to the sat image's structure, as the freeze question promised.
+   - What moved (releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh): BASE_COMMIT e53c80777edb8873c176323d1e42a287e554bab1 -> 2d65220e78cc676599d102d93454f77bab099981
+     (R0583's merged commit; git diff 2d65220e..HEAD -- src include tools third_party is empty at this freeze); BASE_IMG 2c37cb11... -> 9df8abb0e16cb4a063353732fa39da81352f8187687780fa8ab06891f2c2ec6f;
+     BASE_ELF 46b4c43d... -> 798f7d638bd5ca0e10bb71f1727fca1a75c7227d77edd99b9d07ba0f6f732a5d; BASE_NAME r0561-f -> r0583-f; BASE_GCC unchanged. The header gained a dated note and the
+     previous values are kept in a comment.
+   - The base is R0583's F recipe (name r0583-f, disk spooky_town_fixed.adf, the check's own cbuild lines) built from a git archive of 2d65220e twice cmp-identical
+     (/home/francesco/aminds-build/r0583-cck-base/a and b; kernel8.img 1,164,060 bytes). It differs from the sat bytes (2863b104..., disk name Wb13_1.adf) only in the disk name's string
+     (16 bytes longer). Strict reading, the sat F's ELF (b0015c03...) against the base's ELF with --img: check_cck_structure: PASS (r0583-cck-base/strict.out). With the move, in the
+     freeze work tree: --verify PASS (CCK_BASE_CACHE to the pinned bytes; verify_moved.out), --selftest PASS (selftest.out).
+   - The full verify was NOT re-run after this pin (it changes the check's base only; the check was run in both modes), as at R0561's and earlier freezes.
+
+7. THE DELIVERY (made into /home/francesco/aminds-build/r0583-images/deliver/, NOT into /home/francesco/aminds-target-images; the coordinator delivers)
+   - Folder kernel8-r0583-shipped/: kernel8-r0583-shipped.img (sha256 2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643, cmp-identical to kernel8-r0583-f.img; the banner
+     reads r0583-f); config.txt (src/hal/rpi4/config.txt of 2d65220e with only kernel=kernel8-r0583-shipped.img changed and an Italian first comment line; max_framebuffer_height=1500;
+     sha256 f30b39852184af2ce64443e2c4d60f8b132b33d365a6c06a178aed8b472489f8; check_config_r0581.sh PASS); SHA256SUMS (relative names; sha256sum -c OK). 784 x 572, five buffers.
+   - THE ROLLBACK ORDER: kernel8-r0561-shipped (the lazy CIA without the NEON kernels), then kernel8-r0582-shipped, kernel8-r0580-shipped, kernel8-r0579-shipped, kernel8-r0578-shipped,
+     kernel8-r0577-shipped, kernel8-r0575-shipped (the Pico), kernel8-r0572-shipped (the Pico). kernel8-r0580-p-shipped is the last RP2040 image. Nothing is removed.
+     No board step was done by this Gate.
+
+8. Gate 3 findings F-4 to F-10: OPEN, NON-BLOCKING (his "no Gate 3 finding blocks the freeze"; text in docs/gate3/gate3_implementation_notes.txt section 7, owners as it states them)
+   - F-4 a halted capture is read by R0582's ranking (his R0582 ruling "a: lascia cosi'" stands; the withdrawn D-R1 is the change if he prefers a NEON halt at the head). Owner: his.
+   - F-5 R0581's and R0582's readers read a capture with no status line as n = 0 (latent; R0583's readers are corrected, the closed releases' are not amended). Owner: a future release
+     that reopens those readers; no ratified rule changed there.
+   - F-6 picture_sound_usual = no had no row in the plan's scale; read as STOP-STATEMENT NOT-USUAL (D-R2). Owner: his to change if he wants it only reported.
+   - F-7 R0577 check_hu_elf.sh, the offbuild_identity.sh scripts (R0534-R0541) and the build_identity_* scripts (R0566-R0578) were read, not run. Owner: a Gate 4 item if he wants them
+     run; nothing depends on it.
+   - F-8 seven runners outside the verify recipe have drifted from main and fail identically on the base and on R0583 (R0463, R0571 x2, R0525, R0524, R0526; R0562's selftest passes).
+     Owner: each repair is "where it lives", his to order (Smallest Correct Change).
+   - F-9 check_cck_structure.sh cannot see the kernels' callers (the specification's hypothesis could not be shown by it); the DIFFERS against R0582's base is R0561's tick. Resolved in
+     effect by the move of section 6 (the base is now R0583's own F). Owner: none; recorded.
+   - F-10 tests/check_den_worker.sh --selftest is red on every cores image since the carried F-1, R0582's shipped image included; MW1's clauses were re-stated (TA-11). Owner: the
+     selftest's repair or F-1's own resolution, "where it lives", not R0583's.
+   F-1 to F-3 are closed in Gate 3's record (F-1 the core-1 trap printed as CORES-STALL, handled by the readers; F-2 CD7's amendment; F-3 the disk).
+
+9. Register (SIMD_PATHS_MILESTONE_STATE.md)
+   - R0583's ledger row written: FROZEN 2026-12-09. R-FLIP-SCAN fired as the register foresaw (the first NEON release; ADR-0078's scan carries the two permitted symbols).
+     R-BUS-LAZY, R-IPL-STAMPS and the other rows are unchanged. The gain stays unmeasured. The Manifest is unchanged.
+   - The local branch r0583-gate0-prerebase (41a893ba, the pre-rebase head) is KEPT: Gate 3's record and runs name it as the evidence of the pre-rebase runs.
+
+10. WHAT SHIPS
+   From 2026-12-09 the shipped image is kernel8-r0583-shipped.img (R0581, R0582, R0561 and R0583: the tall picture, the clean on core 2, the lazy CIA, the NEON kernels on by default),
+   replacing kernel8-r0561-shipped.img. No release of this milestone is open in the register. The Frozen Reference is unchanged (nine corrections; frozen-reference-r0580 the latest
+   tag). CLAUDE.md item 1 is the coordinator's.
+
+11. Deviations
+   1. The freeze documents were committed after the merge, not before (the verify ran on the merged commit; they change no src, include, tools, firmware or third_party byte).
+   2. The two base builds of check_cck_structure (a and b) ran under the timing lock after the images job, queued behind the verify; the check's --verify and --selftest ran under it too.
+   3. The verify ran on the merged commit 2d65220e; origin/main had since gained one commit (01c015af, CLAUDE.md only).
+   4. This record is .txt (the session writes no .md).
+   5. The commit trailer is "Co-Authored-By: Claude Opus 5.5" as the coordinator instructed.
