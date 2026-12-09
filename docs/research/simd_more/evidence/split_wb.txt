@@ -1,0 +1,101 @@
+TITLE wb windows 49 samples (all) 1494481 host-only instrumentation 539187 unattributed 15708
+board-relevant: core0(bus+Paula+record)=593516 (63.2%)  core1(Denise replay)=346070 (36.8%)
+-- CORE 0 (innermost function, % of core-0 samples)
+ 16.36%     97101  am_chipset_tick [am_chipset.c]
+  7.41%     43976  enter_one_cck [am_bus.c]
+  7.14%     42352  am_machine_step [am_machine.c]
+  5.59%     33175  bpl_tick [am_chipset.c]
+  4.77%     28336  machine_step [am_machine.c]
+  4.75%     28182  bpl_ddf_window [am_chipset.c]
+  4.22%     25047  am_cpu_request_autovector_interrupt [am_cpu.c]
+  4.10%     24336  am_timing_tick [am_timing.c]
+  3.91%     23215  am_bus_present [am_bus.c]
+  3.86%     22899  cop_tick [am_chipset.c]
+  3.09%     18316  am_bus_elapse [am_bus.c]
+  2.68%     15930  dsk_tick [am_chipset.c]
+  2.60%     15442  am_den_record_close [am_denise.c]
+  2.12%     12594  resolve_cycle [am_memory.c]
+  1.92%     11423  den_record_landing [am_chipset.c]
+  1.91%     11308  spr_tick [am_chipset.c]
+  1.85%     10969  am_den_vertical_open [am_denise.h]
+  1.82%     10793  machine_paula_idle [am_machine.c]
+  1.43%      8515  am_cia_e_tick [am_cia.c]
+  1.41%      8342  spr_slot_owner [am_chipset.c]
+  1.38%      8186  am_machine_line_advance [am_machine.c]
+  1.31%      7781  am_den_record_append [am_denise.c]
+  1.20%      7148  blt_tick [am_chipset.c]
+  1.15%      6846  aud_tick [am_chipset.c]
+  0.92%      5436  am_drive_next_boundary_cck [am_drive.h]
+  0.70%      4138  am_memory_storage_read16 [am_memory.c]
+  0.66%      3913  den_load_words [am_denise.c]
+  0.58%      3446  ser_tick [am_chipset.c]
+  0.54%      3191  ptr_fnv1a64 [am_pointing_model.c]
+  0.46%      2714  pa_fnv [am_paula.c]
+  0.42%      2486  am_bus_cpu_cycle [am_bus.c]
+  0.36%      2138  spr_vstart [am_chipset.c]
+  0.36%      2108  cop_condition_met [am_chipset.c]
+  0.34%      2014  am_paula_process [am_paula.c]
+  0.31%      1838  custom_reg_for_cycle [am_memory.c]
+  0.25%      1501  path_word_read [am_memory.c]
+  0.25%      1472  timed_byte_read [am_memory.c]
+  0.21%      1267  kbd_fnv1a64 [am_kbd_model.c]
+  0.19%      1145  hash_cia [am_machine.c]
+  0.19%      1141  am_bus_instruction_boundary [am_bus.c]
+  0.19%      1134  am_bus_deliver_samples [am_bus.c]
+  0.18%      1090  handle_move_generic [am_cpu.c]
+  0.18%      1065  apply_clock_bits [am_drive.c]
+  0.17%      1030  aud_flt_bq_step [am_paula.c]
+  0.17%      1004  cpu_slot_is_eligible [am_bus.c]
+-- CORE 1 Denise replay (% of core-1 samples)
+ 31.05%    107472  den_shift_cck [am_denise.c]
+ 12.91%     44676  den_tick [am_denise.c]
+ 12.21%     42265  den_sprites [am_denise.c]
+ 11.91%     41204  den_collide [am_denise.c]
+ 11.20%     38774  den_emit [am_denise.c]
+  7.16%     24774  den_replay_range [am_denise.c]
+  6.88%     23795  den_colour [am_denise.c]
+  4.31%     14904  den_cpath [am_denise.c]
+  0.87%      3001  den_apply_entry [am_denise.c]
+  0.78%      2713  den_emit_run [am_denise.c]
+  0.24%       818  am_denise_replay [am_denise.c]
+  0.16%       566  den_fold [am_denise.c]
+  0.10%       338  den_qr_seg [am_denise.c]
+  0.09%       326  den_quiet_run [am_denise.c]
+  0.08%       294  den_window [am_denise.c]
+  0.03%       105  am_den_vertical_open [am_denise.h]
+  0.01%        35  am_denise_process_reset_only [am_denise.c]
+  0.00%        10  am_denise_reset [am_denise.c]
+-- core 0 by subsystem (approximate map: innermost function)
+ 16.36%  chipset tick glue (am_chipset_tick)
+ 16.07%  bus/arbitration (am_bus.c, enter_one_cck)
+ 13.56%  machine step glue (am_machine.c)
+ 12.19%  bitplane DMA / DDF
+  6.64%  Denise record (core-0 side)
+  5.66%  CPU (68000 interpreter)
+  4.43%  memory/bus resolve (am_memory.c)
+  4.23%  Copper
+  4.11%  timing (am_timing_tick)
+  3.89%  disk DMA / drive
+  3.67%  sprite DMA
+  3.19%  Paula
+  1.92%  other
+  1.45%  CIAs
+  1.33%  audio DMA
+  1.31%  Blitter
+-- core 0 by file
+ 42.66%  am_chipset.c
+ 16.07%  am_bus.c
+ 15.38%  am_machine.c
+  5.66%  am_cpu.c
+  4.71%  am_denise.c
+  4.43%  am_memory.c
+  4.11%  am_timing.c
+  1.85%  am_denise.h
+  1.55%  am_paula.c
+  1.45%  am_cia.c
+  0.92%  am_drive.h
+  0.60%  am_pointing_model.c
+  0.33%  am_kbd_model.c
+  0.29%  am_drive.c
+  0.01%  am_chipset.h
+  0.00%  r0583_sampler.c

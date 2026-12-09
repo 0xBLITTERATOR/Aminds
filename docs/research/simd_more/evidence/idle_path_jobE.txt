@@ -1,1 +1,11 @@
-job E 2026-12-09, fields 17500, base vs idle, user s: base 101.57 105.04 ; idle 99.51 107.16 ; manifests identical (2 pairs)
+JOB E, 2026-12-08, Spooky Town to field 17,500 (t = 350), under the timing lock, two alternating runs per build.
+Copied from /home/francesco/aminds-build/research-simd-more-out/idle/ on 2026-12-09.
+timeL_base_1: 101.57 user 101.59 wall
+timeL_idle_1: 99.51 user 99.54 wall
+timeL_base_2: 105.04 user 105.11 wall
+timeL_idle_2: 107.16 user 107.26 wall
+sha256 of the four manifests:
+3456492834495e12931f6a291c3773bee1e5df717b366694ca9875f7f3e68931  mL_base_1.manifest
+3456492834495e12931f6a291c3773bee1e5df717b366694ca9875f7f3e68931  mL_base_2.manifest
+3456492834495e12931f6a291c3773bee1e5df717b366694ca9875f7f3e68931  mL_idle_1.manifest
+3456492834495e12931f6a291c3773bee1e5df717b366694ca9875f7f3e68931  mL_idle_2.manifest
