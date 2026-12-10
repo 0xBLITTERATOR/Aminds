@@ -1,13 +1,14 @@
 # R0584 — The games campaign: three small model corrections (the motor latch, the CIA mirrors, port 1 in the Reference)
 
-**Status (2026-12-10): Gate 1 DONE, PROPOSED — awaiting Francesco's ratification of the amendment texts and the specifications (`docs/gate1/ratification_questions.txt`, seven questions, Italian); then Gate 2 (blind, Sonnet).** Host only: no `src/` or `reference/` file has changed on any branch; no board run. Nothing in this document or in `docs/gate1/` is ratified. *(Gate 0 said "Gate 0 DONE, PROPOSED — awaiting Francesco's answers"; true only until his answers of 2026-12-10, `docs/gate0/risposte.txt`. Fixed, not worked around.)*
+**Status (2026-12-10): Gate 1 DONE; Gate 2 DONE (blind, PASS WITH CHANGES, `docs/gate2/review.txt`; the changes applied to the texts and specs, `docs/gate2/applied.txt`); PROPOSED — awaiting the fresh-agent check of the ratification questions (D-2), then Francesco's ratification of the amendment texts and the specifications (`docs/gate1/ratification_questions.txt`, seven questions, Italian).** Host only: no `src/` or `reference/` file has changed on any branch; no board run. Nothing in this document or in `docs/gate1/` is ratified. *(Gate 0 said "Gate 0 DONE, PROPOSED — awaiting Francesco's answers"; true only until his answers of 2026-12-10, `docs/gate0/risposte.txt`. Fixed, not worked around.)*
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), row R-DM-GAMES, where R0556, R0557, R0563, R0565 and R0580 (Reference corrections) also sit. His form decision, as received: **"a: come R0565 (Recommended)"** (`docs/research/games_campaign/risposta.txt` on branch `research-games-campaign`): one release under SIMD Paths' register, no Roadmap change.
 
 ## Model
 
 - **The model actually in force: Sonnet 5.5** (model id `claude-sonnet-5-5`, stated by the session; his Q7 a, as received: *"a: Sonnet per tutti (Recommended)"* — Sonnet for Gate 2 and Gate 3 too). Read from the settings, as the CLAUDE.md "model policy" requires and not assumed: this repository's `.claude/settings.json` carries a `permissions` block and **no model key** (no `model`, no `fallbackModel`: `grep -c model` = 0); the user-level `~/.claude/settings.json` carries a `modelSettings` entry for `claude-opus-5-5` only (`effortLevel: high`) and no entry for Sonnet. Neither file pins the model; the effort is therefore the harness default for Sonnet, not the `high` that belongs to the Opus entry. Recorded so the audit does not assume it.
-- **No deviation from the Gate Model Policy default** (rule 11). **Escalation decided once (rule 13): none.** No correction introduces new CPU state or new architecture: A is one condition at an existing latch on a previous level the drive already stores; B is a decode step in the address map (a map change that is his to approve, §6.3, not new machinery: no state, the window table unchanged); C copies guarded, already ratified (R0578) text into the instrument. Gates 2 and 3 stay on Sonnet (his Q7). The `gate-*` subagents are not invoked.
+- **No deviation from the Gate Model Policy default** (rule 11), subject to D-6 for Gate 2. **Escalation decided once (rule 13): none.** No correction introduces new CPU state or new architecture: A is one condition at an existing latch on a previous level the drive already stores; B is a decode step in the address map (a map change that is his to approve, §6.3, not new machinery: no state, the window table unchanged); C copies guarded, already ratified (R0578) text into the instrument. Gates 2 and 3 stay on Sonnet (his Q7). The `gate-*` subagents are not invoked.
+- **The model of each Gate, as recorded (Gate 2 finding 2; his Q7 a asked Sonnet for every Gate).** Gate 0 and Gate 1: Sonnet 5.5, in the session. **Gate 2: the reviewer was invoked by the orchestrator with `model: sonnet`** (the Agent tool's per-invocation override); that is what was REQUESTED and is the model of record. **The reviewer's own note (`docs/gate2/review.txt`, line 1) says "Reviewer: Opus 5.5" and calls that a deviation from this document's "Sonnet" by the coordinator's brief: that claim is not what was requested**, and the session cannot observe which model served the response (CLAUDE.md, the limitation it states); it is recorded here as the reviewer's claim, not as a fact, so that the audit does not assume either. If the reviewer was in fact Opus, that is an unrequested escalation, harmless to the verdict (no BLOCKING finding; every finding is applied to text and checked by the fresh agent and by his questions) and recorded as D-6. Gate 3: Sonnet (his Q7 a), not yet run. The commit trailer of the Gate 2 application is D-1's.
 
 ## What opens it
 
@@ -35,6 +36,8 @@
 | 0034 (input offload) | A4 (A3 is the last) | the Reference carries R0578's guarded text | none |
 | 0023 A1 | no amendment | the base-plus-patch procedure is cited, as R0565's | |
 
+B reads node014B's decode sentence against node00D3's "A0 0000 - BE FFFF Reserved. Do not use." (Gate 2 finding 1): the row is taken as a rule for software, not as "the decode refuses"; the reading is declared in ADR-0016 A2.5 and put to him in Q2.
+
 ## Authority
 
 Manifest v2.2 → this document → the ratified amendment texts → the specifications (`specs/`) → the acceptance tests → the existing implementation (Manifest §11.1). The Frozen Reference is corrected by base plus patch (ADR-0023 A1; `reference/README.md` "The procedure"): ONE patch for the release, the tenth, tag `frozen-reference-r0584` (his Q6 a). Architectural Authority (§6.3): B is a change of the address map and waits for his approval; nothing else touches core architecture, repository structure or HAL boundaries.
@@ -54,6 +57,7 @@ Manifest v2.2 → this document → the ratified amendment texts → the specifi
 - **Base:** `main`; Gate 0 and Gate 1 were cut at `9d7aecb5` (R0583, R0561, R0581, R0582 merged; `main` has moved since only by CLAUDE.md). The Reference patch is cut after R0580's (the ninth, tag `frozen-reference-r0580`); this is the tenth, `frozen-reference-r0584`. Gate 3 starts on a `main` that carries whatever has landed since; if another correction lands first the letters and ids are reread.
 - **R0583** changed the board's hot functions; `check_cck_structure.sh`'s base is R0583's F image (ELF sha256 `798f7d63...`). It was read with `nm` at Gate 0 and NOT run.
 - **No other release is open** (CLAUDE.md item 1).
+- **Rollback and freeze-time guards (Gate 2 finding 5).** The rollback image is `kernel8-r0583-shipped` (sha256 `2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643`). At Gate 5 `check_cck_structure.sh`'s base moves to R0584's F Spooky image (as at R0583, R0561, R0582, R0580) and the tag `frozen-reference-r0584` and "corrected ten times" are recorded. The expected `check_cck_structure.sh --verify` reading is SC1 holds, SC2 DIFFERS accepted, with Spooky Town rule L as arbiter, decided before the image is built (`specs/spec.md` F item 4).
 
 ## Specifications
 
@@ -68,7 +72,8 @@ Manifest v2.2 → this document → the ratified amendment texts → the specifi
 
 ## Acceptance tests (Gate 3 runs; Gate 4 reads)
 
-- **Per correction, on the host** (`specs/spec.md`): A's `test_camp_a_motor` (T-A1-T-A10), B's `test_camp_b_cia` (T-B1-T-B11, including the 4,096-address differential and the class), C's `test_camp_c_pad2` (T-C1-T-C6, including the two-tree differential); each ONE source built against the machine and the Reference; each new behaviour FAILS on the base and the regression guards pass; every mutant killed (equivalent ones recorded).
+- **Per correction, on the host** (`specs/spec.md`): A's `test_camp_a_motor` (T-A1-T-A11), B's `test_camp_b_cia` (T-B1-T-B11, including the 4,096-address differential and the class), C's `test_camp_c_pad2` (T-C1-T-C6, including the two-tree differential); each ONE source built against the machine and the Reference; each new behaviour FAILS on the base and the regression guards pass; every mutant killed (equivalent ones recorded).
+- **What the Oracle shows (Gate 2 NIT 9).** A and B change both trees in the same statement and the twin check enforces text equality, so the Oracle at epsilon = 0 cannot detect an error in the RULE, only a divergence between the trees. The independent evidence is the host tests and the three titles reaching play; the Oracle PASS on them shows the trees agree, not that the rule is the hardware's.
 - **The titles the fixes free**, with the Oracle at epsilon = 0 (frames and audio): *Crazy Cars II* (race), *Overlander* (past the poem page), *Live and Let Die* (port-1 joystick, with the PAD2 exporters).
 - **The acceptance set** (*State of the Art*, *Capricorn One*, *Workbench 1.3*): the Oracle PASS serial and cores, and the goldens identical field for field (Gate 0 already shows it with the scratch fixes, t3).
 - **R0565's nine titles** and **the campaign's regression list** (`specs/spec.md` G): unchanged against the unmodified machine, PASS/PASS (the two titles that change by the port-1 joystick being present are named there).
@@ -93,8 +98,9 @@ C-DM11' (from A), R-DM-MTR-PREV, CC-49, R-CIA-CORNER-00, R-CIA-CORNER-11, R-CIA-
 | D-2 | **No fresh-agent check of the ratification questions yet.** | The question-check rule (2026-11-25) applies before they reach him; Gate 1's brief did not include it. Q3 carries a finding that is new since Gate 0 (the corners), the first to verify. | `docs/gate1/ratification_questions.txt` header |
 | D-3 | **The `.md` form.** This document and `specs/*.md` are Markdown (the repository's convention for the Release Document and specs, R0565); the Gate 1 records are `.txt`. | convention | here |
 | D-4 | **ADR texts not placed in `docs/adr/`.** | Gate 1 writes the final texts; placement is Gate 3, after ratification (R0578's and R0565's order). | `docs/gate1/adr_amendments.txt` header |
+| D-6 | **Gate 2's model.** Requested: `model: sonnet` (the orchestrator's invocation, his Q7 a). The reviewer's note claims Opus 5.5 "by the coordinator's brief". | The claim does not match the request; the session cannot observe the serving model. Recorded as stated by both, not resolved. | here; `docs/gate2/applied.txt` finding 2 |
 | D-5 | **The ratification of Gate 1 is not "advance".** | R0565 was ratified in advance by his words; nothing of the kind has been said for R0584. | `docs/gate1/ratification_questions.txt` |
 
 ## Next
 
-His answers to `docs/gate1/ratification_questions.txt` (after the fresh check of D-2). Then Gate 2 (blind, Sonnet) on these texts and specs, Gate 3 (Sonnet) on a `main` that carries what has landed, Gate 4 with his two-row sitting, Gate 5.
+The fresh-agent check of `docs/gate1/ratification_questions.txt` (D-2; Q3 carries the corners, a finding new since Gate 0), then his answers, once. Then Gate 3 (Sonnet) on a `main` that carries what has landed, Gate 4 with his two-row sitting, Gate 5. (Gate 2 is done: order per its finding 2, apply, check, ask.)

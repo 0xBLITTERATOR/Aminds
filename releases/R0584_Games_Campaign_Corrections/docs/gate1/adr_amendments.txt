@@ -58,6 +58,12 @@ A4.3 WHAT IT IS, AND WHAT THE TWO TEXTS THAT SAY OTHERWISE BECOME (stated, not a
       stored level, by definition not a claim about PB7's live level between events. If PBON moved PB7 between the previous event and this one (R-XD-PBON: PBON
       are not events, by convention; no title is known to enable it on PB7 while selecting a drive), the OR uses the older level, as the emulators do (they
       have no PBON path to the pin). Both texts are ANNOTATED (A4.6), not rewritten. Register row R-DM-MTR-PREV (A4.5).
+  (a') WHAT COUNTS AS AN EVENT (Gate 2 finding 4). The stored `prev_pins` is refreshed at EVERY am_drive_pins_event: a PRB write, a DDRB write, the CIA reset (and
+      the machine-side events of am_machine.c). The emulators' prev_data is the previous PRB write only. The two agree whenever the intervening events leave the
+      pin level as it was: a DDRB write that changes no driven pin re-stores the same pins, so "$7F, DDRB write, $F3" reads MTR* low as "previous" in both (test T-A11,
+      expected motor 1). They differ only if an intervening DDRB write CHANGES which pins are driven and so changes the level of PB7 (a DDRB write that releases or
+      drives PB7): there the machine's "previous" is the level after that DDRB event, the emulators' the level of the last PRB write. This is the one case where a
+      DDRB-driven pin change counts as the previous event; no title is known to do it; it is stated under R-DM-MTR-PREV (A4.5), not a rule change.
   (c) The amendment changes C-DM11 only where PB7 was low in the previous state and is high in the new one, in the select write: the setup-violating pair
       (node0110, node01AA: the system sets MTRXD* at least 1.4 us before it selects and holds it 1.4 us after; a write that changes both at once violates
       both). Every sequence that respects the times, and every sequence of the manual's own routines, is unchanged: motor on ($7F then $77: low in both) and
@@ -83,7 +89,8 @@ A4.5 CONVENTION AND REGISTER ROWS.
   C-DM11' | convention | Platform Input (owner unchanged) | trigger: hardware evidence (an A500 trace of the select write with MTR* changing in the same write).
   C-DM11's row (:840) is annotated "[R0584, ADR-0061 A4: amended to C-DM11']"; its trigger stays.
   R-DM-MTR-PREV (new row, trigger: a title that enables PBON on PB7 and selects a drive, or a hardware trace): the previous level is the level at the previous
-  event, not the live pin level between events (A4.3 (b)).
+  event, not the live pin level between events (A4.3 (b)); and "event" includes a DDRB write, so a DDRB write that changes the level of PB7 between two PRB writes
+  becomes the "previous" level, where the emulators keep the last PRB write's (A4.3 (a')); no title is known to do it.
 
 A4.6 AMENDS / ANNOTATES (placed at Gate 3, after ratification; frozen text is annotated).
   | text | clause | what changes |
@@ -169,10 +176,22 @@ A2.5 SOURCES AND CLASS.
   reaches the CIA code) and :2231-2253 (peekCIA8: sel = A13..A12, odd/even); WinUAE 975a167c cia.cpp:2377-2390 (cia_chipselect: (addr >> 12) & 3) and :2412-2444
   (cia_bget), the bank mapped over the whole block. They agree with the prose on the two single-select cases; they differ from the machine on the corners (A2.4).
   Original software: Overlander (the keyboard handler's alias $BDEE01).
-  CLASS OF THE AMENDMENT: the manual ("a source's sentence the machine implemented half"), not a convention beyond the sources (contrast CC-46, CC-49). What
-  remains his is the MAP CHANGE (6.3) and the corners' decision, both asked in Q2.
+  [established, and in tension with the above: read in place at Gate 2, /home/francesco/ahrm_adcd21/txt/node00D3.txt, Appendix D "A1000, A500 and A2000 Memory
+  Map"] the row "A0 0000 - BE FFFF  Reserved. Do not use." (ADR-0016 D1 note c already cites it, 0016:106), then "BF D000 - BF DF00  8520-B (access at even-byte
+  addresses only)" and "BF E001 - BF EF01  8520-A (access at odd-byte addresses only)". The two nodes do not say the same thing about $A00000-$BEFFFF: the memory map
+  says software must not use it; node014B says what the decode does with the upper three bits 101 and A13/A12. THE READING DECLARED (ours, [inferred]): node00D3's
+  row is a rule for SOFTWARE ("Do not use"), not a statement that the hardware refuses the access; node014B is the statement of what the address decode does. The two
+  are not contradictory on that reading: Overlander uses an address the map tells programmers to avoid, and the hardware (by node014B and by both pinned
+  emulators) answers it. The tension is recorded here, as the dissent of A2.3 is, and not decided by the machine: a reader who takes node00D3's row as "the decode
+  refuses" would conclude that the unmapped fall-through is the historical behaviour, and the amendment would then be a convention (class "original software",
+  Overlander), not a reading of the manual.
+  CLASS OF THE AMENDMENT: the manual's DECODE SENTENCE (node014B: "a source's sentence the machine implemented half"), read against node00D3's reserved row as declared
+  above; not a convention beyond the sources (contrast CC-46, CC-49) on that reading. What remains his is the MAP CHANGE (6.3) and the corners' decision, both asked in Q2
+  and Q3, and, new at Gate 2, that reading of node00D3's row (Q2).
 
 A2.6 H-M2 AND THE TEXTS ANNOTATED.
+  node00D3's row "A0 0000 - BE FFFF Reserved. Do not use." is named in the annotations below as the software rule against which A2 is read (A2.5); the annotation of
+  D1 note c says so in one clause.
   ADR-0016's H-M2 (:356, :375): annotated "closed for the CIA block by A2 (R0584); open for every other window". ADR-0022's H-M2 disposition (:485-492): annotated
   "[R0584, ADR-0016 A2: the mirrors across $A00000-$BFFFFF are modelled; the boundary stands for the corners R-CIA-CORNER-00/-11]". ADR-0022's own amendments stay A1
   (R0561) and A2 (R0565). ADR-0016 D1's rows are unchanged; D1 note c ("$BF0000-$BFCFFF named in no row") is annotated: "$BF0000-$BFCFFF resolves by A13/A12 when
