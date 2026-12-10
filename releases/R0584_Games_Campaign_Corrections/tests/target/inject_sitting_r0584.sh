@@ -9,7 +9,8 @@
 #   G3 ratio 99 and throttled 0x00000008 in one window each -> DOES NOT HOLD, named;
 #   G4 truncated (half the windows): the reader prints the window count and the t range - 111 of 222, last t 555 of 1110 - a count a human or the Gate 4 threshold refuses;
 #   G5 the wrong image's H capture (another build id) -> board_compare.sh REFUSED, with the reason (the identity of the banner against refexport_new --version);
-#   G6 the right capture, the wrong diskette (any ADF but the one in [BM]) -> REFUSED, the medium_id.
+#   G6 the wrong diskette with the same capture -> REFUSED; on the PC this is SHADOWED by G5 (the build id is checked first, so the capture of another image is refused before the
+#      medium_id is read); the medium_id refusal itself is shown by R0558's committed sitting_2026-11-15/r0558_h_wb13.cmp.refused_original_adf.out, and at Gate 4 on the candidate's own H capture.
 # Usage: bash inject_sitting_r0584.sh <refexport_new> <oracle> [scratch-dir]      exit 0 iff every case reads as declared
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "$HERE/../../../.." && pwd)"
@@ -46,6 +47,6 @@ out="$(rd "$S/g4_trunc.log")"; n="$(echo "$out" | sed -n 1p | sed 's/.*: \([0-9]
 echo "$out" | grep -q "RULE L (restated) HOLDS" && [ "$n" != "$(rd "$GOOD" | sed -n 1p | sed 's/.*: \([0-9]*\) windows (t = \([0-9]*\)\.\.\([0-9]*\)).*/\1 \2 \3/')" ] \
     && ok "G4 truncated capture: the reader HOLDS on what it read but prints windows/t range '$n' (the good capture: '$(rd "$GOOD" | sed -n 1p | sed 's/.*: \([0-9]*\) windows (t = \([0-9]*\)\.\.\([0-9]*\)).*/\1 \2 \3/')'): distinguishable by the count and the last t, which the Gate 4 threshold (the demo's length) refuses" || bad "G4 truncated"
 out="$(REFEXPORT_NEW="$RX" ORACLE="$OR" bash "$ROOT/tools/board_compare.sh" "$HCAP" "$ROM" "$WB" 2>&1 | tail -3)"; echo "$out" | grep -q "^REFUSED" && ok "G5 another image's H capture: board_compare.sh $(echo "$out" | grep -m1 '^REFUSED' | cut -c1-170)" || bad "G5 board_compare did not refuse: $out"
-out="$(REFEXPORT_NEW="$RX" ORACLE="$OR" bash "$ROOT/tools/board_compare.sh" "$HCAP" "$ROM" "/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf" 2>&1 | tail -3)"; echo "$out" | grep -q "^REFUSED" && ok "G6 the wrong diskette: board_compare.sh $(echo "$out" | grep -m1 '^REFUSED' | cut -c1-170)" || bad "G6 board_compare did not refuse the wrong diskette: $out"
+out="$(REFEXPORT_NEW="$RX" ORACLE="$OR" bash "$ROOT/tools/board_compare.sh" "$HCAP" "$ROM" "/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf" 2>&1 | tail -3)"; echo "$out" | grep -q "^REFUSED" && ok "G6 the wrong diskette (shadowed by G5, see the header): board_compare.sh $(echo "$out" | grep -m1 '^REFUSED' | cut -c1-170)" || bad "G6 board_compare did not refuse the wrong diskette: $out"
 echo "inject_sitting_r0584: $([ $rc = 0 ] && echo PASS || echo FAIL)"
 exit $rc
