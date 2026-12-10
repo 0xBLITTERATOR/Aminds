@@ -1,0 +1,29 @@
+BOZZA DELLA DOMANDA A FRANCESCO (2026-12-10), da far controllare a un agente nuovo prima di porla.
+
+Premessa (testo del messaggio):
+105 giochi su 141 arrivano al gioco vero, Oracle PASS su tutti. 5 non ci arrivano per un difetto del
+nostro modello, che e' anche nel Riferimento congelato (per questo l'Oracle non lo vedeva). 18 sono
+protezioni o dischi che un ADF non puo' contenere. 13 sono ancora in prova.
+
+Q1 "Forma" - Le correzioni dei difetti del modello: dove le metto?
+  a) Una milestone nuova, "Compatibilita' software", con la Roadmap v2.4 -> v2.5 (Recommended)
+     Una casa per questa campagna e per i giochi futuri; SIMD Paths resta com'e' finche' non decidi tu.
+  b) Come R0565: release sotto il registro di SIMD Paths, senza toccare la Roadmap.
+  c) Niente correzioni ora: chiudo la campagna con il rapporto.
+
+Q2 "Release" - Quante release?
+  a) Due: prima le piccole e certe (motore del drive, specchi dei CIA, porta 1 nel Riferimento);
+     poi la coda di prefetch del 68000, a parte, con Gate 2 e 3 su Opus (Recommended)
+     Le piccole sono pronte in prova e passano l'Oracle; il prefetch e' nuovo stato della CPU (ADR-0035).
+  b) Una sola, con tutto dentro (come R0565).
+  c) Solo le piccole; il prefetch resta aperto.
+
+Q3 "Rainbow" - Rainbow Islands (il Copper oltre la fine della lista): nessuna fonte autorizzata dice
+  cosa fa l'Agnus vero.
+  a) Resta aperto finche' non trovo una fonte autorizzata o una misura su un A500 vero (Recommended)
+  b) Ammetto WinUAE/vAmiga (commit fissati) come ipotesi solo per questa regola.
+  c) Lascio stare Rainbow Islands.
+
+Q4 "Protezioni" - I 18 titoli con protezione o disco non adatto:
+  a) Fuori campo: servono altre copie (senza protezione o complete), che puoi procurare solo tu (Recommended)
+  b) Aggiungo la lettura di immagini a tracce grezze (IPF o simili): architettura nuova, va proposta a parte.

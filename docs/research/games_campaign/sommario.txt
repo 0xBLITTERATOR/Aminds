@@ -1,0 +1,111 @@
+CAMPAGNA DI COMPATIBILITA' SOFTWARE - SOMMARIO (2026-12-10)
+Ricerca (Roadmap §6): niente Gate, niente Freeze; nessuna modifica in src/ o reference/ del repository.
+La richiesta di Francesco (2026-12-09), come scritta:
+"Dobbiamo fare una campagna di compatibilità software. Nella directory Amiga-floppy ci sono delle Immagini
+di giochi. Vorrei che Aminds fosse in grado di eseguirle sino alla schermata di gioco vero e proprio
+(No titoli introduttivi)."
+
+Metodo: quello di docs/research/games_survey/findings.md §1 e di R0565. Per ogni titolo, un copione di
+ingressi (tasti, mouse, joystick, cambi disco) fatto girare su refexport_new (la macchina, origin/main
+9d7aecb5) e su refexport (il Riferimento congelato); l'Oracle confronta immagini e audio a epsilon = 0.
+"OK" vuol dire: gioco vero raggiunto (non intro, non titolo, non menu) e Oracle PASS sul copione finale.
+Kickstart 1.3 (34.005), A500 con 512 KB chip + 512 KB slow RAM. ROM e ADF letti sul posto, mai copiati.
+
+1. CONTEGGIO (dopo pass 1, pass 2 e i giri A2, B2, C2, A3; il giro D sui 13 aperti e' in corso)
+
+   Titoli nella directory, raggruppati per gioco:   142
+     di cui non-giochi (intro_adf):                   1
+   Giochi:                                           141
+   Provati:                                          141 su 141
+   OK (gioco vero, Oracle PASS):                     105
+   KO, difetto del modello (anche nel Riferimento):    5
+   KO, protezione o disco (non il modello):          18
+     (include master_axe, letto come titolo A1200; B2 lo segna 'da provare' con la prova del prefetch:
+      se la prova lo salva, passa tra gli aperti.)
+   Ancora da capire:                                  13
+
+   'Oracle PASS' con una prova applicata a entrambi vuol dire che macchina e Riferimento restano uguali,
+   non che la prova sia giusta. live_and_let_die passa solo con il codice porta 1 aggiunto al Riferimento;
+   samurai e' una prova debole (gioco di strategia, comandi di turno non provati).
+   RoboCop 3 con la prova arriva ai menu, non ancora al gioco.
+   Oracle FAIL: nessuno, in nessuna corsa. Ogni difetto trovato e' anche nel Riferimento congelato,
+   per questo l'Oracle non poteva vederlo.
+
+2. I DIFETTI DEL MODELLO (KO-MODEL)
+
+   M1. Motore del drive nella stessa scrittura - crazy_cars_2.                      (pass2_A2.txt)
+       Il gioco scrive $7F poi $F3 su $BFD100: SEL0* e MTR* cambiano nella stessa scrittura, poi attende
+       RDY* basso. Il modello prende il motore dal livello del pin dopo la scrittura (convenzione C-DM11,
+       src/machine/am_drive.c:940; ADR-0061; Riferimento reference/src/machine/am_drive.c:792).
+       I nodi HRM 0110/018F/01AA non decidono il caso della stessa scrittura.
+       Prova (tools/a2_motorfix.diff.txt): motore acceso se MTR* e' basso nei pin di prima o di dopo.
+       Il gioco arriva al gioco; Oracle PASS; after_burner_ii, altered_beast, bubble_bobble identici.
+       Regressione della prova: tre titoli (after_burner_ii, altered_beast, bubble_bobble), non gli altri.
+       La regola 'OR dei due livelli' e' una convenzione: i nodi HRM non decidono il caso; il confronto
+       con WinUAE fatto da A2 e' su master, non sul commit fissato: solo ipotesi.
+       Tocca: ADR-0061 C-DM11 (righe 289 e 840; emendamento), una correzione del Riferimento.
+
+   M2. Specchi d'indirizzo dei CIA - overlander.                                   (pass2_B2.txt)
+       Il gioco scrive andi.b #$BF,$BDEE01, uno specchio di $BFEE01. HRM node014B: i CIA rispondono con
+       A23-A21 = 101, scelti da A13/A12. Il modello mappa solo $BFD000-$BFEFFF
+       (src/machine/am_memory.c:139-140); ADR-0022 H-M2 lascia gli specchi non modellati.
+       Prova (tools/b2_cia_mirror_trial.diff.txt): il gioco lascia la pagina della poesia e va avanti;
+       Oracle PASS con la prova su entrambi.
+       Tocca: la mappa (ADR-0016), perche' ADR-0022 H-M2 (docs/adr/0022-cia-8520-pair.md:485-492) dice che gli
+       specchi sono un cambio di mappa, non di dispositivo; chiusura di H-M2; correzione del Riferimento.
+       Cambio di mappa = Autorita' architetturale (§6.3): serve la sua approvazione.
+
+   M3. Coda di prefetch del 68000 (parola vecchia) - kings_quest_1, robocop_3.      (pass2_B2.txt, pass2_C2.txt)
+       Entrambi modificano le istruzioni subito davanti al PC (decrittatore Sierra; catena "trace-decrypt"
+       Fairlight). Un 68000 vero esegue la parola gia' in coda; il nostro legge la parola nuova
+       (documentato: src/machine/am_cpu.c:56115-56128; ADR-0035 Decisione 1, docs/adr/0035-cpu-prefetch-queue.md:96-110,
+       "level-2 residual").
+       Prove (AM_STALEPF, due varianti): King's Quest I senza Guru e Oracle PASS; RoboCop 3 senza Guru,
+       arriva ai menu di lingua e modo (non ancora al gioco). Sono ripieghi, NON proposte: la correzione
+       vera e' la coda a livello 2 che l'ADR rimanda. ADR-0035 Decisione 7 e Alternative (righe 276-280):
+       il livello 2 si regge su una fonte (Visual68000) non in mano; costruirlo per sentito dire
+       violerebbe §6.4. Prima serve una fonte; poi nuovo stato della CPU: Gate 2 e 3 su Opus.
+       master_axe: stesso numero di Guru di King's Quest I, ma quel numero e' l'indirizzo del task CLI,
+       non il punto del guasto. Non provato (il giro D lo prova).
+
+   M4. Il Copper oltre la fine della sua lista - rainbow_islands (CANDIDATO).       (pass2_C2.txt §3)
+       La lista del gioco non ha il WAIT finale; il Copper esegue come istruzioni le parole del codice
+       che segue e una MOVE spegne DMAEN: schermo nero. Il modello fa quello che dice l'HRM.
+       Prova (AM_COPFIX: una MOVE a $1C0-$1FC ferma il Copper): il gioco va al livello 1.
+       Ma C2 non ha trovato una fonte autorizzata che dica cosa fa l'Agnus vero con una MOVE a $1C0-$1FC.
+       Senza una fonte la regola sarebbe inventata (Manifest §6.4): resta candidato.
+
+   Strumenti, non il modello:
+   T1. Joystick sulla porta 1 - live_and_let_die (OK). Sulla scheda c'e' gia' (R0578 AM_CORES_USB_PAD2).
+       Il Riferimento non ha quel codice: l'Oracle fallisce al field 4620 finche' non glielo si da'
+       (aggiunta pura, 0 righe tolte). Ogni titolo che vuole la porta 1 ha bisogno di questo.
+   T2. Il copione degli esportatori ignora in silenzio un percorso di disco con spazi (running_man).
+
+3. PROTEZIONI E DISCHI (18; il modello non c'entra)
+   Tracce in formato speciale che un ADF non puo' contenere (servirebbe un'immagine a tracce grezze,
+   IPF o simile, o una copia senza protezione): prince_of_persia (sync $4891, verificato con un
+   ripiego: il gioco parte), terminator_2 (sync $8914), alcatraz, back_to_the_future_2,
+   amazing_spider_man, flashback, light_force, great_courts_2, impossible_mission_2025, ski_or_die,
+   monkey_island (versione spagnola, chiede il codice).
+   Dischi: master_axe (titolo A1200), chambers_of_shaolin (Kickstart 2.0), kings_quest_2 (non avviabile),
+   final_whistle (vuole il disco di Kick Off 2), double_dragon_2 (dump guasto), goal (manca il volume
+   DATA), spanipirate.
+
+4. ANCORA DA CAPIRE (13; giro D in corso)
+   crazy_cars_3, f1_domark, dogs_of_war, blade_warrior, f18_interceptor, golden_axe, impossible_mission_2,
+   formula_one_grand_prix, paperboy, panza_kick_boxing (arriva al titolo), harley_davidson (tabella dei
+   vettori sovrascritta a 45 s, anche nel Riferimento), road_rash (bitplane da indirizzo 0 a 255 s, anche
+   nel Riferimento), sinbad (legge tracce grezze senza sync: forse formato speciale).
+   La maggior parte dei "da capire" dei giri precedenti era il copione, non il modello.
+
+5. DOMANDA APERTA, NON UN DIFETTO
+   speedball: il trainer legge SDR della tastiera mentre il suo stesso gestore ci scrive #1; il modello
+   conserva la scrittura della CPU in modalita' ingresso (src/machine/am_cia.c ~824). HRM node0140 non
+   dice cosa faccia un 8520 vero. Il gioco e' OK lo stesso.
+
+6. NOTE DI METODO
+   - A2 ha letto WinUAE master, non il commit fissato: le sue note valgono come ipotesi e basta.
+   - C2 ha cancellato propri fotogrammi di prova con rm -rf e un glob, contro le regole; solo file
+     suoi nel suo spazio di lavoro, niente nel repository.
+   - Lezioni per i copioni: cambio disco = eject, ~100 field, insert, solo dopo la richiesta del
+     gioco; tasti tenuti >= 8 field; alcuni giochi vogliono il fuoco tenuto.

@@ -1,0 +1,39 @@
+DOMANDA A FRANCESCO (2026-12-10), dopo il controllo di un agente nuovo (domanda_check.txt: PASS WITH CHANGES,
+modifiche applicate qui e in sommario.txt). Posta con AskUserQuestion; testo delle opzioni come qui.
+
+Premessa (messaggio):
+105 giochi su 141 arrivano al gioco vero con Oracle PASS (live_and_let_die solo con il codice porta 1
+aggiunto al Riferimento; samurai e' una prova debole). 5 non ci arrivano per un difetto del modello,
+presente anche nel Riferimento (per questo l'Oracle non lo vedeva): 3 con una prova che funziona (motore
+del drive, specchi dei CIA, prefetch del 68000 per King's Quest I), 2 ancora senza correzione fondata
+(Rainbow Islands, RoboCop 3). 18 sono protezioni o dischi non adatti (master_axe da confermare).
+13 sono ancora in prova: il giro D li aggiorna, le risposte qui sotto non ne dipendono.
+"Passa l'Oracle" con una prova applicata a entrambi vuol dire che macchina e Riferimento restano uguali,
+non che la prova sia giusta.
+
+Q1 "Forma" - Il registro di SIMD Paths (R-DM-GAMES) dice che spetta a te decidere se altri giochi
+vogliono una milestone propria. Dove metto le correzioni?
+  a) Come R0565: release sotto il registro di SIMD Paths, senza toccare la Roadmap (Recommended)
+     Il precedente c'e' e funziona; nessuna revisione della Roadmap.
+  b) Una milestone nuova "Compatibilita' software", Roadmap v2.4 -> v2.5
+     Costa una revisione della Roadmap da approvare e un file di stato nuovo; da' una casa ai giochi futuri.
+  c) Niente correzioni ora: chiudo la campagna con il rapporto.
+
+Q2 "Release" - (vale se a Q1 rispondi a o b) Quante release?
+  a) Prima le piccole, poi il prefetch se si trova una fonte (Recommended)
+     Una release: motore del drive (emenda la convenzione C-DM11, provata su 3 titoli), specchi dei CIA
+     (cambia la mappa, ADR-0016: serve la tua approvazione), porta 1 nel Riferimento. Il prefetch dopo:
+     ADR-0035 lo rimanda finche' non c'e' una fonte (Visual68000); parte con un Gate 0 che la cerca.
+  b) Una sola release con tutto dentro, prefetch compreso.
+  c) Solo le piccole; il prefetch resta chiuso.
+
+Q3 "Rainbow" - Rainbow Islands: il Copper esegue oltre la fine della lista; non ho trovato una fonte
+autorizzata su cosa fa l'Agnus vero.
+  a) Resta aperto: il titolo rimane in elenco finche' non trovo una fonte o una misura su un A500 vero (Recommended)
+  b) Regola presa da WinUAE/vAmiga (commit fissati), scritta come convenzione dichiarata, con una tua
+     deroga esplicita al §6.4.
+  c) Chiudo: Rainbow Islands resta KO.
+
+Q4 "Protezioni" - I 18 titoli con protezione o disco non adatto:
+  a) Fuori campo: servono altre copie (senza protezione o complete), che puoi procurare solo tu (Recommended)
+  b) Aggiungo la lettura di immagini a tracce grezze (IPF o simili): architettura nuova, proposta a parte.
