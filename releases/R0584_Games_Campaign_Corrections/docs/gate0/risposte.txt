@@ -1,0 +1,23 @@
+R0584 - RISPOSTE DI FRANCESCO (2026-12-10) alle domande di domande.txt (dopo domande_check.txt), poste con
+AskUserQuestion in due gruppi. Le sue scelte, come ricevute (etichetta dell'opzione scelta):
+
+Q1 "Rainbow" (la regola "da WinUAE/vAmiga" non esiste; nessuno dei due ferma il Copper su una MOVE a $1C0-$1FC o $1FA)
+  -> "a: fuori, ricerca breve (Recommended)"
+     Rainbow Islands resta fuori da R0584; ricerca breve su cosa ferma il Copper; entra dopo se trova una regola vera.
+Q2 "Specchi CIA" (ADR-0016 A2: A23-A21 = 101, A13=1/A12=0 CIA-A, A13=0/A12=1 CIA-B; A13=A12 come oggi; testo del nodo 014B)
+  -> "a: sì, approvo (Recommended)"
+Q3 "Motore" (C-DM11 -> "motore acceso se MTR* era basso prima O e' basso dopo", ADR-0061 A4)
+  -> "a: sì (Recommended)"
+Q5 "Audio IM2" (resta aperto?)
+  -> "a: sì, resta aperto (Recommended)"   (riga di registro R-AUD-DATPEND; nessun emendamento di ADR-0029/0041/R0432)
+Q4 "Porta 1" (come aggiungere PAD2 al Riferimento)
+  -> "a: con la macro di R0578 (Recommended)"
+Q6 "Patch" (una patch del Riferimento per la release, la decima, tag frozen-reference-r0584)
+  -> "a: sì, una, come R0565 (Recommended)"
+Q7 "Modello" (Gate 2 e 3)
+  -> "a: Sonnet per tutti (Recommended)"
+Q8 "Seduta" (due righe: Spooky Town regola L; Workbench 1.3 Oracle sulla scheda)
+  -> "a: sì, due righe (Recommended)"
+
+Contenuto di R0584 di conseguenza: A (motore, ADR-0061 A4), B (specchi CIA, ADR-0016 A2, chiusura di ADR-0022 H-M2
+per il blocco CIA), C (PAD2 nel Riferimento con la macro, ADR-0034 A4). D ed E fuori.
