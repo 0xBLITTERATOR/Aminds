@@ -1,0 +1,98 @@
+R0585 GATE 0 - TASK 6: DRAFT ADR-0027 AMENDMENT A2. NOT RATIFIED. NOT PLACED in docs/adr/. 2026-12-10, Sonnet 5.5.
+
+Draft 1, for Gate 1 to refine. Frozen text is only annotated, never rewritten (SIMD Paths, standing constraints). Letter checked free by
+reading docs/adr/0027-copper.md at main aff42c6a: A1 (R0458) is the only amendment on the file. Convention ids are re-read at Gate 1
+(R0584 will have taken CC-49; this draft uses the id CC-18'' and says so). Ratification, and the section 6.4 waiver, are his alone
+(Manifest 6.3; Preface). The Frozen Reference is corrected by base plus patch (ADR-0023 A1; reference/README.md "The procedure").
+
+=====================================================================================================
+ADR-0027 AMENDMENT A2 (R0585) - a taken SKIP does not step over a MOVE the Copper may not write: it halts (CC-18'' : CC-18' extended)
+=====================================================================================================
+Status: PROPOSED draft 1. Follows A1 (R0458), the last on the file. Amends the "SKIP" paragraph of A1.3 and Decision D4's SKIP shape.
+
+A2.1 Context.
+  A1.3 recorded, under "SKIP": "In the model a satisfied SKIP over a protected MOVE never fetches it, so it does not halt. All three
+  secondary implementations halt. The divergence is a consequence of D4's SKIP shape, and it is recorded with H-1's trigger and pinned by a
+  test." The pin is tests/machine/test_copper.c (group 3, the last case: "a satisfied SKIP over a refused MOVE does NOT halt").
+  The games campaign (2026-12-10) found that the divergence is not harmless: Rainbow Islands (Taito, 1987; the cracked ADF read in place)
+  never enables DMA again after its loader hands over, and the model's Copper clears DMAEN at field 3294. Chain, from the model's own
+  Copper log: the game's list at COP1LC = $214E has no end WAIT ($FFFF,$FFFE); after its last WAIT (V=$FF, H>=$7E) the Copper reads the game's
+  entry code as instructions: MOVE $1FA (harmless); WAIT (passes at once on line 255); SKIP words $41F9,$00DF (taken at line 255);
+  and the instruction after the SKIP is a MOVE to register $000 (words $F000,$317C: the high word of the code's "lea $dff000,a0"), which
+  the Copper may never write (node0052). The model steps over that MOVE without reading it and goes on to the MOVE DMACON <- $43E8 two
+  instructions later, which clears DMAEN, BPLEN, COPEN, BLTEN, SPREN and AUD3. Both emulators halt at that MOVE.
+  vAmiga, RUN at the pin, plays the game with DMAEN set for 200 s and stops its Copper exactly at the MOVE.
+
+A2.2 What the sources establish, and what they do not.
+  Primary (the AHRM corpus): silent. node0059 "causes the Copper to skip the next instruction"; node002A "skips following MOVE instruction
+  unless beam position has been reached"; node0052 the Copper cannot write $00-$3E ($40-$7E only with CDANG); node0057 names the stops
+  without saying "only". No node says whether the protection applies to the destination of a MOVE that is skipped. Two readings:
+    (R1, the model's) a skipped MOVE is not executed at all, so its destination is never tested;
+    (R2, both emulators') the MOVE's two cycles happen (node002A: the DA field is on the bus at IR1 time, used at IR2 time) and the skip
+        only inhibits the WRITE; the protection is a test on the address and fires.
+  Secondary (hypothesis grade; admitted by ADR-0027 A1.6 item 2 and recorded in GATE0_RESEARCH_PROTOCOL.md; never code donors):
+    vAmiga 7ae95310 CopperEvents.cpp :145 (the protection) before :151 (the skip); Copper.cpp :395-402 (isIllegalAddress).
+    WinUAE 975a167c custom.cpp :10687 (test_copper_dangerous, then "if (!copper_enabled_thisline) return") before :10693
+    ("if (cop_state.ignore_next > 0) reg = 0x1fe"); :8204-8213 (the test); :11005-11010 (ignore_next = 1 when the beam compare holds).
+    The vAmiga lines are the pinned blobs by content (git blob sha 29b51949.../4089ccc7... = vtree.json's). Independence is not
+    established (A1.2 says so for the same pair).
+  Admitted class (gross outcome only): original software that runs. Rainbow Islands ships and plays on a real A500; under R1 the model's
+    Copper kills the display. The ADF is a cracked copy; the junk the Copper executes is the game's own entry code, so a crack-specific cause is
+    unlikely but not excluded.
+  Convention, not fact (Manifest 6.4): the step "real silicon behaves as R2" is an inference from a game that runs plus two emulators.
+  It is adopted under his explicit 6.4 waiver ("b: regola da WinUAE/vAmiga", 2026-12-10), with a hardware trigger.
+
+A2.3 The decision.
+  RULE (CC-18''): when a SKIP's condition holds and the instruction following it is a MOVE whose destination cop_move_allowed refuses
+  (offset < $40, or $40-$7E with CDANG clear), the Copper does not step over it. The MOVE is fetched in the ordinary way (IR1, IR2:
+  two slots, 4 CCK, as CC-18' prescribes) and refused; the Copper halts (COP_HALTED) and leaves it only as A1.3 says (the vertical-blank
+  reload; a CPU access to COPJMP1/2).
+  Unchanged: a taken SKIP over an allowed MOVE, a WAIT or a SKIP steps over it (four bytes, no slot) as today; a SKIP not taken.
+  TIMING. The halt spends the refused MOVE's two slots, like CC-18' and like both emulators (both read IR2 before the protection test).
+  Declared residues: (a) the refusal is decided at IR2 time (COPCON as of that slot); the decision "do not step over" is made at the SKIP's
+  compare slot from the word then in memory and COPCON then; a write to COPCON or to the skipped word in the four clocks between the
+  two can make them disagree, in which case the MOVE is executed as an ordinary MOVE; (b) the halted Copper's PC is past both words,
+  as after CC-18'.
+  MECHANISM (no new state): in cop_tick's SKIP_CMP, when the condition holds, read the word at cop_pc; if it is a MOVE (bit 0 = 0) and
+  cop_move_allowed refuses its destination, leave cop_pc where it is; otherwise advance it by four as before. cop_state returns to FETCH1.
+  The next fetch reads the MOVE and cop_execute's existing refusal halts. One hunk in src/machine/am_chipset.c and the same hunk in
+  reference/src/machine/am_chipset.c; cop_move_allowed, cop_execute and the class table are unchanged.
+
+A2.4 What this amendment does NOT decide (recorded, not fixed).
+  The model skips ANY instruction after a taken SKIP; both emulators skip only a MOVE (vAmiga COP_WAIT2 clears the flag, WinUAE reads
+  ignore_next only in the MOVE branch); node002A says "skips following MOVE instruction", node0059 says "the next instruction". This
+  amendment does not touch it: register row R-COP-SKIP-MOVEONLY (t1_rule.txt section 5), trigger a title or a trace with a WAIT or SKIP after a
+  taken SKIP. Also left open, with A1.3's own triggers: the strobe exit, COPEN's toggling, the exact instant of the halt within IR2.
+
+A2.5 Alternatives.
+  (a) Keep R1. Rejected for the game it stops (Rainbow Islands): the admitted class (original software that runs) contradicts it.
+  (b) Halt in the SKIP's compare state, spending no slots (the research's scratch form). Rejected: it halts four colour clocks earlier than
+      CC-18' and both emulators and needs the same read; the proposed form is no larger and is the existing halt.
+  (c) A skip flag carried to the MOVE's IR2 (the emulators' exact order). Rejected: a new Copper state and field for the same observable;
+      the four-clock residue (A2.3 a) is the only difference.
+  (d) The campaign's first scratch rule, "a MOVE to $1C0-$1FC halts" (C2). Rejected: neither emulator has it; it was a coincidence of the
+      first junk MOVE ($1FA); it changes Desert Strike (88 fields from 13150) and touches Giana Sisters ($1C2) and Turbo Outrun ($1E0).
+
+A2.6 Consequences.
+  - One assertion of tests/machine/test_copper.c flips (the A1.3 pin, measured at Gate 0: test_copper on the scratch build, 1 FAILED);
+    it is rewritten in R0585's own tests (a new case; the old line is amended where it lives, with the ratified rule). test_copper_skip_instant,
+    test_agnus_skeleton and test_denise_collisions (the other Copper tests) are unchanged.
+  - The acceptance set, R0565's nine titles and the campaign's other titles: unchanged, F line for F line (t3_regression.txt).
+    Rainbow Islands changes (first hit at about field 1770, first F line that differs 1851) and plays level 1 (t2_proof.txt).
+  - The Frozen Reference is corrected: the eleventh correction (after R0584's tenth), tag frozen-reference-r0585, one hunk in one file.
+  - check_cck_structure.sh reads DIFFERS at SC1 on the F image (enter_one_cck.part.0, 3,612 -> 3,644 instructions, measured at Gate 0;
+    SC2 SAME): a Spooky Town rule-L row in the sitting (t4_board_cost.txt).
+
+A2.7 Convention row.
+  CC-18'' | convention | Custom Chipset (the Copper) | "a SKIP's taken skip does not step over a MOVE to a register the Copper may not
+  write; the MOVE is fetched and refused (halt, CC-18')" | trigger: a Copper bus trace on an OCS A500 of a list in which a taken SKIP precedes a
+  MOVE to $000-$03E, showing whether the Copper stops; discharge as for CC-18'. Hypothesis-grade evidence: two emulators at pinned
+  commits (one run), original software (Rainbow Islands). Declared under his 6.4 waiver.
+
+A2.8 Decisions for Francesco (to be asked at Gate 1 with the final text; the Gate 0 questions are in domande.txt).
+  1. The rule as a convention under the 6.4 waiver (A2.2).  2. The timing: two slots spent (A2.3).  3. The register row for the
+  any-instruction skip (A2.4).
+
+ANNOTATIONS to be written at Gate 5, in place, to older text (never rewriting it): ADR-0027's "SKIP" paragraph of A1.3 and A1.5's last test
+bullet ("a satisfied SKIP over a protected MOVE does not halt") each get "[A2, R0585: superseded: ...]"; tests/machine/test_copper.c's
+case and its message are amended where they live (the ratified rule changed: the one allowed amendment of an older release's assertion).

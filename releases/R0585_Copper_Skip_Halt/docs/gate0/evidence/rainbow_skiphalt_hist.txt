@@ -1,0 +1,9 @@
+# SKIPHALT events of the machine with the rule (stderr of refexport_new, build with -DAM_R0585_TRACE), 13500 fields; columns: count, vpos, hpos, the refused MOVE's IR1
+   7887 v255 h136 nextf000
+   1513 v255 h158 next9a46
+      1 v255 h146 nextf000
+# first and last event
+SKIPHALT cck 125368172 v 255 h 158 next 9a46
+SKIPHALT cck 959151635 v 255 h 136 next f000
+# first event at about field 1770 (cck / 70,824; approximate: the exporter's field counter and the cck count do not share an origin, the last event reads 13542 > 13500); the first F line that differs from the base machine is field 1851 (exact, manifest index)
+# Reference stderr SKIPHALT lines (no trace code compiled in the Reference): 0

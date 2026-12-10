@@ -1,0 +1,6 @@
+fields 13500
+oracle frames: # oracle frames v1: ref=/dev/shm/r0585/rainbow/ref.rows new=/dev/shm/r0585/rainbow/new.rows events=- drift=0 SUMMARY fields 13500 exact 13500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+oracle audio: # oracle audio v1: ref=/dev/shm/r0585/rainbow/ref.audio new=/dev/shm/r0585/rainbow/new.audio manifest=/home/francesco/aminds-build/r0585-scratch/runs/rainbow_islands/fix_ref.manifest events=- tol_db=1.00 floor_dbfs=-60 spectral=1 SUMMARY fields 13500 exact 13500 admitted 0 failed_exact 0 failed_spectral 0 samples 14986947 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+F fixref vs fixnew diff lines: 0
+F base vs fix diff lines: 10170 first: 1851
+skiphalt lines: 9401

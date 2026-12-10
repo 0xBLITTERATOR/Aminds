@@ -1,0 +1,30 @@
+R0585 GATE 0 RESEARCH RECORD (Roadmap section 6 discipline; GATE0_RESEARCH_PROTOCOL.md: completeness and source weighting)
+2026-12-10, Sonnet 5.5. Host only. Detail: gate0/t1_rule.txt ... t6_adr_draft.txt, gate0/evidence/.
+
+QUESTION. What exactly should the Copper do when a taken SKIP precedes a MOVE to a register it may not write, so that Rainbow Islands plays, without
+violating the project's rules about sources (Manifest 6.4)? His decisions: the rule is taken from WinUAE and vAmiga at the pinned commits, as a declared
+convention under his explicit 6.4 waiver ("b: regola da WinUAE/vAmiga"); its own small release after R0584 ("a: piccola release dopo R0584").
+
+SOURCES, BY WEIGHT.
+ Authorized (Manifest 4.3.1: the AHRM, ROM Kernel manuals, 68000 PRM): the AHRM nodes 0059 (SKIP: "skip the next instruction"), 002A (instruction table:
+  "skips following MOVE instruction unless beam position has been reached"; the IR1/IR2 cycle shape), 0052 (the protected range $00-$3E, $40-$7E with
+  CDANG) and 0057 (the stops) were reread: SILENT on whether the protection applies to a skipped MOVE. Complete: the same four nodes the research read and
+  the fresh check re-read; no node says "only" about the stops (A1.2).
+ Hypothesis grade (admitted by ADR-0027 A1.6 item 2; pinned): vAmiga 7ae95310 (the two files read are the pinned blobs, by git blob sha against vtree.json),
+  WinUAE 975a167c (custom.cpp, sha256 of the copy 9385a46b...). Both test the protected address BEFORE honouring the skip; both read IR2 first (two slots spent);
+  both skip only a MOVE. WinUAE's ignore_next polarity (the fresh check's reservation) closed (t1 section 2). vAmiga RUN (research and fresh check; and here
+  for the earlier chain). WinUAE not run.
+ Admitted class (A1.2): original software that runs (Rainbow Islands on a real A500). The ADF is a cracked copy; unlikely to matter, not excluded.
+ Not available: a Copper bus trace of a real A500 (the convention's trigger).
+
+WHAT IS ESTABLISHED. (1) The model's cause: SKIP_CMP never reads the skipped word (src/machine/am_chipset.c :4967-4972; the twin :4894-4898).
+ (2) The chain in Rainbow Islands (entry code at $215E; a taken SKIP at line 255 over a MOVE to $000) is the one vAmiga stops at ($216A active=0).
+ (3) With the rule the machine and the Reference play the game and the Oracle passes at epsilon = 0 (t2). (4) 34 other titles: the rule never fires; no F line changes (t3).
+ (5) The halt can spend the refused MOVE's two slots without new state (t1 section 4). (6) The board: SC1 DIFFERS (measured), SC2 same (t4).
+ (7) The model's any-instruction skip differs from both emulators and is exercised by three titles (t3 section 4).
+WHAT IS A CONVENTION, NOT FACT. That real silicon behaves as the emulators do (reading R2): inferred from a game that runs and two emulators.
+WHAT THE RESEARCH GOT WRONG AND THIS GATE CORRECTED. The research counted 34 titles with 14 not run: the list has 35, 15 not run (the fresh check); the
+ timing of the research's scratch (no slots spent) differs from CC-18' and the emulators; the vAmiga pin lacked a content check (now by blob sha); the scratch
+ hit counts were not kept (now kept).
+WHAT THIS GATE ADDED TO THE RESEARCH. A separate chain (1,513 frames) with a taken SKIP over a WAIT/SKIP word, where vAmiga does not skip and the model does;
+ both end at the same refused MOVE. An exact mapping of the rule's firing to the click that releases the cracktro (without a click, 0 firings in 3000 fields).

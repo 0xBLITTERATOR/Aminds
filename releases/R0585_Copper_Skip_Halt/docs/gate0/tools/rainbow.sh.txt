@@ -1,0 +1,26 @@
+#!/bin/bash
+# rainbow.sh : the proof run of Rainbow Islands on the fixed pair (machine + Reference with the R0585 rule), Oracle eps 0, plus the base machine
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+X=/home/francesco/aminds-build/r0585-scratch; FB=$X/b_fix; BB=$X/b_base
+CAMP=/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+ADF="/home/francesco/Amiga_Floppy/Rainbow Islands.adf"; N=${1:-13500}
+R=$X/runs/rainbow_islands; rm -rf $R; mkdir -p $R/frames; T=/dev/shm/r0585/rainbow; rm -rf $T; mkdir -p $T
+python3 -I $CAMP/scripts/C2/mk.py.txt $CAMP/scripts/C2/rainbow_islands.txt > $R/script.txt
+P="taskset -c 0,1 nice -n 19"
+$P $FB/refexport_new --rom $ROM --adf "$ADF" --fields $N --title rainbow_islands --script $R/script.txt --out $R/fix_new.manifest --rows $T/new.rows --audio $T/new.audio --frames $R/frames --every 250 2> $R/fix_new.err &
+p1=$!
+$P $FB/refexport --rom $ROM --adf "$ADF" --fields $N --title rainbow_islands --script $R/script.txt --out $R/fix_ref.manifest --rows $T/ref.rows --audio $T/ref.audio 2> $R/fix_ref.err &
+p2=$!
+wait $p1 $p2
+$P $BB/refexport_new --rom $ROM --adf "$ADF" --fields $N --title rainbow_islands --script $R/script.txt --out $R/base_new.manifest 2> $R/base_new.err
+{
+echo "fields $N"
+echo "oracle frames: $($P $FB/oracle frames --ref $T/ref.rows --new $T/new.rows 2>&1 | tail -3 | tr '\n' ' ')"
+echo "oracle audio: $($P $FB/oracle audio --ref $T/ref.audio --new $T/new.audio --manifest $R/fix_ref.manifest 2>&1 | tail -3 | tr '\n' ' ')"
+echo "F fixref vs fixnew diff lines: $(diff <(grep '^F ' $R/fix_ref.manifest) <(grep '^F ' $R/fix_new.manifest) | grep -c '^<')"
+echo "F base vs fix diff lines: $(diff <(grep '^F ' $R/base_new.manifest) <(grep '^F ' $R/fix_new.manifest) | grep -c '^<') first: $(diff <(grep '^F ' $R/base_new.manifest) <(grep '^F ' $R/fix_new.manifest) | grep -m1 '^<' | awk '{print $3}')"
+echo "skiphalt lines: $(grep -c SKIPHALT $R/fix_new.err)"
+} > $R/summary.txt
+rm -rf $T

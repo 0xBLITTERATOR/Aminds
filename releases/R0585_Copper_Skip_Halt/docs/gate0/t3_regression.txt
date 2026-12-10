@@ -1,0 +1,128 @@
+R0585 GATE 0 - TASK 3: THE REGRESSION (the acceptance set, R0565's nine titles, the campaign's titles; the rule against the unmodified machine)
+2026-12-10. Host only. Sonnet 5.5. Raw lines: evidence/regression_results.txt, evidence/regression_table.txt, evidence/regression_fdigests.txt, evidence/skip_stats.txt.
+
+=====================================================================================================
+0. SUMMARY
+=====================================================================================================
+- 35 titles, the whole list of the research's jobs.txt (the previous research ran 20 of them; the 15 it missed are now run, Rainbow Islands among them).
+  34 titles: machine with the rule against Frozen Reference with the rule, the Perceptual Oracle at epsilon = 0, frames AND audio: 34 of 34 VERDICT PASS;
+  the F lines of the machine with the rule, of the Reference with the rule and of the UNMODIFIED machine (main aff42c6a) are IDENTICAL in all 34
+  (F-line sha256 digests per title: evidence/regression_fdigests.txt; the diff counts are 0, 0, 0). THE RULE FIRED 0 TIMES IN ANY OF THEM.
+- THE ACCEPTANCE SET IS UNCHANGED: Workbench 1.3 (6000 fields), Capricorn One (12000), State of the Art (12800): the fixed Reference's F lines equal
+  golden/<title>/manifest.txt (with the golden's stages): 0 lines differ in all three; the fixed machine's too. Goldens are not regenerated.
+- R0565's nine titles: unchanged, PASS/PASS. The campaign's 22 other titles (21 plus Super Hang-On): unchanged, PASS/PASS.
+- RAINBOW ISLANDS (13,500 fields, t2_proof.txt): the one title the rule changes: it fires 9,401 times and 10,170 F lines differ from the first, field 1851; the game plays.
+- Counting trace (a second scratch build, machine only, evidence/skip_stats.txt): only 4 of the 35 titles take a SKIP at all (State of the Art, Giana
+  Sisters, Desert Strike, Rainbow Islands); the other 31 never take one. section 4.
+
+=====================================================================================================
+1. METHOD
+=====================================================================================================
+- Scratch trees under /home/francesco/aminds-build/r0585-scratch/: base = git archive of main aff42c6a; fix = the same plus the rule in the machine and
+  the Reference (tools/rule_machine.diff.txt, tools/rule_reference.diff.txt) and, machine only, a stderr trace under -DAM_R0585_TRACE (tools/trace_machine.diff.txt).
+  cmake Release, targets refexport, refexport_new, oracle (b_base, b_fix); a third build of the same fix tree with the trace extended to COUNT taken SKIPs
+  (b_fix2, tools/stats_patch.py.txt) and one without any trace for the timing (b_fix3).
+- Per title (tools/title.sh.txt): fixed machine (rows, audio, manifest, trace) and fixed Reference (rows, audio, manifest) in parallel; then the base machine
+  (manifest) beside the Oracle frames; then the Oracle audio. Comparisons: F lines of base vs fixed machine ("F base-vs-rule"), of fixed Reference vs fixed
+  machine ("F pair"); for the three acceptance titles also against golden/<t>/manifest.txt. At most two emulator processes at once, taskset -c 0,1, nice 19.
+- The list (tools/jobs.txt, the research's jobs.txt with two edits: c_super_hang_on read as a spec script (the research's line had format raw and 968
+  fields, a typo: the script is a mk.py spec) at 15,000 fields; c_rainbow_islands run separately by tools/rainbow.sh.txt at 13,500 fields, past the
+  script's "play 60" at 205 s). Scripts, ROM and ADFs read in place; no frame kept; rows and audio in /dev/shm, deleted per title.
+- Caveat that bounds every "unchanged": the scripts are the campaign's; a title whose path never reaches the Copper construct cannot show it. The rule
+  fires only where a taken SKIP precedes a refused MOVE; section 4 counts how often a taken SKIP happens at all.
+
+=====================================================================================================
+2. THE TABLE
+=====================================================================================================
+columns: title | fields | Oracle frames | Oracle audio | F pair differ | F base-vs-rule differ | first changed field | rule fired | wall
+
+workbench_13 | 6000 | PASS | PASS | 0 | 0 | - | 0 | 115s
+capricorn_one | 12000 | PASS | PASS | 0 | 0 | - | 0 | 224s
+state_of_the_art | 12800 | PASS | PASS | 0 | 0 | - | 0 | 262s
+r565_shinobi | 7000 | PASS | PASS | 0 | 0 | - | 0 | 149s
+r565_double_dragon | 6000 | PASS | PASS | 0 | 0 | - | 0 | 132s
+r565_pang | 9000 | PASS | PASS | 0 | 0 | - | 0 | 199s
+r565_toki | 9000 | PASS | PASS | 0 | 0 | - | 0 | 200s
+r565_lionheart | 1300 | PASS | PASS | 0 | 0 | - | 0 | 24s
+r565_arkanoid | 7750 | PASS | PASS | 0 | 0 | - | 0 | 153s
+r565_xenon | 4500 | PASS | PASS | 0 | 0 | - | 0 | 107s
+r565_turrican | 6000 | PASS | PASS | 0 | 0 | - | 0 | 143s
+r565_last_ninja_3 | 16000 | PASS | PASS | 0 | 0 | - | 0 | 343s
+c_after_burner_ii | 6000 | PASS | PASS | 0 | 0 | - | 0 | 118s
+c_altered_beast | 6000 | PASS | PASS | 0 | 0 | - | 0 | 135s
+c_bubble_bobble | 4000 | PASS | PASS | 0 | 0 | - | 0 | 74s
+c_bomb_jack | 4500 | PASS | PASS | 0 | 0 | - | 0 | 85s
+c_giana_sisters | 9500 | PASS | PASS | 0 | 0 | - | 0 | 205s
+c_blood_money | 12000 | PASS | PASS | 0 | 0 | - | 0 | 271s
+c_die_hard_2 | 16500 | PASS | PASS | 0 | 0 | - | 0 | 330s
+c_dan_dare_3 | 10000 | PASS | PASS | 0 | 0 | - | 0 | 211s
+c_batman_caped_crusader | 11000 | PASS | PASS | 0 | 0 | - | 0 | 229s
+c_live_and_let_die | 11000 | PASS | PASS | 0 | 0 | - | 0 | 229s
+c_samurai | 10950 | PASS | PASS | 0 | 0 | - | 0 | 232s
+c_first_samurai | 16930 | PASS | PASS | 0 | 0 | - | 0 | 369s
+c_crazy_cars_2 | 5000 | PASS | PASS | 0 | 0 | - | 0 | 99s
+c_overlander | 21500 | PASS | PASS | 0 | 0 | - | 0 | 457s
+c_desert_strike | 14000 | PASS | PASS | 0 | 0 | - | 0 | 316s
+c_speedball_2 | 9950 | PASS | PASS | 0 | 0 | - | 0 | 203s
+c_strider | 9950 | PASS | PASS | 0 | 0 | - | 0 | 193s
+c_super_hang_on | 15000 | PASS | PASS | 0 | 0 | - | 0 | 328s
+c_r_type_2 | 9950 | PASS | PASS | 0 | 0 | - | 0 | 207s
+c_wings_of_fury | 15700 | PASS | PASS | 0 | 0 | - | 0 | 362s
+c_turbo_outrun | 7600 | PASS | PASS | 0 | 0 | - | 0 | 143s
+c_impossible_mission_2 | 18000 | PASS | PASS | 0 | 0 | - | 0 | 420s
+c_rainbow_islands | 13500 | PASS | PASS | 0 | 10170 | 1851 | 9401 | (tools/rainbow.sh.txt; the base machine, the fixed machine and the fixed Reference)
+
+=====================================================================================================
+3. READING
+=====================================================================================================
+- Whether the rule fired: ZERO times in 34 titles; 9,401 in Rainbow Islands. Whether any F line changed: none in the 34 (the three digests per title are
+  equal, regression_fdigests.txt); 10,170 of 13,500 in Rainbow Islands, from field 1851. The goldens are unchanged. This is the expected result and the
+  check the plan needs at Gate 3 (a stop, not a regeneration, if a golden line differs).
+- Why "never fired" is not by itself reassuring (the fresh check's point, kept): the 34 titles show the rule is INERT on them, not that it is right.
+  The evidence that it is right is the admitted class (a game that works on a real A500) and the two emulators; the regression shows no title that
+  runs today is changed.
+- The previous research's 20 titles are among these 34 and agree with its table (all 0); the 15 it had not run (batman_caped_crusader,
+  live_and_let_die, samurai, first_samurai, crazy_cars_2, overlander, rainbow_islands, desert_strike, speedball_2, strider, super_hang_on, r_type_2,
+  wings_of_fury, turbo_outrun, impossible_mission_2) are now run: 14 unchanged, Rainbow Islands changed.
+- desert_strike, giana_sisters and turbo_outrun are the three titles that a RANGE form of the rule ("a MOVE to $1C0-$1FC halts", C2) would have
+  hit: with R0585's rule they are unchanged (0 F lines), as are the titles the range form left alone.
+
+=====================================================================================================
+4. HOW OFTEN A TAKEN SKIP HAPPENS, AND OVER WHAT (the counting build; machine only; the same fields; evidence/skip_stats.txt)
+=====================================================================================================
+  title                taken SKIPs | over an allowed MOVE | over a non-MOVE (WAIT/SKIP word) | over a refused MOVE (the rule)
+  state_of_the_art       31,351    |        31,351        |            0                     |      0
+  giana_sisters           1,750    |           650        |        1,100                     |      0
+  desert_strike               2    |             0        |            2                     |      0
+  rainbow_islands        10,914    |             0        |        1,513                     |  9,401
+  the other 31 titles         0 taken SKIPs (no SKIPSTATS line: the counter registers at the first taken SKIP)
+READ FOR THE REGISTER ROW (R-COP-SKIP-MOVEONLY, t1_rule.txt section 5): the model's any-instruction skip IS exercised, by 3 of 35 titles:
+  - Giana Sisters: 1,100 times a taken SKIP is followed by an odd (WAIT/SKIP) word (first: v234 h44 $4ACD, $2935, $B917 ...): the model skips it;
+    both emulators would execute it. The title is OK in the campaign (unchanged F lines vs the unmodified machine, as no rule touches this).
+  - Desert Strike: twice a taken SKIP is followed by $FFFF (the first word of the terminating WAIT $FFFF,$FFFE, v16 h0 and v33 h128): the model steps over the
+    list's END and runs on; the emulators execute the WAIT and the Copper ends. Two events in 14,000 fields.
+  - Rainbow Islands: 1,513 frames in the game's earlier lists, SKIP -> $4843,$7C0B (itself a SKIP word) at $11CE, then a SKIP and a refused MOVE
+    $9A46 at $11DA. vAmiga, run at the pin with Copper breakpoints (evidence/vamiga_earlier_chain.txt), FETCHES the instruction at $11CE
+    (ins=4843/7c0b: it does not skip it) and then also stops at the MOVE at $11DA (active=0): the same end state as the model with the rule, by a
+    different path; the cck at which the Copper stops differs (vAmiga v255 h170; the model h158+). So the rule works on that chain by luck of the
+    list's shape, and the F lines of those 1,513 frames carry the any-instruction skip. Rainbow's decisive chain, the 7,888 entry-code frames
+    ($F000 at $216A), is a taken SKIP over a MOVE, the case the rule is about.
+  This does not change R0585's rule or its proof; it is a measured trigger for the register row, and a reason Gate 1 may want to ask whether the
+  row stays open (Q2).
+
+=====================================================================================================
+5. HOST A/B TIMING (the rule against the unmodified machine; State of the Art, the SKIP-heaviest title; 4,000 fields, refexport_new, taskset -c 1, nice 19)
+=====================================================================================================
+  b_base (unmodified):      user 21.83 21.96 21.70 21.94 21.93 s   mean 21.87
+  b_fix3 (the rule, no trace): user 21.95 21.93 21.92 21.91 21.90 s   mean 21.92   (+0.2 %, inside the spread of the base's own runs)
+  evidence/ab_timing.txt. R0563's C-10 threshold is +3 % (a Gate 3 bench on the host); this reading is not that bench (other agents use cores 2-3; a single
+  title), it is a Gate 0 estimate. The board is not estimated from it (the layout, SC1: t4_board_cost.txt).
+
+=====================================================================================================
+6. WHAT WAS NOT DONE
+=====================================================================================================
+- The Oracle does not arbitrate the rule: both trees carry it (R0584's Gate 2 NIT 9). The independent evidence is vAmiga's run, the admitted class
+  and the sources, as in the ADR draft.
+- WinUAE was not run; no Copper bus trace of a real A500 exists (the convention's trigger).
+- Not run: the campaign's other titles (its catalogue has 142; the regression set is the research's list of 35, the one the task named). The Gate 3 regression is this list again on the final code.
+- Frames and audio were not kept; the rows and audio of the Oracle runs were deleted per title (digests kept).

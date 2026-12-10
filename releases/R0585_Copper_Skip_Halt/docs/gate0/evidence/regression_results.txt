@@ -1,0 +1,35 @@
+workbench_13 fields=6000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] golden_vs_fixref=0 golden_vs_fixnew=0 wall=115s 
+capricorn_one fields=12000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] golden_vs_fixref=0 golden_vs_fixnew=0 wall=224s 
+state_of_the_art fields=12800 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] golden_vs_fixref=0 golden_vs_fixnew=0 wall=262s 
+r565_shinobi fields=7000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=149s 
+r565_double_dragon fields=6000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=132s 
+r565_pang fields=9000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=199s 
+r565_toki fields=9000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=200s 
+r565_lionheart fields=1300 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=24s 
+r565_arkanoid fields=7750 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=153s 
+r565_xenon fields=4500 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=107s 
+r565_turrican fields=6000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=143s 
+r565_last_ninja_3 fields=16000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=343s 
+c_after_burner_ii fields=6000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=118s 
+c_altered_beast fields=6000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=135s 
+c_bubble_bobble fields=4000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=74s 
+c_bomb_jack fields=4500 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=85s 
+c_giana_sisters fields=9500 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=205s 
+c_blood_money fields=12000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=271s 
+c_die_hard_2 fields=16500 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=330s 
+c_dan_dare_3 fields=10000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=211s 
+c_batman_caped_crusader fields=11000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=229s 
+c_live_and_let_die fields=11000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=229s 
+c_samurai fields=10950 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=232s 
+c_first_samurai fields=16930 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=369s 
+c_crazy_cars_2 fields=5000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=99s 
+c_overlander fields=21500 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=457s 
+c_desert_strike fields=14000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=316s 
+c_speedball_2 fields=9950 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=203s 
+c_strider fields=9950 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=193s 
+c_super_hang_on fields=15000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=328s 
+c_r_type_2 fields=9950 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=207s 
+c_wings_of_fury fields=15700 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=362s 
+c_turbo_outrun fields=7600 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=143s 
+c_impossible_mission_2 fields=18000 oracle_frames=[VERDICT PASS] oracle_audio=[VERDICT PASS] F_fixref_vs_fixnew=0 F_base_vs_fix=0 first_changed_field=- rule_fired=0 first_fire_field=- [] wall=420s 
+ALLDONE

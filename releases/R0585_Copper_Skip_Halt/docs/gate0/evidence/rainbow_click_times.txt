@@ -1,0 +1,6 @@
+# Rainbow Islands, machine with the rule (b_fix2 trace), ONE left click (script "T.0 click") at T seconds, 3200 fields; the first SKIPHALT cck / 70,937 approximates the field.
+# no input at all, 3000 fields: SKIPHALT 0 (the cracktro waits for input).
+click at 15 s: SKIPHALT 2339, first at about field 765
+click at 25 s: SKIPHALT 1839, first at about field 1266
+click at 35 s (2600 fields): SKIPHALT 836, first cck 125368172
+click at 45 s: SKIPHALT 936, first at about field 2268
