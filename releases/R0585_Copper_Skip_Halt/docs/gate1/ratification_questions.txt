@@ -1,0 +1,56 @@
+R0585 - DOMANDE DI RATIFICA DEL GATE 1 (2026-12-10). Per Francesco. Quattro domande, ciascuna autonoma: si capisce anche da sola.
+Ogni domanda ha la scelta raccomandata per prima, marcata (Recommended). Il testo esatto e' in docs/gate1/adr_amendments.txt (emendamento A2 all'ADR-0027);
+le specifiche in specs/. Le risposte (a) non spostano le tue decisioni del Gate 0 (docs/gate0/risposte.txt, tutte "a"): ratificano il testo che le attua.
+Le cifre vengono tutte dai registri del Gate 0 (docs/gate0/t2_proof.txt, t3_regression.txt, t4_board_cost.txt).
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q1  La regola: un SKIP che scatta non salta piu' una MOVE vietata, il Copper si ferma (ADR-0027, emendamento A2, convenzione CC-50)
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. Il Copper ha un'istruzione SKIP: se la posizione del pennello e' stata raggiunta, salta l'istruzione dopo. Se quella istruzione e' una MOVE
+verso un registro che il Copper non puo' mai scrivere (da $000 a $03E; da $040 a $07E solo con CDANG), oggi il nostro modello la salta senza leggerla.
+vAmiga e WinUAE invece la leggono (due slot, 4 colour clock), vedono il registro vietato e fermano il Copper. Il manuale AHRM non dice cosa succede
+in questo caso: e' una convenzione, non un fatto. Rainbow Islands ne ha bisogno: dopo l'ultima WAIT della sua lista il Copper legge il codice di avvio del
+gioco come istruzioni, un SKIP scatta e salta una MOVE verso $000; con la regola il Copper si ferma li', senza la regola cancella il DMA e lo schermo
+resta nero. Con la regola Rainbow Islands arriva al livello 1 con input (13500 campi; la regola scatta 9401 volte; Oracolo a epsilon = 0, immagini e
+audio: PASS), e in 34 titoli su 34 non scatta mai e nessuna riga cambia. Il testo la dichiara convenzione con la tua deroga al 6.4 ("b: regola da
+WinUAE/vAmiga"), con le fonti degli emulatori marcate come ipotesi, il tempo come hai deciso (due slot spesi) e la prova hardware che la chiuderebbe
+(una traccia del bus del Copper su un A500 vero). Nessuno stato nuovo: il Copper si ferma con lo stesso meccanismo di CC-18'.
+  a) Ratifico A2 come scritto (Recommended)
+  b) Non ratifico: Rainbow Islands resta fermo (la release perde la correzione)
+  c) Ratifico, ma con una modifica che indico io
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q2  Una piccola differenza dagli emulatori, dichiarata e non corretta (finestra di circa 4 colour clock)
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. La macchina decide "non salto la MOVE" nel momento in cui lo SKIP confronta, guardando la parola in memoria e il registro COPCON di allora; gli
+emulatori decidono due slot dopo. Se in quei pochi colour clock la CPU (o il blitter) riscrive proprio quella parola o cambia CDANG, la macchina e gli emulatori
+possono comportarsi diversamente (la MOVE viene eseguita invece di essere saltata, o il contrario). Nessun titolo misurato lo fa (35 titoli provati). Eliminare
+la differenza vorrebbe dire aggiungere uno stato nuovo al Copper (una bandiera portata fino al secondo slot): piu' codice e piu' architettura per un caso che
+nessun gioco mostra. Il testo la dichiara come residuo (A2.3) e un test la fissa se il banco di prova riesce a costruirla.
+  a) Accetto il residuo dichiarato, nessuno stato nuovo (Recommended)
+  b) Voglio la forma esatta degli emulatori (stato nuovo: la release passa all'escalation Opus e cambia il Gate 2)
+  c) Accetto, ma niente test sul residuo (solo dichiarato)
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q3  La riga di registro R-COP-SKIP-MOVEONLY (il testo che scrivero' nel registro al freeze)
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. Dopo uno SKIP che scatta il nostro modello salta qualunque istruzione, anche una WAIT o un altro SKIP; vAmiga e WinUAE saltano solo una MOVE. Tre titoli
+lo eseguono (Giana Sisters 1100 volte, Desert Strike 2, Rainbow Islands 1513 nelle sue liste precedenti). Tu hai deciso (Gate 0) di non correggerlo in R0585 e di
+aprire una riga di registro. Il testo della riga e' in docs/gate1/register_row.txt: dice cosa fanno modello ed emulatori, cita il nodo 0059 (salta "l'istruzione
+dopo") e il nodo 002A (salta "la MOVE che segue", con un "unless" che dice il contrario e che non uso), e dice che il trigger e' un titolo o una traccia in cui
+una WAIT o uno SKIP segue uno SKIP che scatta. Non cambia nessuna riga F di nessun titolo adesso.
+  a) Approvo il testo della riga come scritto (Recommended)
+  b) Approvo, ma cambio il trigger o le parole che indico io
+  c) Nessuna riga (lo lascio com'e', senza registro)
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q4  Il test vecchio che cambia e l'ordine rispetto a R0584 (due fatti pratici)
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. (1) Un'asserzione di tests/machine/test_copper.c ("uno SKIP che scatta su una MOVE vietata NON ferma il Copper") dice il contrario della regola: misurato al
+Gate 0, e' l'unica che cambia su quattro test del Copper (1 fallita). La regola del progetto: un test vecchio si cambia dove vive, con la nota "R0585", perche' una regola
+ratificata e' cambiata; i test nuovi stanno in releases/R0585_Copper_Skip_Halt/tests/host/. (2) La patch del Riferimento (l'undicesima) si taglia sopra quella di R0584, che
+non e' ancora congelata. Se R0584 non congela per prima, la mia patch diventa la decima: si ricalcola in modo meccanico (cambiano solo i numeri di riga e il conteggio nei controlli),
+senza riaprire nulla. R0585 si integra dopo R0584, come hai deciso.
+  a) Va bene cosi': asserzione cambiata dove vive, patch ricalcolata se serve (Recommended)
+  b) Aspetta: la patch si taglia solo quando R0584 e' congelata (la release si ferma finche' non lo e')
+  c) Il test vecchio non si cambia: lo lascio fallire come promemoria e metto la regola solo nei test nuovi (non raccomandato: il verify fallirebbe)
