@@ -134,7 +134,7 @@ R0584 - GATE 3 RECORD (2026-12-10): A the motor latch, B the CIA mirrors, C the 
 
 10. THE HOST BENCHMARK (evidence/bench_host.txt)  -  THE +3 % RULE IS EXCEEDED ON THE HOST, REPORTED, NOT RESOLVED HERE
 -----------------------------------------------------------------------------------------------------------------
-  Instrument: releases/R0584_Games_Campaign_Corrections/tests/host/bench_bus_r0584.c = R0545's bench_bus.c with its final-state digest adapted to today's chipset members
+  Instrument: releases/R0584_Games_Campaign_Corrections/tools/bench_bus_r0584.c (moved from tests/host/ at 11b) = R0545's bench_bus.c with its final-state digest adapted to today's chipset members
   (R0545's own no longer compiles: am_chipset_aud_flush, am_cia_sync, aud_percnt are gone; the timed loop is unchanged). Base = main 9d7aecb5 built by `git archive` in its own tree,
   same flags (Release, gcc -O2 harness); candidate = this tree's libaminds_machine.a. Five interleaved runs each, taskset -c 3, under the lock, 2,500 fields. The digests
   (steps, samples, state, stream) are EQUAL base against candidate on all three titles (the same simulation).
@@ -216,3 +216,19 @@ R0584 - GATE 3 RECORD (2026-12-10): A the motor latch, B the CIA mirrors, C the 
   chip-row offset mask, which the loop again carries unchanged). The tenth patch is recut: sha256 c4af08916e5e2d42bc9be9adba67c8cac431ec543ab991d2610be8815add217c, 5 files, 16 hunks (was 45e439d5..., 15);
   the declared hunks recut (recut_declared_r0584.sh); MANIFEST.sha256, reference/README.md row, reference_identity.out (by its recipe) and the check_smp_barrier.sh pins (four, each with its previous value) moved.
   The spec (section B, "Gate 3 departure") records the form. Deviation, stated: the spec's primary form (resolve_table) is NOT the form built; the reason is the measured cost above; the rule is unchanged.
+  IMAGES REBUILT at d02c8c7cee5f (build_r0584_images.sh, SOURCE_DATE_EPOCH=1795003200; check_rpi4_boot_image.sh 44 PASS on each; evidence/images_recovery.txt, evidence/cck_recovery.txt; the section 12 hashes are SUPERSEDED):
+    kernel8-r0584-f-spooky   1161996 B  sha256 107932e5ac16515ba006599c836be567e97652de20c5d62a8ac718af5bbb14cd
+    kernel8-r0584-h-wb13     1008904 B  sha256 edec4b41366eedf4758bdb198ac7dac13fdca0ac7abb670ea88fd74d930e6750   (board-hash id d02c8c7cee5f)
+    kernel8-r0584-shipped    1161980 B  sha256 3062a9943f4587813f65d3e68938b63ca48796ac34cfacb46bd75f352bea1833
+  check_cck_structure.sh (shipped against R0583's F ELF): SC0 PASS, SC1 SAME, every SC2 function SAME but am_memory_read16 (140 -> 144) and am_memory_write16 (128 -> 132), as above.
+  The run sheet (docs/gate3/run_sheet_it.txt) carries the new id and hashes. The sitting's failure injections (section 12) do not depend on the image bytes and were not rerun.
+  ORACLE AND GOLDENS at d02c8c7c (goldens_r0584_check.sh, oracle_r0584.sh, games_r0584.sh J=3; all under the lock): goldens UNCHANGED (workbench_13, capricorn_one, state_of_the_art); the Oracle PASS, eps = 0,
+  frames, audio and F lines EQUAL on state_of_the_art, capricorn_one, workbench_13, Spooky Town (18,500) and Eon disk A (5,700); the games: ORACLE kind PASS on all twelve (R0565's nine, crazy_cars_2, overlander,
+  live_and_let_die), base against corrected differing from field 949 / 2258 / 1752 exactly as section 7; REGRESS kind: impossible_mission_2 1502 from field 8501, the rest 0. No golden changed.
+  THE HOST VERIFY, four attempts, each stopped on the first failing step (the verify is a chain), the cause fixed or classified in turn:
+    1. NON-TIMING, mine: check_reference_correction_r0584.sh still required resolve_table's `r->offset &=` signature: corrected (the loop is the base's text again, `r.offset &=`).
+    2. and 3. and one more: R0541 T-TEARDOWN (b) "am_machine_cores_stop from inside a sink callback returns AM_ERROR_INVALID_ARGUMENT", the plain test twice and its ThreadSanitizer twin once: a TIMING race of
+       the test, pre-existing: standalone 8/8 PASS; under `nice -n 19 taskset -c 0,1` the base's test (main 9d7aecb5, built here) fails 7/12 and 8/12, the candidate's 8/12 and 8/12. Not a finding of this
+       release; the fourth attempt passed both. (Not in the brief's list of known flakes; added here.)
+    4. NON-TIMING, mine: tests/check_cia_lazy_structure.sh (a): the bench's final-state digest (bench_bus_r0584.c, 10 hits) reads chipset CIA fields and sat in tests/host/, which that check scans. The file moved to
+       releases/R0584_Games_Campaign_Corrections/tools/ (R0545's bench lived in tools/); bench_host_r0584.sh points there; the check passes.

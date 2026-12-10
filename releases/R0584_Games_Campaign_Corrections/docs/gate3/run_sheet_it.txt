@@ -1,4 +1,4 @@
-R0584 - BOZZA DELLA SCHEDA DI SEDUTA (due righe sulla scheda). Gate 3, 2026-12-10. Immagini costruite a 1c657496af33 (sorgenti identici a HEAD); sha256 in fondo.
+R0584 - BOZZA DELLA SCHEDA DI SEDUTA (due righe sulla scheda). Gate 3, 2026-12-10. Immagini costruite a d02c8c7cee5f (sorgenti identici a HEAD); sha256 in fondo.
 La validazione sulla scheda e' solo tua. Le immagini sono nella cartella di costruzione del Gate 3 (non in aminds-target-images): le consegna il coordinatore.
 Regola tua: ridurre al minimo e all'essenziale; ogni guasto previsto e' stato iniettato sul PC e mostrato distinguibile (docs/gate3_record.txt, sezione "guasti previsti").
 
@@ -11,8 +11,8 @@ Nota: il piano del Gate 0 chiamava la seconda riga "kernel8-r0584-shipped.img"; 
 Non sono righe (le decide il PC): Crazy Cars II (A), Overlander (B), Live and Let Die (C): Oracolo PASS sul PC.
 
 sha256 delle immagini:
-  kernel8-r0584-f-spooky.img  47b3acb356ae20a4cbf95c17918089cf0c9e43805823916cf026814e4c595ec8
-  kernel8-r0584-h-wb13.img    14a76a7848be965e6ce1c53def61e9f73b6ccf0d5efcb40a456a60ec973f25a8
-  kernel8-r0584-shipped.img   b91ff796b529fe4c11d89b5d198a1d00f3448bc49ac696d3cb4253a71b45d881  (non e' una riga)
+  kernel8-r0584-f-spooky.img  107932e5ac16515ba006599c836be567e97652de20c5d62a8ac718af5bbb14cd
+  kernel8-r0584-h-wb13.img    edec4b41366eedf4758bdb198ac7dac13fdca0ac7abb670ea88fd74d930e6750
+  kernel8-r0584-shipped.img   3062a9943f4587813f65d3e68938b63ca48796ac34cfacb46bd75f352bea1833  (non e' una riga)
 Cartella: /home/francesco/aminds-build/r0584-g3/images/out/ (da consegnare, non in aminds-target-images).
 Nota per te: il benchmark host supera +3 % (wb13 +3,4 %, spooky +4,9 %, sota +4,9 %; docs/gate3_record.txt sez. 10); la regola L di Spooky e' l'arbitro.

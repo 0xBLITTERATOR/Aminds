@@ -7,7 +7,7 @@ set -u
 BASE="$(cd "${1:?base dir}" && pwd)"; CAND="$(cd "${2:?candidate dir}" && pwd)"; mkdir -p "${3:?out}"; O="$(cd "$3" && pwd)"; N="${4:-7}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "$HERE/../../../.." && pwd)"
 ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; F=/home/francesco/Amiga_Floppy
-SRC="$HERE/bench_bus_r0584.c"
+SRC="$HERE/../../tools/bench_bus_r0584.c"   # Gate 3 11b: moved out of tests/ (R0561 check_cia_lazy_structure.sh (a) scans tests/ for chipset CIA field reads)
 for v in base cand; do
     d="$BASE"; [ "$v" = cand ] && d="$CAND"
     gcc -std=gnu17 -O2 -DNDEBUG -I "$d/include" "$SRC" "$d/libaminds_machine.a" -lm -o "$O/bench_$v" || { echo "[FAIL] cannot build bench_$v"; exit 2; }
