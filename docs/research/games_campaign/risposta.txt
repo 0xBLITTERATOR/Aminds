@@ -51,3 +51,10 @@ dire emendare quel comportamento. Cosa faccio?"
 convenzione dichiarata): in quale release la metto?"
   -> "a: nella release delle piccole (Recommended)"
      (Insieme a motore, specchi dei CIA e porta 1: una sola correzione del Riferimento, la decima, come R0565.)
+
+TERZA DOMANDA (2026-12-10), dopo rainbow_copper.txt e il suo controllo rainbow_copper_check.txt:
+"Rainbow" - "Rainbow Islands. Ho trovato la regola da WinUAE/vAmiga che avevi chiesto: se il Copper salta (SKIP) una
+scrittura verso un registro protetto, si ferma. [...] L'HRM non ne parla, quindi e' una convenzione con la tua deroga al
+§6.4. Dove la metto?"
+  -> "a: piccola release dopo R0584 (Recommended)"
+     (R0585, solo questa regola, emendamento di ADR-0027; R0584 va avanti senza riaprire nulla.)
