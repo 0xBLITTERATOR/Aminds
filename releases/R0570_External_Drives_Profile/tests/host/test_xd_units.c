@@ -160,6 +160,12 @@ static void group_b_mechanism(void)
     prb(m, 0x7Fu);
     (void)elapse(m, 8u);
     CHECK(m->ext[0].motor == 1u, "*** deselected, DF1 REMEMBERS its motor (Table 8-5: \"The drive will 'remember' the state of its motor\")");
+    /* [R0584 (ADR-0061 A4, C-DM11', RATIFIED 2026-12-10): the latch takes ON if MTRXD* was low in the PREVIOUS pin state OR is low in the new one. This
+     * step used to select DF2 straight after the 0x7F above, i.e. with MTRXD* low in the previous state and high in the new one - which C-DM11' latches ON
+     * (Crazy Cars II's pair). The premise of the assertion below is "high before, high after: off", so the previous state is made all-high first; the
+     * assertion is unchanged. Amended where it lives. Was: no prb(m, 0xFFu) here.] */
+    prb(m, 0xFFu);
+    (void)elapse(m, 8u);
     prb(m, PRB_SEL_OFF(2u));
     (void)elapse(m, 8u);
     prb(m, PRB_SEL_ON(2u));          /* MTRXD* low while DF2 is ALREADY selected */
