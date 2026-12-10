@@ -1,0 +1,91 @@
+R0584 - GATE 2 (ARCHITECTURE REVIEW), BLIND. 2026-12-10. Reviewer: Opus 5.5 (a deviation from the release document's "Sonnet" for Gate 2, by the
+coordinator's brief; the release document should record it, rule 14).
+Reviewed at branch r0584-gate0, commit 3fe281ff. Read: the Release Document, specs/spec.md, reference_correction_plan.md, goldens_plan.md,
+docs/gate1/adr_amendments.txt, docs/gate0_research.txt, docs/gate0/t2_sources.txt, risposte.txt, ratification_questions.txt (head), and the code
+(src/machine/am_drive.c, am_memory.c, reference/ twins, CMakeLists.txt), and the HRM copies in /home/francesco/ahrm_adcd21/txt.
+No emulator was run.
+
+HRM QUOTES CHECKED IN PLACE
+- node014B: "selects the CIAs when the upper three address bits are 101 ... CIAA is selected when A12 is low, A13 high; CIAB ... A12 high, A13 low ...
+  A11-A8 ... All other bits are don't cares ... CIAA = BFEr01; CIAB = BFDr00. Software must use byte accesses". Exact. The printed patterns
+  ("CIAA ... xx01 ... xxx0", "CIAB ... xx10 ... xxx1") DO contradict the prose in A13/A12 and in A0: the dissent is real and correctly described.
+- node01AA (MTRXD-: setup and hold 1.4 us, D flip-flop clocked by the high-to-low SELxB-): exact. node018F Table 8-5 PB7 ("Each drive will latch the
+  motor signal at the time its select signal turns on"): exact. The HRM is indeed silent on D changing at the clock edge.
+- The bit tables of the test addresses (T-B1 .. T-B5, T-B11) re-derived by hand: all correct (e.g. $BDE301 (A13,A12) = (1,0); $B9D200 (0,1); $B90301 (0,0);
+  $BFF301 (1,1); $9FE301 A23-A21 = 100; $A01300 (0,1) even = CIA-B).
+- Sites: am_drive.c:940 / reference am_drive.c:792 (the latch), am_memory.c:166 resolve_cycle (both trees), cia_for_cycle :274 (new, int) / :266 (Reference,
+  pointer, `return NULL`), prev = drive->prev_pins at :908, stored at :987-989: all as stated. Reference has 0 PAD2 hits, machine 7: as stated.
+
+FINDINGS
+
+1. [SHOULD] B's source treatment omits node00D3's "A0 0000 - BE FFFF  Reserved. Do not use." (and ADR-0016 D1 note c already cites it, 0016:106). The
+   mirrors are consistent with that row (reserved = a software rule; node014B = what the decode does), but A2.5 calls B "the manual ... not a convention beyond
+   the sources" and never names the apparent tension. Overlander uses the reserved range. Add one paragraph to A2.5 and A2.6: node00D3's row is read as
+   "software must not use", not "decode refuses", with that reading declared; and soften "the manual" to "the manual's decode sentence, read against
+   node00D3's reserved row". No rule changes; No Fabricated Knowledge (6.4) wants the tension recorded, as the node014B dissent is.
+
+2. [SHOULD] Process order. The Release Document (Next, D-2, D-5) says the ratification questions have NOT had the fresh-agent check (his 2026-11-25 rule) and
+   Gate 1's texts are unratified. Gate 2 changes to the texts (findings 1, 3, 4, 5, 6, 8) change the questions too. Order: apply this review, then the fresh
+   check on the questions (Q3, the corners, carries a new finding), then ask him once. Record in the Release Document that Gate 2 ran on Opus.
+
+3. [SHOULD] B, form of the second lookup (spec B.3). "A loop of at most two passes (for pass...)" is offered as one of two forms. A pass counter around the
+   table loop is not "no instruction on a table hit": it adds an initialisation (and possibly changes inlining/register allocation) on every hit, and the
+   hit path is the one SC2 and R0565's +2.4/+5.0 % measurement are about. Specify the helper form (a static resolve_table(masked,&r) called by the first
+   pass and by the fold) as the primary and the pass loop as forbidden unless the Gate 3 disassembly of am_memory_read16/write16 shows the hit path identical.
+   Also state the verification: compare the hit path (objdump of the inlined body, or the SC2 instruction count) against the base, not only the +3 % bench.
+
+4. [SHOULD] A, the "previous event" semantics (spec A, A4.3 (a)). prev_pins is refreshed at EVERY am_drive_pins_event: PRB writes, DDRB writes, CIA reset
+   (and, per am_machine.c:842/874, machine-side events). The emulators' prev_data is the previous PRB write. They differ if DDRB changes between the two
+   PRB writes (e.g. a loader that writes DDRB $FF after $7F, then $F3; the DDRB event re-stores the same pins, so usually no difference, but a DDRB write
+   that changes which pins are driven changes the level). A4.3(a) asserts the equivalence "for a software sequence of PRB writes". Add one test (T-A11:
+   $7F, DDRB write that leaves pins unchanged, $F3 -> 1) and one sentence naming the case where a DDRB-driven pin change counts as an event; or state it
+   under R-DM-MTR-PREV. Not a rule change.
+
+5. [SHOULD] Rollback and freeze-time guards are not in the Release Document or spec. Add: (a) the rollback image is kernel8-r0583-shipped (CLAUDE.md item 1);
+   (b) at Gate 5 check_cck_structure.sh's base moves to R0584's F image (it moved at R0583, R0561, R0582, R0580) and the "corrected N times" sentence and the
+   tag frozen-reference-r0584 are recorded (spec E.3 has the tag; the base move is absent); (c) the expected SC2 DIFFERS reading must be decided (accepted,
+   with Spooky rule L as the arbiter) BEFORE the image is built, not read afterwards.
+
+6. [SHOULD] Mutant coverage of the hot-path claim. B-M8 (early-out removed) is declared "equivalent, protected by the performance check". The performance
+   check is a +3 % host benchmark with a noise spread that R0565 measured at the same order as the effect. Either add an objdump-level assertion (the
+   early-out compare is present in cia_for_cycle's Reference and machine bodies; the twin check already compares text, so state that it covers the early-out
+   line) or drop the claim that the early-out is protected. Also B-M7's equivalence is correct (only A11-A8 and A0 are read by cia_for_cycle), but
+   resolve_cycle's offset (folded - base) for the untimed helpers differs under B-M7: harmless (a device window is refused), say so.
+
+7. [NIT] T-B11 writes CIA-B register 3 (DDRB = the drive's pins). A nonzero DDRB with PRB 0 asserts SEL0*, MTR* and so on and runs the drive latch (rule A)
+   as a side effect, in both trees. The test says it restores $00, but a pure-decode check should use register 2 (CIA-B DDRA, CIA-A DDRA), with the
+   printed patterns instantiated at r = 2 ($A01200-like even for CIA-B, $A02201-like odd for CIA-A; avoid reusing T-B2's own addresses).
+
+8. [NIT] T-B4 / T-B5 reads at corner and outside addresses: the expected value $00 is the machine's UNMAPPED/placeholder value; the two pinned emulators return
+   other values (R-CIA-CORNER-00/-11). Correctly recorded as rows; keep the test comment pointing at the rows so a later change of CC-49 is made in both.
+
+9. [NIT] Oracle limits, stated for the record. A and B are applied identically to both trees (the twin check enforces text equality), so the Oracle at epsilon = 0
+   cannot detect an error in the RULE, only a divergence between trees. The independent evidence is the new host tests and the three titles reaching play.
+   The acceptance paragraphs should say so (they currently read as if the Oracle PASS on Crazy Cars II/Overlander validated the rule). epsilon = 0 itself
+   is preserved: both trees change in the same statement; goldens are expected unchanged and the plan stops (not regenerates) if a line moves. Sound.
+
+10. [NIT] spec.md section A states T-A10 is "not built against the Reference (no AM_EXT_DRIVES)". Fine; add that the machine's default (non-XD) T-A cases and the
+   XD case share the one statement, so a mutant on the XD-only #ifdef branch (sel0_now using drive->sel_pin) is not killed by T-A1-T-A9: T-A10 covers it.
+   State that explicitly.
+
+11. [NIT] Wording: the Release Document header says "Gate 2 (blind, Sonnet)"; D-1 (trailer) is correct as recorded.
+
+C (PAD2 in the Reference), assessed: the macro approach is sound and consistent with R0578's TP-3.7; `aminds_reference_pad2` carrying the macro PUBLIC reaches
+all ten Reference sources, so the struct layout is consistent inside that target; the default Reference stays bit-identical provided the six blocks' #else
+text is the base text, which check_r0584_off_identity.sh (preprocessed identity, optionally the object hash) proves by output. Leaving out
+am_pointing_model_hash is correct (the Reference is not hashed; the hash is not called by the model). One thing for Gate 3 to confirm, not a finding: no
+Reference source other than am_pointing_model.c reads or sizes am_pointing_model_t members under the macro (am_machine.c embeds the struct; PUBLIC covers it).
+The src/hal/rpi4/main.c in the brief carries no PAD2 macro text (grep: 0 hits); the board option is AMINDS_USB_PAD2 in CMakeLists.txt (:4870-4910, :6180),
+unaffected by C. No board change from C, as the spec says.
+
+Also assessed, no finding: A's statement is minimal and the same in both trees; the sites and line numbers are right; the XD case shares the statement;
+no new state, size pins unchanged; B's fold is the identity on both windows, folds only (A13,A12) in {(1,0),(0,1)} with A23-A21 = 101, applies per
+byte so word/long accesses are covered by CC-1 (T-B6 covers odd/even lane and word/long writes), the untimed helpers go through the fold, the class is ESYNC
+through resolve_cycle, and the corners stay as the owner decided (his Q2 a) with rows. The amendment texts match his verbatim answers (Q2 a, Q3 a, Q4 a,
+Q5 a, Q6 a, Q7 a, Q8 a); A2.4's dissent from the emulators is honestly disclosed and not decided. Smallest correct change: respected (no refactor; D and E
+and the scratch gates kept out; the R0521 hash and R0565's header sentence not taken). The goldens plan (check, stop on difference, nothing regenerated) is
+sound and consistent with Gate 0's t3 measurement. The 3-title game list and the older-guard count amendments (nine to ten) are complete as far as I can
+see (eight guards plus the CMake echoes).
+
+VERDICT: PASS WITH CHANGES. No BLOCKING finding. Apply findings 1-6 (texts and specs only, no rule changes), run the fresh check on the ratification
+questions, then put the texts to the owner.
