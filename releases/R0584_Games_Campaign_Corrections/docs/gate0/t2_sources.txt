@@ -1,0 +1,247 @@
+R0584 GATE 0 - TASK 1 AND 2: THE MECHANISMS, THEIR SOURCES, THE TEXTS THEY AMEND
+2026-12-10. Host only. Sonnet 5.5 (the session's model; no deviation). Protocol: docs/guides/GATE0_RESEARCH_PROTOCOL.md
+(completeness; source weighting). Precedent: releases/R0565_Games_Corrections/docs/gate0/t2_sources.md.
+
+Labels: [established] quoted from the source; [inferred] ours; [hypothesis-grade] WinUAE / vAmiga read at the pinned
+commits (WinUAE 975a167c7636d563db1c8b3292f690b6f30e71d2 = 5.0.0, vAmiga 7ae9531039c54669eb821e748220652a3854d34b: the
+pins of R0476, R0563 and R0565), fetched on 2026-12-10 to /home/francesco/aminds-build/r0584-scratch/emusrc/ (never
+copied into the repository: GPL / MPL-2.0; only short quotations with file:line are kept, evidence/emulator_reading.txt);
+[unknown]. The campaign's own readings (pass2_A2, pass2_B2, pass2_C2, pass2_D on branch research-games-campaign) are the
+INPUT of this Gate, not its sources: A2 read WinUAE master, not the pin, so every WinUAE statement below was re-read at
+the pin.
+
+Corpus (A-iv): the AHRM local corpus /home/francesco/ahrm_adcd21/txt (745 files; node figures are not in the text);
+MC68000 UM and M68000 PRM (R0451 / R0563 / R0565, the sha256 in R0565's evidence/inputs_sha256.txt). The 8520 datasheet
+is NOT admitted (ADR-0022 CC-5) and was not consulted.
+
+Campaign scope reminder (his answers, risposta.txt, as received): Q1 "a: come R0565 (Recommended)", Q2 "a: piccole,
+poi prefetch (Recommended)", Q3 "b: regola da WinUAE/vAmiga", Q4 "a: fuori campo (Recommended)", "Audio IM2: a: prima la
+fonte (Recommended)", "Rainbow dove: a: nella release delle piccole (Recommended)". The 68000 prefetch queue, the
+protections and the disk titles are not in this release.
+
+=====================================================================================================
+A. THE DRIVE MOTOR LATCH WHEN SEL0* AND MTR* CHANGE IN ONE WRITE (crazy_cars_2)
+=====================================================================================================
+MECHANISM [established, host]. The game's trackloader writes $7F then $F3 to $BFD100 (CIA-B PRB) and then waits for
+RDY* low (CIA-A PRA bit 5). $7F: MTR* low, every select high. $F3: MTR* HIGH, SEL0* low. MTR* and SEL0* change in the
+SAME write. The model latches the motor from PB7 AFTER the write (convention C-DM11): the latch takes MTR* = 1 at the
+select edge, the motor is OFF, RDY* stays high, the loop never ends (A2: plain blue screen, motor 0 from field ~880).
+The game's own code (A2 section 1, disassembled from a field-945 dump): $2AB2E is the motor OFF sequence ($FF, $F7);
+$2AAEA is "motor on and spin up": $7F, $F3, a delay of about one second, then the RDY* wait. The title ran on real Amigas.
+
+WHERE IT LIVES (file:line, read at main 9d7aecb5).
+- src/machine/am_drive.c:926-941, the latch at :940 (`drive->motor = ((pins & AM_DRIVE_PIN_MOTOR) == 0u)`, on SEL0*'s
+  falling edge); reference/src/machine/am_drive.c:792 (identical text). `prev` is the previous pin level already carried
+  (prev_pins), so the change needs no new state.
+- ADR-0061 Decision 3.4 "Mechanism", docs/adr/0061-drive-and-medium.md:286-290: "When SEL0* and PB7 change in the same PRB
+  write, the latch takes the value after the write (C-DM11)"; its register row :840 ("C-DM11: SEL0* and PB7 in one write,
+  latch takes the new PB7 | convention | Platform Input | hardware evidence"). Last amendment letter on the file: A3
+  (ADR-0091, R0570), so this release's text is A4.
+
+SOURCES [established].
+- node0110 (External Disk Interface, J7, pin 8 MTRXD*): "Motor on data, clocked into drive's motor-on flip-flop by the
+  active transition of SELxB*. Guaranteed setup time is 1.4 usec. Guaranteed hold time is 1.4 usec."
+- node01AA (signals when driving a disk): "The system will always set MTRXD- at least 1.4 microseconds before it selects
+  the drive, and will not change MTRXD- for at least 1.4 microseconds after selecting the drive. ... a D flip-flop, whose
+  D input is the MTRXD- signal, and whose clock input is activated by the off-to-on (high-to-low) transition of its
+  SELxB- signal."
+- node018F Table 8-5 (PB7): "Each drive will latch the motor signal at the time its select signal turns on" (A2's quote).
+WHAT THE SOURCES DO NOT STATE (A-v). What the flip-flop holds when D changes at the same instant as its clock edge. The
+HRM states the rule the SYSTEM keeps (setup and hold of 1.4 us) and the game breaks it, so the manual is silent on the
+case; ADR-0061's C-DM11 is a registered CONVENTION (not a reading of the manual), trigger "hardware evidence".
+[inferred] The behaviour the game relies on is "the old level or the new level, whichever is low, turns the motor on".
+
+HYPOTHESIS-GRADE CROSS-CHECK (both pinned sources agree with each other, and disagree with C-DM11).
+- WinUAE 975a167c disk.cpp:3588-3606 (DISK_status): "motor on/off workings tested with small assembler code on real
+  Amiga 1200"; "if ((prev_data & 0x80) == 0 || (data & 0x80) == 0) { /* motor off: if motor bit = 0 in prevdata or data
+  -> turn motor on */ drive_motor (drv, 0); } else if (prev_data & 0x80) { drive_motor (drv, 1); }" on the select
+  transition. Motor ON iff MTR* was low before OR is low now.
+- vAmiga 7ae95310 Core/Peripherals/Drive/FloppyDrive.cpp:1426-1437: "The motor state can only change on a falling edge on
+  the select line ... Drive motor logic from SAE / UAE: if (!oldMtr || !newMtr) switchMotorOn(); else if (oldMtr)
+  switchMotorOff();". The same rule.
+- Both use the same rule "from SAE / UAE" (one origin); two pins, one lineage. Weight: hypothesis-grade, concordant.
+WEIGHING (B-i..B-iv). No primary source decides; the rule is an extension of an existing convention; it leaves every
+standard sequence unchanged ($7F,$77 = low in both; $FF,$F7 = high in both); the program that needs it ran on real
+hardware; both pins agree. It changes C-DM11 only for the case "MTR* high after, low before", which no sequence of the
+manual's (setup-respecting) ever produces. Class: a convention amendment, evidence class "original software", the
+class ADR-0036 A1 admits.
+
+WHAT CHANGES. The latch line in both trees (one condition); ADR-0061 Decision 3.4's sentence and register row :840 are
+ANNOTATED, not rewritten (frozen text is only annotated). C-DM11's trigger "hardware evidence" stays. New state: none.
+A Frozen Reference correction (the tenth), base plus patch (ADR-0023 A1).
+Regression the campaign did (A2): after_burner_ii, altered_beast, bubble_bobble identical. This Gate: section t3.
+
+=====================================================================================================
+B. THE CIA ADDRESS MIRRORS ($A00000-$BFFFFF) (overlander) - A MAP CHANGE, ARCHITECTURAL AUTHORITY (section 6.3)
+=====================================================================================================
+MECHANISM [established, host]. The game clears CIA-A CRA SPMODE with `andi.b #$BF,$BDEE01`, an alias of $BFEE01. The model
+decodes only $BFD000-$BFDFFF and $BFE000-$BFEFFF (src/machine/am_memory.c:139-140, reference/src/machine/am_memory.c:139-140);
+$BDEE01 is unclaimed, so the SPMODE clear is lost, the keyboard handshake never completes and the replayer waits forever
+(B2 section overlander).
+
+WHERE IT LIVES.
+- ADR-0016 (docs/adr/0016-historical-address-map.md): the window table of D1; H-M2 "no mirrors are modelled" (:356,
+  annotated by A1 for chip RAM, :375); Amendment A1 (R0565, :377) is the last, so this is A2.
+- ADR-0022 H-M2's disposition, docs/adr/0022-cia-8520-pair.md:485-492: "the mirrors across the wider $A00000-$BFFFFF
+  decode space are not [modelled], though both halves come from the same sentence of node014B. ... modelling the wider
+  mirrors is a map change that belongs to a map ADR, not a device ADR. H-M2 stays open with that boundary."
+
+SOURCES [established]. node014B (F 8520 Hardware Connection Details): "The system hardware selects the CIAs when the upper
+three address bits are 101. Furthermore, CIAA is selected when A12 is low, A13 high; CIAB is selected when A12 is high,
+A13 low. CIAA communicates on data bits 7-0, CIAB on data bits 15-8. Address bits A11, A10, A9, and A8 are used to
+specify which of the 16 internal registers you want to access. ... All other bits are don't cares." "CIAA = BFEr01;
+CIAB = BFDr00."
+A DISSENT INSIDE THE NODE [established, found by this Gate]. The same node prints the binary patterns "CIAA ... 101x
+xxxx xx01 rrrr xxxx xxx0; CIAB ... 101x xxxx xx10 rrrr xxxx xxx1": read bit by bit (A13,A12 = 0,1 for CIAA), they are
+the opposite of the prose (A12 low, A13 high) and of the two addresses it gives (BFE001 has A13=1,A12=0; BFD000 has
+A13=0,A12=1). The prose and the two addresses agree with each other and with the machine's own windows; the printed
+patterns are the dissent (their odd/even byte lanes agree with the prose: CIAA odd, CIAB even). The rule below follows
+the prose and the addresses. This is the kind of internal contradiction ADR-0027 records for node0052; it is recorded
+here and in the ADR draft, not absorbed.
+WHAT THE SOURCES DO NOT STATE. Nothing about the physical size of the mirror in a machine with less than a full 24-bit
+decode (the A500's Gary decodes the $A00000-$BFFFFF block as one chip-select region by the same sentence).
+
+HYPOTHESIS-GRADE CROSS-CHECK.
+- vAmiga 7ae95310 Core/Components/Memory/Memory.cpp:873-877: pages $A0-$BE are MemSrc::CIA_MIRROR, $BF is MemSrc::CIA
+  (the whole 24-bit block $A00000-$BFFFFF reaches the CIA code); peekCIA8 (:2231-2253) selects on bits 13..12 and the
+  byte lane: sel 0b10 odd = CIAA, sel 0b01 even = CIAB (the prose's decode; sel 00 and 11 differ and are the open
+  corner, below).
+- WinUAE 975a167c cia.cpp:2392-2420 (cia_bget): `switch (cia_chipselect(addr))`, odd = CIAA / even = CIAB in the two
+  single-select cases, the bank mapped over the whole block. The two agree with the prose on the mirror.
+WEIGHING. A primary source (node014B) states the mirror in so many words ("all other bits are don't cares"); the
+machine already models the don't-cares INSIDE the two 4 KB windows (ADR-0022 H-M2's own text) and left the ones ACROSS
+the block as "a map change"; the program needs it; both pins model it. This is not a convention beyond the sources:
+it is a source's sentence the machine only half-implemented. What remains a decision of his is the MAP CHANGE itself
+(section 6.3) and two corners the prose does not decide (below).
+TWO OPEN CORNERS (to be stated as register rows, not decided): (1) A13=A12=0 or both 1 (no select, or both selected):
+the node says one chip per case; the trial leaves them as today (unclaimed); vAmiga drives both chips on 00 (a bus
+conflict) and neither on 11. (2) Word and long accesses: "Software must use byte accesses". Unchanged here.
+
+WHAT CHANGES. A decode step in the memory map in both trees: for a 24-bit address with A23-A21 = 101 and (A13,A12) = (1,0)
+or (0,1), the access resolves as $BFE000 | (a & $FFF) or $BFD000 | (a & $FFF). It cannot be one more window-table row
+(the mirrors are non-contiguous: two 4 KB windows in every 16 KB for 128 repeats), so Gate 1 chooses between a fold
+function ahead of the table (what the trial does, `cia_canon`) and a second table; Gate 3 measures it in
+am_memory_read16/write16 (structure check SC2). ADR-0016 A2 with ADR-0022's H-M2 annotated as closed for the CIA block.
+New state: none. A Frozen Reference correction.
+Convention id: the next free in the CC series (R0565 took CC-46..CC-48; Gate 1 reads the file and fixes it).
+
+=====================================================================================================
+C. THE PORT-1 JOYSTICK (PAD2, R0578) IN THE FROZEN REFERENCE (live_and_let_die)
+=====================================================================================================
+MECHANISM [established, host]. R0578 (ADR-0034 Amendment A3, ratified 2026-12-03) gave the shipped machine a second player:
+with AM_CORES_USB_PAD2, player 2 owns the first port as a joystick (am_pointing_model.c, 116 added lines guarded by the
+macro, `#ifdef AM_CORES_USB_PAD2` at :149 :231 :271 :336 :345 :409 :472, constants in include/aminds/am_pointing_model.h).
+The Frozen Reference's pointing model (reference/src/machine/am_pointing_model.c, 328 lines against the machine's 440)
+has none of it (grep PAD2 in reference/: 0 hits). A script with "pad status 11" and "joy sw 0x40|bits" is applied by the
+machine and ignored by the Reference: the Oracle FAILS at field 4620 on live_and_let_die (B2, "TOOL-GAP of the
+comparison, not a divergence"). Any title that polls port 1 (JOY0DAT / PRA bit 6) has this problem.
+
+THIS IS NOT A HARDWARE QUESTION: it is the instrument's coverage. No AHRM source is needed beyond what R0578's ADR already
+cites. The correction is a pure addition: 0 lines deleted from the Reference's file (B2's own count, confirmed here:
+`diff reference/.../am_pointing_model.c src/.../am_pointing_model.c` has 0 lines unique to the Reference; the header's
+difference is the PAD2 block plus R0521's hash and comment text, see tools/scratch_patch_pointing_*.diff.txt).
+DESIGN QUESTIONS FOR GATE 1 (not decided here): (1) the Reference keeps the macro guard (dead unless the exporters are
+built with -DAM_CORES_USB_PAD2) or takes it unconditional; the Oracle's bench would define it for both exporters; (2) the
+Reference gets only the guarded additions, not R0521's hash function (the Reference's pointing model is not hashed).
+SOURCES: R0578's ADR-0034 A3 (docs/adr/0034-...md:1246) and its Gate 2; nothing new. Class: an addition to the instrument,
+no behaviour change for any build that does not define the macro (the shipped images before R0578 never did).
+WHAT CHANGES. The Reference's pointing model and header in the one correction patch. A tag with the others
+(frozen-reference-r0584). No machine change; no board change.
+
+=====================================================================================================
+D. THE COPPER PAST THE END OF ITS LIST (rainbow_islands) - THE PREMISE OF HIS "b" IS NOT FOUND IN THE PINNED SOURCES
+=====================================================================================================
+MECHANISM [established, host; C2 plus this Gate's own trace, evidence/rainbow_copper_excerpt.txt]. The game's Copper list
+(COP1LC=$214E) is four pairs: WAIT $FF01,$FF7E; WAIT $3001,$FF7E; MOVE INTREQ,$8010 (COPER); WAIT $FF7F,$FF7E. There is no
+$FFFF,$FFFE end. The last WAIT finishes at line 255, cck ~130 (WAIT HP=$7E = cck 126). The Copper then fetches the words
+that FOLLOW the list ($215E on), which are the game's own entry code, already executed once by the CPU and dead:
+  $4BFA,$EEA0 (MOVE to $1FA), $426D,$001A (WAIT), $41F9,$00DF (SKIP; skips the next MOVE to $000), $7FFF,$009A (WAIT),
+  $317C,$C000 (MOVE to $17C), $009A,$317C (MOVE INTENA<-$317C), $7FFF,$0096 (WAIT), $317C,$8200 (MOVE to $17C),
+  $0096,$43E8 (MOVE DMACON<-$43E8: clears DMAEN, COPEN, BPLEN, BLTEN, SPREN, AUD3).
+This Gate's trace (the machine at field ~3172 of its own count, line 255, cck 14 to 174): every one of those instructions
+is executed in turn; INTENA reads $4000 at the time (no source enabled: the CPU is POLLING INTREQR at $2248/$224E in
+supervisor mode, SR=$2014), so no interrupt can pre-empt. DMACON is cleared at cck 174; the screen goes black and silent.
+The model does what the AHRM says. HRM node0052: "Those it cannot affect at all are numbered $00 to $3E"; CDANG protects
+"$40 to $7E"; the machine (am_chipset.c:4736 cop_move_allowed, reference :4663) allows every offset >= $80, and halts the
+Copper on a refused MOVE (convention CC-18', ADR-0027 Amendment A1, R0458, "WinUAE and vAmiga halt too").
+
+WHAT THE PINNED SOURCES DO (read at the pins, this Gate; evidence/emulator_reading.txt).
+- WinUAE 975a167c custom.cpp:8204-8213 test_copper_dangerous: `addr < ((copcon & 2) ? (ecs_agnus ? 0 : 0x40) : 0x80)` ->
+  copper stop. Called at :10687 for every MOVE. Nothing else stops a MOVE. A write to an offset with no handler
+  (custom_wput_1's default, :15031) is "writing to read-only register causes read access": a harmless read.
+- vAmiga 7ae95310 Core/Components/Agnus/Copper/Copper.cpp:395-402 isIllegalAddress: `cdang ? (isOCS ? addr < 0x40 : false)
+  : addr < 0x80`; CopperEvents.cpp:144 "Stop the Copper if address is illegal". Nothing else.
+- BOTH treat a MOVE to $1C0-$1FC exactly as the machine does: it executes (as a write to an unused or ECS register). Both
+  compare a WAIT with the same V7-forced rule and the same ">=" the machine uses (WinUAE coppercomp, custom.cpp:10757-10799;
+  vAmiga Copper.cpp:228-247, where the horizontal compare adds 2 to the beam's cck, a two-colour-clock offset the machine
+  does not have: it moves the junk's start by 2 cck and cannot change what the junk is).
+FINDING [established by reading, not by running the emulators]: NEITHER pinned emulator contains a rule that halts the
+Copper at a MOVE to $1C0-$1FC (or at $1FA). The register-range rule of C2's trial (AM_COPFIX) is C2's own invention; it is
+not a rule "taken from WinUAE/vAmiga". Whether WinUAE or vAmiga actually play Rainbow Islands past this point, and why, is
+UNKNOWN to this Gate: it would need either a run of vAmiga (headless, as R0476 built it) or WinUAE on the ADF, neither done
+here (disk budget; the policy admits them as hypothesis-grade cross-checks, not as oracles). A static reading finds the
+Copper stream identical in all three machines up to the DMACON write, so the difference, if any, is elsewhere
+(candidates a run can decide: the interrupt and DMA timing of the CPU loop that writes the entry code; the order of the
+game's own DMACON/COP1LC writes against the vertical blank; what the loader leaves at $215E on a real machine).
+THE TRIAL (C2): halt on a MOVE to $1C0-$1FC; "a narrower reading (only $1FA) behaves the same for this stream".
+Range actually hit: this Gate counted, with AM_COPCNT, the MOVEs to $1C0-$1FC in every regression title (t3): see there.
+THE NARROWEST CONVENTION THAT MAKES RAINBOW ISLANDS PLAY (what the owner asked for in task 2): "a Copper MOVE to the
+register offset $1FA halts the Copper like a refused MOVE (CC-18')". Offset $1FA is the only one the stream's first
+junk instruction writes; $1FE (the NOOP register Copper lists use as padding) is untouched in every wider reading.
+IT IS A DECLARED CONVENTION WITH NO SOURCE IN THE PINNED EMULATORS, so it needs his explicit waiver of section 6.4 as a
+convention whose only evidence is "the title plays" (the class ADR-0036 A1 admits: original software), plus the honest
+statement that the mechanism may well be elsewhere. The draft text is in t4 (A2 to ADR-0027) with both options.
+WHAT THE OWNER DECIDED (his "b") DOES NOT MATCH WHAT WAS FOUND: he chose "regola da WinUAE/vAmiga ... presa ai commit
+fissati". There is no such rule. This is put back to him as Q1 (domande.txt), with the options: keep Rainbow Islands out
+(the Recommended one, §6.4), take the trial's rule under his declared waiver, or open a research run of vAmiga first.
+
+=====================================================================================================
+E. IMPOSSIBLE MISSION II: AUDIO datpend KEPT ACROSS A DMA STOP - THE HRM READ, AND THE VERDICT
+=====================================================================================================
+MECHANISM [established, host; pass2_D FINDING 1]. aud_arc IDLE -> DMA_START (src/machine/am_chipset.c:5814, reference/src/machine/am_chipset.c:5726) does not clear aud_datpend[ch]; a latched AUDxDAT write from before a DMA stop therefore fires 001->101 and
+AUDxIR on the first clock after DMA restarts, with no word fetched. Trial AM_AUDDATFIX (datpend = 0 before
+aud_state = DMA_START): IM2 reaches gameplay, Oracle PASS with the trial in both trees; it did NOT help sinbad or golden_axe.
+RATIFIED TEXTS IT AMENDS: ADR-0029 D1 (state, FOURTEEN fields, aud_datpend, "found STRUCTURALLY REQUIRED at Gate 3",
+docs/adr/0029-audio-dma.md:47-56) and D2's arcs (:98, 001->101 "AUDxON * AUDxDAT"); ADR-0041 (docs/adr/0041-audio-
+quiescence-gate.md:293-299, "the datpend left by the refused write drives 001->101 on the first clock with no word
+fetched, identically in both models: ADR-0029's behaviour"); R0432 G7(c) (releases/R0432_Audio_Quiescence_Gate/specs/
+audio_quiescence_implementation.md:433-436: "from (b), enabling DMA drives 000->001 and then 001->101 on the first clock with
+no word fetched, because datpend is still set - ADR-0029's behaviour, asserted here because obligation 6 names it").
+THE HRM, READ (the task's gate; copies: /home/francesco/ahrm_adcd21/txt/node00E4.txt, node00E5.txt, node00F2.txt, read in full).
+- node00E4 ("Joining Tones"): audio interrupts come after the DMA channel has read the location and length registers into
+  the back-up registers; "If you do not rewrite the registers, the current waveform will be repeated". It says nothing
+  about AUDxDAT, a data latch, or a DMA stop.
+- node00E5 ("Audio DMA Example"): "As soon as DMA starts, a. Copy to 'back-up' length register ... b. ... location ...
+  c. Create an interrupt ... d. Start retrieving audio data each allocated DMA time slot." Nothing about a pending data word.
+- node00F2 ("The Audio State Machine"): "In DMA-driven operation, transition to the 001 state occurs and DMA requests are sent to
+  Agnus as soon as DMA is turned on. Because of pipelining in Agnus, the first data word must be thrown away. State 101 is
+  entered as soon as this word arrives; a request for the next data word has already gone out." The legend: "AUDxDAT Audio
+  data load signal. Loads 16 bits of data to audio channel." and "AUDxIP/AUDxIR" as signals. The text of Figure 5-8 (the
+  diagram's arcs) is not in the corpus text; the repo's reading of it is ADR-0029 D2.
+READING. [established] The HRM states that 101 is entered "as soon as THIS word arrives", the first DMA word, and that
+AUDxDAT is a "load signal". It does NOT state that a data word written before a DMA stop is kept, nor that it is
+discarded, nor that the 001->101 arc can fire with no DMA word. [inferred, against the fix] "This word" in node00F2 is the
+word Agnus delivers in answer to the request raised at 000->001, which favours a fix; but "load signal" for a pulse that
+the model must hold across colour clocks (ADR-0029 D1: the 011->010 gate and 101->010 need persistence, and an
+independent simulator needed the same field) cannot be read both as a pulse and as a latch by the manual alone. The
+manual is SILENT on persistence and on clearing; the fix is therefore not "supported by the HRM": it is a reading of one
+sentence against a ratified structural decision.
+HYPOTHESIS-GRADE. WinUAE 975a167c audio.cpp:2433-2436 (AUDxDAT): `if (chan_ena) { cdp->dat = v; cdp->dat_written = true; }`
+(the flag is set only with DMA enabled on the channel) and dat_written is cleared at :1876, :1897, :2404; with DMA off a
+write goes through the "interrupt-driven" branch (:1683 `else if (cdp->dat_written && !isirq(nr))`). WinUAE therefore does
+not keep a data write across a DMA stop the way the machine does, but its control is the interrupt-driven branch, not the
+manual's figure; vAmiga's StateMachine.cpp was not read for this question (not needed once the HRM is silent).
+VERDICT (the owner's rule, "a: prima la fonte"): THE HRM DOES NOT SUPPORT CLEARING datpend. E STAYS OPEN and is NOT in
+R0584. Amendments of ADR-0029, ADR-0041 and R0432 G7(c) are NOT drafted. What E needs to enter a later release: hardware
+evidence (an A500 trace of an AUDxDAT write, a DMA stop and restart), or his admission of WinUAE's dat_written rule as the
+class of evidence for a declared convention (then a draft ADR-0029 Amendment with D1/D2 and G7(c) annotated). Row to add
+to the register: R-AUD-DATPEND. The scratch trial's result (t3) is kept as the evidence that a correction would be
+Oracle-clean and what it changes on the acceptance set.
+
+=====================================================================================================
+F. WHAT IS NOT IN R0584
+=====================================================================================================
+- The 68000 prefetch queue (ADR-0035 Decision 7: the source, Visual68000, is not in hand): a later release after its own
+  Gate 0 (his Q2 a). kings_quest_1, robocop_3 and possibly master_axe wait for it.
+- Protection and disk titles (his Q4 a): 17 or 18 titles.
+- E (above). - Rainbow Islands, if he answers Q1 with "keep it out".

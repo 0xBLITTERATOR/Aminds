@@ -1,0 +1,58 @@
+--- /home/francesco/aminds-build/r0584-gate0-wt/src/machine/am_memory.c	2026-12-10 07:42:27.232204989 +0100
++++ src/machine/am_memory.c	2026-12-10 07:47:51.180446664 +0100
+@@ -82,6 +82,7 @@
+  * CPU space is not a window (ADR-0016 D1/D2's one-line extension).
+  */
+ #include "aminds/am_memory.h"
++#include <stdlib.h>
+ #include "aminds/am_bus.h"
+ /* R0406 (ADR-0022 D3): the chipset header is included HERE and nowhere
+  * near am_memory.h - the same Alternative E3 discipline the bus header
+@@ -157,6 +158,21 @@
+  * resolved window's extent is the array bound; the retired
+  * in_range/wrap guards are not replaced (ADR-0016 C6).
+  */
++/* SCRATCH TRIAL (games campaign pass 2 B2): HRM node014B - the CIAs are selected when A23-A21 = 101; CIAA when A12 low and A13 high,
++ * CIAB when A12 high and A13 low; every other bit but A11-A8 is a don't-care. Fold the mirrors in $A00000-$BFFFFF onto the two windows. */
++static uint32_t cia_canon(uint32_t a)
++{
++    static int on = -1;
++    a &= 0x00FFFFFFu;
++    if (on < 0) { on = getenv("AM_CIAMIRROR") ? 1 : 0; }
++    if (on && (a >> 21) == 5u) {
++        uint32_t a13 = (a >> 13) & 1u, a12 = (a >> 12) & 1u;
++        if (a13 == 1u && a12 == 0u) { return 0x00BFE000u | (a & 0xFFFu); }
++        if (a13 == 0u && a12 == 1u) { return 0x00BFD000u | (a & 0xFFFu); }
++    }
++    return a;
++}
++
+ typedef struct resolved {
+     am_memory_region_kind_t kind;
+     uint32_t offset;      /* byte offset into the backing array (storage kinds only) */
+@@ -166,7 +182,7 @@
+ static resolved_t resolve_cycle(uint32_t address)
+ {
+     resolved_t r;
+-    uint32_t masked = address & 0x00FFFFFFu;
++    uint32_t masked = cia_canon(address);
+     size_t i;
+ 
+     for (i = 0u; i < sizeof(k_window_table) / sizeof(k_window_table[0]); i++) {
+@@ -206,7 +222,7 @@
+  */
+ static resolved_t resolve_timed_cycle(const am_memory_t *memory, uint32_t address)
+ {
+-    uint32_t masked = address & 0x00FFFFFFu;
++    uint32_t masked = cia_canon(address);
+     resolved_t r;
+ 
+     if (memory->overlay && masked < 0x00040000u) {
+@@ -274,6 +290,7 @@
+ static int cia_for_cycle(const am_memory_t *memory, uint32_t masked,
+                          uint8_t *out_reg)
+ {
++    masked = cia_canon(masked);
+     if (memory->chipset == NULL) {
+         return -1;
+     }

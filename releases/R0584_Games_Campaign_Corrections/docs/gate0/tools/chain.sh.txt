@@ -1,0 +1,4 @@
+#!/bin/bash
+cd /home/francesco/aminds-build/r0584-scratch
+while [ ! -f runs/workbench_13/summary.txt ] || [ ! -f runs/capricorn_one/summary.txt ] || [ ! -f runs/state_of_the_art/summary.txt ]; do sleep 5; done
+python3 -I runall2.py jobs.txt runall2.out workbench_13,capricorn_one,state_of_the_art

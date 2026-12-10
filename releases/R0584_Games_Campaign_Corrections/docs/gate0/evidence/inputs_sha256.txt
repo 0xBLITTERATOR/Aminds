@@ -1,0 +1,37 @@
+sha256 of every input read in place (never copied, never committed), R0584 Gate 0, 2026-12-10
+ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53  Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+87be9458d2d2fd8e3e2d4a793d58962b3d68d8a3a7723a1857c4862b70a58155  Amiga_Floppy/After Burner II (1989)(Activision)[cr QTX].adf
+372eca7f732cfe6b1e7b6c6fd37f2b55eed6e6ec6d54b83ccd136f9c9ab9b63c  Amiga_Floppy/Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).adf
+554d2f3aaa4129473311e26a895d317f7f1c1a5e5bbe69ca672f2e23475c856b  Amiga_Floppy/Batman - The Caped Crusader (1988)(Ocean)[cr VF - Beyonders][h TBD][t +1 Band].adf
+f4584ffcb0aed21521a13a61a2deb429160dcd4706a6ec3015baea3e6736330d  Amiga_Floppy/Blood Money (1989)(Psygnosis)[cr Orb](Disk 1 of 2).adf
+5e2b8603de039f3849842df9a762c66e944ebfddb65c716d184d9de8708321cb  Amiga_Floppy/Bomb Jack (1987)(Elite)[cr DF].adf
+782971fe0598be3eae4e60b9c8c40620fe37481a1f8647a9c8255bd8e130cdd3  Amiga_Floppy/Bubble Bobble.adf
+47d891f17eb474c6557a00c5c8b3cd6d2562f0aceafa1c037707ab8529b0eb1e  Amiga_Floppy/Capricorn One (Cydonia).adf
+6c25a94f9bcede74c1501a5d969b22e1146acd2e09ff637ba3ef6a4e2c9b31e9  Amiga_Floppy/Crazy Cars II (1989)(Titus).adf
+692771867bc9ea5635ef47f0dce8270c2a02a31ceae26865e0f9a11d83471cc1  Amiga_Floppy/Dan Dare III - The Escape! (1990)(Virgin Mastertronic)[cr Tristar][t +11 Tristar].adf
+a8042dacf77bbcfd740db18908444e6400cca11955db2ab7a3d44cfe1a2e9cb5  Amiga_Floppy/Die Hard 2 - Die Harder (1992)(Grandslam)[cr CSL][t +3 AYS].adf
+1379fdccd6d44f4da9bde483e07567d6c70479037f7c825a183ebaca9c42f96f  Amiga_Floppy/DStrike1.adf
+c12254ad3c346302b7dfa5a61546fb43c47582086efbce2171759d9f5e3a9f51  Amiga_Floppy/Firstsa1.adf
+49abed3cfd11e82d510f82fea6c2551e0b065430b71740c2e8f623c24911d2d7  Amiga_Floppy/Giana Sisters.adf
+992d7cde7a6c07ac9482af793f01750d0e454a10576fa26ebd57bc9d274cdaf4  Amiga_Floppy/Impossible Mission II (1988)(Novotrade)[cr LS - Software House][t +1 Thrust].adf
+d045434c4fba1913ecc514ef749cdd9fc34209152c073821ff1ea862af4fbef0  Amiga_Floppy/Live and Let Die - The Computer Game (1988)(Elite)[cr Band][t +2 Band].adf
+c82e3ff8b3062f08450824832f4bf63df7264c0e672e8541c8be8c923550d680  Amiga_Floppy/Overlander (1989)(Elite)[cr Trilogy][t +3 Trilogy][a].adf
+7f015c655489f0b4de858cb98d6e3dc373b399d915f258432efdede943a2f072  Amiga_Floppy/Rainbow Islands.adf
+428f3cff4bc46f471d9d94a705f38faa3c9c47d1051c764ce5ea2b77c488a4f4  Amiga_Floppy/R-type 2.adf
+f14908be8cdc27fe321600173bed592741082bad4300a8975f88dfe41910e882  Amiga_Floppy/Samurai - The Way of the Warrior (1992)(Impressions)[cr LSD].adf
+80bb65bc35fa00d50deb8859c33ecfd47f9dc178f62f2fcc89a0392c8e951627  Amiga_Floppy/Speedball 2.adf
+6eb968f6b97f22ed49322d99f7b142242fea458f82fcb91eff40ba52e6b4d703  Amiga_Floppy/State of the Art (Spaceballs).adf
+0666c5f2baad8d9aaa54fc88e4ffa0ebced08fc6bee4041cd2aff222ac2837d3  Amiga_Floppy/Strider (1989)(U.S. Gold)[cr VF][t +2 Trilogy].adf
+7784f07b26aa112c1fc3bf45c682df2b99979124c821af862670767a55236a00  Amiga_Floppy/SuperHangOn.adf
+9db639d2d84f8216315be0eedff1efdeac83b77c4a0018ffc18ee6fd2ed2b33c  Amiga_Floppy/Turbo Outrun (1989)(U.S. Gold)[cr Supreme][t +2 Supreme][a].adf
+921ccb7e662e0c281c3533a0a8e194eaa162abc8a4f35b79abb57249ad6dc4c5  Amiga_Floppy/Wb13_1.adf
+da0cd1e77f8fcb2ff8a62fd4f6bafe8c6f176da02ec22fd7d827e50dc00af2cd  Amiga_Floppy/Wings of Fury.adf
+2db860c02ae2f79afcc15040899411c0cd24f01a23c89b66a86f95a6a6ed93b6  aminds-build/games-survey/links/turrican.adf
+1570cb295ce1f4de9bb439787543a6784e0cdfb6d02b72da06cd7296afaadf34  aminds-build/games-survey/links/xenon.adf
+f590bd6f77a9cc76f595b3373b83eeba3abb95dc8e0e1d9ef5a2011c1c2ebd65  Aminds game/ARKANOID.ADF
+5e6fb3704cf0891069a94fe572afa21e478bc281c8a58b8fe7c3b2d0819add76  Aminds game/Double Dragon.adf
+4e48e19ae6e48da18ee9b6fe6075d93259f4a2d30fc12becbd897b017e5bb151  Aminds game/Last Ninja 3 (1991)(System 3)(Disk 1 of 2)[cr].adf
+4cb7d6e699ee2f33e68b6a0c29042d3e7a52a14de84f8b1faa8562802dbafee3  Aminds game/Lionheart (Thalion) A.adf
+4b062bbc95df4662809470c9b1235803b510cc7413951953cdb4e47ec0641671  Aminds game/PANG.ADF
+8f52e955a59fc44631ed0ec1a5885f3666a4af05d2f2d045961da47a1e642de3  Aminds game/Shinobi (1989)(Sales Curve)[cr PNA].adf
+90475426eca1ae9355a31e393d10548fe22c615e2f7ef007dc4a28b2d23d6817  Aminds game/TOKI.ADF

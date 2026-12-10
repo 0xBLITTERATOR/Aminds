@@ -1,0 +1,63 @@
+R0584 - DOMANDE PER FRANCESCO (Gate 0, 2026-12-10). Bozza: la fa partire l'agente, non e' ancora stata posta.
+
+Cosa ho trovato (dettagli: t2_sources.txt, t3_regression_cost.txt):
+- A  Crazy Cars II  - motore del drive: la regola "OR dei due livelli" e' quella di WinUAE e vAmiga ai commit fissati
+     (stessa origine, due letture); l'HRM non decide il caso (il gioco viola i 1,4 us di setup). Prova: Oracolo PASS.
+- B  Overlander     - specchi dei CIA: il nodo 014B dell'HRM lo dice ("tutti gli altri bit sono don't care"); la mappa lo
+     ignorava. Cambio di mappa: serve la TUA approvazione. Nota: lo stesso nodo stampa due volte la regola e i due
+     schemi binari sono scambiati rispetto al testo (A13/A12); seguo il testo e i due indirizzi.
+- C  Live and Let Die - la porta 1 (PAD2, R0578) manca nel Riferimento: solo uno strumento, nessun comportamento.
+- D  Rainbow Islands - LA FONTE CHE HAI SCELTO NON C'E'. Ho letto WinUAE 975a167c e vAmiga 7ae95310: entrambi fermano
+     il Copper solo sotto $40/$80, come il nostro modello. Nessuno dei due ferma una MOVE a $1C0-$1FC o $1FA: quella regola
+     e' della prova di C2, non loro. In piu' ho visto che le parole che il Copper esegue sono il codice di avvio del gioco,
+     gia' eseguito dalla CPU: la vera ragione per cui sul vero Amiga non succede puo' essere un'altra.
+- E  Impossible Mission II - ho letto i nodi 00E4, 00E5, 00F2 dell'HRM per intero: NON dicono che un dato audio scritto
+     prima dello stop del DMA vada scartato (ne' che resti). Per la tua regola ("a: prima la fonte") E RESTA APERTO e
+     NON entra in R0584.
+- Regressione (t3): vedi il risultato in fondo al file t3; l'insieme di accettazione non cambia nemmeno un campo.
+
+Q1. D (Rainbow Islands): la regola "da WinUAE/vAmiga" non esiste. Cosa faccio?
+    a) Rainbow Islands resta FUORI da R0584, e apro una ricerca breve (vAmiga senza finestra, come R0476) per scoprire cosa
+       ferma il suo Copper; entra in una release dopo se la ricerca trova una regola vera.  [Raccomandata]
+    b) Entra la convenzione stretta della prova: "una MOVE del Copper a $1FA ferma il Copper", dichiarata come convenzione
+       con la tua deroga esplicita al §6.4 (la sua unica prova: il gioco parte; potrebbe essere sbagliata altrove).
+    c) Come b ma larga: "una MOVE a $1C0-$1FC" (la prova di C2). Misurato: la larga CAMBIA Desert Strike (88 field da 13150,
+       titolo OK della campagna) e tocca Giana e Turbo Outrun; la stretta tocca solo Rainbow Islands.
+    Perche' a: §6.4; la regola di b/c non e' di WinUAE ne' di vAmiga, quindi non e' quello che hai deciso con "b".
+
+Q2. B (specchi dei CIA): approvi il cambio di mappa (ADR-0016 A2)?
+    a) Si': con A23-A21 = 101 gli accessi byte con A13=1,A12=0 vanno al CIA-A e con A13=0,A12=1 al CIA-B, come il testo del
+       nodo 014B; i due casi A13=A12 restano come oggi (righe di registro).  [Raccomandata]
+    b) No: Overlander resta fuori.
+    Perche' a: e' una frase della fonte che il modello implementava a meta'; la chiusura di H-M2 per il blocco CIA.
+
+Q3. A (motore del drive): amendo la convenzione C-DM11 in "motore acceso se MTR* era basso prima O e' basso dopo"?
+    a) Si' (ADR-0061 A4).  [Raccomandata]
+    b) No: Crazy Cars II resta fuori.
+    Perche' a: le sequenze standard ($7F,$77 e $FF,$F7) non cambiano; solo la scrittura che viola il setup.
+
+Q4. C (porta 1 nel Riferimento): come lo aggiungo?
+    a) Con la stessa macro AM_CORES_USB_PAD2 di R0578: il Riferimento di default non cambia in nulla; i banchi dell'Oracolo
+       compilano i due esportatori con la macro.  [Raccomandata]
+    b) Senza macro: il Riferimento ha sempre il secondo giocatore (cambia il banco di default).
+
+Q5. E (Impossible Mission II): confermi che resta aperto? (Misurato in scratch: la correzione cambierebbe State of the Art da field 432 e Capricorn One da 1076, cioe' i golden dell'acceptance set, senza fonte.)
+    a) Si': resta aperto, riga di registro R-AUD-DATPEND, nessun emendamento di ADR-0029/0041/R0432.  [Raccomandata]
+    b) Entra comunque come convenzione dichiarata (regola dat_written di WinUAE) con la tua deroga al §6.4.
+
+Q6. Una patch del Riferimento per tutta la release (la decima, tag frozen-reference-r0584)?
+    a) Si', come R0565.  [Raccomandata]
+    b) Una per correzione.
+
+Q7. Modello dei Gate 2 e 3 (decisione presa una volta al Gate 0, regola 13): nessuna delle correzioni porta nuovo stato
+    della CPU ne' architettura nuova (B e' una decodifica, D usa lo stato HALTED che c'e' gia').
+    a) Sonnet per tutti i Gate; Gate 2 cieco anche su Sonnet.  [Raccomandata]
+    b) Gate 2 e 3 su Opus, come R0565.
+    Perche' a: la regola 13 scatta solo con architettura nuova o stato CPU nuovo; B e D chiedono la TUA decisione (§6.3,
+    §6.4), non un modello piu' forte.
+
+Q8. Seduta sulla scheda (sitting_plan.txt): due righe (Spooky Town regola L; Workbench 1.3 Oracolo sulla scheda)?
+    a) Si', due righe.  [Raccomandata]
+    b) Una sola (Spooky Town).
+    Perche' a: B (e D, se entra) cambiano le funzioni calde del tick e di am_memory_read16/write16 (l'ELF base, letto: SC1 e
+    SC2 daranno DIFFERS); l'Oracolo sulla scheda e' l'unico che vede un errore di compilazione sulla scheda.

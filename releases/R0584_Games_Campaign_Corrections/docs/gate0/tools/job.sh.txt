@@ -1,0 +1,31 @@
+#!/bin/bash
+# job.sh NAME ADF FIELDS SCRIPT|- FMT(raw|spec|-) [EXTRA_ENV...]  (env tokens like AM_AUDDATFIX=1 are exported for the FIX runs only)
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+X=/home/francesco/aminds-build/r0584-scratch; FB=$X/build; BB=/home/francesco/aminds-build/games-campaign/build
+G=/home/francesco/aminds-build/r0584-gate0-wt/golden; CAMP=/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; adf=$2; N=$3; sc=$4; fmt=$5; shift 5
+R=$X/runs/$n; rm -rf $R; mkdir -p $R
+S=""; sa=()
+if [ "$sc" != "-" ]; then
+  if [ "$fmt" = spec ]; then python3 -I $CAMP/scripts/C2/mk.py.txt $sc > $R/script.txt; S=$R/script.txt; else S=$sc; fi
+  sa=(--script $S)
+fi
+st=(); [ -f $G/$n/stages.txt ] && st=(--stages $G/$n/stages.txt)
+t0=$(date +%s)
+# base machine (campaign build = main 9d7aecb5, no env)
+nice -n 19 $BB/refexport_new --rom $ROM --adf "$adf" --fields $N --title $n "${sa[@]}" "${st[@]}" --out $R/base_new.manifest 2> $R/base_new.err; echo $? > $R/base_new.rc
+# fixed pair
+( export AM_MOTORFIX=1 AM_CIAMIRROR=1 AM_COPFIX=1 AM_COPCNT=1; for e in "$@"; do export "$e"; done
+nice -n 19 $FB/refexport_new --rom $ROM --adf "$adf" --fields $N --title $n "${sa[@]}" "${st[@]}" --out $R/fix_new.manifest --rows $R/new.rows --audio $R/new.audio 2> $R/fix_new.err; echo $? > $R/fix_new.rc
+nice -n 19 $FB/refexport --rom $ROM --adf "$adf" --fields $N --title $n "${sa[@]}" "${st[@]}" --out $R/fix_ref.manifest --rows $R/ref.rows --audio $R/ref.audio 2> $R/fix_ref.err; echo $? > $R/fix_ref.rc )
+fo=$(nice -n 19 $BB/oracle frames --ref $R/ref.rows --new $R/new.rows 2>&1 | tail -1)
+ao=$(nice -n 19 $BB/oracle audio --ref $R/ref.audio --new $R/new.audio --manifest $R/fix_ref.manifest 2>&1 | tail -1)
+rm -f $R/*.rows $R/*.audio
+d=$(diff <(grep '^F ' $R/base_new.manifest) <(grep '^F ' $R/fix_new.manifest) | grep -c '^<'); first=$(diff <(grep '^F ' $R/base_new.manifest) <(grep '^F ' $R/fix_new.manifest) | grep -m1 '^<' | awk '{print $3}')
+fr=$(diff <(grep '^F ' $R/fix_ref.manifest) <(grep '^F ' $R/fix_new.manifest) | grep -c '^<')
+g=""; if [ -f $G/$n/manifest.txt ]; then g="golden_vs_fixref_F_diff=$(diff <(grep '^F ' $R/fix_ref.manifest) <(grep '^F ' $G/$n/manifest.txt) | grep -c '^<') golden_vs_baseref=skipped"; fi
+hits=$(grep -c COPHIT $R/fix_new.err)
+echo "$n fields=$N rc base/fixnew/fixref=$(cat $R/base_new.rc)/$(cat $R/fix_new.rc)/$(cat $R/fix_ref.rc) oracle_frames:[$fo] oracle_audio:[$ao] F_fixref_vs_fixnew_diff=$fr F_base_vs_fix_diff=$d${first:+ first_field=$first} cophit_lines=$hits $g wall=$(( $(date +%s)-t0 ))s" > $R/summary.txt
+cat $R/summary.txt
