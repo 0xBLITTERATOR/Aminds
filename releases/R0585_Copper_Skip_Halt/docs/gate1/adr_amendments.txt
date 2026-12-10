@@ -14,7 +14,8 @@ Based on Gate 0's draft (docs/gate0/t6_adr_draft.txt), refined by this Gate's re
   4. node002A's cycle statement is quoted: COPINS is generated "every Copper cycle except for the second (IR2) cycle of the MOVE instruction". "The protection
      applies at IR2 time" is therefore an INFERENCE (marked), not a quotation.
   5. The residue (a) of the timing is stated with both directions (the draft gave one).
-  6. Section A2.8's decisions are re-stated as his Q1-Q5 answers already received at Gate 0 plus the ratification of this text.
+  6. Section A2.8's decisions are re-stated as his Gate 0 answers Q1-Q5 (docs/gate0/risposte.txt) plus the ratification of this text.
+  7. A2.6 states the Manifest 2.3.1 reading for the Reference patch (Gate 2 finding 1).
 
 =====================================================================================================================================================
 ADR-0027 AMENDMENT A2 (R0585) - a taken SKIP does not step over a MOVE the Copper may not write: it halts (CC-50 : CC-18' extended)
@@ -74,7 +75,7 @@ A2.3 The decision.
   TIMING (his Q1 a, "spende i due slot"). The halt spends the refused MOVE's two slots, like CC-18' and like both emulators (both read IR2 before the protection test).
   DECLARED RESIDUES (stated, not tuned):
     (a) the refusal is decided at IR2 time (COPCON as of that slot); the decision "do not step over" is made at the SKIP's compare slot from the word then in
-        chip memory and COPCON then. A write to the skipped word or to COPCON in the interval (about four colour clocks) can make the two disagree in EITHER
+        chip memory and COPCON then. A write to the skipped word or to COPCON in the interval (about four colour clocks, longer where bitplane DMA denies the Copper its even slots) can make the two disagree in EITHER
         direction: peek "refused" / IR2 "allowed" EXECUTES the MOVE (the emulators skip it); peek "allowed" / IR2 "refused" SKIPS it (the emulators halt). The
         Copper cannot write COPCON ($02E is in its never range), so the writer is the CPU or the blitter. No measured title does it.
     (b) the halted Copper's PC is past both words, as after CC-18' and in the emulators (advancePC before the test).
@@ -105,7 +106,8 @@ A2.6 Consequences.
     It is amended where it lives (a ratified rule changed) and the new behaviour gets its own tests in R0585's tests/host/ (specs/spec.md sections 4-5).
     test_copper_skip_instant, test_agnus_skeleton and test_denise_collisions are unchanged (measured).
   - The acceptance set, R0565's nine titles and the campaign's other titles: unchanged, F line for F line (34 of 34; the rule fires 0 times; t3_regression.txt).
-    Rainbow Islands changes (first hit about field 1770, first F line that differs 1851) and plays level 1 (t2_proof.txt; Oracle PASS at epsilon = 0, 13,500 fields).
+    Rainbow Islands changes (first hit about field 1770, first F line that differs 1851, for the campaign's script, whose first click is at 35 s; the first hit follows the click) and plays level 1 (t2_proof.txt; Oracle PASS at epsilon = 0, 13,500 fields).
+  - THE MANIFEST 2.3.1 READING. 2.3.1 allows the Reference to be corrected "only to correct a behaviour shown wrong against the Authorized Technical Ground Truth (4.3.1) - never to follow the new machine". The primary ground truth is silent here (A2.2): the Reference is NOT shown wrong against a primary source. The reading offered to him: the Reference's Copper kills Rainbow Islands' display, a game that runs on a real A500 (the admitted class of A1.2/A1.3), so it is corrected under the declared convention CC-50 - the same ground as R0458's CC-18' - and not to follow the machine. A reading of 2.3.1 at the grade of the convention, not a finding; the Oracle at epsilon = 0 cannot test the rule (both trees carry it). If he does not ratify the reading, no Reference patch is cut and the title is not compared by the Oracle.
   - The Frozen Reference is corrected: the eleventh correction (after R0584's tenth), tag frozen-reference-r0585, one hunk in one file (specs/reference_correction_plan.md).
   - check_cck_structure.sh reads DIFFERS at SC1 (enter_one_cck.part.0, 3,612 -> 3,644 instructions, measured at Gate 0; SC2 SAME): a Spooky Town rule-L row and
     a board-Oracle row on Rainbow Islands in the sitting (spec section 9).
@@ -117,9 +119,9 @@ A2.7 Convention row (written into the register at Gate 5).
   software that runs). Declared under his 6.4 waiver.
 
 A2.8 Decisions (taken at Gate 0 and to ratify here).
-  Taken (docs/gate0/risposte.txt, all "a"): Q1 two slots spent; Q2 the any-instruction skip is a register row outside R0585; Q3 Sonnet for every Gate; Q4 two board
+  Taken at Gate 0 (docs/gate0/risposte.txt, all "a"; "Gate 0 Q1-Q5" there, not the ratification questions' numbers): Q1 two slots spent; Q2 the any-instruction skip is a register row outside R0585; Q3 Sonnet for every Gate; Q4 two board
   rows; Q5 one Reference patch, the eleventh. To ratify at Gate 1 with this text: (1) the rule as a declared convention under the 6.4 waiver (A2.2, A2.3);
-  (2) the timing and the two residues (A2.3); (3) the register row R-COP-SKIP-MOVEONLY's text (docs/gate1/register_row.txt). (docs/gate1/ratification_questions.txt.)
+  (2) the 2.3.1 reading for the Reference patch (A2.6); (3) the timing and the residue (A2.3); (4) the register row R-COP-SKIP-MOVEONLY's text (docs/gate1/register_row.txt). (docs/gate1/ratification_questions.txt.)
 
 A2.9 AMENDS / ANNOTATES (placed at Gate 3; every older text is annotated, never rewritten).
   | ADR-0027 text | place | annotation |
