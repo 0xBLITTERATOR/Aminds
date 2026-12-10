@@ -1,0 +1,33 @@
+diff --git a/src/machine/am_drive.c b/src/machine/am_drive.c
+index dabbeb4..47029df 100644
+--- a/src/machine/am_drive.c
++++ b/src/machine/am_drive.c
+@@ -808,6 +808,19 @@ am_status_t am_drive_pins_event(am_drive_t *drive, struct am_chipset *chipset,
+      * on the levels it produced gives for free, exactly as sampling once
+      * after the write did.
+      *
++     * [R0584 (ADR-0061 Amendment A4, RATIFIED 2026-12-10, his Q1 "a: ratifico
++     * A4 (Recommended)"; C-DM11'): C-DM11 is AMENDED, not withdrawn. At SEL0*'s
++     * falling edge the latch takes the motor ON if MTR* (PB7) was LOW in the
++     * pin state of the PREVIOUS event OR is LOW in the new one, and OFF only if
++     * HIGH in both; "previous" means the previous event's pin level, `prev`
++     * below (the level the last am_drive_pins_event left: a PRB or DDRB write,
++     * the CIA reset). The one case that changes is the select write that raises
++     * MTR* after it was low (Crazy Cars II's $7F then $F3); "high before, low
++     * after" and the standard motor-on and motor-off sequences latch as before.
++     * CONV-DT1's "PB7 may NOT be taken from prev_pins" (next paragraph) is
++     * about the CURRENT level of PB7, still read live from `pins`; the OR adds
++     * a second reading, of the stored level it had at the previous event (A4.3 (b)).]
++     *
+      * PB7 IS READ LIVE HERE, from `pins`, and this is the one asymmetry
+      * in the model (CONV-DT1). SEL0* and the other PB0-PB3 lines may be
+      * taken from `prev_pins` between events, because the closure above
+@@ -817,7 +830,7 @@ am_status_t am_drive_pins_event(am_drive_t *drive, struct am_chipset *chipset,
+      * always one of the three events, where the live level is here.
+      */
+     if (!sel0_prev && sel0_now) {
+-        drive->motor = (uint8_t)(((pins & AM_DRIVE_PIN_MOTOR) == 0u) ? 1u : 0u);
++        drive->motor = (uint8_t)((((pins & AM_DRIVE_PIN_MOTOR) == 0u) || ((prev & AM_DRIVE_PIN_MOTOR) == 0u)) ? 1u : 0u);
+     }
+ 
+     /*

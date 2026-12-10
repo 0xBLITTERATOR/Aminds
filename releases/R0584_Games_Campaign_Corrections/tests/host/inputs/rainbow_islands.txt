@@ -1,0 +1,19 @@
+25.0 fire
+35.0 click
+45.0 key space
+55.0 key return
+65.0 fire
+75.0 click
+85.0 key space
+95.0 key return
+105.0 fire
+115.0 click
+125.0 key space
+135.0 key return
+145.0 fire
+155.0 click
+165.0 key space
+175.0 key return
+185.0 fire
+195.0 click
+205.0 play 60

@@ -1,0 +1,16 @@
+25 click
+31 click
+85 key 5
+95 key 5
+115 click
+125 key space
+135 click
+145 key return
+155 click
+170 mouse 20 0 7
+172 mouse 0 24 4
+175 mouse 11 13 1
+180 click
+190 rclick
+200 click
+205 click
