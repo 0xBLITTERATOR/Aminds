@@ -1,4 +1,4 @@
-R0585 - DOMANDE PER FRANCESCO (Gate 0, 2026-12-10).
+R0585 - DOMANDE PER FRANCESCO (Gate 0, 2026-12-10; corrette dopo domande_check.txt, U1-U3).
 
 Cosa ho trovato (dettagli: t1_rule.txt, t2_proof.txt, t3_regression.txt, t4_board_cost.txt):
 - La regola (la tua "b: regola da WinUAE/vAmiga", come convenzione dichiarata con la tua deroga al 6.4): se uno SKIP del Copper scatta e
@@ -6,11 +6,11 @@ Cosa ho trovato (dettagli: t1_rule.txt, t2_proof.txt, t3_regression.txt, t4_boar
   CC-18', R0458) invece di scavalcarla. vAmiga 7ae95310 (CopperEvents.cpp :145 prima di :151) e WinUAE 975a167c (custom.cpp :10687 prima
   di :10693) fanno cosi'; l'HRM non dice nulla (nodi 0059, 002A, 0052, 0057).
 - Prova: con la regola, nella macchina e nel Riferimento, Rainbow Islands arriva al livello 1 con input (13500 campi; punteggio da 100 a
-  2150, arcobaleni, nemici, "ROUND 1 READY!"); Oracolo a epsilon = 0 su immagini e audio: PASS. Senza la regola il quadro resta nero e muto
+  2150, arcobaleni, nemici, "ROUND 1 READY!"); Oracolo a epsilon = 0 su immagini e audio: PASS. Senza la regola il quadro resta nero e l'audio quasi fermo (2 soli hash audio)
   (un solo hash di quadro dopo il campo 3400; con la regola 3045).
 - Regressione: tutti i 35 titoli della lista (insieme di accettazione, i 9 di R0565, i 23 della campagna). Su 34 la regola NON scatta mai e nessuna riga F cambia
   (macchina, Riferimento e macchina senza la regola hanno le stesse righe F; Oracolo PASS immagini e audio; i golden dell'insieme di accettazione
-  restano uguali). Cambia solo Rainbow Islands (9401 scatti, da campo 1851). Il costo sul PC: +0,2 % (entro il rumore).
+  restano uguali). Cambia solo Rainbow Islands (9401 scatti, il primo a circa campo 1770; la prima riga F che cambia e' al campo 1851). Il costo sul PC: +0,2 % (entro il rumore).
 - Scheda: SC1 di check_cck_structure.sh legge DIFFERS (misurato: enter_one_cck.part.0, 3612 -> 3644 istruzioni; SC2 tutte uguali), quindi
   la tua regola chiede la riga Spooky Town, regola L.
 - Nessuna escalation: nessuno stato nuovo (si usa HALTED di R0458), nessuna architettura nuova.
@@ -23,13 +23,14 @@ Q1. Quanto costa l'arresto? (la regola e il suo tempo)
     a) Spende i due slot, come CC-18' e come gli emulatori; nessuno stato nuovo.  [Raccomandata]
     b) Non li spende (la forma della ricerca): piu' semplice da dire, ma 4 CCK prima del vero e degli emulatori.
 
-Q2. La differenza "salta qualunque istruzione" (il modello salta WAIT e SKIP dopo uno SKIP; gli emulatori solo una MOVE). Cosa faccio?
+Q2. La differenza "salta qualunque istruzione" (il modello salta WAIT e SKIP dopo uno SKIP; gli emulatori solo una MOVE). Tre titoli la eseguono: Giana Sisters 1100 volte,
+    Desert Strike 2, Rainbow Islands 1513 (nelle sue liste precedenti). Cosa faccio?
     a) La apro come riga di registro (R-COP-SKIP-MOVEONLY), fuori da R0585: la regola di R0585 resta una sola.  [Raccomandata]
-    b) La correggo in R0585: cambia il modello per WAIT/SKIP dopo SKIP; non l'ho misurata sui titoli.
+    b) La correggo in R0585: cambia il modello per WAIT/SKIP dopo SKIP; l'effetto del cambiamento sui tre titoli non e' misurato (le loro righe F cambierebbero).
     c) Nessuna riga: la lascio com'e'.
 
 Q3. Che modello per Gate 2 e Gate 3 di R0585?  (nessuna escalation: nessuno stato o architettura nuovi)
-    a) Sonnet per tutti, come R0584.  [Raccomandata]
+    a) Sonnet per tutti, come richiesto per R0584.  [Raccomandata]
     b) Opus per Gate 2 (la revisione cieca), Sonnet per Gate 3.
 
 Q4. La seduta sulla scheda (Spooky Town regola L e' obbligatoria: SC1 legge DIFFERS; il resto e' una tua scelta). Quali righe?
