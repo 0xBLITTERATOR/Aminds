@@ -1,0 +1,27 @@
+R0585 - LE RISPOSTE DI FRANCESCO (Gate 0, 2026-12-10), parola per parola.
+Le domande sono domande.txt (corrette dopo domande_check.txt), poste con AskUserQuestion in due chiamate (Q1-Q4, poi Q5).
+
+Q1 "R0585, Rainbow Islands. Quando uno SKIP del Copper scatta su una MOVE che il Copper non può scrivere, il Copper si ferma. In quel
+   momento la MOVE è già stata letta: due slot, cioè 4 colour clock. La regola li spende?"
+   Opzioni: "a: spende i due slot (Recommended)" / "b: non li spende"
+   Risposta: "a: spende i due slot (Recommended)"
+
+Q2 "Dopo uno SKIP che scatta, il nostro modello salta qualunque istruzione, anche WAIT e SKIP; i due emulatori e l'HRM (nodo 002A)
+   saltano solo una MOVE. Tre titoli lo eseguono: Giana Sisters 1100 volte, Desert Strike 2 volte, Rainbow Islands 1513 volte nelle
+   sue liste precedenti. Cosa faccio?"
+   Opzioni: "a: riga di registro (Recommended)" / "b: correggo in R0585" / "c: nessuna riga"
+   Risposta: "a: riga di registro (Recommended)"
+
+Q3 "Che modello usiamo per i Gate 2 e 3 di R0585? Non c'è escalation: nessuno stato nuovo, nessuna architettura nuova."
+   Opzioni: "a: Sonnet per tutti (Recommended)" / "b: Opus al Gate 2"
+   Risposta: "a: Sonnet per tutti (Recommended)"
+
+Q4 "Seduta sulla scheda per R0585. La riga Spooky Town con la regola L è obbligatoria, perché la struttura del ciclo principale cambia
+   (da 3612 a 3644 istruzioni). Quali righe facciamo?"
+   Opzioni: "a: Spooky + Rainbow (Recommended)" / "b: Spooky + Workbench 1.3" / "c: solo Spooky"
+   Risposta: "a: Spooky + Rainbow (Recommended)"
+
+Q5 "R0585, il Riferimento Congelato. La regola è lo stesso testo nella macchina e nel Riferimento. R0585 si integra dopo R0584, che porta
+   la decima correzione del Riferimento. Come la tratto?"
+   Opzioni: "a: undicesima patch (Recommended)" / "b: nessuna patch"
+   Risposta: "a: undicesima patch (Recommended)"
