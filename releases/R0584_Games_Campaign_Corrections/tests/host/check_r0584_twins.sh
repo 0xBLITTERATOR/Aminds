@@ -2,7 +2,7 @@
 # R0584 (ADR-0061 A4, ADR-0016 A2, ADR-0034 A4; Gate 2): THE TWIN TEXTS. The three corrections are the same text in both trees - the new machine
 # (src/, include/) and the corrected Frozen Reference (reference/src, reference/include) - statement for statement (R0565's check_r0565_twins.sh shape):
 #   A  the motor latch statement in am_drive_pins_event, and the C-DM11' comment paragraph above it (equal);
-#   B  cia_fold, resolve_table and resolve_cycle (equal), the early-out line of cia_for_cycle (present EXACTLY ONCE per tree, equal but for the one
+#   B  cia_fold, resolve_fold and resolve_cycle (equal; Gate 3 record 11b: resolve_cycle's table loop is the base's own text, the fold is out of line in resolve_fold), the early-out line of cia_for_cycle (present EXACTLY ONCE per tree, equal but for the one
 #      declared substitution `return -1;` (machine, int result) / `return NULL;` (Reference, pointer result)), the fold call after it (once per tree);
 #   C  the Reference's am_pointing_model.c carries R0578's AM_CORES_USB_PAD2 blocks - the same text, in the same order, as the machine's file minus its
 #      one extra block (R0521's hash function, the last block, which is NOT carried) - and am_pointing_model.h's constants and members equal.
@@ -53,8 +53,8 @@ for t in (N, R):
 both("A the C-DM11' paragraph", lambda t: block(rd(t + "src/machine/am_drive.c"), "[R0584 (ADR-0061 Amendment A4,", "second reading, of the stored level it had at the previous event (A4.3 (b)).]"), "C-DM11'")
 # B
 both("B cia_fold", lambda t: block(rd(t + "src/machine/am_memory.c"), "static uint32_t cia_fold(", "    return masked;\n}"), "if (sel == 0x00001000u) { return 0x00BFD000u | (masked & 0x00000FFFu); }")
-both("B resolve_table", lambda t: func(rd(t + "src/machine/am_memory.c"), "resolve_table"), "r->offset &= (AM_MEMORY_CHIP_SIZE - 1u);")
-both("B resolve_cycle", lambda t: func(rd(t + "src/machine/am_memory.c"), "resolve_cycle"), "if (folded != masked && resolve_table(folded, &r)) {")
+both("B resolve_fold", lambda t: func(rd(t + "src/machine/am_memory.c"), "resolve_fold"), "r.offset = folded - k_window_table[i].base;")
+both("B resolve_cycle", lambda t: func(rd(t + "src/machine/am_memory.c"), "resolve_cycle"), "return resolve_fold(masked);")
 both("B the CIA-window row's annotation", lambda t: block(rd(t + "src/machine/am_memory.c"), "{ 0xBFD000u, 0xBFDFFFu,", "R0584 (ADR-0016 A2): the two CIA windows REPEAT"), "[R0584")
 EARLY = "if ((masked & 0x00E00000u) != 0x00A00000u) { return %s; }"
 for t, ret, nm in ((N, "-1", "the new machine"), (R, "NULL", "the Reference")):

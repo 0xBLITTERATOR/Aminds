@@ -1,0 +1,13 @@
+# R0584 Gate 3, section 11b: bench of the recovery (bench_bus_r0584.c, taskset -c 3, under the lock, 2,500 fields; medians of ms; base = main 9d7aecb5 libaminds_machine.a, cand = HEAD 05ba53a4 (helper form), v1 = the cold-fold form)
+# first probe (5 runs wb13, noisy machine): base 7305.2, cand 7447.7, A-only (cand with base am_memory.c) 7183.0
+# probe (7 wb13 / 5 spooky): wb13 base 7119.4 cand 7365.5 v1 7085.5; spooky base 9306.4 cand 9758.5 v1 9514.3 (min: base 8991.5, v1 8991.5)
+# final (7 runs each, interleaved base/v1/cand):
+spooky base_l 9304.4 min 9154.8 max 9670.2
+spooky var_v1 9322.2 min 8994.9 max 9698.3
+spooky cand_l 9888.7 min 9443.4 max 10261.4
+sota base_l 8087.3 min 8079.5 max 8363.1
+sota var_v1 8069.2 min 8052.5 max 8337.9
+sota cand_l 8550.9 min 8534.9 max 8593.5
+wb13 base_l 7563.0 min 7323.5 max 7716.4
+wb13 var_v1 7585.7 min 7311.6 max 7883.7
+wb13 cand_l 7829.8 min 7567.8 max 8495.8

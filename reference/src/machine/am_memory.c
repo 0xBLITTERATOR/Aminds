@@ -182,47 +182,53 @@ static uint32_t cia_fold(uint32_t masked)          /* masked = address & 0x00FFF
     return masked;
 }
 
-/* R0584 (ADR-0016 A2, Gate 2 finding 3): the table loop of resolve_cycle, moved UNCHANGED into a helper so that the fall-through can look the folded
- * address up once more; returns 1 on a row hit with `*r` filled, 0 when no row claims `masked`. */
-static int resolve_table(uint32_t masked, resolved_t *r)
+/* R0584 (ADR-0016 A2): the fall-through of resolve_cycle, out of line and cold: the table loop above is the base's own text and stays inline; only an
+ * access no row claims arrives here. Fold the CIA block, look the folded address up in the same table, else UNMAPPED. The folded address lands inside
+ * $BFD000-$BFDFFF or $BFE000-$BFEFFF, so the row found is a DEVICE row and the CHIP row's offset mask (the loop above) cannot apply to it. Gate 3 (the
+ * hit-path cost, record section 11b): the first form, the loop moved into a helper called twice, made resolve_cycle a real function and cost +3.4/+4.9 % on the host. */
+static __attribute__((noinline, cold)) resolved_t resolve_fold(uint32_t masked)
 {
+    resolved_t r;
+    uint32_t folded = cia_fold(masked);
     size_t i;
 
-    for (i = 0u; i < sizeof(k_window_table) / sizeof(k_window_table[0]); i++) {
-        if (masked >= k_window_table[i].base && masked <= k_window_table[i].limit) {
-            r->kind = k_window_table[i].kind;
-            r->offset = masked - k_window_table[i].base;
-            /* R0565 (ADR-0016 A1, CC-46): the CHIP row spans $000000-$1FFFFF and
-             * its 512 KB repeat - the offset is the address AND $7FFFF. One
-             * masking expression, so the table stays the one spelling of the map. */
-            if (r->kind == AM_MEMORY_REGION_CHIP) {
-                r->offset &= (AM_MEMORY_CHIP_SIZE - 1u);
+    if (folded != masked) {
+        for (i = 0u; i < sizeof(k_window_table) / sizeof(k_window_table[0]); i++) {
+            if (folded >= k_window_table[i].base && folded <= k_window_table[i].limit) {
+                r.kind = k_window_table[i].kind;
+                r.offset = folded - k_window_table[i].base;
+                r.cls = k_window_table[i].cls;
+                return r;
             }
-            r->cls = k_window_table[i].cls;
-            return 1;
         }
     }
-    return 0;
+    r.kind = AM_MEMORY_REGION_UNMAPPED;
+    r.offset = 0u;
+    r.cls = AM_BUS_ACCESS_UNCONDITIONED; /* H-M1's space never contends (ADR-0016 D1) */
+    return r;
 }
 
 static resolved_t resolve_cycle(uint32_t address)
 {
     resolved_t r;
     uint32_t masked = address & 0x00FFFFFFu;
-    uint32_t folded;
+    size_t i;
 
-    if (resolve_table(masked, &r)) {
-        return r;
+    for (i = 0u; i < sizeof(k_window_table) / sizeof(k_window_table[0]); i++) {
+        if (masked >= k_window_table[i].base && masked <= k_window_table[i].limit) {
+            r.kind = k_window_table[i].kind;
+            r.offset = masked - k_window_table[i].base;
+            /* R0565 (ADR-0016 A1, CC-46): the CHIP row spans $000000-$1FFFFF and
+             * its 512 KB repeat - the offset is the address AND $7FFFF. One
+             * masking expression, so the table stays the one spelling of the map. */
+            if (r.kind == AM_MEMORY_REGION_CHIP) {
+                r.offset &= (AM_MEMORY_CHIP_SIZE - 1u);
+            }
+            r.cls = k_window_table[i].cls;
+            return r;
+        }
     }
-    /* fall-through: no row claimed `masked`. R0584 (ADR-0016 A2): fold the CIA block, then look the folded address up in the same table. */
-    folded = cia_fold(masked);
-    if (folded != masked && resolve_table(folded, &r)) {
-        return r;
-    }
-    r.kind = AM_MEMORY_REGION_UNMAPPED;
-    r.offset = 0u;
-    r.cls = AM_BUS_ACCESS_UNCONDITIONED; /* H-M1's space never contends (ADR-0016 D1) */
-    return r;
+    return resolve_fold(masked);
 }
 
 /*

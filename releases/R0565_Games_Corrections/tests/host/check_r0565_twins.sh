@@ -80,7 +80,7 @@ for f, sig in (("src/machine/am_cpu.c", "static uint32_t ae_consumed_bytes(uint1
                ("src/machine/am_timing.c", "if (timing->vpos >= frame_line_count(timing)) {"), ("include/aminds/am_timing.h", "am_timing_set_field_long")):
     both(f"whole file {f}", lambda t, f=f: rd(t + f), sig)
 both("C the CHIP row", lambda t: block(rd(t + "src/machine/am_memory.c"), "{ 0x000000u, 0x1FFFFFu,", "\n"), "AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_ARBITRATED")
-both("C resolve_table (the offset mask)", lambda t: func(rd(t + "src/machine/am_memory.c"), "resolve_table"), "r->offset &= (AM_MEMORY_CHIP_SIZE - 1u);")   # R0584 (ADR-0016 A2): the table loop moved unchanged out of resolve_cycle into resolve_table (its out pointer is r); was resolve_cycle and "r.offset &= (AM_MEMORY_CHIP_SIZE - 1u);"
+both("C resolve_cycle (the offset mask)", lambda t: func(rd(t + "src/machine/am_memory.c"), "resolve_cycle"), "r.offset &= (AM_MEMORY_CHIP_SIZE - 1u);")
 # D: ONE DECLARED, EXACT SUBSTITUTION (ADR-0026 A3, addendum D-A3.1 (A3.2), RATIFIED by Francesco 2026-11-22, "a: ratifico (Recommended)"):
 # the new machine writes D's clause in an equivalent form (held over every input by check_d_addendum_equiv.sh) with its reason comment
 # above it; the Frozen Reference keeps the spec's text. D_OLD must occur EXACTLY ONCE in the Reference's bpl_ddf_window and D_NEW EXACTLY

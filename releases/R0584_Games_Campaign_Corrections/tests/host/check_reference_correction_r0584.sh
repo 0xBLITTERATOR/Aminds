@@ -8,7 +8,7 @@
 #   - strict application: the tenth patch is REFUSED against a base (the named commit plus the nine) with one context line altered, ACCEPTED against the unaltered
 #     base, and base + ten = reference/ exactly; GNU patch --fuzz=0 likewise, no .orig/.rej;
 #   - it touches exactly the five files of the plan, under a/src/machine and a/include/aminds only;
-#   - the signature lines are present in reference/ (the OR latch, cia_fold, the early-out, resolve_table, the PAD2 members and constants);
+#   - the signature lines are present in reference/ (the OR latch, cia_fold, the early-out, resolve_fold, the PAD2 members and constants);
 #   - the twin check (check_r0584_twins.sh) holds.
 # Nothing in the repository is modified: every tamper is made in a mktemp -d copy and removed on exit.
 set -u
@@ -127,11 +127,11 @@ echo "  (hunks: $(grep -c '^@@' "$P10"))"
 sig() { grep -qF -- "$2" "reference/$1" && ok "signature in reference/$1: $2" || bad "signature MISSING in reference/$1: $2"; }
 sig src/machine/am_drive.c '|| ((prev & AM_DRIVE_PIN_MOTOR) == 0u)) ? 1u : 0u);'
 sig src/machine/am_memory.c 'static uint32_t cia_fold(uint32_t masked)'
-sig src/machine/am_memory.c 'static int resolve_table(uint32_t masked, resolved_t *r)'
-sig src/machine/am_memory.c 'if (folded != masked && resolve_table(folded, &r)) {'
+sig src/machine/am_memory.c 'static __attribute__((noinline, cold)) resolved_t resolve_fold(uint32_t masked)'
+sig src/machine/am_memory.c 'return resolve_fold(masked);'
 sig src/machine/am_memory.c 'if ((masked & 0x00E00000u) != 0x00A00000u) { return NULL; }'
 sig src/machine/am_memory.c 'masked = cia_fold(masked);'
-sig src/machine/am_memory.c 'r->offset &= (AM_MEMORY_CHIP_SIZE - 1u);'
+sig src/machine/am_memory.c 'r.offset &= (AM_MEMORY_CHIP_SIZE - 1u);'
 sig include/aminds/am_pointing_model.h 'uint8_t  sw2;'
 sig include/aminds/am_pointing_model.h 'uint8_t  p2;'
 sig src/machine/am_pointing_model.c 'if (m->p2 == AM_PTR_P2_OWNED && (m->sw2 & 0x10u) != 0u) {'

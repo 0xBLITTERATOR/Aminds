@@ -112,7 +112,7 @@ sig src/machine/am_chipset.c 'chipset->dsk_synced = 0u;   /* R0565 (ADR-0031 A3,
 sig include/aminds/am_cia.h  '#define AM_CIA_SDR_OUT_UNDERFLOWS 16u'
 sig src/machine/am_cia.c     'cia->sdr_out_left = AM_CIA_SDR_OUT_UNDERFLOWS;'
 sig src/machine/am_memory.c  '{ 0x000000u, 0x1FFFFFu, AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_ARBITRATED },'
-sig src/machine/am_memory.c  'r->offset &= (AM_MEMORY_CHIP_SIZE - 1u);'   # R0584: the table loop moved unchanged into resolve_table (r is its out pointer); was 'r.offset &= ...'
+sig src/machine/am_memory.c  'r.offset &= (AM_MEMORY_CHIP_SIZE - 1u);'
 sig src/machine/am_chipset.c '|| clamped_stop == AM_CHIPSET_DDF_MAX)) {'
 sig src/machine/am_cpu.c     'static uint32_t ae_consumed_bytes(uint16_t op, uint8_t is_write)'
 sig src/machine/am_cpu.c     'out_cell->n = 34u; out_cell->r = 4u; out_cell->w = 3u; /* Trace, Table 8-14'

@@ -184,7 +184,7 @@ for R0583_DECL in "${ROOT}"/releases/R0583_NEON_Paths/tests/host/declared/src__m
     ( cd "${X}/base" && git apply "${R0583_DECL}" ) || { echo "  [FAIL] R0583's declared hunk ${R0583_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
 # [R0584 (ADR-0061 A4, ADR-0016 A2, RATIFIED by Francesco 2026-12-10, "a: ratifico A4 (Recommended)", "a: approvo, con la lettura (Recommended)"): the motor latch's OR (src/machine/am_drive.c) and the CIA block's
-# repeat (src/machine/am_memory.c: cia_fold, resolve_table, resolve_cycle's fall-through, cia_for_cycle's early-out and fold) are always on, so both files preprocess differently with AM_CORES
+# repeat (src/machine/am_memory.c: cia_fold, resolve_fold, resolve_cycle's fall-through, cia_for_cycle's early-out and fold) are always on, so both files preprocess differently with AM_CORES
 # undefined. Amended where it lives: R0584's declared hunks (releases/R0584_Games_Campaign_Corrections/tests/host/declared/, cut by recut_declared_r0584.sh against 09558f1d's text plus every earlier
 # declared hunk, R0583's method), applied strictly last - every other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's ... R0565's, R0580's,
 # R0561's and R0583's declared hunks.]

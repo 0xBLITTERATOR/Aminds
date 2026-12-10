@@ -2,7 +2,7 @@
 #
 # recut_declared_r0584.sh - R0584 Gate 3 (ADR-0061 A4, ADR-0016 A2, RATIFIED by Francesco 2026-12-10; R0583's recut_declared_r0583.sh, read, not edited).
 # Re-cuts R0584's DECLARED PATCHES for THE OFF PREPROCESSED IDENTITY (releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh, CS7):
-# src/machine/am_drive.c (the latch statement) and src/machine/am_memory.c (cia_fold, resolve_table, resolve_cycle's fall-through, cia_for_cycle's early-out
+# src/machine/am_drive.c (the latch statement) and src/machine/am_memory.c (cia_fold, resolve_fold, resolve_cycle's fall-through, cia_for_cycle's early-out
 # and fold) change their preprocessing with AM_CORES undefined - the two corrections are always on, not behind a macro. Cut against 09558f1d's text PLUS
 # EVERY EARLIER DECLARED HUNK, in the identity script's order, by applying R0584's own edit (git diff against the base B) to that sequence's copy of each file
 # and taking git diff --no-index - so every other byte of the OFF preprocessing is still held (R0583's method).

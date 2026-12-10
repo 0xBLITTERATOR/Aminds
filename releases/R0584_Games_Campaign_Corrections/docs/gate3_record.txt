@@ -184,3 +184,35 @@ R0584 - GATE 3 RECORD (2026-12-10): A the motor latch, B the CIA mirrors, C the 
   Gate 3 complete except the decisions it cannot take: (a) the host benchmark's +3.4 / +4.9 / +4.9 % against the +3 % threshold, (b) SC1/SC2 DIFFERS, (c) the board sitting (two rows).
   The tag frozen-reference-r0584 is NOT placed (at the freeze). The patch is reference/corrections/R0584_games_campaign_corrections.patch, sha256
   45e439d584795b82809dea58dc19fa237765c895126dbfbc0d6fa76d97242048 (5 files, 15 hunks).
+
+11b. HIT-PATH COST RECOVERY (2026-12-10, a second Gate 3 pass on section 9 and section 10; evidence/bench_recovery.txt, evidence/hitpath_read16.diff)
+-----------------------------------------------------------------------------------------------------------------------------------------------
+  Model in force: Sonnet 5.5, a delegated agent, bounded to about 3 h; the brief: diagnose, recover, keep B's behaviour exactly (T-B8 included), do not move the +3 % rule.
+  DIAGNOSIS. Section 9 said the accessors "got SHORTER" and did not investigate; the cause is lost inlining. In the base, resolve_cycle (the table loop) is inlined into every accessor
+  (am_memory.o has no resolve_cycle symbol). In the committed candidate (the helper form, resolve_table called twice) resolve_cycle is a real function: nm shows a 0x1dc-byte
+  resolve_cycle, and objdump shows 62 references to it. Every accessor that resolved through it (read8/16/32, write8/16/32, the storage sextet, path_word_read/write, timed_byte_read/write)
+  became smaller and paid a call plus a by-value resolved_t return per access, where the base had the loop inline with its constants folded in. That is the host cost: the +3.43 / +4.94 / +4.94 %.
+  It is not B's early-out (section 10: removing it did not help) and not A (a build of the candidate library with the base's am_memory.c, A alone, benched at the base's level).
+  FORMS TRIED (host libaminds_machine.a at -O3, bench_bus_r0584.c, taskset -c 3 under the lock, interleaved, 2,500 fields; board ELFs through check_cck_structure.sh against R0583's F ELF):
+    helper form (the committed one)              : +3.5 % wb13, +6.3 % spooky, +5.7 % sota (this machine, this run); SC1 DIFFERS; SC2 read16 140 -> 80, write16 128 -> 76
+    v1  loop = the base's text, fall-through calls resolve_fold (noinline, cold)   : wb13 +0.30 %, spooky +0.19 %, sota -0.22 % (medians; the minima of spooky equal the base's 8991 ms); SC1 SAME; SC2 140 -> 144, 128 -> 132
+    v3  as v1 without `cold` (noinline only)     : not benched; SC1 DIFFERS, SC2 140 -> 138, 128 -> 132 (cold is what keeps the layout)
+    v4  as v1, the call guarded by A23-A21 = 101 : not benched; SC1 DIFFERS, SC2 140 -> 148, 128 -> 136
+    v5  as v1 with noipa instead of noinline     : not benched; SC1 SAME, SC2 140 -> 152, 128 -> 152
+    v2  as v1 and cia_for_cycle's alias moved out of line (cia_decode / cia_alias, the early-out gone): not benched; SC1 SAME, SC2 144 and 132 as v1 (so the SC2 residue is not cia_for_cycle's)
+    v1b as v1 with the base's cia_for_cycle      : not benched; SC1 SAME, SC2 144 and 132 (the residue is resolve_cycle's call to resolve_fold alone)
+    Form 2 (the range test before the loop) and __builtin_expect were NOT built: v1 is inside the rule by two orders of magnitude, and form 2 adds an instruction on every table hit, which the
+    constraint forbids; the spec keeps it only if form 1 does not build, and the cold-fold form is form 1's own shape (loop first, fold on the fall-through).
+  THE FORM KEPT: v1. resolve_cycle's loop is the base's own text, unchanged and inline; its fall-through is `return resolve_fold(masked);`, resolve_fold being
+  static __attribute__((noinline, cold)): cia_fold, one lookup of the folded address in the same table (it lands only in the two DEVICE rows, so the CHIP row's offset mask cannot apply), else the same
+  UNMAPPED triple. There is no resolve_table. cia_for_cycle is as committed (the early-out, then cia_fold). Behaviour is the helper form's: R0584's tests, T-B1..T-B9 and the mutants are unchanged.
+  SC1 (enter_one_cck.part.0): SAME STRUCTURE, 3612 instructions, 715 branch targets equal (was DIFFERS). SC2 am_memory_read16 / write16: STILL DIFFER, by +4 instructions each (140 -> 144, 128 -> 132)
+  instead of -60 / -52, and the difference is layout and registers, not work: hitpath_read16.diff shows the same instruction multiset on the chip-RAM / ROM / custom-block / CIA-window paths -
+  the frame is 80 bytes instead of 64 (one more callee-saved slot for the call to resolve_fold), `mov w7,w1` is hoisted before the overlay test, the `mov w4,#1; tst w1,#0xfc0000` pair is duplicated
+  on the overlay-on path (tail duplication) and a few temporaries are renamed (w2 -> w1, w1 -> w0 / w3). The extra instructions are on the overlay-on side and in the prologue; the chip RAM table-hit
+  sequence (tst #0xe00000; b.eq) is the same two instructions. SC2 SAME was not reached by any of the forms above; the spec's constraint is read on the instruction multiset and on the bench, and
+  the sitting's rule L remains the arbiter on the board.
+  The Reference's copy of the fold is the same text (check_r0584_twins.sh: resolve_fold replaces resolve_table in rule B; the R0565 twins and reference-correction scripts are back to their base text for the
+  chip-row offset mask, which the loop again carries unchanged). The tenth patch is recut: sha256 c4af08916e5e2d42bc9be9adba67c8cac431ec543ab991d2610be8815add217c, 5 files, 16 hunks (was 45e439d5..., 15);
+  the declared hunks recut (recut_declared_r0584.sh); MANIFEST.sha256, reference/README.md row, reference_identity.out (by its recipe) and the check_smp_barrier.sh pins (four, each with its previous value) moved.
+  The spec (section B, "Gate 3 departure") records the form. Deviation, stated: the spec's primary form (resolve_table) is NOT the form built; the reason is the measured cost above; the rule is unchanged.
