@@ -1,0 +1,117 @@
+R0584 Gate 3 - the tests written first, run on the BASE trees (worktree r0584-gate0 at bee836ec, src/ and reference/ unchanged; the CMake blocks and the tests are the only additions).
+Build: TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 cmake --build host (Release). The 'corrected' in a Reference tree's name is the tree-name string of the harness: here it is the BASE.
+
+=== test_camp_a_motor
+  [FAIL] *** T-A1: $7F then $F3 (Crazy Cars II's pair: MTR* low, then MTR* high with SEL0* low): motor 0, want 1
+  [PASS] *** T-A2: $7F, $77 (the standard motor-on): motor 1, want 1
+  [PASS] *** T-A3: motor on, then $FF, $F7 (high in both: the standard motor-off): motor 0, want 0
+  [PASS] *** T-A4: $FF, $F7 from power-up: motor 0, want 0
+  [PASS] *** T-A5: $FF, $77 (high before, low after: the existing C-DM11 case): motor 1, want 1
+  [PASS] *** T-A6: motor on, then $F7 (MTR* rises, SEL0* unchanged: no falling edge): motor 1, want 1 (the latch is clocked by SEL0*'s falling edge alone)
+  [PASS] *** T-A7: $7F, $FF, $F3 (MTR* low two events ago, high in the event just before): motor 0, want 0 ("previous" is ONE event back)
+  [PASS] *** T-A8: motor on, $FF (SEL0* rises, no latch), then $F3 (SEL0* falls, MTR* high before and after): motor 0, want 0 (the OR does not hold the motor on)
+  [FAIL] *** T-A9: $7F, $7F, $F3 (a no-edge repeat, then the edge): motor 0, want 1 (prev is the repeated $7F's level)
+  [FAIL] *** T-A11: $7F, DDRB := $FF again (an event, same pins), $F3: motor 0, want 1 ("previous" is the level the last event left)
+test_camp_a_motor (the machine tree): 11 checks, 3 failed
+
+=== test_camp_a_motor_ref
+  [FAIL] *** T-A1: $7F then $F3 (Crazy Cars II's pair: MTR* low, then MTR* high with SEL0* low): motor 0, want 1
+  [PASS] *** T-A2: $7F, $77 (the standard motor-on): motor 1, want 1
+  [PASS] *** T-A3: motor on, then $FF, $F7 (high in both: the standard motor-off): motor 0, want 0
+  [PASS] *** T-A4: $FF, $F7 from power-up: motor 0, want 0
+  [PASS] *** T-A5: $FF, $77 (high before, low after: the existing C-DM11 case): motor 1, want 1
+  [PASS] *** T-A6: motor on, then $F7 (MTR* rises, SEL0* unchanged: no falling edge): motor 1, want 1 (the latch is clocked by SEL0*'s falling edge alone)
+  [PASS] *** T-A7: $7F, $FF, $F3 (MTR* low two events ago, high in the event just before): motor 0, want 0 ("previous" is ONE event back)
+  [PASS] *** T-A8: motor on, $FF (SEL0* rises, no latch), then $F3 (SEL0* falls, MTR* high before and after): motor 0, want 0 (the OR does not hold the motor on)
+  [FAIL] *** T-A9: $7F, $7F, $F3 (a no-edge repeat, then the edge): motor 0, want 1 (prev is the repeated $7F's level)
+  [FAIL] *** T-A11: $7F, DDRB := $FF again (an event, same pins), $F3: motor 0, want 1 ("previous" is the level the last event left)
+test_camp_a_motor (the FROZEN REFERENCE tree (corrected)): 11 checks, 3 failed
+
+=== test_camp_a_motor_xd
+  [FAIL] *** T-A1: $7F then $F3 (Crazy Cars II's pair: MTR* low, then MTR* high with SEL0* low): motor 0, want 1
+  [PASS] *** T-A2: $7F, $77 (the standard motor-on): motor 1, want 1
+  [PASS] *** T-A3: motor on, then $FF, $F7 (high in both: the standard motor-off): motor 0, want 0
+  [PASS] *** T-A4: $FF, $F7 from power-up: motor 0, want 0
+  [PASS] *** T-A5: $FF, $77 (high before, low after: the existing C-DM11 case): motor 1, want 1
+  [PASS] *** T-A6: motor on, then $F7 (MTR* rises, SEL0* unchanged: no falling edge): motor 1, want 1 (the latch is clocked by SEL0*'s falling edge alone)
+  [PASS] *** T-A7: $7F, $FF, $F3 (MTR* low two events ago, high in the event just before): motor 0, want 0 ("previous" is ONE event back)
+  [PASS] *** T-A8: motor on, $FF (SEL0* rises, no latch), then $F3 (SEL0* falls, MTR* high before and after): motor 0, want 0 (the OR does not hold the motor on)
+  [FAIL] *** T-A9: $7F, $7F, $F3 (a no-edge repeat, then the edge): motor 0, want 1 (prev is the repeated $7F's level)
+  [FAIL] *** T-A11: $7F, DDRB := $FF again (an event, same pins), $F3: motor 0, want 1 ("previous" is the level the last event left)
+  [FAIL] *** T-A10: DF1 attached, $7F then $EF: DF1 motor 0 (want 1), DF0 motor 0 (want 0: SEL0* never fell)
+test_camp_a_motor (the machine tree): 12 checks, 4 failed
+
+=== test_camp_b_cia
+  [FAIL] *** T-B1: write8 $5A at $BDE301: read8 $BFE301 = $00, read8 of the alias = $00 (want $5A both)
+  [FAIL] *** T-B1: write8 $4B at $B3E301: read8 $BFE301 = $00, read8 of the alias = $00 (want $4B both)
+  [FAIL] *** T-B1: write8 $78 at $BEE301: read8 $BFE301 = $00, read8 of the alias = $00 (want $78 both)
+  [FAIL] *** T-B1: write8 $69 at $A02301: read8 $BFE301 = $00, read8 of the alias = $00 (want $69 both)
+  [FAIL] *** T-B2: write8 $3C at $B9D200: read8 $BFD200 = $00, read8 of the alias = $00 (want $3C both)
+  [FAIL] *** T-B2: write8 $2D at $B1D200: read8 $BFD200 = $00, read8 of the alias = $00 (want $2D both)
+  [FAIL] *** T-B2: write8 $1E at $BED200: read8 $BFD200 = $00, read8 of the alias = $00 (want $1E both)
+  [FAIL] *** T-B2: write8 $0F at $A01200: read8 $BFD200 = $00, read8 of the alias = $00 (want $0F both)
+  [FAIL] *** T-B3: write8 $11 at $BFE301, read8 $BDE301 = $00 (want $11)
+  [FAIL] *** T-B3: write8 $22 at $BFD200, read8 $B9D200 = $00 (want $22)
+T-B4: the corners are UNMAPPED, as today (R-CIA-CORNER-00, R-CIA-CORNER-11)
+  [PASS] *** T-B4: every corner write is AM_OK and every corner read is $00 (the UNMAPPED value, CC-49): 10 of 10
+  [PASS] *** T-B4: CIA-A DDRB ($00) and CIA-B DDRA ($00) still $00, read at the CANONICAL windows
+T-B5: outside the block (A23-A21 != 101) nothing aliases
+  [PASS] *** T-B5: write8 $77 at $9FE301 $DFE301 $E3E301 $5DE301: each read8 = $00 (the UNMAPPED / placeholder value, CC-49; 0 bad)
+  [PASS] *** T-B5: CIA-A DDRB still $00 ($00)
+  [FAIL] *** T-B6: write16 $A55A at $BDE300: the odd byte reaches CIA-A DDRB = $00 (want $5A); the even byte nothing (CC-1)
+  [FAIL] *** T-B6: write16 $A55A at $B9D200: the even byte reaches CIA-B DDRA = $00 (want $A5); the odd byte nothing
+  [FAIL] *** T-B6: write32 $11223344 at $BDE300: four byte cycles, the odd ones ($22, $44) reach CIA-A DDRB in order: DDRB = $00 (want $44)
+  [FAIL] *** T-B7: after 4,096 writes (seed $5A17B0C0) the two chipsets are state-equal
+  [FAIL] *** T-B7: the two am_cia_t pairs are memcmp-equal
+  [FAIL] *** T-B8: alias and canonical read cost the same CCK at every one of 10 phases (10 mismatches)
+  [PASS] T-B8 (instrument): the canonical cost varies with the phase (8 of 9 differ from phase 0): the E clock is seen
+T-B9: the storage helpers and the bench posture
+  [PASS] *** T-B9: storage write16 status alias 1 / canonical 1, read16 status alias 1 / canonical 1 (want equal: the device window's refusal, U6)
+  [PASS] T-B9: a bare am_memory_init (no chipset)
+  [PASS] *** T-B9: no chipset: write8 at $BDE301 is AM_OK and read8 is $00 (want $00, the window's placeholder)
+  [FAIL] *** T-B11: $B592AA (printed CIAA pattern) reaches CIA-B's DDRA ($BFD200 = $00, want $6B), not CIA-A's ($BFE201 = $00, want $00)
+  [FAIL] *** T-B11: $B5A2AB (printed CIAB pattern) reaches CIA-A's DDRA ($BFE201 = $00, want $9C), not CIA-B's ($BFD200 = $00, want $6B, unchanged)
+test_camp_b_cia (the machine tree): 28 checks, 18 failed
+
+=== test_camp_b_cia_ref
+  [FAIL] *** T-B1: write8 $5A at $BDE301: read8 $BFE301 = $00, read8 of the alias = $00 (want $5A both)
+  [FAIL] *** T-B1: write8 $4B at $B3E301: read8 $BFE301 = $00, read8 of the alias = $00 (want $4B both)
+  [FAIL] *** T-B1: write8 $78 at $BEE301: read8 $BFE301 = $00, read8 of the alias = $00 (want $78 both)
+  [FAIL] *** T-B1: write8 $69 at $A02301: read8 $BFE301 = $00, read8 of the alias = $00 (want $69 both)
+  [FAIL] *** T-B2: write8 $3C at $B9D200: read8 $BFD200 = $00, read8 of the alias = $00 (want $3C both)
+  [FAIL] *** T-B2: write8 $2D at $B1D200: read8 $BFD200 = $00, read8 of the alias = $00 (want $2D both)
+  [FAIL] *** T-B2: write8 $1E at $BED200: read8 $BFD200 = $00, read8 of the alias = $00 (want $1E both)
+  [FAIL] *** T-B2: write8 $0F at $A01200: read8 $BFD200 = $00, read8 of the alias = $00 (want $0F both)
+  [FAIL] *** T-B3: write8 $11 at $BFE301, read8 $BDE301 = $00 (want $11)
+  [FAIL] *** T-B3: write8 $22 at $BFD200, read8 $B9D200 = $00 (want $22)
+T-B4: the corners are UNMAPPED, as today (R-CIA-CORNER-00, R-CIA-CORNER-11)
+  [PASS] *** T-B4: every corner write is AM_OK and every corner read is $00 (the UNMAPPED value, CC-49): 10 of 10
+  [PASS] *** T-B4: CIA-A DDRB ($00) and CIA-B DDRA ($00) still $00, read at the CANONICAL windows
+T-B5: outside the block (A23-A21 != 101) nothing aliases
+  [PASS] *** T-B5: write8 $77 at $9FE301 $DFE301 $E3E301 $5DE301: each read8 = $00 (the UNMAPPED / placeholder value, CC-49; 0 bad)
+  [PASS] *** T-B5: CIA-A DDRB still $00 ($00)
+  [FAIL] *** T-B6: write16 $A55A at $BDE300: the odd byte reaches CIA-A DDRB = $00 (want $5A); the even byte nothing (CC-1)
+  [FAIL] *** T-B6: write16 $A55A at $B9D200: the even byte reaches CIA-B DDRA = $00 (want $A5); the odd byte nothing
+  [FAIL] *** T-B6: write32 $11223344 at $BDE300: four byte cycles, the odd ones ($22, $44) reach CIA-A DDRB in order: DDRB = $00 (want $44)
+  [FAIL] *** T-B7: the two am_cia_t pairs are memcmp-equal
+  [FAIL] *** T-B8: alias and canonical read cost the same CCK at every one of 10 phases (10 mismatches)
+  [PASS] T-B8 (instrument): the canonical cost varies with the phase (8 of 9 differ from phase 0): the E clock is seen
+T-B9: the storage helpers and the bench posture
+  [PASS] *** T-B9: storage write16 status alias 1 / canonical 1, read16 status alias 1 / canonical 1 (want equal: the device window's refusal, U6)
+  [PASS] T-B9: a bare am_memory_init (no chipset)
+  [PASS] *** T-B9: no chipset: write8 at $BDE301 is AM_OK and read8 is $00 (want $00, the window's placeholder)
+  [FAIL] *** T-B11: $B592AA (printed CIAA pattern) reaches CIA-B's DDRA ($BFD200 = $00, want $6B), not CIA-A's ($BFE201 = $00, want $00)
+  [FAIL] *** T-B11: $B5A2AB (printed CIAB pattern) reaches CIA-A's DDRA ($BFE201 = $00, want $9C), not CIA-B's ($BFD200 = $00, want $6B, unchanged)
+test_camp_b_cia (the FROZEN REFERENCE tree (corrected)): 27 checks, 17 failed
+
+=== test_camp_c_off_ref
+test_camp_c_pad2 (the FROZEN REFERENCE tree, macro off): 10 checks, 0 failed
+
+=== test_camp_c_pad2 (aminds_tp_machine: the machine already has the player-2 model, a regression guard on the machine side)
+test_camp_c_pad2 (the machine tree, AM_CORES_USB_PAD2): 2207 checks, 0 failed
+
+=== test_camp_c_pad2_ref (aminds_reference_pad2 on the BASE Reference): DOES NOT COMPILE - the compile-time absence of sw2 and p2:
+releases/R0584_Games_Campaign_Corrections/tests/host/test_camp_c_pad2.c:118:12: error: ‘am_pointing_model_t’ {aka ‘struct am_pointing_model’} has no member named ‘p2’
+releases/R0584_Games_Campaign_Corrections/tests/host/test_camp_c_pad2.c:118:19: error: ‘AM_PTR_P2_NONE’ undeclared (first use in this function)
+releases/R0584_Games_Campaign_Corrections/tests/host/test_camp_c_pad2.c:118:41: error: ‘am_pointing_model_t’ {aka ‘struct am_pointing_model’} has no member named ‘sw2’; did you mean ‘sw’?
+releases/R0584_Games_Campaign_Corrections/tests/host/test_camp_c_pad2.c:118:107: error: ‘am_pointing_model_t’ {aka ‘struct am_pointing_model’} has no member named ‘p2’

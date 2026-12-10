@@ -16,6 +16,8 @@
 # [R0580 (ADR-0023 A1 procedure; specs/right_edge.txt RE-12.4, the ninth correction, ADR-0037 A3 RATIFIED by Francesco 2026-12-04, "a: ratifico
 #  (Recommended)"): amended where it lives - the guard now counts nine corrections and every "base + patches" fact applies
 #  R0580_right_edge.patch after R0565's.]
+# [R0584 (ADR-0061 A4, ADR-0016 A2, ADR-0034 A4; the tenth correction, RATIFIED by Francesco 2026-12-10): amended where it lives - the guard now counts ten
+#  corrections (R0584: was nine) and every "base + patches" fact applies R0584_games_campaign_corrections.patch after R0580's]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -39,7 +41,7 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # [R0557 / ADR-0028 Amendment A1 (Francesco 2026-11-10): a sixth correction (R0557_sprite_control_line.patch) changes am_chipset.c after R0556's; amended where it lives. The count reads six, and the "base + patches" fact below (where there is one) applies the sixth too. Was: "plus 5 correction".]
 # [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
 # after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
-grep -q "plus 9 correction" "$S/pristine.log" && ok "the guard counted nine corrections (R0580: was eight; R0565: was seven; R0563: was six; R0557: was five; R0556: was four)" || bad "the guard did not report nine corrections"
+grep -q "plus 10 correction" "$S/pristine.log" && ok "the guard counted ten corrections (R0584: was nine; R0580: was eight; R0565: was seven; R0563: was six; R0557: was five; R0556: was four)" || bad "the guard did not report ten corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"
@@ -109,7 +111,7 @@ rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine inc
 # R0530, R0549 and R0551 all touch am_chipset.c, in hunks that do not overlap (R0530 at the CIA level latch, R0549 at blt_tick, R0551 at
 # Denise's load, step, oracle, predicate and reset); R0551 is cut against the named commit plus the first three and applies after them with
 # exact context - recorded here as a fact
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P4" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0556_spooky_pictures.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0557_sprite_control_line.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0565_games_corrections.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0580_right_edge.patch" \
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P4" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0556_spooky_pictures.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0557_sprite_control_line.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0563_register_write_latency.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0565_games_corrections.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0580_right_edge.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0584_games_campaign_corrections.patch" \
   && diff -q src/machine/am_chipset.c "$ROOT/reference/src/machine/am_chipset.c" \
   && diff -q include/aminds/am_chipset.h "$ROOT/reference/include/aminds/am_chipset.h" ) >/dev/null 2>&1 \
     && ok "base + the four patches, then R0556's, R0557's and R0563's, gives reference/src/machine/am_chipset.c and reference/include/aminds/am_chipset.h exactly" || bad "base + the four patches, R0556's, R0557's and R0563's differs from the Reference's two files"

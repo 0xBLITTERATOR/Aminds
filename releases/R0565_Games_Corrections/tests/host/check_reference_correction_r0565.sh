@@ -18,6 +18,8 @@
 #  (Recommended)"): amended where it lives - the guard now counts nine corrections, and the two "base + patches == reference/" facts
 #  (git apply and GNU patch) apply R0580_right_edge.patch after the eighth; the eighth patch's own checks (refused with an altered
 #  context line, accepted against base + seven, its files, its signatures) are unchanged.]
+# [R0584 (ADR-0061 A4, ADR-0016 A2, ADR-0034 A4; the tenth correction, RATIFIED by Francesco 2026-12-10): amended where it lives - the guard now counts ten
+#  corrections (R0584: was nine) and the two "base + patches == reference/" facts apply R0584_games_campaign_corrections.patch after R0580's]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -32,8 +34,8 @@ for p in $PREV $P8; do [ -f "$p" ] || { echo "check_reference_correction_r0565: 
 S=$(mktemp -d)
 trap 'rm -rf "$S"' EXIT
 
-if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, nine patches (R0580: was eight) ($(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
-grep -q "plus 9 correction" "$S/pristine.log" && ok "the guard counted nine corrections (R0580: was eight)" || bad "the guard did not report nine corrections"
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, ten patches (R0584: was nine; R0580: was eight) ($(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+grep -q "plus 10 correction" "$S/pristine.log" && ok "the guard counted ten corrections (R0584: was nine; R0580: was eight)" || bad "the guard did not report ten corrections"
 
 fresh() { rm -rf "$S/w"; mkdir -p "$S/w/tests"; cp tests/check_reference_frozen.sh "$S/w/tests/"; cp -r reference "$S/w/reference"; }
 guard() { ( cd "$S/w" && GIT_DIR="$ROOT/.git" bash tests/check_reference_frozen.sh ) >"$S/w.log" 2>&1; }
@@ -90,10 +92,10 @@ else
 fi
 base_seven "$S/strict2" && ( cd "$S/strict2" && env -u GIT_DIR git apply --check "$ROOT/$P8" ) >/dev/null 2>&1 \
     && ok "...and is accepted against the unaltered base plus the seven (the control)" || bad "the eighth patch is refused by the unaltered base plus the seven"
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P8" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0580_right_edge.patch" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P8" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0580_right_edge.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0584_games_campaign_corrections.patch" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
     && ok "base + the eight patches + R0580's ninth gives reference/src and reference/include exactly" || bad "base + the nine patches differs from the Reference"
 rm -rf "$S/gnu"; mkdir -p "$S/gnu"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/gnu"
-( cd "$S/gnu" && for p in $PREV $P8 reference/corrections/R0580_right_edge.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
+( cd "$S/gnu" && for p in $PREV $P8 reference/corrections/R0580_right_edge.patch reference/corrections/R0584_games_campaign_corrections.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
   && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
     && ok "GNU patch -p1 --fuzz=0 applies the eight and R0580's ninth in order, leaves no .orig or .rej, and gives the Reference exactly" || bad "GNU patch --fuzz=0 does not reproduce the Reference cleanly"
 
@@ -110,7 +112,7 @@ sig src/machine/am_chipset.c 'chipset->dsk_synced = 0u;   /* R0565 (ADR-0031 A3,
 sig include/aminds/am_cia.h  '#define AM_CIA_SDR_OUT_UNDERFLOWS 16u'
 sig src/machine/am_cia.c     'cia->sdr_out_left = AM_CIA_SDR_OUT_UNDERFLOWS;'
 sig src/machine/am_memory.c  '{ 0x000000u, 0x1FFFFFu, AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_ARBITRATED },'
-sig src/machine/am_memory.c  'r.offset &= (AM_MEMORY_CHIP_SIZE - 1u);'
+sig src/machine/am_memory.c  'r->offset &= (AM_MEMORY_CHIP_SIZE - 1u);'   # R0584: the table loop moved unchanged into resolve_table (r is its out pointer); was 'r.offset &= ...'
 sig src/machine/am_chipset.c '|| clamped_stop == AM_CHIPSET_DDF_MAX)) {'
 sig src/machine/am_cpu.c     'static uint32_t ae_consumed_bytes(uint16_t op, uint8_t is_write)'
 sig src/machine/am_cpu.c     'out_cell->n = 34u; out_cell->r = 4u; out_cell->w = 3u; /* Trace, Table 8-14'

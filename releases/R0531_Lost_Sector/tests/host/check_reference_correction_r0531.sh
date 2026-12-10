@@ -14,6 +14,8 @@
 # [R0580 (ADR-0023 A1 procedure; specs/right_edge.txt RE-12.4, the ninth correction, ADR-0037 A3 RATIFIED by Francesco 2026-12-04, "a: ratifico
 #  (Recommended)"): amended where it lives - the guard now counts nine corrections and every "base + patches" fact applies
 #  R0580_right_edge.patch after R0565's.]
+# [R0584 (ADR-0061 A4, ADR-0016 A2, ADR-0034 A4; the tenth correction, RATIFIED by Francesco 2026-12-10): amended where it lives - the guard now counts ten
+#  corrections (R0584: was nine) and the one "base + patches == file" fact applies R0584_games_campaign_corrections.patch (am_drive.c only: --include) after R0531's]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -39,7 +41,7 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # [R0557 / ADR-0028 Amendment A1 (Francesco 2026-11-10): a sixth correction (R0557_sprite_control_line.patch) changes am_chipset.c after R0556's; amended where it lives. The count reads six, and the "base + patches" fact below (where there is one) applies the sixth too. Was: "plus 5 correction".]
 # [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
 # after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
-grep -q "plus 9 correction" "$S/pristine.log" && ok "the guard counted nine corrections (R0580: was eight; R0565: was seven; R0563: was six; R0557: was five; R0556: was four; R0551: was three; R0549: was two)" || bad "the guard did not report nine corrections"
+grep -q "plus 10 correction" "$S/pristine.log" && ok "the guard counted ten corrections (R0584: was nine; R0580: was eight; R0565: was seven; R0563: was six; R0557: was five; R0556: was four; R0551: was three; R0549: was two)" || bad "the guard did not report ten corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"
@@ -105,7 +107,7 @@ rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine inc
 ( cd "$S/strict2" && env -u GIT_DIR git apply --check "$ROOT/$P1" && env -u GIT_DIR git apply "$ROOT/$P1" && env -u GIT_DIR git apply --check "$ROOT/$P2" ) >/dev/null 2>&1 \
     && ok "...and is accepted against the unaltered base plus R0530_level_latch.patch (the control)" || bad "the second patch is refused by the unaltered base plus the first patch"
 # the order matters in the other direction only if the patches overlap: they do not (R0530: am_chipset; R0531: am_drive), recorded here as a fact
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P2" && diff -q src/machine/am_drive.c "$ROOT/reference/src/machine/am_drive.c" ) >/dev/null 2>&1 \
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P2" && env -u GIT_DIR git apply --include=src/machine/am_drive.c "$ROOT/reference/corrections/R0584_games_campaign_corrections.patch" && diff -q src/machine/am_drive.c "$ROOT/reference/src/machine/am_drive.c" ) >/dev/null 2>&1 \
     && ok "base + both patches gives reference/src/machine/am_drive.c exactly" || bad "base + both patches differs from reference/src/machine/am_drive.c"
 
 if [ $fail = 0 ]; then echo "check_reference_correction_r0531: PASS"; else echo "check_reference_correction_r0531: FAIL"; fi
