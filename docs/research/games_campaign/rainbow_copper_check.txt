@@ -1,0 +1,65 @@
+RAINBOW ISLANDS COPPER FINDING - FRESH CHECK, 2026-12-10
+Checked: rainbow_copper.txt against the pinned sources, our code, the HRM copy, ADR-0027, the work dir rainbow-research/. Nothing edited, nothing committed.
+
+1. EMULATOR LINES - CONFIRMED
+ vAmiga 7ae95310 (vsrc/src/Core/Components/Agnus/Copper/CopperEvents.cpp, COP_MOVE): :145 "if (isIllegalAddress(reg)) { agnus.cancel<SLOT_COP>(); break; }"
+ comes BEFORE :151 "if (skip) { skip = false; break; }". isIllegalAddress (Copper.cpp:395): cdang ? (OCS: addr<0x40) : addr<0x80.
+ The skip flag is set at COP_FETCH (:96-102) and cleared at COP_WAIT2 (:208), so only a MOVE is skipped.
+ WinUAE 975a167c (r0584-scratch/emusrc/winuae_custom.cpp, sha prefix 9385a46b): :10687 test_copper_dangerous(reg) then "if (!copper_enabled_thisline) return;"
+ comes BEFORE :10693 "if (ignore_next > 0) reg = 0x1fe;". test_copper_dangerous at :8204 sets COP_stop. ignore_next is only read in the MOVE branch (:10693).
+ Reservation: the note says the skip "is set when the comparison holds"; WinUAE sets ignore_next=1 under "if (!coppercomp(...))" (:11007) - the polarity of coppercomp
+ was not read by me, nor by the note. It does not touch the order of the two tests.
+ Reservation: the vAmiga source under rainbow-research/vsrc has no .git; the pin is only the note's word (vtree.json in r0584-scratch/emusrc does give sha 7ae95310).
+
+2. OUR MODEL - CONFIRMED
+ src/machine/am_chipset.c SKIP_CMP is at :4967-4972 in the main tree (the note's :4976 is the scratch copy's shift): when the condition and the blitter gate hold,
+ cop_pc += 4, state FETCH1. The skipped word is never read, so its destination is never tested. The twin reference/src/machine/am_chipset.c :4894-4898 is identical.
+ CC-18' halt is at :4787-4789, reached only from cop_execute, i.e. only for a fetched MOVE.
+ The model skips WHATEVER follows (MOVE, WAIT or SKIP); both emulators skip only a MOVE (vAmiga clears the flag at COP_WAIT2; WinUAE reads ignore_next only in the MOVE
+ branch). CONFIRMED, and the note says so itself (sec. 6 limit ii). It is a second, unexamined difference in the same state.
+ Also: CC-18' consumes the refused MOVE's two fetch slots (ADR-0027 A1.3, 4 CCK); the proposed skip-halt consumes none (note sec. 6 limit i). So the rule is not
+ "the same halt" in timing; it halts earlier by 4 CCK than CC-18' would. After a halt this is invisible, but it is a declared difference.
+
+3. HRM - CONFIRMED: SILENT
+ node0059: "causes the Copper to skip the next instruction if the video beam counters are equal to or greater than the value given". node002A: "SKIP ... (skips
+ following MOVE instruction unless beam position has been reached)". node0052: the Copper cannot affect $00-$3E; $40-$7E only with CDANG. node0057 (Stopping the Copper)
+ does not mention a protected write at all. No text says whether a skipped MOVE's destination is tested. The note's R1/R2 reading is fair.
+ Note the HRM wording "skip the next instruction" (node0059) is wider than the emulators' MOVE-only skip.
+
+4. THE SCRATCH RUN - PARTLY SUPPORTED
+ vAmiga plays the game: CONFIRMED. drv/run3.txt, 400 samples over 200 s, DMACONR has DMAEN (bit 9) set in 400 of 400.
+ vAmiga Copper stream: I RE-RAN drv/vadrv2 (ROM 1.3, ri.adf). bp $2166: frame 1711 v=255 h=140, ins=41f9/00df, active=1. bp $216A: v=255 h=148, ins=f000/317c, active=0
+ (the Copper already stopped at the MOVE to $000). drv/bp216e.txt: "no stop" for $216E. CONFIRMED - but the note's logs do not hold these hits (only run3 and
+ "no stop" are saved); I reproduced them, the note alone did not carry them.
+ Table of 20 titles, jobs/results.txt: CONFIRMED (20 lines, F_diff=0, skiphalt=0 each). jobs.txt has 35 titles, not 34; so 15 were NOT run, not 14:
+ c_batman_caped_crusader, c_live_and_let_die, c_samurai, c_first_samurai, c_crazy_cars_2, c_overlander, c_rainbow_islands, c_desert_strike, c_speedball_2,
+ c_strider, c_super_hang_on, c_r_type_2, c_wings_of_fury, c_turbo_outrun, c_impossible_mission_2. (WRONG: "34" and "14".)
+ Not supported by any file: the runs/ directory is gone (one.sh deletes the manifests), no diff, no frame. "The game reaches its title page with the rule" and
+ "DMACON $0280 at field 3294 / title at field 5000" rest on the note's word ("checked privately, no frame kept"). The scratch patch exists in tree/src/machine/am_chipset.c
+ (AM_SKIPCHK, :4978-4986) and matches the description. I did NOT re-run the model. Also the 20 titles never exercise the rule, so "0 fired" shows only that
+ it is safe on those, not that it is right.
+ The 15 unrun include the Rainbow Islands run and the 4 script-spec titles of the same C2 batch; the rule's possible side effects are untested where they might matter.
+
+5. "A CONVENTION OF THE SAME CLASS AS CC-18', BACKED BY TWO EMULATORS" - CONFIRMED WITH LIMITS
+ CC-18' (ADR-0027 A1.2) is a convention with a hardware trigger (a Copper bus trace on an OCS A500), evidence: gross outcome + emulator cross-checks (+ his own
+ recollection of an A500 boot). Here: gross outcome (the game must run past the point) + two emulators that agree, one of which was run. Same shape: yes.
+ Limits to say plainly: (a) the "real silicon behaves this way" step is an inference from a game that runs, and the ADF is a cracked copy (not checked whether the
+ crack or trainer alters the loader; the junk the Copper executes is the game's entry code, so a crack-specific cause is unlikely but not excluded);
+ (b) both emulators were built partly from each other's lore, "independent" is hypothesis grade; (c) the proposed halt omits the two fetch slots that CC-18' spends;
+ (d) the rule as measured halts only a skipped MOVE; the emulators' "MOVE only" skip is a separate difference not tested.
+ Against his choices: Q3 "b: regola da WinUAE/vAmiga" (risposta.txt) asked exactly for a rule taken from WinUAE/vAmiga, declared convention, own §6.4 waiver. Gate 0
+ (risposte.txt) then answered "a: fuori, ricerca breve": out of R0584, in later if the research finds a real rule. This research found one that fits that wording:
+ a rule, stated at the pinned lines of both emulators, demonstrably the cause (not C2's $1C0-$1FC form), one run of one emulator. It is NOT an authorized-source rule
+ (HRM silent) - it is the "regola da WinUAE/vAmiga" he asked for, not an HRM rule. Note risposta.txt also has "a: nella release delle piccole" (Rainbow rule in
+ the small-corrections release); the later risposte.txt of R0584's Gate 0 moved it out.
+
+PREMISE FOR HIM
+ The short research found what stops the Copper in Rainbow Islands. It is not a MOVE to $1C0-$1FC. After the list the Copper runs the game's entry code; a SKIP
+ is taken, and the MOVE it skips writes register $000, which the Copper may never write. Our Copper steps over that MOVE without looking at where it writes, and
+ goes on to the DMACON write that kills the screen. WinUAE (custom.cpp:10687 before :10693) and vAmiga (CopperEvents.cpp:145 before :151) test the protected address
+ first and halt even when the MOVE is skipped; vAmiga, run here, plays the game (DMAEN on for 200 s) and stops exactly at that MOVE. The HRM does not say either way, so
+ this is a convention like CC-18', with the same hardware trigger (a Copper bus trace), not an HRM rule. On 20 of 35 titles the rule never fires and no F line changes; 15
+ titles were not run, among them Rainbow Islands itself in the model (that run is not kept as a file). Is this the rule you asked for with "b: regola da WinUAE/vAmiga", and
+ where does it go? (1) Into R0584, already ratified: reopens Gates 1-2, but R0584 already has a Frozen Reference correction (the tenth) and one more line would share it.
+ (2) A small next release: R0584 stays closed as ratified; Rainbow Islands waits, with its own Gate 0 to run the 15 missing titles and the Oracle at eps=0.
+ My lean is the small next release: the 15 titles and the Oracle are untested, and the rule is a new convention that needs its own ADR-0027 amendment.
