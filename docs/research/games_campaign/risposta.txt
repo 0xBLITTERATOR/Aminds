@@ -34,3 +34,20 @@ NON COPERTO DALLE RISPOSTE (arrivato dopo la domanda, dal giro D, pass2_D.txt):
 - master_axe: la prova del prefetch non toglie il Guru; passa tra gli aperti (non piu' disco).
 
 Conteggio dopo il giro D: 105 OK, 6 KO-MODEL, 17 protezione/disco, 13 aperti, 1 non-gioco (142).
+
+SECONDA DOMANDA (2026-12-10), dopo il controllo di un agente nuovo sulla premessa audio (ADR-0029 D1/D2,
+ADR-0041 ~293-299, R0432 G7(c): il datpend tenuto oltre l'arresto del DMA e' ratificato; nessun testo
+HRM dei nodi 00E4/00E5 citato nel repo). Le sue scelte, come ricevute:
+
+"Audio IM2" - "Impossible Mission II (sesto difetto): un dato audio scritto prima che il DMA si fermi fa
+scattare un'interruzione alla ripartenza. Non e' una svista: e' un comportamento ratificato (ADR-0029,
+ADR-0041, R0432 G7(c)), e nel repo non c'e' un testo dell'HRM che dica che e' sbagliato. Correggerlo vuol
+dire emendare quel comportamento. Cosa faccio?"
+  -> "a: prima la fonte (Recommended)"
+     (Il Gate 0 della release delle piccole legge l'HRM sulla macchina a stati audio. Se lo conferma, la
+     correzione entra in quella release; se no, Impossible Mission II resta aperto.)
+
+"Rainbow dove" - "La regola del Copper di Rainbow Islands (la tua "b: regola da WinUAE/vAmiga", come
+convenzione dichiarata): in quale release la metto?"
+  -> "a: nella release delle piccole (Recommended)"
+     (Insieme a motore, specchi dei CIA e porta 1: una sola correzione del Riferimento, la decima, come R0565.)
