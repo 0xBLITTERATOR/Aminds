@@ -1,0 +1,96 @@
+R0584 - DOMANDE DI RATIFICA DEL GATE 1 (2026-12-10). Per Francesco. Sette domande, ciascuna autonoma: si capisce anche da sola.
+Ogni domanda ha la scelta raccomandata per prima, marcata (Recommended). I testi esatti sono in docs/gate1/adr_amendments.txt (sezioni A, B, C, E);
+le specifiche in specs/. Nessuna risposta sposta le tue decisioni del Gate 0 (docs/gate0/risposte.txt): qui si ratificano i testi che le attuano.
+(Nota per chi le pone: il controllo di un agente nuovo sulle cifre e sulle premesse va fatto prima di porle, come da regola del 2026-11-25; non e' stato ancora fatto.)
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q1  Motore del drive (ADR-0061, emendamento A4; regola C-DM11')
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. Crazy Cars II accende il motore scrivendo prima $7F e poi $F3 nel registro del drive (CIA-B, porta B): con la seconda scrittura il segnale
+di selezione DF0 scende e il segnale del motore (MTR*) sale nello stesso momento. Oggi la macchina prende il livello di dopo la scrittura (alto), quindi
+spegne il motore e il gioco aspetta per sempre il segnale "pronto". Il manuale AHRM non dice cosa succede in questo caso (dice solo che il sistema rispetta
+1,4 microsecondi di anticipo, che il gioco non rispetta). WinUAE e vAmiga fanno la stessa cosa (una sola origine): motore acceso se MTR* era basso
+nella scrittura precedente O e' basso dopo. Le sequenze normali ($7F,$77 per accendere; $FF,$F7 per spegnere) non cambiano. E' una convenzione modificata,
+classe "software originale", non un fatto del manuale. Il testo e' in adr_amendments.txt, sezione A. Annota anche la frase "PB7 non si legge mai da prev_pins"
+(vale ancora per il livello di adesso).
+  a) Ratifico A4 come scritto (Recommended)
+  b) Non ratifico: Crazy Cars II resta fermo (la release perde la correzione A)
+  c) Ratifico, ma con una modifica che indico io
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q2  Specchi dei CIA nella mappa (ADR-0016, emendamento A2; cambio della mappa degli indirizzi, Manifest 6.3)
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. Il nodo 014B del manuale dice che i due CIA si selezionano quando i tre bit alti dell'indirizzo sono 101, che CIA-A risponde con A13 alto e
+A12 basso, CIA-B con A12 alto e A13 basso, e che tutti gli altri bit (tranne A11-A8, che scelgono il registro) sono "don't care". La macchina oggi modella i
+don't care dentro le due finestre da 4 KB ($BFD000, $BFE000) ma non gli specchi nel resto di $A00000-$BFFFFF. Overlander azzera un bit del CIA-A tramite
+$BDEE01 (uno specchio di $BFEE01): oggi l'accesso e' perso, la tastiera non finisce la stretta di mano e la pagina della poesia non finisce mai. Con A2,
+con A23-A21 = 101: A13=1,A12=0 va alla finestra CIA-A (byte dispari, come oggi), A13=0,A12=1 alla finestra CIA-B (byte pari, come oggi). Le finestre non
+cambiano; la scelta e' una piccola decodifica prima della tabella, che non costa nulla sugli accessi normali (nessuna istruzione in piu' quando l'indirizzo
+cade in una riga della tabella). Il nodo stampa anche due schemi binari con CIA-A e CIA-B scambiati (sia in A13/A12 sia in A0) rispetto al suo testo e ai
+suoi due indirizzi: si segue il testo e gli indirizzi, lo schema e' registrato come dissenso (R-CIA-NODE014B-PATTERN). Questo chiude H-M2 per il blocco CIA.
+E' un cambio dell'architettura (mappa): decidi tu.
+  a) Approvo A2 come scritto (Recommended)
+  b) Non approvo: Overlander resta fermo e H-M2 resta aperta
+  c) Approvo, ma solo dopo una modifica che indico io
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q3  I due angoli A13 = A12 degli specchi CIA (informazione nuova rispetto al Gate 0; ADR-0016 A2, convenzione CC-49)
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. Il manuale non dice cosa succede quando A13 e A12 sono uguali (il testo del nodo 014B descrive solo i due casi con A13 diverso da A12). Tu hai
+deciso, al Gate 0, "A13=A12 come oggi": nessun chip risponde, la lettura da' $00, la scrittura e' ignorata (convenzione CC-49). Al Gate 1 ho riletto i
+sorgenti dei due emulatori, e c'e' un fatto che al Gate 0 non era scritto cosi': per A13=A12=0 ENTRAMBI (WinUAE e vAmiga) fanno rispondere i due chip per
+corsia di byte (dispari CIA-A, pari CIA-B), e WinUAE in scrittura scrive tutti e due i chip senza guardare la corsia; per A13=A12=1 entrambi restituiscono
+i residui del bus e nessun chip. Nessun titolo misurato usa questi indirizzi (nessuno li colpisce). Il testo A2 ratificato dice "come oggi" e registra
+il disaccordo come righe di registro R-CIA-CORNER-00 e R-CIA-CORNER-11, con il trigger "un titolo che li usa o una lettura sull'hardware vero".
+  a) Resta "come oggi", con le due righe di registro (Recommended)
+  b) Servire A13=A12=0 come gli emulatori (dispari CIA-A, pari CIA-B) fin da ora; A13=A12=1 come oggi: la release cambia di una riga e di un test
+  c) Aprire prima una piccola ricerca su cosa fa l'hardware vero agli angoli; nel frattempo gli angoli restano come oggi
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q4  Giocatore 2 sulla porta 1 nel Riferimento (ADR-0034, emendamento A4)
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. Il Riferimento Congelato (lo strumento con cui si misura la macchina) non ha il codice del secondo giocatore sulla porta 1 di R0578: la
+macchina si', quindi per i titoli che leggono la porta 1 (Live and Let Die, Impossible Mission II) l'Oracolo non puo' confrontare. A4 aggiunge al
+Riferimento, sotto la stessa macro AM_CORES_USB_PAD2 di R0578, le sei parti del codice del modello e il suo header (non la funzione di hash di R0521,
+che il Riferimento non usa). Senza la macro il Riferimento resta identico a oggi: lo si prova sull'output (testo preprocessato, esportatori, golden). E' una
+sola aggiunta allo strumento, nessuna affermazione sull'hardware, nessuna modifica alla macchina ne' alla scheda. E' la decima correzione del Riferimento
+(una sola patch per la release, tag frozen-reference-r0584, come hai deciso).
+  a) Ratifico A4 come scritto (Recommended)
+  b) Ratifico, ma il Riferimento prende anche la funzione di hash di R0521 (il file del Riferimento diventa uguale a quello della macchina)
+  c) Non ratifico: Live and Let Die resta non confrontabile
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q5  Come l'Oracolo costruisce gli esportatori con la macro (ADR-0034 A4.2; decisione di forma)
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. Per confrontare i titoli che usano la porta 1 gli esportatori (quello della macchina e quello del Riferimento) vanno costruiti con la macro
+AM_CORES_USB_PAD2. R0578 aveva fissato la regola "nessuna libreria, nessun test, nessun esportatore di default riceve la macro". Due modi: bersagli
+dedicati in CMake (aminds_reference_pad2, refexport_pad2, refexport_new_pad2 e due librerie di appoggio, con i nomi fuori dallo schema controllato da
+check_cores_structure.sh), che si costruiscono con il resto e restano nel repository; oppure nessun bersaglio nuovo e uno script del banco che costruisce un
+albero a parte con -DCMAKE_C_FLAGS=-DAM_CORES_USB_PAD2 (come ha fatto il Gate 0), piu' semplice ma la ricetta non e' nel repository come codice provato.
+  a) Bersagli dedicati in CMake, i default intatti (Recommended)
+  b) Solo lo script del banco con la bandiera di compilazione, nessun bersaglio nuovo
+  c) Nessuno dei due: la comparazione con la porta 1 resta fuori dalla release (Live and Let Die non e' confrontato)
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q6  Audio di Impossible Mission II e Rainbow Islands: restano fuori (riga di registro R-AUD-DATPEND)
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. Hai deciso al Gate 0 che Rainbow Islands (il Copper che prosegue oltre la fine della lista) esce da R0584 e che Impossible Mission II (il dato
+audio in attesa AUDxDAT, conservato attraverso uno stop del DMA) resta aperto. Per questo il Gate 1 non scrive nessun emendamento di ADR-0029, ADR-0041 o
+R0432. Il motivo per cui E non entra: il manuale (nodi 00E4, 00E5, 00F2) non dice se un dato gia' scritto si scarta o resta quando il DMA si ferma; la
+prova di scratch (azzerare il dato all'avvio del DMA) rende Impossible Mission II giocabile e l'Oracolo PASS, ma sposta tutti i golden dell'insieme di
+accettazione (State of the Art da 11.071 campi su 12.800, Capricorn One da 10.924 su 12.000). La riga di registro R-AUD-DATPEND (testo in
+adr_amendments.txt sezione E e in specs/spec.md sezione L) viene scritta nel registro di SIMD_PATHS_MILESTONE_STATE.md al freeze della release, non ora.
+  a) Il testo della riga va bene come scritto; D ed E restano fuori (Recommended)
+  b) Il testo della riga va cambiato (indico io come)
+  c) Voglio che E entri comunque in R0584 (rigenerare i golden, con la sua deroga al Manifesto 6.4)
+
+---------------------------------------------------------------------------------------------------------------------------------
+Q7  Documenti del Gate 1 e passaggio al Gate 2
+---------------------------------------------------------------------------------------------------------------------------------
+Contesto. Il Gate 1 e' fatto di: il documento di release, specs/spec.md (le tre correzioni con test, mutanti, controlli di verify, piano delle prove sui
+giochi, prestazioni e scheda), specs/reference_correction_plan.md (una patch, cinque file, tag frozen-reference-r0584), specs/goldens_plan.md (golden attesi
+INVARIATI: un controllo, non una rigenerazione; se una riga differisce il Gate 3 si ferma e decidi tu) e i tre testi di emendamento. La seduta sulla scheda
+e' quella che hai deciso: due righe (Spooky Town regola L; Workbench 1.3 con l'Oracolo sulla scheda). Il Gate 2 e' cieco, su Sonnet, come hai deciso.
+  a) Ratifico i documenti cosi' come sono (con le risposte a Q1-Q6) e si passa al Gate 2 cieco su Sonnet (Recommended)
+  b) Prima del Gate 2 voglio un secondo controllo di un agente nuovo sui testi
+  c) Non ratifico: voglio cambiare qualcosa (indico io cosa)

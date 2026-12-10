@@ -1,0 +1,266 @@
+R0584 GATE 1 - THE THREE ADR AMENDMENT TEXTS, FINAL FOR RATIFICATION. 2026-12-10. Sonnet 5.5.
+Status: PROPOSED, for Francesco's ratification (docs/gate1/ratification_questions.txt). NOT PLACED: nothing here is in docs/adr/ yet. At Gate 3,
+after ratification, each section below is placed as the amendment named in its title, with the dated annotations of its "AMENDS / ANNOTATES" table
+(frozen text is only annotated, never rewritten; the project's form is "[Amended by ADR-xxxx An (R0584), RATIFIED <date> (<his words>); placed <date>.]").
+
+Based on Gate 0's drafts (docs/gate0/t4_adr_drafts.txt A, B, C), corrected by the fresh check of Gate 0 (docs/gate0/domande_check.txt) and by this Gate's
+own rereads (docs/gate1/citation_check.txt). What Gate 1 changed in the drafts, so nothing is silently different:
+  1. B: the node's printed patterns have CIAA and CIAB exchanged in BOTH A13/A12 AND A0 (the draft's A2.3 said only A13/A12). Followed: the prose and the
+     two addresses; A0's lane rule is ADR-0022 D3's, already in the machine, and is unchanged.
+  2. B: the two A13 = A12 corners are NOT "unclaimed" in the pinned emulators' reading: for A13 = A12 = 0 BOTH WinUAE (cia.cpp:2412-2418, cia_bget "case 0")
+     and vAmiga (Memory.cpp:2239-2240, peekCIA8 "case 0b00") serve both chips by byte lane (odd CIA-A, even CIA-B); for A13 = A12 = 1 both return bus residue and no
+     chip. The draft said only "vAmiga drives both chips on 00". This is a dissent from his decision "the two corners stay as today", recorded as a register
+     row (R-CIA-CORNER-00), not decided here; his decision stands.
+  3. A: the previous level of PB7 is read from prev_pins. Two texts (ADR-0061 A1/A3's CONV-DT1 sentence "PB7 is never read from prev_pins", and the header
+     of tests/check_drive_event_closure.sh) say the opposite; the amendment annotates both (A4.3). The draft did not name them.
+  4. C: the draft said the Reference receives "A3's guarded additions"; the machine file also carries R0521's hash function (one of its guarded lines is A3's)
+     and R0565's comment in the header. The Reference takes the SIX guarded blocks of the .c file and the header's blocks, and NOT the hash (the Reference is
+     not hashed); A4.2 names them.
+  5. All three: the model statement, the letters re-read at main aff42c6a (the base of Gate 1 is 9d7aecb5 plus Gate 0; main has moved only by CLAUDE.md).
+
+Letters, re-read on 2026-12-10 at Gate 1: ADR-0061 ends at A3 (docs/adr/0061-drive-and-medium.md, sections A1 :945, A2 :1667, A3 annotations) -> A4 is free.
+ADR-0016 ends at A1 (:377) -> A2 is free. ADR-0034 ends at A3 (:1246) -> A4 is free. CC ids end at CC-48 (R0565) -> CC-49 is free (Gate 3 rereads).
+If another amendment lands first, the letters and every "An.m" below are reread (header note, R0578's precedent).
+
+=====================================================================================================================================================
+A. ADR-0061 AMENDMENT A4 (R0584) - the motor latch takes MTR* low in the previous pin state OR the new one (C-DM11 amended to C-DM11')
+=====================================================================================================================================================
+Status: PROPOSED (final text for ratification). Follows A3 (ADR-0091, R0570). Model: Sonnet 5.5.
+His answer that binds it (Gate 0, docs/gate0/risposte.txt, as received): Q3 "a: sì (Recommended)" to "C-DM11 -> motore acceso se MTR* era basso prima O e' basso dopo".
+
+A4.1 CONTEXT.
+  ADR-0061 Decision 3.4, "Motor" (docs/adr/0061-drive-and-medium.md:286-290): "The latch takes PB7 at SEL0*'s falling edge. When SEL0* and PB7 change in the
+  same PRB write, the latch takes the value after the write (C-DM11)"; its register row (:840): "C-DM11: SEL0* and PB7 in one write, latch takes the new PB7
+  | convention | Platform Input | hardware evidence".
+  Crazy Cars II's trackloader (campaign A2, disassembled from a field-945 dump: $2AAEA "motor on and spin up") writes $7F and then $F3 to $BFD100 (CIA-B PRB),
+  waits about one second, and loops on CIA-A PRA bit 5 (RDY*, active low). $7F: MTR* low, every select high. $F3: MTR* HIGH, SEL0* low. Under C-DM11 the second
+  write latches MTR* = 1 (motor OFF), RDY* stays high, the loop never ends: a plain blue screen, motor 0 from field ~880. Machine and Frozen Reference agree
+  on that stuck state (Oracle PASS), which is why the Oracle could not see it.
+
+A4.2 DECISION (the amended rule, C-DM11').
+  At SEL0*'s falling edge (the drive's own select edge, the one the latch already waits for) the latch takes the motor ON if PB7 (MTR*) was LOW in the pin
+  state of the PREVIOUS event OR is LOW in the new pin state; it takes the motor OFF only if PB7 was HIGH in both. Nothing else about the latch changes: it is
+  still clocked by SEL0*'s falling edge alone; a write that does not lower SEL0* never changes the latch.
+  In code, one condition at the existing latch (src/machine/am_drive.c:940, reference/src/machine/am_drive.c:792):
+      drive->motor = (uint8_t)((((pins & AM_DRIVE_PIN_MOTOR) == 0u) || ((prev & AM_DRIVE_PIN_MOTOR) == 0u)) ? 1u : 0u);
+  `prev` is `drive->prev_pins`, the drive's EXISTING stored previous pin level, read at the top of am_drive_pins_event (am_drive.c:908) and stored again at its
+  end (:987-989); its bit 7 (AM_DRIVE_PIN_MOTOR) is inside the stored mask ($8F for DF0 is 1000 1111). No new field, no new state, no new function.
+  The rule is the same for every unit of an AM_EXT_DRIVES build (ADR-0061 A3 / ADR-0091 D4): the latch statement is shared, `sel0_*` are the unit's own
+  select (R0570), MTR* is the one PB7 line all units read.
+
+A4.3 WHAT IT IS, AND WHAT THE TWO TEXTS THAT SAY OTHERWISE BECOME (stated, not absorbed).
+  (a) "Previous" is "at the previous EVENT" (the last time am_drive_pins_event ran: a CIA-B PRB or DDRB write, or the CIA reset), which is exactly what the two
+      pinned emulators call prev_data / oldMtr (the previous register write's data). Every PRB write is an event, so for a software sequence of PRB writes
+      "previous" is "the previous PRB write".
+  (b) CONV-DT1 (ADR-0061 A1; widened by A3 to PB0-PB5, with PB6 and PB7 read live) says PB7 "may NOT be taken from prev_pins, because PBON can move it with
+      no event at all", and tests/check_drive_event_closure.sh's header repeats it. The statement is about the CURRENT level of PB7: still read live from
+      `pins`, as before; that is the only reading the closure argument needed. A4 adds a second reading, of the level PB7 HAD at the previous event: the
+      stored level, by definition not a claim about PB7's live level between events. If PBON moved PB7 between the previous event and this one (R-XD-PBON: PBON
+      are not events, by convention; no title is known to enable it on PB7 while selecting a drive), the OR uses the older level, as the emulators do (they
+      have no PBON path to the pin). Both texts are ANNOTATED (A4.6), not rewritten. Register row R-DM-MTR-PREV (A4.5).
+  (c) The amendment changes C-DM11 only where PB7 was low in the previous state and is high in the new one, in the select write: the setup-violating pair
+      (node0110, node01AA: the system sets MTRXD* at least 1.4 us before it selects and holds it 1.4 us after; a write that changes both at once violates
+      both). Every sequence that respects the times, and every sequence of the manual's own routines, is unchanged: motor on ($7F then $77: low in both) and
+      motor off ($FF then $F7: high in both) latch as before; "high before, low after" (the existing C-DM11 case) still latches ON.
+
+A4.4 SOURCES AND CLASS.
+  [established] node0110 (J7 pin 8, MTRXD*: "Motor on data, clocked into drive's motor-on flip-flop by the active transition of SELxB*. Guaranteed setup time
+  is 1.4 usec. Guaranteed hold time is 1.4 usec."); node01AA ("The system will always set MTRXD- at least 1.4 microseconds before it selects the drive, and
+  will not change MTRXD- for at least 1.4 microseconds after selecting the drive ... a D flip-flop, whose D input is the MTRXD- signal, and whose clock input
+  is activated by the off-to-on (high-to-low) transition of its SELxB- signal"); node018F Table 8-5, PB7 ("Each drive will latch the motor signal at the time
+  its select signal turns on"). WHAT THE SOURCES DO NOT STATE: what the flip-flop holds when D changes at the instant of its clock edge; the manual states
+  the times the SYSTEM keeps, and the game breaks them, so the manual is silent on the case and C-DM11 was a registered CONVENTION, not a reading of it.
+  [hypothesis-grade, one lineage] WinUAE 975a167c disk.cpp:3599-3606 (read at Gate 1: "if ((prev_data & 0x80) == 0 || (data & 0x80) == 0) { /* motor off:
+  if motor bit = 0 in prevdata or data -> turn motor on */ drive_motor (drv, 0); } else if (prev_data & 0x80) { ... drive_motor (drv, 1); }", on the select
+  transition; the cited block 3588-3606 reads "tested with small assembler code on real Amiga 1200"); vAmiga 7ae95310 FloppyDrive.cpp:1426-1437 ("The motor state
+  can only change on a falling edge on the select line ... Drive motor logic from SAE / UAE: if (!oldMtr || !newMtr) switchMotorOn(); else if (oldMtr)
+  switchMotorOff();"). The two are one rule from one origin (vAmiga's own comment); weight: concordant, not independent.
+  Original software: Crazy Cars II (ADR-0036 A1's class, on its terms: the title ran on real Amigas).
+  CLASS OF THE AMENDMENT: a CONVENTION amended (C-DM11 -> C-DM11'), evidence class "original software, with two concordant hypothesis-grade sources of one
+  lineage". Not a manual fact. A4 does not claim the physical flip-flop does this; it claims that a program that ran on the physical machine needs it.
+
+A4.5 CONVENTION AND REGISTER ROWS.
+  C-DM11' | convention | Platform Input (owner unchanged) | trigger: hardware evidence (an A500 trace of the select write with MTR* changing in the same write).
+  C-DM11's row (:840) is annotated "[R0584, ADR-0061 A4: amended to C-DM11']"; its trigger stays.
+  R-DM-MTR-PREV (new row, trigger: a title that enables PBON on PB7 and selects a drive, or a hardware trace): the previous level is the level at the previous
+  event, not the live pin level between events (A4.3 (b)).
+
+A4.6 AMENDS / ANNOTATES (placed at Gate 3, after ratification; frozen text is annotated).
+  | text | clause | what changes |
+  | docs/adr/0061 :286-290 | Decision 3.4 Mechanism, Motor | annotation: "[R0584, ADR-0061 A4: when SEL0* falls the latch takes ON if PB7 was low in the previous pin state OR is low in the new one (C-DM11')]" |
+  | docs/adr/0061 :840 | register row C-DM11 | annotation (A4.5) |
+  | docs/adr/0061, CONV-DT1 / E-DT1 text (A1, A3) | "PB7 is never read from prev_pins" | annotation (A4.3 (b)) |
+  | tests/check_drive_event_closure.sh header (lines 18-21) | the same sentence | annotation only; none of its seven clauses changes (none counts PB7 reads) |
+  | src/machine/am_drive.c:926-941 comment and the line :940 | the latch | the one condition; the comment gains the C-DM11' paragraph |
+  | reference/src/machine/am_drive.c:778-792 | the same | the same text, by the patch |
+  | tests/machine/test_disk_drive.c:281-303 | the C-DM11 assertion | annotation only: the assertion (high before, low after: ON) is still true; the new cases are this release's own |
+  Not amended: D3.1-D3.3, D3.5-D3.6, the step, the side, the spin-up rule (C-DM5), C-DM13 (SEL0* and PB0 in one write step the drive), A1's closure E-DT1.
+
+A4.7 ACCEPTANCE (the specification's section A): Crazy Cars II reaches its race (host, Oracle epsilon = 0; Gate 0 t3: from field 949, PASS/PASS); the host
+  test pins the sequences of A4.3 (c) and the two new ones; one mutant (the new-level-only rule) is killed; the acceptance set and R0565's nine titles are
+  unchanged field for field (Gate 0 t3: 0 of 34 titles but Crazy Cars II changed by this rule).
+
+A4.8 ALTERNATIVES.
+  (a) "the new level only" (C-DM11 as it stands): rejected, Crazy Cars II does not run. (b) "the old level only": rejected, it contradicts the existing
+  high-before/low-after case and the standard on-sequence's second write ($77 after $7F is low in both; but $7F after $FF would latch OFF). (c) a one-colour-clock
+  delay of the select edge so that MTR* "settles first": rejected, new state and a timing invention with no source. (d) change the title's input (a script
+  cannot change its own trackloader). (e) leave C-DM11 and add a per-title exception: rejected (No Magic, Manifest 7.2).
+
+A4.9 QUESTION FOR FRANCESCO: Q1 of docs/gate1/ratification_questions.txt.
+
+=====================================================================================================================================================
+B. ADR-0016 AMENDMENT A2 (R0584) - the CIA address block repeats: with A23-A21 = 101, A13/A12 select the CIA window (H-M2 closed for the CIA block)
+=====================================================================================================================================================
+Status: PROPOSED (final text for ratification). A CHANGE OF THE ADDRESS MAP: Architectural Authority, Manifest 6.3, his approval is the point of Q2. Follows
+A1 (R0565, chip RAM repeat, CC-46). Model: Sonnet 5.5.
+His answer that binds it (Gate 0, as received): Q2 "a: sì, approvo (Recommended)" to "ADR-0016 A2: A23-A21 = 101, A13=1/A12=0 CIA-A, A13=0/A12=1 CIA-B;
+A13=A12 come oggi; testo del nodo 014B"; and, in the same file, "A13=A12 come oggi; dare loro righe di registro" (the corners get rows).
+
+A2.1 CONTEXT.
+  ADR-0022's disposition of H-M2 (docs/adr/0022-cia-8520-pair.md:485-492): the don't-cares INSIDE the two 4 KB windows are modelled; the mirrors ACROSS
+  $A00000-$BFFFFF are not, "though both halves come from the same sentence of node014B ... modelling the wider mirrors is a map change that belongs to a map
+  ADR, not a device ADR. H-M2 stays open with that boundary." This is that map ADR. Overlander clears CIA-A's CRA SPMODE with `andi.b #$BF,$BDEE01`, an alias
+  of $BFEE01; the access is unclaimed, the keyboard handshake never ends, the poem page never ends (campaign B2). Machine and Reference agree on the stuck
+  state.
+
+A2.2 DECISION.
+  Let a be a CPU byte cycle's 24-bit address (resolution is per 16-bit cycle and per byte, ADR-0016 U1). With A23-A21 = 101 (the block $A00000-$BFFFFF):
+    A13 = 1, A12 = 0 : the cycle resolves as $BFE000 | (a AND $FFF)   - the CIA-A window, the ODD byte lane answers (ADR-0022 D3, unchanged);
+    A13 = 0, A12 = 1 : the cycle resolves as $BFD000 | (a AND $FFF)   - the CIA-B window, the EVEN byte lane answers (unchanged);
+    A13 = A12        : (0,0) and (1,1) are NOT folded: they resolve as today (UNMAPPED fall-through: reads $0000, writes ignored, class UNCONDITIONED),
+                       convention CC-49, register rows R-CIA-CORNER-00 and R-CIA-CORNER-11 (A2.4, A2.8).
+  Every other bit of a, A20-A14 and A7-A1, is a don't-care (node014B: "All other bits are don't cares"); A11-A8 select the register (unchanged), and A0 stays
+  the lane (ADR-0022 D3, unchanged). A word or long access is two or four byte cycles, each folded alone (CC-1 per-byte resolution unchanged: "Software must use
+  byte accesses to these address, and no other"). The timing class of a folded cycle is the window's: ESYNC (the E clock), because the fold happens BEFORE the
+  class is read. The untimed storage helpers resolve through the same fold (as A1.2 item 2 did for chip RAM: an instrument that read the alias as unmapped
+  while the CPU reads the window would be a dishonest instrument), and answer exactly as they answer for the window itself (they refuse a device window).
+  The fold is the identity on both windows ($BFD000-$BFDFFF has A13,A12 = 0,1; $BFE000-$BFEFFF has 1,0), so the window table's rows are UNCHANGED: the fold is a
+  step before the CIA decode and on the fall-through of the table, not a table row (the mirrors are 128 repeats of two non-contiguous 4 KB windows).
+  WHERE (the narrowest form; the specification's section B fixes it): (1) cia_for_cycle gains a first early-out "A23-A21 != 101 -> no chip" (every CIA address
+  has A23-A21 = 101, so this is a single AND and compare that REPLACES, for the commonest accesses, the two range compares that follow), then the fold; (2)
+  resolve_cycle folds ONLY on its fall-through to UNMAPPED, i.e. only for an address that no table row claimed. No access that hits a table row (chip RAM, ROM,
+  the custom block, the two CIA windows) executes an added instruction in resolve_cycle. No new state.
+
+A2.3 THE NODE'S INTERNAL DISSENT (recorded, not absorbed).
+  node014B prints the binary patterns "CIAA ... 101x xxxx xx01 rrrr xxxx xxx0; CIAB ... 101x xxxx xx10 rrrr xxxx xxx1". Read bit by bit, the CIAA string has
+  A13,A12 = 0,1 AND A0 = 0; the node's own prose ("CIAA is selected when A12 is low, A13 high"; "CIAA communicates on data bits 7-0") and its two addresses
+  (CIAA = BFEr01, CIAB = BFDr00: BFE001 has A13 = 1, A12 = 0 and A0 = 1; BFD000 has A13 = 0, A12 = 1 and A0 = 0) say the opposite in BOTH fields. The printed
+  patterns have CIAA and CIAB exchanged as a pair, in A13/A12 and in A0 (the ADR-0022 D3 reading of A0 as "a paired label transposition" is the same
+  observation, made earlier for A0 alone). The decode follows the prose and the two addresses, which agree with each other, with the machine's two windows,
+  with the 68000's byte lanes (odd = /LDS = D7-0 = CIA-A) and with both pinned emulators; the patterns are the dissent. Register row R-CIA-NODE014B-PATTERN.
+
+A2.4 THE CORNERS (his decision: as today; rows, not decisions).
+  The node's prose says one chip per single-select case and nothing about A13 = A12.
+  R-CIA-CORNER-00 (A13 = A12 = 0): the machine keeps UNMAPPED (no chip; read $0000, write ignored). BOTH pinned emulators instead serve both chips by byte lane
+  (WinUAE 975a167c cia.cpp:2412-2418 "case 0: ... v = (addr & 1) ? ReadCIAA(r, &flags) : ReadCIAB(r, &flags)", and the write twin cia_bput at :2554 ff. (the select at :2575); vAmiga 7ae95310
+  Memory.cpp:2239-2240 "case 0b00: return a0 ? ciaa.peek(reg) : ciab.peek(reg)"): odd CIA-A, even CIA-B (WinUAE's byte WRITE, cia_bput :2575-2582, does not use the lane at all: it writes CIA-B when A13 = 0 and CIA-A when A12 = 0, so A13 = A12 = 0 writes BOTH chips; its single-select writes also ignore A0, a lane difference from ADR-0022 D3 that predates R0584 and is untouched). A program that reached CIA-A through, say, $B90001 would
+  work in both emulators and not here. Trigger: a title that does it, or a hardware read of an address with A13 = A12 = 0 in the block on an A500.
+  R-CIA-CORNER-11 (A13 = A12 = 1): the machine keeps UNMAPPED. Both emulators return bus residue (the CPU's prefetch word) and select no chip (WinUAE :2436-2444
+  "case 3"; vAmiga :2248-2250 "case 0b11"); the machine's $0000 differs from the residue as ADR-0022 D3's wrong-parity placeholder already does. Trigger: as above.
+  Both rows' wording says: the decision "as today" is his (Q2 a); the rows carry the emulators' disagreement so that a later reader does not meet it by surprise.
+  Convention CC-49: the two corners resolve as UNMAPPED (UNCONDITIONED, $0000, writes ignored). Trigger: the rows' own.
+
+A2.5 SOURCES AND CLASS.
+  [established] node014B (F 8520 Complex Interface Adapters, Hardware Connection Details): "The system hardware selects the CIAs when the upper three address bits are
+  101. Furthermore, CIAA is selected when A12 is low, A13 high; CIAB is selected when A12 is high, A13 low. ... Address bits A11, A10, A9, and A8 are used to
+  specify which of the 16 internal registers you want to access. ... All other bits are don't cares. ... CIAA = BFEr01; CIAB = BFDr00. Software must use byte
+  accesses to these address, and no other." (read in place at Gate 1: /home/francesco/ahrm_adcd21/txt/node014B.txt.)
+  [hypothesis-grade, concordant on the single-select cases] vAmiga 7ae95310 Memory.cpp:871-876 (pages $A0-$BE are CIA_MIRROR, $BF is CIA: the whole block
+  reaches the CIA code) and :2231-2253 (peekCIA8: sel = A13..A12, odd/even); WinUAE 975a167c cia.cpp:2377-2390 (cia_chipselect: (addr >> 12) & 3) and :2412-2444
+  (cia_bget), the bank mapped over the whole block. They agree with the prose on the two single-select cases; they differ from the machine on the corners (A2.4).
+  Original software: Overlander (the keyboard handler's alias $BDEE01).
+  CLASS OF THE AMENDMENT: the manual ("a source's sentence the machine implemented half"), not a convention beyond the sources (contrast CC-46, CC-49). What
+  remains his is the MAP CHANGE (6.3) and the corners' decision, both asked in Q2.
+
+A2.6 H-M2 AND THE TEXTS ANNOTATED.
+  ADR-0016's H-M2 (:356, :375): annotated "closed for the CIA block by A2 (R0584); open for every other window". ADR-0022's H-M2 disposition (:485-492): annotated
+  "[R0584, ADR-0016 A2: the mirrors across $A00000-$BFFFFF are modelled; the boundary stands for the corners R-CIA-CORNER-00/-11]". ADR-0022's own amendments stay A1
+  (R0561) and A2 (R0565). ADR-0016 D1's rows are unchanged; D1 note c ("$BF0000-$BFCFFF named in no row") is annotated: "$BF0000-$BFCFFF resolves by A13/A12 when
+  A23-A21 = 101 (A2); only A13 = A12 is UNMAPPED". include/aminds/am_memory.h's map description (:375-376 area) gains the repeat as a comment, in both trees.
+  Code, both trees, src/machine/am_memory.c (Reference: reference/src/machine/am_memory.c, same functions): the fold function, its two call sites (A2.2 WHERE), the
+  comments of cia_for_cycle (:274 ff.) and of the window rows (:139-140) annotated.
+
+A2.7 TIMING AND TESTS (named here, specified in section B): byte reads and writes at $BDEE01, $BFEE01, $B9EE00 (the CIA-B alias) and a 4,096-address differential
+  of alias against canonical (state equality), the corners unchanged, both wrong parities, the class ESYNC of the alias, the outside-the-block neighbours
+  ($9FE201, $DFE201), the storage helpers, the bench posture; mutants: fold off, lanes swapped, fold on the corners, fold in one site only, guard widened.
+
+A2.8 REGISTER (written at the freeze): R-CIA-CORNER-00, R-CIA-CORNER-11, R-CIA-NODE014B-PATTERN (new); H-M2's rows annotated (CORRECTNESS_CAMPAIGN_STATE.md:394,
+  CUSTOM_CHIPSET_MILESTONE_STATE.md:584, HISTORICAL_BOOT_MILESTONE_STATE.md:197: "closed for the CIA block by ADR-0016 A2, R0584"); R-DM-GAMES gains "B corrected".
+
+A2.9 ALTERNATIVES.
+  (a) Fold every access with A23-A21 = 101 regardless of A13/A12 (all of $A00000-$BFFFFF to one window): rejected, it contradicts the node's own select rule and the
+  emulators. (b) Serve the corners as the emulators do (00: both chips by lane): NOT adopted, his Q2 a keeps them as today; recorded as a row so that adopting it is a
+  later one-line decision. (c) A second window table of the 256 repeated pairs: rejected, 256 rows against one fold, and the table is the one spelling of the map.
+  (d) A fold ahead of the table loop (Gate 0's scratch form): not rejected, the specified FALLBACK form (section B), kept for Gate 3 to measure; the primary form costs
+  nothing on a table hit. (e) Leave H-M2 open and patch Overlander's input: not possible (the access is the game's own).
+
+A2.10 QUESTION FOR FRANCESCO: Q2 of docs/gate1/ratification_questions.txt.
+
+=====================================================================================================================================================
+C. ADR-0034 AMENDMENT A4 (R0584) - the Frozen Reference carries R0578's player-2 pointing model, under the same macro
+=====================================================================================================================================================
+Status: PROPOSED (final text for ratification). Follows A3 (R0578, RATIFIED 2026-12-03). Model: Sonnet 5.5.
+His answer that binds it (Gate 0, as received): Q4 "a: con la macro di R0578 (Recommended)".
+
+A4.1 CONTEXT.
+  R0578 gave the machine a second player on the first port under AM_CORES_USB_PAD2 (A3.5: the pointing model gains `sw2` and `p2`, the owner of the first port;
+  A3.1, A3.2: SW_STATE ARG bit 6 = player 2's word, DEV_STATUS bit 3 with bit 1 = player 2). The Frozen Reference's pointing model has none of it, so the Oracle cannot
+  compare a title that reads the first port as a joystick: Live and Let Die (START THE GAME by fire on PORT 1, the game reads JOY0DAT / CIA-A PRA bit 6) FAILS at
+  field 4620 with player 2 present in the machine and absent in the Reference (campaign B2: a tool gap of the comparison, not a divergence). The same applies to any
+  title that polls port 1 (Impossible Mission II's script, which opens with "pad status 11", is the second witness).
+
+A4.2 DECISION.
+  The Reference's pointing model (reference/src/machine/am_pointing_model.c and reference/include/aminds/am_pointing_model.h) receives R0578's guarded additions,
+  UNCHANGED in behaviour, under the SAME macro AM_CORES_USB_PAD2:
+    in the header: the two comment lines of AM_PTR_EV_SW's and AM_PTR_EV_DEV_STATUS's arg descriptions (R0578's wording), the block of the five constants
+    (AM_PTR_SW_P2, AM_PTR_DEV_P2, AM_PTR_P2_NONE, _OWNED, _RELEASE), and the two struct members `sw2` and `p2` after `dropped`;
+    in the .c file: the six `#ifdef AM_CORES_USB_PAD2` blocks of the machine's file at its lines 149-193 (present_switch_on and present_switch, with the #else that keeps
+    the base text), 231-235 (the pots), 271-275 (the fire), 336-341 and 345-371 (am_pointing_post's two cases) and 409-426 (am_pointing_model_field's release field,
+    with its #else).
+  NOT taken: R0521's am_pointing_model_hash (the Reference is not hashed; nothing in the model calls the hash) and its one guarded line (machine :472-476), and R0565's
+  comment sentence in the header (it states a field-length fact of the machine's; the Reference's own field length is R0565's, unchanged). The Reference keeps no
+  line removed: the patch is pure addition (plus the two replaced comment lines of the header).
+  The default Reference is UNCHANGED: with AM_CORES_USB_PAD2 undefined the six blocks keep the #else text, which is byte for byte the Reference's text today, so the
+  preprocessed files, the Reference library, both default exporters and the goldens are identical to R0580's (shown by output, section C of the specification).
+  The Oracle's benches build BOTH exporters with the macro (the Reference's and the machine's), in dedicated targets named by this release, so that no default
+  library, test or exporter gets the macro (R0578 TP-3.7 stands: the macro is on only in this release's and R0578's own variant libraries and benches).
+
+A4.3 WHAT IT IS NOT. No hardware claim, no new convention, no change to the machine, no change to the board image, no change to the packet contract. R0578's text on
+  the macro (A3.4: the bits are assigned; an old consumer misreads them) is unchanged and not re-argued. If the macro were taken unconditional in the Reference
+  (rejected: it would change the instrument's default build and every golden's inputs), that would be a second decision of his.
+
+A4.4 SOURCES AND CLASS. R0578's ADR-0034 A3 (docs/adr/0034-...md:1246) and its Gate 2; AHRM node0183, node017D, node018B (the port pins, as A3.5 cites them). Class: an addition
+  to the instrument; the Reference is the instrument the new machine is measured against, and the instrument must model every device the machine models (Manifest 2.3.1:
+  it is corrected by base plus patch, never edited).
+
+A4.5 AMENDS / ANNOTATES (placed at Gate 3).
+  | text | clause | what changes |
+  | ADR-0034 A3 (R0578), its closing "Not amended" list | "the Frozen Reference" is not named | annotation: "[R0584, A4: the Reference carries the guarded additions, tenth correction]" |
+  | ADR-0023 A1's list of Reference corrections (docs/adr/0023-...) | the correction list | the tenth patch is added in reference/README.md's table (the list the guard checks), not in the ADR |
+  | tests/host of R0578 (TP-3.7's rule "no host target but this release's own gets the macro") | the rule | annotation: R0584's named targets are the second exception, benches only |
+  | reference/README.md | the correction table | one row: the tenth patch, its sha256, the tag frozen-reference-r0584 |
+
+A4.6 ACCEPTANCE: the two trees' pointing models agree step by step on one script ("pad status 11", "joy sw 0x40|bits", the mouse's attach edge, the release field): same pins,
+  same counters; Live and Let Die's Oracle PASSES at epsilon = 0 over its 11,000 fields with the macro on in both exporters (Gate 0: PASS, with the fixed pair); with the macro off,
+  nothing in the Reference's preprocessed text or output changes (the acceptance set's goldens are identical, check on output).
+
+A4.7 ALTERNATIVES. (a) The macro unconditional in the Reference: rejected (A4.3). (b) Compile the exporters with -DAM_CORES_USB_PAD2 by a flag in a scratch build tree and no CMake
+  targets: possible and cheaper to write, rejected as the primary because it leaves the Oracle's PAD2 bench as an unrecorded recipe; Q3's option b. (c) Teach the Oracle to ignore
+  port 1 (declare Live and Let Die uncomparable): rejected, the rule is "ε = 0 on every comparison". (d) Copy the machine's file whole into the Reference: rejected, it would carry
+  R0521's hash into the Reference.
+
+A4.8 QUESTION FOR FRANCESCO: Q3 (and Q4, the form of the benches) of docs/gate1/ratification_questions.txt.
+
+=====================================================================================================================================================
+E. NOT AN AMENDMENT: THE REGISTER ROW R-AUD-DATPEND (Impossible Mission II stays open; his Q5 a)
+=====================================================================================================================================================
+Text of the row (placed in SIMD_PATHS_MILESTONE_STATE.md's register at the freeze, by the freeze step, not by this Gate):
+  R-AUD-DATPEND | the audio data word latched by a CPU write to AUDxDAT before a DMA stop is KEPT across the stop and consumed at the next DMA start (ADR-0029 D1/D2,
+  ADR-0041 :293-299, R0432 G7(c)) | convention | trigger: an A500 trace of "AUDxDAT write, DMA stop, DMA start", or his admission of WinUAE's dat_written rule (audio.cpp:2433-2436,
+  with its other clears :1876, :1897, :2404, which is NOT the same rule as the scratch trial's "clear datpend at 000->001") as evidence for a declared convention |
+  owner: the milestone release flow | Impossible Mission II waits on an interrupt that fires when DMA restarts with a stale latched word (campaign pass 2D, finding 1); the scratch
+  trial (clear datpend at 000->001) is Oracle-clean on the title (PASS 18,000 fields) and MOVES the acceptance set (State of the Art 11,071 of 12,800 fields from 432; Capricorn One
+  10,924 of 12,000 from 1076), i.e. every golden: the cost that stopped E. The HRM (node00E4, node00E5, node00F2, read in full) does not say a latched word is discarded or kept; node00F2's
+  "the first data word must be thrown away" and "pbufld1: Load output buffer from holding latch written to by AUDxDAT" show a holding latch and are silent on the stop; Figure 5-8,
+  which the text corpus does not contain, is read in ADR-0029 D2's ratified table as the arc 001 -> 101 conditioned by the data written, i.e. today's behaviour.
+No amendment of ADR-0029, ADR-0041 or R0432 is drafted. Not in R0584.
