@@ -13,7 +13,7 @@ R0584 GATE 0 - TASK 3, 4, 5: THE REGRESSION, THE COST ON THE BOARD, THE ESCALATI
   0 lines differ in all three. (R0565, by contrast, regenerated every golden.)
 - THE R0565 TITLES (shinobi, double_dragon, pang, toki, lionheart, arkanoid, xenon, turrican, last_ninja_3): 9 of 9 unchanged
   against the unmodified machine, Oracle PASS.
-- THE CAMPAIGN'S OK TITLES: 22 run (18 unchanged; see section 2 for the others).
+- THE CAMPAIGN'S OK TITLES: 22 run (16 unchanged, 6 changed: the four intended plus desert_strike and impossible_mission_2; see section 2).
 - WHAT CHANGES, by fix (F lines differing from the unmodified machine; every one is a title a fix is meant to change):
   A crazy_cars_2 (from field 949), B overlander (from 2258), C live_and_let_die (from 1752, the PAD2 build), D rainbow_islands (from 3375).
   Two more changed titles need their cause stated: desert_strike (88 fields from 13150, section 2) and impossible_mission_2 (1502

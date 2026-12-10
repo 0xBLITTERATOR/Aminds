@@ -6,7 +6,7 @@ lands first, the letters and every "An.m" are re-read at Gate 1. Every ratificat
 Preface), and the section 6.4 waiver of D is his alone.
 
 The Frozen Reference is corrected by base plus patch (ADR-0023 Amendment A1; reference/README.md "The procedure"): ONE
-patch for the release (his Q1 of R0565 is the precedent; for this release the choice is Q2 of domande.txt), cut after the
+patch for the release (his Q1 of R0565 is the precedent; for this release the choice is Q6 of domande.txt), cut after the
 patch of R0580 (the ninth correction, tag frozen-reference-r0580), tag frozen-reference-r0584 (the tenth).
 
 =====================================================================================================

@@ -13,8 +13,7 @@ Non sono righe (si possono decidere sul PC):
   del PC; nessuno dei tre usa un percorso d'ingresso o di visualizzazione che la scheda non abbia gia' mostrato. Live and Let
   Die con il joystick sulla porta 1 e' coperto da R0578 (PAD2, gia' provato sulla scheda); C non cambia il codice della scheda.
 - Impossible Mission II (E) e Rainbow Islands (D, se resta fuori): non entrano.
-Se vuole una sola riga di gioco "per vedere": Crazy Cars II (il primo titolo della campagna che oggi non parte per il drive);
-opzionale, domanda Q8.
+Una riga di gioco "per vedere" (Crazy Cars II) non e' proposta: il PC la decide (Oracolo PASS).
 
 GUASTI PREVISTI IN SEDUTA E COME SI DISTINGUONO SUL PC (regola sua: ogni guasto previsto, iniettato sul PC e mostrato
 distinguibile prima che l'immagine sia consegnata; la prova con le immagini vere si fa al Gate 4; qui la lista e il metodo):

@@ -95,7 +95,7 @@ A DISSENT INSIDE THE NODE [established, found by this Gate]. The same node print
 xxxx xx01 rrrr xxxx xxx0; CIAB ... 101x xxxx xx10 rrrr xxxx xxx1": read bit by bit (A13,A12 = 0,1 for CIAA), they are
 the opposite of the prose (A12 low, A13 high) and of the two addresses it gives (BFE001 has A13=1,A12=0; BFD000 has
 A13=0,A12=1). The prose and the two addresses agree with each other and with the machine's own windows; the printed
-patterns are the dissent (their odd/even byte lanes agree with the prose: CIAA odd, CIAB even). The rule below follows
+patterns are the dissent (the printed patterns have CIAA and CIAB exchanged, in A13/A12 and in A0). The rule below follows
 the prose and the addresses. This is the kind of internal contradiction ADR-0027 records for node0052; it is recorded
 here and in the ADR draft, not absorbed.
 WHAT THE SOURCES DO NOT STATE. Nothing about the physical size of the mirror in a machine with less than a full 24-bit
