@@ -1,0 +1,126 @@
+RAINBOW ISLANDS - WHAT REALLY STOPS THE COPPER, 2026-12-10
+Research (Roadmap 6): no Gates; no src/ or reference/ change in any repo. Host only. Work dir /home/francesco/aminds-build/rainbow-research/
+(vAmiga built headless at the pin; a scratch COPY of the campaign's tree with an env-gated patch; nothing of either enters a repo).
+Sources: HRM (/home/francesco/ahrm_adcd21/txt, node002A, node0052, node0057, node0059) authorized; WinUAE 975a167c and vAmiga
+7ae9531039c5 hypothesis-grade, read at the pins and, for vAmiga, RUN.
+
+=== 1. RESULT IN ONE PARAGRAPH ===
+The Copper does not run off the list on a real machine because of a SKIP, not because of a MOVE to $1C0-$1FC. After the list's
+last WAIT the Copper reads the game's entry code as instructions; the third junk instruction is a SKIP (words $41F9,$00DF) that
+IS taken at line 255, and the instruction it skips is a MOVE to register $000 (words $F000,$317C, the high word of the code's
+"lea $dff000,a0"). Register $000 is in the range the Copper may never write ($00-$3E, HRM node0052). The model steps over the
+skipped MOVE without looking at its destination and carries on to the DMACON MOVE. vAmiga and WinUAE both apply the register
+protection to the MOVE BEFORE they honour the skip, so a skipped MOVE to a protected register still HALTS the Copper (the same halt
+the model already has for a refused MOVE, CC-18', R0458). The halt happens two instructions before the DMACON write. The
+"$1C0-$1FC" rule of C2's scratch trial was a coincidence of the first junk MOVE ($1FA), not the mechanism.
+
+=== 2. THE EXPERIMENT (vAmiga run, pin 7ae95310, headless, A500 OCS PAL 512K chip + 512K slow, Kickstart 1.3, the ADF read in place) ===
+Driver: a 40-line scratch program on vAmiga's public API (drv/drv.cpp, drv/drv2.cpp in the work dir; it presses LMB, fire and space
+now and then since the cracktro waits for input).
+a. Does vAmiga play the game? YES. With the same ADF it leaves the cracktro and runs the game: DMACONR stays $03xx/$02xx with DMAEN
+   set at every sample for 200 s, the CPU at $0045CE ("bra.s *", the same loop as in the model) among other places, INTENA $6078.
+   (drv/run3.txt; the model's failing run has DMACON $0000/$00C0 from the Copper's write on.)
+b. Does vAmiga reach the same junk? YES. Copper breakpoints (vAmiga's own guard list, setAt):
+   $214E (list start) hit at v=290 right after the CPU's COP1LC write; $2156 (MOVE INTREQ) hit at v=255 h=16; $215E (first junk word)
+   hit at v=255 h=134 (the model: cck 130-134); $2166 (the SKIP) hit at v=255 h=140 (the model: 140);
+   $216A (the MOVE that follows the SKIP, words F000/317C) hit at v=255 h=148 with the Copper ALREADY INACTIVE (active=0, ins=F000/317C);
+   $216E (the instruction after it) NEVER hit (run to the time-out, "no stop"); likewise $2182 (the DMACON MOVE).
+   So vAmiga's Copper runs the same stream as the model up to and including the SKIP and stops at the MOVE to $000. Nothing in the
+   comparator, V8, COP1LC/COPJMP timing, BFD or CDANG differs: both machines get to the same place at the same line and cck.
+c. The model's Copper log (rainbow_copper_excerpt.txt of the R0584 Gate 0): the SKIP at h=140, then the next record is h=150 =
+   the WAIT at $216E: the skipped MOVE at $216A is never looked at.
+
+=== 3. THE SOURCE LINES (hypothesis grade) ===
+vAmiga 7ae95310 Core/Components/Agnus/Copper/CopperEvents.cpp:
+  :99-102  COP_FETCH: for a SKIP, skip = runComparator(); if BFD=0: skip &= !blitter active  (the flag is held until the next MOVE)
+  :145     COP_MOVE: "if (isIllegalAddress(reg)) { agnus.cancel<SLOT_COP>(); break; }"   <- the protection test comes FIRST
+  :151     COP_MOVE: "if (skip) { skip = false; break; }"                                 <- the skip is honoured AFTER it
+  Copper.cpp:395-402 isIllegalAddress: cdang ? (OCS: addr < $40) : addr < $80.
+WinUAE 975a167c custom.cpp (file read: r0584-scratch/emusrc/winuae_custom.cpp, sha256 prefix 9385a46b):
+  :10687   COP_read1/MOVE branch: "test_copper_dangerous(reg);" then "if (!copper_enabled_thisline) return;"   (stop)
+  :10693   "if (cop_state.ignore_next > 0) { reg = 0x1fe; }"   <- the skip turns the write into a NOOP only AFTER the stop test
+  :11005-11010 COP_skip: ignore_next = 1 when the comparison holds
+  :8204-8213 test_copper_dangerous: addr < ((copcon & 2) ? (ecs_agnus ? 0 : 0x40) : 0x80) -> COP_stop.
+Both emulators were written independently (different languages of structure, different authors) and agree on this order. Note that the
+R0584 Gate 0 reading (t2_sources.txt section D) found "no rule at $1C0-$1FC" - true - and then stopped at "the stream is identical in
+all three machines up to the DMACON write": it compared the SKIP's COMPARISON, not what the SKIP skips.
+The model: src/machine/am_chipset.c cop_tick, state SKIP_CMP (:4976-4981 in the tree used): when the condition holds,
+"cop_pc += 4" and the state returns to FETCH1; the skipped instruction is neither fetched nor tested. cop_move_allowed
+(:4737) and the halt (cop_execute :4794-4797, CC-18') are reached only for an instruction that is fetched and executed.
+The Frozen Reference has the same code (reference/src/machine/am_chipset.c, per C2 section 3): a shared model gap, invisible to the Oracle.
+
+=== 4. IS IT AN AUTHORIZED-SOURCE RULE? NO. ===
+HRM node0059 (The SKIP Instruction): "causes the Copper to skip the next instruction"; node002A: "SKIP: skips following MOVE instruction unless
+beam position has been reached"; node0052: the Copper cannot write $00-$3E (and $40-$7E without CDANG); node0057 names the stops without saying "only".
+None says whether the protection test applies to the destination of a MOVE that is skipped. Two readings:
+ (R1, the model's) a skipped MOVE is not executed at all, so its destination is never tested;
+ (R2, both emulators') the MOVE's two cycles happen (the DA field is on the bus at IR1 time, node002A: "Fetched during IR1 time, used during IR2
+     time on RGA bus") and the skip only inhibits the WRITE; the protection test is on the address, so it fires.
+R2 is the reading the one machine that plays the game demands, and Rainbow Islands is the evidence that real silicon behaves as R2 (the game
+ships and works on an A500; the DMACON clear would otherwise kill it, section 5). This is the same class as CC-18' itself: a convention whose
+evidence is two secondary sources plus original software that runs, with the discharge "a Copper bus trace on an OCS A500". It is NOT sourced
+from the HRM, and the owner's section 6.4 position (no invented rule) still has to be applied: it is a declared convention, to be written as
+an amendment to ADR-0027 (A1/CC-18') if he takes it. What it is NOT: a made-up register range.
+
+=== 5. WHY THE GAME NEEDS IT (the whole chain, model trace) ===
+Entry code at $215E (loaded as part of the image; the Copper list is the 16 bytes before it, $214E-$215D, with no $FFFF,$FFFE):
+  4BFA EEA0 (MOVE to $1FA, harmless)  426D 001A (WAIT, passes at once: V7 forced, line 255)  41F9 00DF (SKIP, taken, line 255)
+  F000 317C (MOVE to $000: skipped by the SKIP; protected)  7FFF 009A (WAIT)  317C C000 (MOVE $17C)  009A 317C (MOVE INTENA)
+  7FFF 0096 (WAIT)  317C 8200 (MOVE $17C)  0096 43E8 (MOVE DMACON <- $43E8: clears DMAEN).
+With the halt at $216A the Copper is idle until the vertical-blank reload (the CPU polling at $2248-$225C then sees COPER, clears COPEN and
+goes on; DMAEN, set by the entry code's DMACON $8200 at the start, stays on, which the later code relies on: at field 3375 it writes
+DMACON $8080 only, COPEN, never DMAEN again).
+
+=== 6. THE NARROWEST CHANGE THAT FOLLOWS (a proposal, not made; scratch only) ===
+Rule S: "When a SKIP's condition holds and the instruction it skips is a MOVE whose destination the Copper may not write (cop_move_allowed false),
+the Copper halts (COP_HALTED, CC-18') instead of stepping over it."
+Scratch implementation (env AM_SKIPCHK, in a COPY of the campaign's tree, rainbow-research/tree/src/machine/am_chipset.c, SKIP_CMP state): read the word
+at cop_pc; if bit 0 = 0 (a MOVE) and !cop_move_allowed(word & $1FE): state = HALTED, no PC advance; else as now. No timing change for any
+skip over an allowed MOVE, a WAIT or a SKIP. Two honest limits: (i) real silicon (and both emulators) spend the skipped MOVE's two fetch
+slots; the model's skip spends none (R0505's choice, board-confirmed for the SKIP's own timing) - the halt here costs none either, which
+is the only timing difference left and only after a halt; (ii) both emulators let a taken SKIP skip ONLY a MOVE (a WAIT or SKIP after it is
+executed, vAmiga Copper flag cleared at COP_WAIT2 :208, WinUAE ignore_next only read in the MOVE branch); the model skips whatever follows.
+Not examined for effect here, and not needed for Rainbow Islands; a separate observation for the owner.
+Result on Rainbow Islands (g2 script, scratch machine, AM_SKIPCHK=1): DMACON no longer cleared at field 3294 (the log shows DMACON $0280
+after the CPU's COPEN clear), the Taito title/high-score page is on screen at field 5000 (checked privately, no frame kept), the same state the
+AM_COPFIX trial reached.
+
+=== 7. PREDICTED EFFECT ON OTHER TITLES (scratch machine with and without AM_SKIPCHK, same binary, F lines of the two manifests) ===
+Run: 20 of the 34 titles of the R0584 Gate 0 list (jobs.txt) finished before the time ran out: the acceptance set (Workbench 1.3, Capricorn One,
+State of the Art), the nine R0565 titles, and eight campaign titles (after_burner_ii, altered_beast, bubble_bobble, bomb_jack, giana_sisters,
+blood_money, dan_dare_3, die_hard_2). Stopped at batman/live_and_let_die; the remaining 14 (including c_rainbow_islands, which the rule is
+meant to change) were NOT run in this comparison.
+Line = title, fields, number of F lines that differ between the run with the rule and without it, first differing field, number of times the rule fired.
+  workbench_13 fields=6000 F_diff=0 first_field=- skiphalt=0 []
+  capricorn_one fields=12000 F_diff=0 first_field=- skiphalt=0 []
+  r565_shinobi fields=7000 F_diff=0 first_field=- skiphalt=0 []
+  state_of_the_art fields=12800 F_diff=0 first_field=- skiphalt=0 []
+  r565_double_dragon fields=6000 F_diff=0 first_field=- skiphalt=0 []
+  r565_pang fields=9000 F_diff=0 first_field=- skiphalt=0 []
+  r565_lionheart fields=1300 F_diff=0 first_field=- skiphalt=0 []
+  r565_toki fields=9000 F_diff=0 first_field=- skiphalt=0 []
+  r565_xenon fields=4500 F_diff=0 first_field=- skiphalt=0 []
+  r565_arkanoid fields=7750 F_diff=0 first_field=- skiphalt=0 []
+  r565_turrican fields=6000 F_diff=0 first_field=- skiphalt=0 []
+  c_after_burner_ii fields=6000 F_diff=0 first_field=- skiphalt=0 []
+  r565_last_ninja_3 fields=16000 F_diff=0 first_field=- skiphalt=0 []
+  c_altered_beast fields=6000 F_diff=0 first_field=- skiphalt=0 []
+  c_bubble_bobble fields=4000 F_diff=0 first_field=- skiphalt=0 []
+  c_bomb_jack fields=4500 F_diff=0 first_field=- skiphalt=0 []
+  c_giana_sisters fields=9500 F_diff=0 first_field=- skiphalt=0 []
+  c_blood_money fields=12000 F_diff=0 first_field=- skiphalt=0 []
+  c_dan_dare_3 fields=10000 F_diff=0 first_field=- skiphalt=0 []
+  c_die_hard_2 fields=16500 F_diff=0 first_field=- skiphalt=0 []
+Reading: in the 20 titles run, the rule NEVER fired (skiphalt=0) and no F line changed - the acceptance set is unchanged, as are all nine R0565 titles.
+It fires only when a taken SKIP is followed by a MOVE to $00-$3E (or $40-$7E without CDANG): in Rainbow Islands' own stream (v=255 h=136/146/158, next word
+$F000 / $9A46 - junk and loader code read as Copper words), every frame from field 1764 on. Prediction for the others: none, unless a title also runs
+its Copper into code after a taken SKIP; such a title would be one that plays on real hardware and not in the model, i.e. a gain. The regression
+for the 14 titles not run (and the Oracle at eps=0 against a Reference that carries the same rule) belongs to a release's Gate 3/4, as R0584's t3 did.
+
+=== 8. WHAT WAS NOT DONE ===
+- WinUAE was not run (no build here); its behaviour is read from the source at the pin. vAmiga WAS run (the only runtime evidence).
+- No Copper bus trace of a real A500 exists in the sources: R2 stays a convention, discharge as for CC-18'.
+- The Frozen Reference was not rebuilt with the rule (it has the same code; a correction would be its tenth, and Oracle-wise the two would stay equal
+  if both get it).
+- The earlier-field occurrences (the game's own cracktro lists at field 1764 on: SKIPHALT with next=$9A46, and $F000 at h=136/146 in the later
+  lists) are in the table of section 7; whether they change what the cracktro draws was not examined.
