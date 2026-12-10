@@ -1,0 +1,7 @@
+20 click
+119 fire 30
+165 raw disk eject
+167 disk /home/francesco/aminds-build/games-campaign/pass2/C2/links/rm2.adf
+172 fire 30
+200 fire 30
+215 play 40

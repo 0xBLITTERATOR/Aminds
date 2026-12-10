@@ -1,0 +1,6 @@
+20 raw mouse btn 1
+75 raw mouse btn 0
+100 key f1 12
+140 fire 20
+160 fire 20
+180 play 60

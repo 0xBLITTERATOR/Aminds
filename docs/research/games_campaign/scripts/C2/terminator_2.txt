@@ -1,0 +1,8 @@
+40 fire
+50 fire
+60 fire
+70 fire
+80 raw disk eject
+82 disk /home/francesco/aminds-build/games-campaign/pass2/C/links/t2_2.adf
+90 fire
+100 fire

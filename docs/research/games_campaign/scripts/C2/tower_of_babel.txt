@@ -1,0 +1,25 @@
+25 click
+55 click
+79 click
+100 key space
+110 keys AMI\\
+140 mouse 20 0 8
+143 mouse 0 21 3
+147 click
+160 click
+175 click
+180 mouse -13 0 2
+183 mouse 0 20 6
+190 click
+215 click
+240 mouse -14 0 1
+241 mouse 0 -11 3
+245 click
+250 click
+255 click
+260 mouse 0 8 1
+262 click
+265 click
+270 mouse 14 0 1
+272 click
+275 click

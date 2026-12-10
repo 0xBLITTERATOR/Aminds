@@ -1,0 +1,14 @@
+#!/bin/bash
+# x.sh NAME TAG SECS [EVERY] [ADF] : probe run (regs log) of scr/NAME.TAG.spec (mk.py spec; may be absent), machine refexport_new, frames->png
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+S=/home/francesco/aminds-build/games-campaign; P=$S/pass2/C2; B=$P/scratch/build; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; tag=$2; secs=$3; ev=${4:-250}
+adf=${5:-$(awk -F'\t' -v n="$n" '$1==n{print $2}' $S/queue.txt)}
+R=$P/runs/$n.$tag; rm -rf $R; mkdir -p $R/frames
+SC=(); if [ -f $P/scr/$n.$tag.spec ]; then python3 -I $P/mk.py $P/scr/$n.$tag.spec > $R/script.txt; SC=(--script $R/script.txt); fi
+A2=(); [ -n "${ADF2:-}" ] && A2=(--adf2 "$ADF2")
+t0=$(date +%s)
+AMREGS=1 AMPROBE=$R/probe.txt nice -n 19 $B/refexport_new --rom $ROM --adf "$adf" --fields $((secs*50)) --title $n "${SC[@]}" --out $R/m.manifest --frames $R/frames --every $ev > $R/out 2> $R/err
+echo "rc $? wall $(( $(date +%s)-t0 ))" > $R/info; cat $R/info
+python3 -I $S/scripts/frames2png.py $R/frames

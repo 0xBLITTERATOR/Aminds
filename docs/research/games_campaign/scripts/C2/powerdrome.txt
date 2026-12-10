@@ -1,0 +1,12 @@
+20 click
+100 keys BOB\\
+112 mouse 20 0 12
+117 mouse 0 20 2
+120 click
+125 mouse -20 0 5
+130 mouse 0 -20 2
+134 click
+150 key space
+170 joy 0x01 100
+185 joy 0x04 40
+195 joy 0x01 100

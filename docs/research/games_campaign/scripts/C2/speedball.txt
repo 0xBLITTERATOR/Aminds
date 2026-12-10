@@ -1,0 +1,6 @@
+40 click
+94 keyl 307 f1 4
+130 fire
+140 fire
+150 fire
+160 play 40

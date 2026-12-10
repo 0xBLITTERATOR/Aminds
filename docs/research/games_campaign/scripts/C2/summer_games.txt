@@ -1,0 +1,28 @@
+20 click
+30 fire 1
+40 key space 1
+50 key return 1
+60 raw mouse btn 1
+70 raw mouse btn 0
+100 key 4 8
+110 key 3 8
+120 joy 0x02 3
+125 joy 0x04 3
+130 joy 0x08 3
+135 joy 0x01 3
+140 fire 8
+150 key return 8
+175 fire 8
+185 key f1 8
+195 keys AMI\
+220 fire 8
+235 fire 8
+250 key return 8
+265 key a 8
+285 fire 8
+300 fire 8
+315 fire 8
+330 fire 8
+345 fire 8
+360 joy 0x10 100
+400 play 50

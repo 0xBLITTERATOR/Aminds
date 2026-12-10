@@ -1,0 +1,15 @@
+25 fire
+31 click
+60 click
+75 click
+100 mouse 18 0 8
+102 mouse 0 20 3
+106 click
+115 click
+118 mouse 12 0 6
+125 mouse -12 0 12
+135 mouse 12 0 12
+145 mouse 0 -8 6
+150 mouse -12 0 12
+160 click
+165 mouse 12 0 12

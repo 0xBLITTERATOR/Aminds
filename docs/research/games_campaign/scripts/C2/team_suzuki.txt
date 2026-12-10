@@ -1,0 +1,9 @@
+25 fire
+31 click
+60 click
+70 mouse 20 0 12
+73 mouse 0 22 7
+76 mouse 10 4 2
+80 click
+90 fire
+100 joy 0x10 600

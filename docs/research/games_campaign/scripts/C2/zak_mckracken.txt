@@ -1,0 +1,12 @@
+305 raw disk eject
+307 disk /home/francesco/aminds-build/games-campaign/pass2/C/links/zak2.adf
+315 key return
+335 key return
+350 mouse 10 0 8
+353 click
+362 mouse -30 0 8
+365 click
+375 mouse 0 20 3
+378 click
+390 mouse 20 -10 6
+393 click

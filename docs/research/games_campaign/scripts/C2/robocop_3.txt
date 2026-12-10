@@ -1,0 +1,9 @@
+101 key f1
+112 key f1
+125 key f2
+132 key f2
+140 fire
+150 fire
+160 click
+170 fire
+180 play 40
