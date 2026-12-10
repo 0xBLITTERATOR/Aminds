@@ -120,7 +120,7 @@ folded = cia_fold(masked);
 if (folded != masked) { masked = folded; /* look it up again: the loop above, once more */ }
 ```
 
-   **The primary form (Gate 2 finding 3):** the table loop is moved, unchanged, into a `static` helper `resolve_table(masked, &r)` that both the first pass and the fold call; the fall-through calls it once more with the folded address. **The pass loop (`for (pass = 0; pass < 2; pass++)`) around the table loop is FORBIDDEN**, unless the Gate 3 disassembly of `am_memory_read16`/`write16` shows the hit path identical to the base's: a pass counter adds an initialisation (and may change inlining and register allocation) on every access, and the hit path is the one SC2 and R0565's +2.4 % / +5.0 % measurement are about. The constraint, whatever the form: **no instruction is added on any access that hits a table row** (chip RAM, ROM, custom block, the two CIA windows): a table hit leaves the function exactly as it leaves it today. The folded address lands inside $BFD000-$BFDFFF or $BFE000-$BFEFFF, so the second pass returns DEVICE, class ESYNC, offset = folded - base, the same values as the window itself.
+   **The primary form (Gate 2 finding 3):** the table loop is moved, unchanged, into a `static` helper `resolve_table(masked, &r)` that both the first pass and the fold call; the fall-through calls it once more with the folded address. **The pass loop (`for (pass = 0; pass < 2; pass++)`) around the table loop is FORBIDDEN**, unless the Gate 3 disassembly of `am_memory_read16`/`write16` shows the hit path identical to the base's: a pass counter adds an initialisation (and may change inlining and register allocation) on every access, and the hit path is the one SC2 and R0565's +2.4 % / +5.0 % measurement are about. The constraint, whatever the form: **no instruction is added on any access that hits a table row** (chip RAM, ROM, custom block, the two CIA windows): a table hit leaves the function exactly as it leaves it today; the one exception is `cia_for_cycle`, where a CIA-window hit runs the early-out and the fold step (ratification check W6). The folded address lands inside $BFD000-$BFDFFF or $BFE000-$BFEFFF, so the second pass returns DEVICE, class ESYNC, offset = folded - base, the same values as the window itself.
 
    The reset overlay in `resolve_timed_cycle` (:207) is tested before `resolve_cycle` and covers $000000-$03FFFF: untouched.
 
@@ -180,7 +180,7 @@ if (folded != masked) { masked = folded; /* look it up again: the loop above, on
 
 **Macro off, nothing changes.** With `AM_CORES_USB_PAD2` undefined, `-E -P` of both Reference files equals `-E -P` of the base's (section F item 5), the `aminds_reference` library, `refexport` and the goldens are identical to R0580's.
 
-**Bench builds, the dedicated targets** (the form of ADR-0034 A4.2; his Q4's option a, which this spec assumes):
+**Bench builds, the dedicated targets** (the form of ADR-0034 A4.2; his Q5's option a, which this spec assumes):
 - `aminds_reference_pad2`: the Reference's ten sources (`CMakeLists.txt:2203-2214` list), `PUBLIC AM_CORES_USB_PAD2`, the same options and definitions as `aminds_reference`;
 - `refexport_core_pad2` (`tools/refexport/refexport.c` against it), `refexport_pad2` (`refexport_main.c`);
 - `refexport_core_new_pad2` (`tools/refexport/refexport.c` and `src/hal/am_input_record.c`, `RX_NEW_MACHINE=1`) against the **existing** `aminds_tp_machine` (R0578's PAD2 machine library), `refexport_new_pad2`;

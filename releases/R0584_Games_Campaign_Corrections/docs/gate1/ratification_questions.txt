@@ -1,7 +1,8 @@
 R0584 - DOMANDE DI RATIFICA DEL GATE 1 (2026-12-10). Per Francesco. Sette domande, ciascuna autonoma: si capisce anche da sola. Aggiornate dopo il Gate 2 (cieco, PASS WITH CHANGES, docs/gate2/review.txt; le modifiche in docs/gate2/applied.txt).
 Ogni domanda ha la scelta raccomandata per prima, marcata (Recommended). I testi esatti sono in docs/gate1/adr_amendments.txt (sezioni A, B, C, E);
-le specifiche in specs/. Nessuna risposta sposta le tue decisioni del Gate 0 (docs/gate0/risposte.txt): qui si ratificano i testi che le attuano.
-(Nota per chi le pone: il controllo di un agente nuovo sulle cifre e sulle premesse va fatto prima di porle, come da regola del 2026-11-25; non e' stato ancora fatto: va fatto ora sul testo aggiornato, poi si chiede una volta sola.)
+le specifiche in specs/. Le risposte (a) non spostano le tue decisioni del Gate 0 (docs/gate0/risposte.txt): ratificano i testi che le attuano.
+Q3 b/c e Q6 c le rimetterebbero in discussione (Q3 per un fatto nuovo). Controllo di un agente nuovo: docs/gate1/ratification_check.txt (PASS WITH CHANGES, applicato).
+
 
 ---------------------------------------------------------------------------------------------------------------------------------
 Q1  Motore del drive (ADR-0061, emendamento A4; regola C-DM11')
@@ -13,8 +14,7 @@ spegne il motore e il gioco aspetta per sempre il segnale "pronto". Il manuale A
 nella scrittura precedente O e' basso dopo. Le sequenze normali ($7F,$77 per accendere; $FF,$F7 per spegnere) non cambiano. E' una convenzione modificata,
 classe "software originale", non un fatto del manuale. Il testo e' in adr_amendments.txt, sezione A. Annota anche la frase "PB7 non si legge mai da prev_pins"
 (vale ancora per il livello di adesso). Nuovo dal Gate 2: "evento precedente" vuol dire l'ultimo evento del drive, anche una scrittura del registro di direzione (DDRB)
-che non cambia nessun pin; se una scrittura DDRB cambia il livello del motore tra due scritture di PRB, gli emulatori guardano solo l'ultima PRB e noi l'ultimo evento: nessun
-titolo lo fa, e' scritto nella riga di registro R-DM-MTR-PREV e un test copre il caso senza cambio.
+che non cambia nessun pin; se una scrittura DDRB cambia il livello del motore tra due scritture di PRB, gli emulatori guardano solo l'ultima PRB e noi l'ultimo evento: nessun titolo noto lo fa, e' scritto nella riga di registro R-DM-MTR-PREV e un test copre il caso senza cambio.
   a) Ratifico A4 come scritto (Recommended)
   b) Non ratifico: Crazy Cars II resta fermo (la release perde la correzione A)
   c) Ratifico, ma con una modifica che indico io
@@ -27,8 +27,8 @@ A12 basso, CIA-B con A12 alto e A13 basso, e che tutti gli altri bit (tranne A11
 don't care dentro le due finestre da 4 KB ($BFD000, $BFE000) ma non gli specchi nel resto di $A00000-$BFFFFF. Overlander azzera un bit del CIA-A tramite
 $BDEE01 (uno specchio di $BFEE01): oggi l'accesso e' perso, la tastiera non finisce la stretta di mano e la pagina della poesia non finisce mai. Con A2,
 con A23-A21 = 101: A13=1,A12=0 va alla finestra CIA-A (byte dispari, come oggi), A13=0,A12=1 alla finestra CIA-B (byte pari, come oggi). Le finestre non
-cambiano; la scelta e' una piccola decodifica prima della tabella, che non costa nulla sugli accessi normali (nessuna istruzione in piu' quando l'indirizzo
-cade in una riga della tabella). Il nodo stampa anche due schemi binari con CIA-A e CIA-B scambiati (sia in A13/A12 sia in A0) rispetto al suo testo e ai
+cambiano; la scelta e' una piccola decodifica DOPO la tabella, solo per l'indirizzo che nessuna riga reclama, piu' un controllo all'inizio della ricerca del CIA:
+nessuna istruzione in piu' per RAM, ROM e registri custom; gli accessi ai CIA ne hanno poche in piu', che il Gate 3 misura. Il nodo stampa anche due schemi binari con CIA-A e CIA-B scambiati (sia in A13/A12 sia in A0) rispetto al suo testo e ai
 suoi due indirizzi: si segue il testo e gli indirizzi, lo schema e' registrato come dissenso (R-CIA-NODE014B-PATTERN). Questo chiude H-M2 per il blocco CIA.
 Nuovo dal Gate 2: la mappa di memoria del manuale (nodo 00D3) ha la riga "$A00000-$BEFFFF Reserved. Do not use." Il testo la legge come regola per il SOFTWARE (non usare
 quegli indirizzi), non come "l'hardware rifiuta l'accesso"; il nodo 014B dice cosa fa la decodifica. Overlander usa proprio un indirizzo che la mappa sconsiglia. La lettura e'
@@ -37,19 +37,20 @@ decodifica rifiuta", A2 e' una convenzione dedotta da Overlander e dagli emulato
 E' un cambio dell'architettura (mappa): decidi tu.
   a) Approvo A2 e la lettura della riga riservata come scritte (Recommended)
   b) Non approvo: Overlander resta fermo e H-M2 resta aperta
-  c) Approvo, ma solo dopo una modifica che indico io
+    c) Approvo A2 come convenzione (da Overlander e dagli emulatori), non come lettura del manuale
+  d) Approvo, ma solo dopo una modifica che indico io
 
 --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Q3  I due angoli A13 = A12 degli specchi CIA (informazione nuova rispetto al Gate 0; ADR-0016 A2, convenzione CC-49)
 ----------------------------------------------------------------------------------------------------------------------------
 Contesto. Gli specchi dei CIA (Q2) valgono quando A13 e A12 sono diversi. Il manuale non dice cosa succede quando sono uguali (i due "angoli": A13=A12=0 e A13=A12=1).
 Tu hai gia' deciso "A13=A12 come oggi" ("a: sì, approvo"): oggi nessun chip risponde, la lettura da' $00, la scrittura e' ignorata (CC-49). La novita' e' che
-WinUAE e vAmiga NON fanno cosi' nell'angolo A13=A12=0: entrambi fanno rispondere i due CIA per corsia di byte (dispari CIA-A, pari CIA-B), e WinUAE in scrittura
-scrive tutti e due i chip. Nell'angolo A13=A12=1 entrambi non scelgono nessun chip (restituiscono i residui del bus). Nessun titolo misurato usa questi indirizzi.
+WinUAE e vAmiga NON fanno cosi' nell'angolo A13=A12=0: entrambi fanno rispondere i due CIA per corsia di byte (dispari CIA-A, pari CIA-B), e in scrittura entrambi scrivono tutti e due i chip, senza guardare la corsia (WinUAE cia.cpp:2575-2582, vAmiga Memory.cpp:2333-2341). Nell'angolo A13=A12=1 entrambi non scelgono nessun chip (restituiscono il prefetch del bus; WinUAE solo in modalita' 68000 compatibile, altrimenti 0). Non e' stato misurato se un titolo li usi; i 34 titoli non cambiano perche' il modello li lascia come oggi. Il disaccordo tra
+manuale (muto) ed emulatori (solo ipotesi, ADR-0060) non si risolve con l'autorita' del progetto: per questo (a) e' la scelta conforme al 6.4.
 Il modello tiene il comportamento di oggi in tutti e due gli angoli; il disaccordo e' scritto in due righe di registro (R-CIA-CORNER-00, R-CIA-CORNER-11), con il
 trigger "un titolo che li usa, o una lettura sull'hardware vero". Il Gate 2 non cambia questo punto; i test lo fissano ($00) con un commento che rimanda alle righe.
   a) Resta "come oggi" in tutti e due gli angoli, con le due righe di registro (Recommended)
-  b) Servire A13=A12=0 come gli emulatori (dispari CIA-A, pari CIA-B) fin da ora; A13=A12=1 come oggi: la release cambia di una riga e di un test
+  b) Servire A13=A12=0 come gli emulatori (lettura per corsia, scrittura su tutti e due i chip) fin da ora: e' una decodifica nuova, non una riga; A13=A12=1 come oggi
   c) Aprire prima una piccola ricerca su cosa fa l'hardware vero agli angoli; nel frattempo gli angoli restano come oggi
 
 -----------------------------------------------------------------------------------------------------------------------------
@@ -83,12 +84,11 @@ Q6  Audio di Impossible Mission II e Rainbow Islands: restano fuori (riga di reg
 Contesto. Hai deciso al Gate 0 che Rainbow Islands (il Copper che prosegue oltre la fine della lista) esce da R0584 e che Impossible Mission II (il dato
 audio in attesa AUDxDAT, conservato attraverso uno stop del DMA) resta aperto. Per questo il Gate 1 non scrive nessun emendamento di ADR-0029, ADR-0041 o
 R0432. Il motivo per cui E non entra: il manuale (nodi 00E4, 00E5, 00F2) non dice se un dato gia' scritto si scarta o resta quando il DMA si ferma; la
-prova di scratch (azzerare il dato all'avvio del DMA) rende Impossible Mission II giocabile e l'Oracolo PASS, ma sposta tutti i golden dell'insieme di
-accettazione (State of the Art da 11.071 campi su 12.800, Capricorn One da 10.924 su 12.000). La riga di registro R-AUD-DATPEND (testo in
+prova di scratch (azzerare il dato all'avvio del DMA) rende Impossible Mission II giocabile e l'Oracolo PASS, ma sposta i golden di State of the Art (11.071 campi su 12.800, dal campo 432) e di Capricorn One (10.924 su 12.000, dal 1076); Workbench 1.3 non e' stato misurato. La riga di registro R-AUD-DATPEND (testo in
 adr_amendments.txt sezione E e in specs/spec.md sezione L) viene scritta nel registro di SIMD_PATHS_MILESTONE_STATE.md al freeze della release, non ora.
   a) Il testo della riga va bene come scritto; D ed E restano fuori (Recommended)
   b) Il testo della riga va cambiato (indico io come)
-  c) Voglio che E entri comunque in R0584 (rigenerare i golden, con la sua deroga al Manifesto 6.4)
+  c) (riapre la tua decisione del Gate 0) Voglio che E entri comunque in R0584 (rigenerare i golden, con la sua deroga al Manifesto 6.4)
 
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Q7  Documenti del Gate 1, esito del Gate 2 e passaggio al Gate 3
@@ -103,5 +103,6 @@ R0584, e si accetta in anticipo che SC2 legga DIFFERS con Spooky Town regola L c
 cosi' (D-6). L'Oracolo a epsilon = 0 non puo' vedere un errore della regola (le due patch sono uguali nei due alberi): lo dicono i test e i tre titoli. La seduta sulla scheda
 resta di due righe (Spooky Town regola L; Workbench 1.3 con l'Oracolo sulla scheda).
   a) Ratifico i documenti cosi' come sono (con le risposte a Q1-Q6) e si passa al Gate 3 (Recommended)
+     (se rispondi diversamente da a a Q1-Q6, il testo interessato torna al Gate 1 prima del Gate 3)
   b) Prima del Gate 3 voglio un secondo controllo di un agente nuovo sui testi
   c) Non ratifico: voglio cambiare qualcosa (indico io cosa)

@@ -160,7 +160,7 @@ A2.4 THE CORNERS (his decision: as today; rows, not decisions).
   The node's prose says one chip per single-select case and nothing about A13 = A12.
   R-CIA-CORNER-00 (A13 = A12 = 0): the machine keeps UNMAPPED (no chip; read $0000, write ignored). BOTH pinned emulators instead serve both chips by byte lane
   (WinUAE 975a167c cia.cpp:2412-2418 "case 0: ... v = (addr & 1) ? ReadCIAA(r, &flags) : ReadCIAB(r, &flags)", and the write twin cia_bput at :2554 ff. (the select at :2575); vAmiga 7ae95310
-  Memory.cpp:2239-2240 "case 0b00: return a0 ? ciaa.peek(reg) : ciab.peek(reg)"): odd CIA-A, even CIA-B (WinUAE's byte WRITE, cia_bput :2575-2582, does not use the lane at all: it writes CIA-B when A13 = 0 and CIA-A when A12 = 0, so A13 = A12 = 0 writes BOTH chips; its single-select writes also ignore A0, a lane difference from ADR-0022 D3 that predates R0584 and is untouched). A program that reached CIA-A through, say, $B90001 would
+  Memory.cpp:2239-2240 "case 0b00: return a0 ? ciaa.peek(reg) : ciab.peek(reg)"): odd CIA-A, even CIA-B (WinUAE's byte WRITE, cia_bput :2575-2582, does not use the lane at all: it writes CIA-B when A13 = 0 and CIA-A when A12 = 0, so A13 = A12 = 0 writes BOTH chips, and vAmiga's pokeCIA8 (Memory.cpp:2333-2341: selA = (addr & 0x1000) == 0, selB = (addr & 0x2000) == 0) also writes BOTH chips there, ignoring the lane; its single-select writes also ignore A0, a lane difference from ADR-0022 D3 that predates R0584 and is untouched). A program that reached CIA-A through, say, $B90001 would
   work in both emulators and not here. Trigger: a title that does it, or a hardware read of an address with A13 = A12 = 0 in the block on an A500.
   R-CIA-CORNER-11 (A13 = A12 = 1): the machine keeps UNMAPPED. Both emulators return bus residue (the CPU's prefetch word) and select no chip (WinUAE :2436-2444
   "case 3"; vAmiga :2248-2250 "case 0b11"); the machine's $0000 differs from the residue as ADR-0022 D3's wrong-parity placeholder already does. Trigger: as above.
@@ -264,11 +264,11 @@ A4.6 ACCEPTANCE: the two trees' pointing models agree step by step on one script
   nothing in the Reference's preprocessed text or output changes (the acceptance set's goldens are identical, check on output).
 
 A4.7 ALTERNATIVES. (a) The macro unconditional in the Reference: rejected (A4.3). (b) Compile the exporters with -DAM_CORES_USB_PAD2 by a flag in a scratch build tree and no CMake
-  targets: possible and cheaper to write, rejected as the primary because it leaves the Oracle's PAD2 bench as an unrecorded recipe; Q3's option b. (c) Teach the Oracle to ignore
+  targets: possible and cheaper to write, rejected as the primary because it leaves the Oracle's PAD2 bench as an unrecorded recipe; Q5's option b. (c) Teach the Oracle to ignore
   port 1 (declare Live and Let Die uncomparable): rejected, the rule is "ε = 0 on every comparison". (d) Copy the machine's file whole into the Reference: rejected, it would carry
   R0521's hash into the Reference.
 
-A4.8 QUESTION FOR FRANCESCO: Q3 (and Q4, the form of the benches) of docs/gate1/ratification_questions.txt.
+A4.8 QUESTION FOR FRANCESCO: Q4 (and Q5, the form of the benches) of docs/gate1/ratification_questions.txt.
 
 =====================================================================================================================================================
 E. NOT AN AMENDMENT: THE REGISTER ROW R-AUD-DATPEND (Impossible Mission II stays open; his Q5 a)
