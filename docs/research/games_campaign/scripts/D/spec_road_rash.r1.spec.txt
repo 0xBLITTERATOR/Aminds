@@ -1,0 +1,21 @@
+60.14 fire
+70.14 click
+80.14 fire
+90.14 key return
+100.14 fire
+110.14 key space
+125.14 raw disk eject
+127.14 disk /home/francesco/aminds-build/games-campaign/pass2/D/links/rr2.adf
+133.14 key space
+165.14 fire
+175.14 fire
+185.14 fire
+195.14 fire
+205.14 fire
+215.14 fire
+225.14 fire
+235.14 fire
+245.14 fire
+255.14 fire
+265.14 fire
+275.14 fire

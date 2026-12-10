@@ -1,0 +1,36 @@
+RISPOSTE DI FRANCESCO (2026-12-10) alla domanda di domanda.txt, posta con AskUserQuestion.
+Le sue scelte, come ricevute (domanda ed etichetta dell'opzione scelta):
+
+Q1 "Forma" - "Campagna giochi: 105 su 141 arrivano al gioco vero. 5 si fermano per difetti del modello
+che ha anche il Riferimento: 3 hanno una prova che funziona (motore del drive, specchi dei CIA, prefetch
+del 68000), 2 no. Il registro di SIMD Paths (R-DM-GAMES) lascia a te se i giochi vogliono una milestone
+propria. Dove metto le correzioni?"
+  -> "a: come R0565 (Recommended)"
+     (Release sotto il registro di SIMD Paths, senza toccare la Roadmap.)
+
+Q2 "Release" - "Se correggiamo (a o b alla domanda Forma): quante release per i difetti del modello? Il
+motore emenda la convenzione C-DM11 (provata su 3 titoli); gli specchi dei CIA cambiano la mappa
+(ADR-0016, serve la tua approvazione); il prefetch del 68000 e' rimandato da ADR-0035 finche' non c'e'
+una fonte (Visual68000)."
+  -> "a: piccole, poi prefetch (Recommended)"
+     (Una release con motore, specchi dei CIA e porta 1 nel Riferimento. Il prefetch dopo, con un Gate 0
+     che cerca la fonte; parte solo se la trova.)
+
+Q3 "Rainbow" - "Rainbow Islands: il Copper esegue oltre la fine della sua lista e una scrittura spegne lo
+schermo. Non ho trovato una fonte autorizzata su cosa faccia l'Agnus vero in quel caso. Cosa faccio?"
+  -> "b: regola da WinUAE/vAmiga"
+     (Presa ai commit fissati e scritta come convenzione dichiarata, con una sua deroga esplicita al §6.4.)
+
+Q4 "Protezioni" - "18 titoli hanno una protezione su tracce speciali che un ADF non puo' contenere, oppure
+un disco non adatto (dump guasto, titolo A1200 o Kickstart 2.0, disco mancante). Cosa facciamo?"
+  -> "a: fuori campo (Recommended)"
+     (Servono altre copie, senza protezione o complete, che puo' procurare solo lui.)
+
+NON COPERTO DALLE RISPOSTE (arrivato dopo la domanda, dal giro D, pass2_D.txt):
+- impossible_mission_2: nuovo KO-MODEL (audio: aud_datpend non azzerato nell'arco IDLE -> DMA_START,
+  src/machine/am_chipset.c ~5726 e Riferimento; prova AM_AUDDATFIX, gioco raggiunto, Oracle PASS con la
+  prova su entrambi). Se entra nella release delle piccole: da chiedere.
+- In quale release va la regola del Copper di Rainbow Islands (Q3 b): da chiedere.
+- master_axe: la prova del prefetch non toglie il Guru; passa tra gli aperti (non piu' disco).
+
+Conteggio dopo il giro D: 105 OK, 6 KO-MODEL, 17 protezione/disco, 13 aperti, 1 non-gioco (142).

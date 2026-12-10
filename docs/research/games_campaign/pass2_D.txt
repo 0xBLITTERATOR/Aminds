@@ -1,0 +1,21 @@
+PASS 2 D  (host-only research, Roadmap sec.6; budget ran out before all 14 titles were worked)
+slug | class | Oracle | how gameplay is reached / why not | emulated seconds
+impossible_mission_2 | KO-MODEL (fixed by scratch trial) | PASS with trial on both exporters, 18000 fields | trainer: n then RETURN; fire on port 1 via PAD2; gameplay reached with AM_AUDDATFIX | 360
+road_rash | UNRESOLVED | - | Copper chain lands on a half-rebuilt/garbage list, Copper halts (MOVE to reg<$40 without CDANG), no SOFT interrupt, frame-wait loop deadlocks. $C2EC0C is a frame counter, not corruption. Unknown: why the list is rebuilt/garbage | -
+formula_one_grand_prix | UNRESOLVED | - | main loop stuck polling INTREQR bit 5 (VERTB); cause open (IPL/INTREQR visibility race suspected; AM_VBDELAY trial inconclusive) | -
+master_axe | UNRESOLVED | - | Guru 00000003 persists with stale-prefetch trial (B2 trial does not remove it). Address error at $1F0B58 (lea a5@(-1,d0.l),a1) after 12 s decrunch, field 2046; A5=0x00070b57 odd; frame at SSP c7ffe0 dumped at field 2047. Not decided whether data/disk or CPU; NOT classed as prefetch fault | 41
+sinbad | UNRESOLVED | - | AUDFIX does not help; scripts scr/sinbad.a/.b | -
+golden_axe | UNRESOLVED | - | AUDFIX does not help; scripts scr/golden_axe.a/.b | -
+paperboy | UNRESOLVED | - | s1 script only reaches the cracktro (Australian Crackers United scroller); no input yet found that leaves it | -
+panza_kick_boxing, harley_davidson | UNRESOLVED | - | one script each (scr/panza.sw3000, scr/harley_davidson.s1), not analysed to a conclusion | -
+crazy_cars_3, f1_domark, dogs_of_war, blade_warrior, f18_interceptor | UNRESOLVED | - | NOT STARTED (budget) | -
+
+FINDING 1 (new KO-MODEL): stale aud_datpend across audio DMA stop/start.
+Fault: in aud_arc IDLE->DMA_START (src/machine/am_chipset.c ~line 5726, and reference/src/machine/am_chipset.c) aud_datpend[channel] is not cleared, so a latched AUDxDAT from before the DMA stop makes AUDxIR fire at 001->101 when it should not (HRM audio state machine, node00F2/E4/E5: AUDxIR on 001->101 only when dat is pending from the new DMA).
+Trial (scratch, env AM_AUDDATFIX): aud_datpend[channel]=0 before aud_state=DMA_START, in B2 scratch tree only. Result: impossible_mission_2 reaches gameplay; Oracle PASS on both exporters with the trial, 18000 fields. Not applied to repo. Trial changes the Frozen Reference, so a Frozen Reference correction would be needed (his decision).
+Caveat: the diagnosis for IM2 only; the trial did not help sinbad or golden_axe.
+
+FINDING 2 (road_rash, F1GP): mechanisms only, see lines above. AM_VBDELAY trial (delayed VERTB latch) in B2 scratch was run; no conclusion.
+Consulted WinUAE/vAmiga: no.
+Rule break: one AM_VBDELAY loop ran 6 emulator processes at once (limit 3); noticed and ended, no other effect.
+Scripts: scripts/D/ (scr_*.txt, spec_*.txt, gen.py.txt, mk.py.txt). C2 tree am_chipset.c restored to original. B2 scratch tree still carries the AM_AUDDATFIX and AM_VBDELAY env-gated trials (outside repo).

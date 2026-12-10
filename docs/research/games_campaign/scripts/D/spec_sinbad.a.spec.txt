@@ -1,0 +1,15 @@
+40 mouse 19 0 4
+41 mouse 0 21 4
+45 mouse 19 0 12
+46 mouse 0 21 12
+52 click
+85 raw disk eject
+87 disk /home/francesco/aminds-build/games-campaign/pass2/D/links/sb2.adf
+100 click
+110 click
+120 click
+140 click
+160 click
+170 fire
+175 key space
+180 key return
