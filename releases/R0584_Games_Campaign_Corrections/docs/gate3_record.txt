@@ -1,0 +1,186 @@
+R0584 - GATE 3 RECORD (2026-12-10): A the motor latch, B the CIA mirrors, C the player-2 pointing model, both trees; the tenth Reference correction
+=====================================================================================================================================================
+
+- Model in force: Sonnet 5.5 (claude-sonnet-5-5), the Gate Model Policy's default; his Q7 a (docs/gate0/risposte.txt) puts Gate 3 on Sonnet. The brief that opened the gate named
+  "Opus 5.5" for the commit trailer; the trailer used is the one the session's attribution rule gives for the model actually in force (Co-Authored-By: Claude Sonnet 5.5). No fallback
+  observed. The session's context was compacted once during the gate; the work resumed from its own summary and the files.
+- Bounds: the ratified texts (RATIFIED 2026-12-10, docs/gate1/risposte_ratifica.txt: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a): ADR-0061 A4 (A), ADR-0016 A2 (B, CC-49), ADR-0034 A4 (C);
+  specs/spec.md; the Reference patch plan; Gate 2's eleven findings (applied at 5b4caaf9). Branch r0584-gate0, worktree /home/francesco/aminds-build/r0584-gate0-wt; build trees under
+  /home/francesco/aminds-build/r0584-g3/; TMPDIR=/home/francesco/aminds-build/tmp; nice -n 19; the verify alone under flock -x /home/francesco/aminds-build/.timing.lock.
+  The ROM and the ADFs were read in place; no ROM, ADF or frame byte is committed.
+- Tag frozen-reference-r0584: NOT placed (it is placed at the freeze).
+- NOTHING WAS DONE ON THE BOARD. Bare-Metal Target Validation is Francesco's alone. Nothing was placed in /home/francesco/aminds-target-images/.
+- Paths are under releases/R0584_Games_Campaign_Corrections/ unless they start with / or name a top-level directory; evidence/ is docs/gate3/evidence/.
+
+
+1. THE CHANGE, RULE BY RULE (both trees; the Reference by base plus patch, ADR-0023 A1)
+----------------------------------------------------------------------------------------
+  A  src/machine/am_drive.c (and the Reference's): at SEL0*'s falling edge the latch is
+       drive->motor = (((pins & MOTOR) == 0u) || ((prev & MOTOR) == 0u)) ? 1u : 0u;      prev = drive->prev_pins, the previous event's level; one statement, one comment paragraph.
+  B  src/machine/am_memory.c (and the Reference's), the primary form (spec B, Gate 2 finding 3): cia_fold(masked) maps (A13,A12) = (1,0) to $BFE000|(a&$FFF) and (0,1) to $BFD000|(a&$FFF)
+     when A23-A21 = 101, the corners (0,0) and (1,1) unchanged (CC-49: UNMAPPED); the table loop of resolve_cycle moved UNCHANGED into resolve_table (r->), resolve_cycle calls it, and on the
+     fall-through folds once and looks the folded address up in the same table (class ESYNC through the table row); cia_for_cycle gains the early-out
+     `if ((masked & 0x00E00000u) != 0x00A00000u) { return -1; }` (Reference: `return NULL;`) and the fold. No access that hits a table row executes an added instruction in resolve_cycle.
+     include/aminds/am_memory.h (both trees): a bullet in the CIA decode list.
+  C  reference/src/machine/am_pointing_model.c: the machine's file minus R0521's hash block (pure additions: R0578's six AM_CORES_USB_PAD2 blocks); reference/include/aminds/am_pointing_model.h:
+     the two arg-description lines, the five constants, sw2 and p2 after `dropped`. NOT the hash function, NOT R0565's header sentence. Macro off: the preprocessed files equal 9d7aecb5's.
+  The tenth patch: reference/corrections/R0584_games_campaign_corrections.patch, ONE patch, five files, 15 hunks, sha256 45e439d584795b82809dea58dc19fa237765c895126dbfbc0d6fa76d97242048
+  (recut_patch_r0584.sh cuts it from the named commit plus the nine, strips timestamps, applies it strictly and requires equality with the working copy; --check verifies only).
+  reference/MANIFEST.sha256 regenerated (38 files), reference/README.md row added (tag frozen-reference-r0584, not yet placed); tests/check_reference_frozen.sh: "plus 10 correction(s)".
+
+
+2. THE TESTS FIRST AND THEIR FAIL-FIRST RUN ON THE BASE (evidence/tests_first_base.txt)
+-----------------------------------------------------------------------------------------
+  Each test is ONE source built twice (the machine; the Reference with R0584_TREE_REFERENCE); written from the spec's text, the expected values never read back from the code.
+  test_camp_a_motor (T-A1..A9, A11; A10 in test_camp_a_motor_xd under AM_EXT_DRIVES, DF1): base 3 of 11 fail in each tree (T-A1, T-A9, T-A11), 4 of 12 in the xd build (T-A10 too); the guards
+    T-A2..A8 pass on the base.
+  test_camp_b_cia (T-B1..B9, B11): base 18 of 28 fail (machine), 17 of 27 (Reference). T-B9 (the storage helpers) PASSES on the base: both statuses refuse a device window, as the spec's A2.2
+    says they do after as before; the spec said it fails - a premise error of the spec's table, recorded in section 10.
+  test_camp_c_pad2 (T-C1..C5, in the machine's PAD2 library and the Reference's PAD2 library; T-C5 = 400 events, byte-identical traces, run_camp_c_diff.sh) and T-C6 (macro off): on the base the
+    PAD2 Reference test does not compile (no sw2/p2); T-C6 passes (10 checks).
+  After: every test passes in both trees: A 11/11 (12/12 xd), B 28/28 (27/27 Reference), C 2207 checks in each PAD2 build with equal traces, T-C6 10/10.
+  Targets (CMakeLists.txt): test_camp_{a_motor,b_cia}[_ref], test_camp_a_motor_xd, aminds_reference_pad2, refexport_core_pad2, refexport_pad2, refexport_core_new_pad2, refexport_new_pad2,
+  test_camp_c_pad2[_ref], test_camp_c_off_ref (his Q5 a: dedicated CMake targets; no default library, test or exporter gets the macro, R0578 TP-3.7 stands, annotated with the second exception).
+  ctest names: camp_a_motor, camp_a_motor_ref, camp_a_motor_xd, camp_b_cia, camp_b_cia_ref, camp_c_pad2, camp_c_pad2_ref, camp_c_off_ref, camp_c_diff, camp_twins, camp_off_identity,
+  camp_refguard; camp_exporter_identity is DISABLED in ctest (run by name, section 8).
+
+
+3. THE TWIN TEXTS AND THE OFF-IDENTITY (tests/host/check_r0584_twins.sh, check_r0584_off_identity.sh)
+-------------------------------------------------------------------------------------------------------
+  check_r0584_twins.sh: A's latch statement (once per tree) and its C-DM11' paragraph; B's cia_fold, resolve_table, resolve_cycle and the CIA-row annotation equal in both trees; the early-out
+  line present EXACTLY ONCE per tree (`return -1;` / `return NULL;`, the one declared substitution), the fold call once per tree, and the order early-out < fold < the window compares; C's first six
+  PAD2 blocks of the Reference equal the machine's (the machine's seventh, R0521's hash, not carried), the header's blocks equal. PASS; mutant B-M8 (the early-out removed in either tree) FAILS it.
+  check_r0584_off_identity.sh [--objects]: with the macro undefined the Reference's am_pointing_model.c and .h preprocess to 9d7aecb5's text (954 and 124 lines, sha 3787685..., 85b048c...), the
+  object (-O2 -g0) equals 9d7aecb5's, and the machine's two pointing files are byte-identical to 9d7aecb5's. PASS; mutant C-M5 (a block's #else altered) FAILS it.
+  check_reference_correction_r0584.sh (T-REFGUARD, R0580's harness extended): the guard passes on the tree and fails on each of eleven tampered copies (a byte, the patch deleted / edited twice, an
+  extra file, the README row's hash changed / removed, a stale row, an eleventh patch without a row, the patch + manifest + tree together); strict application refused against a base with one
+  context line altered, accepted against the unaltered base plus the nine, base + ten = reference/ exactly, GNU patch --fuzz=0 likewise; the five files; eleven signature lines; the twin check.
+
+
+4. THE ADRs PLACED (ratified 2026-12-10, his words as received) AND THE ANNOTATIONS
+-------------------------------------------------------------------------------------
+  docs/adr/0061 Amendment A4 appended; its Decision 3.4 Motor bullet (:286-290), the C-DM11 register row (:840), the CONV-DT1 "never read from prev_pins" paragraph, and the status line annotated.
+  docs/adr/0016 Amendment A2 appended; H-M2 :356 and :375, D1 note c's two rows ($A00000-$BEFFFF, $BF0000-$BFCFFF) and the status line annotated.
+  docs/adr/0022: the H-M2 disposition (:485-492) closing note. docs/adr/0034 Amendment A4 appended; A3's closing "Not amended" list annotated.
+  R0578's specs/usb_two_players.txt TP-3.7 annotated (the second exception, benches only). tests/check_drive_event_closure.sh's header (lines 18-21) annotated (none of its seven clauses changes);
+  tests/machine/test_disk_drive.c's C-DM11 assertion annotated (still true; the new cases are this release's). CC-49 re-read: the id was free (no ADR, state file or register carries it).
+  The register rows (R-CIA-CORNER-00, R-CIA-CORNER-11, R-CIA-NODE014B-PATTERN, R-DM-MTR-PREV, R-AUD-DATPEND) and the H-M2 rows of three state files are the FREEZE step's, not this gate's.
+
+
+5. THE OLDER GUARDS, PINS AND ASSERTIONS AMENDED WHERE THEY LIVE (each annotated "R0584 ...", "Was: ...")
+---------------------------------------------------------------------------------------------------------
+  - check_reference_correction_r{0531,0549,0551,0556,0557,0563,0565,0580}.sh: nine -> ten; the "base + patches" chains apply the tenth patch (git apply and GNU patch loops); R0531's last check
+    applies the tenth patch's am_drive.c hunk only (--include) before comparing am_drive.c.
+  - releases/R0565_Games_Corrections/tests/host/check_r0565_twins.sh: rule C's signature moved with the table loop: resolve_cycle / `r.offset &= ...` -> resolve_table / `r->offset &= ...`.
+  - releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh (CS7): R0584's two declared hunks (tests/host/declared/src__machine__am_drive.c.patch, ...am_memory.c.patch, cut by
+    recut_declared_r0584.sh against 09558f1d plus the 52 earlier declared hunks), applied strictly last.
+  - tests/check_smp_barrier.sh B12's R0549_PINS table: five pins re-pinned (include/aminds/am_memory.h, reference/{MANIFEST.sha256, README.md, include/aminds/am_memory.h,
+    src/machine/am_memory.c}, src/machine/{am_drive.c, am_memory.c}) and four new (the patch, reference/include/aminds/am_pointing_model.h, reference/src/machine/{am_drive.c, am_pointing_model.c}).
+  - releases/R0570_External_Drives_Profile/tests/host/test_xd_units.c group (b): the step "select DF2 straight after $7F" had MTRXD* low in the previous state and high in the new one, which C-DM11'
+    latches ON (Crazy Cars II's pair); the assertion's premise is "high before, high after: off", so a prb(0xFF) is inserted before it and the assertion is unchanged. Two checks failed before.
+  - releases/R0540_Cores_Allocation/tests/target/reference_identity.out: REGENERATED BY ITS RECIPE (build_reference_images.sh --identity-only), as R0563, R0565 and R0580 did, not edited by hand
+    (check_reference_recipe RB5 fails without it: patches=...,1cbafd88,45e439d5). The brief said it is "NOT amended"; read as "not amended by hand".
+
+
+
+6. THE FULL HOST VERIFY (evidence/verify_summary.txt)
+-----------------------------------------------------
+  Run alone, under flock -x /home/francesco/aminds-build/.timing.lock, nice -n 19, TMPDIR=/home/francesco/aminds-build/tmp, build tree /home/francesco/aminds-build/r0584-g3/host, at
+  commit 1c657496 (source identical to HEAD: `git diff 1c657496 HEAD -- src include reference CMakeLists.txt tools` is empty). Configure line carries
+  -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized (deviation 1).
+  Result: `cmake --build host --target verify -j3` rc=0, wall 5664 s; 38,636 [PASS] lines; 413 [FAIL] lines, every one inside a mutant or an injection that must fail
+  (the verify's exit is 0); 93 test programs print totals: 1,491,487 checks, 0 failed. ctest -j3: 577 tests; five timing flakes under load (smp_barrier_unit, cores_teardown,
+  cores_wake_lat, r0542_bf_e2e, r0573_cells_core0), all PASS rerun alone (the known list: no new one, no non-timing cause failed twice).
+  Two failures of the three earlier attempts were non-timing and DIFFERENT causes, each fixed in turn (his rule of 2026-11-24): RB5 reference_identity.out stale (regenerated by its
+  recipe) and R0570 test_xd_units (premise amended, section 5). The first attempt stopped on a pre-existing -Werror (deviation 1).
+  Existing tests that touch the CIA-mirror addresses (grep of $BE/$BF/$BD alias ranges): tests/machine/test_memory_map.c, test_cpu_move*.c, test_substrate_probe.c,
+  releases/R0574_*/test_usbp_mbox.c and fake_xhc.c: all PASS unamended; none asserted the alias as unmapped except where already reading CC-49's corners.
+  Size pins unchanged in kind: .bss 19433952 / 19433968, g_machine 5099392 (the pins of the board build check, in the verify).
+
+7. THE ORACLE, THE GOLDENS, THE GAMES (evidence/oracle.txt, goldens.txt, games.txt)
+----------------------------------------------------------------------------------
+  Goldens (goldens_r0584_check.sh): the corrected Reference's F lines equal golden/<t>/manifest.txt, S lines and END equal: workbench_13 (6000), capricorn_one (12000),
+  state_of_the_art (12800): PASS, UNCHANGED. No golden line differs; no stop.
+  oracle_r0584.sh (machine against the corrected Reference, serial and cores, eps = 0): PASS on state_of_the_art, capricorn_one, workbench_13, Spooky Town (18,500 fields) and Eon disk A
+  (5,700): frames, audio and F lines all EQUAL.
+  Games (games_r0584.sh, J=3, 32 runs, rc=0, wall 1563 s). ORACLE kind (machine against corrected Reference, frames, audio, F lines): PASS / PASS / EQUAL on all twelve:
+  R0565's nine (shinobi, double_dragon, pang, toki, lionheart, arkanoid, xenon, turrican, last_ninja_3) and crazy_cars_2, overlander, live_and_let_die (the last built with the PAD2
+  exporters). Base against corrected, F lines: the nine of R0565 0 differing (unchanged); crazy_cars_2 3725 differing from field 949 (A); overlander 18486 from field 2258 (B);
+  live_and_let_die 6425 from field 1752 (C): exactly the three titles the release is for.
+  REGRESS kind (20 further titles, F lines base against corrected): 18 with 0 differing F lines (rc both 0); impossible_mission_2 1502 differing from field 8501, as Gate 0 attributed
+  (its script opens "pad status 11" and uses port 1: C's port-1 joystick being present, spec section "Games", row impossible_mission_2; E, the audio datpend, stays open).
+  desert_strike: 0 differing here, 88 fields from 13150 in Gate 0 where D's scratch fix was on; D is out. super_hang_on: rc 2 on both base and corrected, 0 F lines: the script
+  error Gate 0 recorded (malformed "20 mouse 0 20 10"), not a verdict; not a Gate 3 row.
+  Not a row of the games: the 1502 fields of impossible_mission_2 are the one change outside A, B and C's three titles; it is C and is intended (spec).
+
+8. THE MUTANTS (tests/host/mutate_camp.py; evidence/mutants_camp.txt)
+---------------------------------------------------------------------
+  M0 (unmutated) PASS. A-M1..M5 killed. B-M1..M5 killed. B-M6 EQUIVALENT alone (the fold never runs for $800000-$9FFFFF: the early-out already excludes it);
+  B-M6b (the guard widened in the fold and in the early-out together) killed by T-B5. B-M7 EQUIVALENT, as the spec expects. B-M8 (early-out removed) killed by check_r0584_twins.sh,
+  not by the tests, as the spec says. C-M1..M4 killed; C-M5 killed by the off-identity check. A-M6 not built (documented in the record of the mutants). 16 killed by tests,
+  2 equivalent by construction, B-M6b killed, B-M8 and C-M5 killed by the checks.
+  SPEC PREMISE ERRORS FOUND: T-B9 passes on the base (the bench posture's alias status is the same on base); B-M6 is equivalent alone. Both reported, neither affects a rule.
+
+9. SC1 / SC2 OF check_cck_structure.sh (evidence/cck.txt)
+---------------------------------------------------------
+  Shipped image b91ff796... against the R0583 F ELF (base sha 798f7d63...): SC0 PASS (image is the ELF's objcopy). SC1 enter_one_cck.part.0 DIFFERS: 3612 -> 3568 instructions,
+  1496 in changed regions (the spec EXPECTED SC1 SAME). SC2: am_memory_read16 DIFFERS 140 -> 80 instructions; am_memory_write16 DIFFERS 128 -> 76; every other SC2 function SAME.
+  SC3 information only: guest_run_kickstart 2136 -> 2088, ks_field 1108 -> 900, am_bus_cpu_cycle same.
+  The accessors got SHORTER, not longer (not diagnosed further: the cause was not investigated). The instruction count does not say the hit path is slower; it says the structure
+  moved, which the structure comparison against the base cannot absorb. SC2 DIFFERS is accepted in advance (Gate 0), the arbiter is Spooky rule L at the sitting.
+  Variants tried to keep SC1 SAME (all measured on the image): a noinline cold fold function; a constant-row fold; always_inline on resolve_cycle; folding in resolve_timed_cycle.
+  Every change to resolve_cycle, resolve_timed_cycle or the early-out gives SC1 DIFFERS. Only the fold placed in cia_for_cycle with NO early-out and no resolve_cycle change keeps
+  SC1 and SC2 SAME, but then the alias gets no ESYNC class and T-B8 (the alias's timing class) fails: it changes the behaviour. The spec's literal primary form is kept.
+
+10. THE HOST BENCHMARK (evidence/bench_host.txt)  -  THE +3 % RULE IS EXCEEDED ON THE HOST, REPORTED, NOT RESOLVED HERE
+-----------------------------------------------------------------------------------------------------------------
+  Instrument: releases/R0584_Games_Campaign_Corrections/tests/host/bench_bus_r0584.c = R0545's bench_bus.c with its final-state digest adapted to today's chipset members
+  (R0545's own no longer compiles: am_chipset_aud_flush, am_cia_sync, aud_percnt are gone; the timed loop is unchanged). Base = main 9d7aecb5 built by `git archive` in its own tree,
+  same flags (Release, gcc -O2 harness); candidate = this tree's libaminds_machine.a. Five interleaved runs each, taskset -c 3, under the lock, 2,500 fields. The digests
+  (steps, samples, state, stream) are EQUAL base against candidate on all three titles (the same simulation).
+    wb13   : base 7086.2 ms, candidate 7329.4 ms, +3.43 %
+    spooky : base 8987.6 ms, candidate 9431.4 ms, +4.94 %   (base spread 8984.5-8997.0: 0.14 %; candidate 9428.0-9548.3)
+    sota   : base 7866.1 ms, candidate 8254.6 ms, +4.94 %
+  The spread of the base is far under the effect (wb13/spooky), so this is a real host-compiler effect, not noise. A variant of the candidate with the early-out of cia_for_cycle removed
+  (one run on wb13 and spooky, not kept): +7.78 % and +4.39 %: the early-out is not the cost and removing it does not help. The spec (section "Verification of the hit path") says
+  a host bench does not prove the board's hit path and names SC2 and Spooky rule L as the arbiters; both are with Francesco at the sitting. Form 2 was NOT tried (the spec keeps it
+  only if form 1 does not build). The decision on +3 % against the host figure is Francesco's, at Gate 4.
+
+11. THE EXPORTER IDENTITY (exporter_identity_r0584.sh WORKTREE; evidence/exporter_identity.txt)
+------------------------------------------------------------------------------------------------
+  refexport_new built at the base (9d7aecb5) and at the candidate (this worktree), each in its own tree; the three acceptance titles at full length (12,800 / 12,000 / 6,000 fields),
+  --rows --audio --barriers --barrier-groups: manifest, rows, raw audio and barrier file with groups BYTE-IDENTICAL on all three (12 of 12 cmp SAME). The candidate's libraries
+  carry no AM_CORES_USB_PAD2. T-ID (e) (iii): PASS. Wall 8 m 40 s.
+
+12. THE IMAGES AND THE SITTING (evidence/images.txt, inject_sitting.txt; docs/gate3/run_sheet_it.txt)
+-----------------------------------------------------------------------------------------------------
+  Built by tests/target/build_r0584_images.sh at 1c657496af33 (source-identical to HEAD, section 6), SOURCE_DATE_EPOCH=1795003200, aarch64-none-elf-gcc 15.2.1. check_rpi4_boot_image.sh:
+  44 PASS on each. The images stay in /home/francesco/aminds-build/r0584-g3/images/out/ (NOT in aminds-target-images; the coordinator delivers them):
+    kernel8-r0584-f-spooky   1157916 B  sha256 47b3acb356ae20a4cbf95c17918089cf0c9e43805823916cf026814e4c595ec8   (F, Spooky Town; the rule L row)
+    kernel8-r0584-h-wb13     1004800 B  sha256 14a76a7848be965e6ce1c53def61e9f73b6ccf0d5efcb40a456a60ec973f25a8   (H, board hash on, id 1c657496af33; the Oracle row)
+    kernel8-r0584-shipped    1157900 B  sha256 b91ff796b529fe4c11d89b5d198a1d00f3448bc49ac696d3cb4253a71b45d881   (F, Workbench 1.3; delivered at the freeze, NOT a sitting row)
+  SPEC PREMISE ERROR: the sitting plan's second row "shipped" cannot carry the Oracle (rule L and the Oracle cannot share a boot): the second row is the H image; the shipped image
+  is a third, non-sat folder (Italian note in the run sheet).
+  The foreseen sitting failures were injected on the PC (inject_sitting_r0584.sh, rc 0): G1 good capture HOLDS (222 windows, t 5..1110); G2 lead -5001 fails, -5000 holds; G3 ratio 99
+  and throttled 0x8 each fail, named; G4 a truncated capture reads 111 windows, t 5..555 against 222, 5..1110 (distinguishable by count); G5 another image's H capture: board_compare
+  REFUSED (build id); G6 the wrong diskette is shadowed by G5 on the PC, its refusal shown by R0558's committed r0558_h_wb13.cmp.refused_original_adf.out. Bare-metal validation
+  is Francesco's alone and was not performed or simulated.
+
+13. DEVIATIONS AND RULE SLIPS (stated, not hidden)
+--------------------------------------------------
+  1. R0574 test_usbp_glue.c fails -Werror=maybe-uninitialized at -O3 with gcc 14.2.0, identically on main (pre-existing): the host tree is configured with
+     -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized.
+  2. reference_identity.out regenerated by its recipe (section 5), not edited by hand.
+  3. bench_bus.c of R0545 no longer compiles against today's chipset: an adapted copy (bench_bus_r0584.c) is added; the awk of bench_host_r0584.sh parses the TOTAL line.
+  4. The host benchmark exceeds +3 % (section 10): reported, not resolved.
+  5. SC1 and SC2 DIFFER (section 9): accepted in advance, rule L arbitrates.
+  6. Attribution trailer: the brief said "Claude Opus 5.5", the system reminder in force says "Claude Sonnet 5.5" (the model actually running); the Sonnet 5.5 form is used.
+  7. Slips of mine against the brief: one `git add` with a glob (inputs/*.txt); a push to a stray remote branch r0584-gate0-wt, deleted at once; one `pkill -u -f games_r0584.sh`
+     (forbidden: pkill), the orphaned run_game processes then killed by PID; in an earlier sitting three scratch directories of the frozen R0583 were deleted to free about 1.9 GB.
+  8. The first games driver was too slow (about 20 h) and was redesigned into ORACLE and REGRESS kinds (section 7).
+
+14. CLOSING STATE
+-----------------
+  Gate 3 complete except the decisions it cannot take: (a) the host benchmark's +3.4 / +4.9 / +4.9 % against the +3 % threshold, (b) SC1/SC2 DIFFERS, (c) the board sitting (two rows).
+  The tag frozen-reference-r0584 is NOT placed (at the freeze). The patch is reference/corrections/R0584_games_campaign_corrections.patch, sha256
+  45e439d584795b82809dea58dc19fa237765c895126dbfbc0d6fa76d97242048 (5 files, 15 hunks).

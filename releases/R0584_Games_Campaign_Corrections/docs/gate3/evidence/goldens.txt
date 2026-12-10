@@ -1,0 +1,5 @@
+  [PASS] workbench_13: 6000 F lines, the S lines and END equal golden/workbench_13/manifest.txt
+  [PASS] capricorn_one: 12000 F lines, the S lines and END equal golden/capricorn_one/manifest.txt
+  [PASS] state_of_the_art: 12800 F lines, the S lines and END equal golden/state_of_the_art/manifest.txt
+R0584 GOLDENS UNCHANGED: PASS
+goldens rc=0

@@ -1,0 +1,13 @@
+wb13 (Wb13_1.adf, 2500 fields, 5 runs each, median of total ms): base 7086.2  candidate 7329.4  ratio 1,0343  (+3,43 %)  digests: [steps 131791912 samples 2775057 state be752f9f8a2e66de stream 14650fb0739d0383] [steps 131791912 samples 2775057 state be752f9f8a2e66de stream 14650fb0739d0383]
+spooky (spooky_town_fixed.adf, 2500 fields, 5 runs each, median of total ms): base 8987.6  candidate 9431.4  ratio 1,0494  (+4,94 %)  digests: [steps 87765906 samples 2775057 state c9032ca21581082e stream 14650fb0739d0383] [steps 87765906 samples 2775057 state c9032ca21581082e stream 14650fb0739d0383]
+sota (State of the Art (Spaceballs).adf, 2500 fields, 5 runs each, median of total ms): base 7866.1  candidate 8254.6  ratio 1,0494  (+4,94 %)  digests: [steps 24052153 samples 2775209 state bfb03e72f37ae024 stream 14650fb0739d0383] [steps 24052153 samples 2775209 state bfb03e72f37ae024 stream 14650fb0739d0383]
+
+real	4m6,453s
+user	4m6,352s
+sys	0m0,087s
+wb13 base ms: 7481.3 7121.3 7086.2 7071.6 7076.7 
+wb13 cand ms: 7415.5 7329.4 7453.3 7306.6 7312.9 
+spooky base ms: 8987.6 8991.1 8985.8 8984.5 8997.0 
+spooky cand ms: 9548.3 9464.3 9431.4 9430.6 9428.0 
+sota base ms: 7896.7 7813.8 8325.7 7866.1 7794.6 
+sota cand ms: 8241.0 8325.0 8476.9 8241.7 8254.6 
