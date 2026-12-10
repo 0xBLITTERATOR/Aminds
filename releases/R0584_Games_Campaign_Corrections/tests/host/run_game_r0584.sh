@@ -15,9 +15,10 @@ mkdir -p "$RUNS"; RUNS="$(cd "$RUNS" && pwd)"; R="$RUNS/$n"; mkdir -p "$R/frames
 # the survey's scripts name a second diskette relative to its scratch directory (links/<name>.adf): run from there
 cd /home/francesco/aminds-build/games-survey || exit 2
 sa=(); [ "$SC" != - ] && sa=(--script "$SC")
-nice -n 19 "$B/refexport_new" --rom "$ROM" --adf "$A" --fields "$N" "${sa[@]}" --title "$n" --commit scratch --out "$R/new.manifest" \
+XN=refexport_new; XR=refexport; [ "${R0584_PAD2:-0}" = 1 ] && { XN=refexport_new_pad2; XR=refexport_pad2; }
+nice -n 19 "$B/$XN" --rom "$ROM" --adf "$A" --fields "$N" "${sa[@]}" --title "$n" --commit scratch --out "$R/new.manifest" \
     --rows "$R/new.rows" --audio "$R/new.audio" --frames "$R/frames" --every "$EV" > /dev/null 2> "$R/new.err"; echo $? > "$R/new.rc"
-nice -n 19 "$B/refexport" --rom "$ROM" --adf "$A" --fields "$N" "${sa[@]}" --title "$n" --commit scratch --out "$R/ref.manifest" \
+nice -n 19 "$B/$XR" --rom "$ROM" --adf "$A" --fields "$N" "${sa[@]}" --title "$n" --commit scratch --out "$R/ref.manifest" \
     --rows "$R/ref.rows" --audio "$R/ref.audio" > /dev/null 2> "$R/ref.err"; echo $? > "$R/ref.rc"
 {
 echo "title $n adf $A fields $N script $SC"
@@ -26,6 +27,11 @@ echo "oracle frames: $(nice -n 19 "$B/oracle" frames --ref "$R/ref.rows" --new "
 echo "oracle audio: $(nice -n 19 "$B/oracle" audio --ref "$R/ref.audio" --new "$R/new.audio" --manifest "$R/ref.manifest" 2>&1 | tail -1)"
 if cmp -s <(grep '^F ' "$R/ref.manifest") <(grep '^F ' "$R/new.manifest"); then echo "F lines: EQUAL ($(grep -c '^F ' "$R/new.manifest"))"; else echo "F lines: DIFFER"; fi
 grep -h '^ERROR' "$R/new.manifest" "$R/ref.manifest" | head -3
+if [ -n "${R0584_BASE:-}" ]; then
+    nice -n 19 "$R0584_BASE/refexport_new" --rom "$ROM" --adf "$A" --fields "$N" "${sa[@]}" --title "$n" --commit scratch --out "$R/base.manifest" > /dev/null 2> "$R/base.err"
+    d=$(diff <(grep '^F ' "$R/base.manifest") <(grep '^F ' "$R/new.manifest") | grep -c '^<'); f=$(diff <(grep '^F ' "$R/base.manifest") <(grep '^F ' "$R/new.manifest") | grep -m1 '^<' | awk '{print $3}')
+    echo "F base vs corrected: $d differing F lines${f:+, first at field $f}"
+fi
 } > "$R/summary.txt" 2>&1
 rm -f "$R/ref.rows" "$R/new.rows" "$R/ref.audio" "$R/new.audio"
 python3 -I "$PNG" "$R/frames" > /dev/null 2>&1

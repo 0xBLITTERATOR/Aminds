@@ -1,0 +1,6 @@
+R0584 Gate 3 - the full host verify (cmake --build host --target verify -j3), summary. Model in force: Sonnet 5.5. Alone, under flock -x /home/francesco/aminds-build/.timing.lock, nice -n 19, TMPDIR=/home/francesco/aminds-build/tmp, Release, -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized (section 9 of docs/gate3_record.txt).
+rc=0 wall=5664s
+[PASS] lines: 38636; [FAIL] lines: 413 (every one inside a mutant or injection that must FAIL: the verify's exit is 0)
+      9 3 checks, 0 failed
+      7 56 checks, 0 failed
+      6 9 checks, 0 failures

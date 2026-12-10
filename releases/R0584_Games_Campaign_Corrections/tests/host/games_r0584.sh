@@ -16,7 +16,8 @@ while IFS=$'\t' read -r n adf fields sc fmt; do
         sa="$HERE/$sc"
         if [ "$fmt" = spec ]; then mkdir -p "$RUNS/$n"; python3 -I "$HERE/inputs/mk.py.txt" "$sa" > "$RUNS/$n/script.txt" && sa="$RUNS/$n/script.txt"; fi
     fi
-    bash "$HERE/run_game_r0584.sh" "$B" "$RUNS" "$n" "$adf" "$fields" "$sa" 1000 || rc=1
-    grep -E 'oracle (frames|audio)|F lines|^rc' "$RUNS/$n/summary.txt" | tr '\n' ' ' | cut -c1-400; echo
+    P=0; case " c_live_and_let_die c_impossible_mission_2 " in *" $n "*) P=1;; esac
+    R0584_PAD2=$P bash "$HERE/run_game_r0584.sh" "$B" "$RUNS" "$n" "$adf" "$fields" "$sa" 1000 || rc=1
+    grep -E 'oracle (frames|audio)|F lines|F base|^rc' "$RUNS/$n/summary.txt" | tr '\n' ' ' | cut -c1-400; echo
 done < "$HERE/inputs/jobs_r0584.txt"
 exit $rc

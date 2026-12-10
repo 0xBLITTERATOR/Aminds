@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# R0584 Gate 3 - THE HOST BENCHMARK (the +3 % rule, R0563 C-10): releases/R0545_Bus_CIA_Research/tools/bench_bus.c (lean runner, the board's shipped posture, no hashing) built
+# against the BASE machine library (main 9d7aecb5) and the CANDIDATE's, same compiler flags, alternating runs, pinned to one core, under the timing lock by the caller.
+# Per title: N runs each (default 7, the median taken of the total host milliseconds); the digest of the last window must be equal (the same simulation). Prints the medians and the ratio.
+# Usage: bench_host_r0584.sh <base-libdir-with-libaminds_machine.a+include> <cand-libdir> <out-dir> [runs]    (each libdir: <dir>/libaminds_machine.a, <dir>/include)
+set -u
+BASE="$(cd "${1:?base dir}" && pwd)"; CAND="$(cd "${2:?candidate dir}" && pwd)"; mkdir -p "${3:?out}"; O="$(cd "$3" && pwd)"; N="${4:-7}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(cd "$HERE/../../../.." && pwd)"
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; F=/home/francesco/Amiga_Floppy
+SRC="$ROOT/releases/R0545_Bus_CIA_Research/tools/bench_bus.c"
+for v in base cand; do
+    d="$BASE"; [ "$v" = cand ] && d="$CAND"
+    gcc -std=gnu17 -O2 -DNDEBUG -I "$d/include" "$SRC" "$d/libaminds_machine.a" -lm -o "$O/bench_$v" || { echo "[FAIL] cannot build bench_$v"; exit 2; }
+done
+rc=0
+for t in "wb13:Wb13_1.adf:2500" "spooky:spooky_town_fixed.adf:2500" "sota:State of the Art (Spaceballs).adf:2500"; do
+    name="${t%%:*}"; rest="${t#*:}"; adf="${rest%:*}"; fields="${rest##*:}"
+    for v in base cand; do : > "$O/$name.$v.ms"; done
+    for i in $(seq 1 "$N"); do
+        for v in base cand; do
+            taskset -c 3 "$O/bench_$v" "$ROM" "$F/$adf" "$fields" 250 > "$O/$name.$v.$i.out" 2>&1
+            awk '/ms/ { for (k = 1; k <= NF; k++) if ($k ~ /^[0-9.]+$/ && $(k+1) ~ /^ms/) s += $k } END { print s+0 }' "$O/$name.$v.$i.out" >> "$O/$name.$v.ms"
+        done
+    done
+    mb=$(sort -n "$O/$name.base.ms" | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}'); mc=$(sort -n "$O/$name.cand.ms" | awk '{a[NR]=$1} END {print a[int((NR+1)/2)]}')
+    db=$(tail -1 "$O/$name.base.1.out"); dc=$(tail -1 "$O/$name.cand.1.out")
+    echo "$name ($adf, $fields fields, $N runs each, median of total ms): base $mb  candidate $mc  ratio $(awk -v a="$mb" -v b="$mc" 'BEGIN { printf "%.4f", b / a }')  (+$(awk -v a="$mb" -v b="$mc" 'BEGIN { printf "%.2f", (b / a - 1) * 100 }') %)  digests: [$db] [$dc]"
+done
