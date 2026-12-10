@@ -77,7 +77,9 @@ A2.3 The decision.
     (a) the refusal is decided at IR2 time (COPCON as of that slot); the decision "do not step over" is made at the SKIP's compare slot from the word then in
         chip memory and COPCON then. A write to the skipped word or to COPCON in the interval (about four colour clocks, longer where bitplane DMA denies the Copper its even slots) can make the two disagree in EITHER
         direction: peek "refused" / IR2 "allowed" EXECUTES the MOVE (the emulators skip it); peek "allowed" / IR2 "refused" SKIPS it (the emulators halt). The
-        Copper cannot write COPCON ($02E is in its never range), so the writer is the CPU or the blitter. No measured title does it.
+        Copper cannot write COPCON ($02E is in its never range) and the blitter writes chip memory, not registers: the skipped word can be rewritten by the CPU or
+        the blitter, COPCON only by the CPU. Not observed in the 35 titles run, but not measured on purpose: a reasonable expectation, not a proof
+        (Gate 1 ratification_check.txt U4/U5).
     (b) the halted Copper's PC is past both words, as after CC-18' and in the emulators (advancePC before the test).
   MECHANISM (no new state): in cop_tick's SKIP_CMP, when the condition holds, read the word at cop_pc (the call the fetch makes: no bus cycle, no side effect); if it
   is a MOVE and cop_move_allowed refuses its destination (word & $1FE), leave cop_pc where it is; otherwise advance it by four as before. cop_state returns to
