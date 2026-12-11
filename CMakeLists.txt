@@ -5852,11 +5852,11 @@ add_custom_target(verify
     COMMAND bash ${R0584_TESTS}/check_r0584_off_identity.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - R0585 was ten - and fails on each tampered copy of the tenth, the games campaign, ADR-0061 A4 ADR-0016 A2 ADR-0034 A4..."
     COMMAND bash ${R0584_TESTS}/check_reference_correction_r0584.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-S1..T-S12 - a taken SKIP over a MOVE the Copper may not write halts the Copper, two slots spent, CC-18', ADR-0027 A2 CC-50, the machine tree..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-S1..T-S12 - a taken SKIP over a MOVE the Copper may not write halts the Copper, two slots spent, CC-18, ADR-0027 A2 CC-50, the machine tree..."
     COMMAND $<TARGET_FILE:test_copper_skip_halt>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-S12 - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_copper_skip_halt_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-TWINS - the SKIP_CMP block is the same text in both trees, the rule's signature lines present once in each, ADR-0027 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-TWINS - the SKIP_CMP block is the same text in both trees, the rule signature lines present once in each, ADR-0027 A2..."
     COMMAND bash ${R0585_TESTS}/check_r0585_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches and fails on each tampered copy of the eleventh, the Copper skipped MOVE, ADR-0027 A2..."
     COMMAND bash ${R0585_TESTS}/check_reference_correction_r0585.sh
