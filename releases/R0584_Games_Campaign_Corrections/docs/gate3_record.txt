@@ -232,3 +232,7 @@ R0584 - GATE 3 RECORD (2026-12-10): A the motor latch, B the CIA mirrors, C the 
        release; the fourth attempt passed both. (Not in the brief's list of known flakes; added here.)
     4. NON-TIMING, mine: tests/check_cia_lazy_structure.sh (a): the bench's final-state digest (bench_bus_r0584.c, 10 hits) reads chipset CIA fields and sat in tests/host/, which that check scans. The file moved to
        releases/R0584_Games_Campaign_Corrections/tools/ (R0545's bench lived in tools/); bench_host_r0584.sh points there; the check passes.
+    5. the fifth attempt, at 48c5e1e7 (the tree of the commit that moved the bench; src/ and reference/ identical to d02c8c7c): HOST VERIFY rc=0, wall 5646 s, 38637 [PASS] lines, no failing step (the 11 [FAIL] strings in the log
+       are the mutants' own killed messages); R0541 T-TEARDOWN 0 failures in both builds. Log: /home/francesco/aminds-build/r0584-g3/verify.log (earlier attempts kept as verify.attempt*.log).
+  RESULT OF 11b: the +3 % rule is MET on the host (+0.3 / +0.2 / -0.2 % against +3.4 / +4.9 / +4.9 %); SC1 SAME; SC2 SAME on every function but read16 / write16 (+4 instructions, layout and registers); the sitting's rule L remains the arbiter.
+  Slips against the brief: none known; the timing lock was held by my own oracle chain for part of the run, so two benches of mine and the verify attempts queued behind it (a delay, not a rule).
