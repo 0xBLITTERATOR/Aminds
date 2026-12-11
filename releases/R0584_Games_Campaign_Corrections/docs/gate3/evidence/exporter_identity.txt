@@ -1,0 +1,23 @@
+base capricorn_one rc=0
+base state_of_the_art rc=0
+new state_of_the_art rc=0
+base workbench_13 rc=0
+new workbench_13 rc=0
+new capricorn_one rc=0
+  [PASS] SAME state_of_the_art   manifest  666828 bytes, sha256 68b944f584856eb4
+  [PASS] SAME state_of_the_art   rows      31453552 bytes, sha256 b727fd12d9236a49
+  [PASS] SAME state_of_the_art   audio     56839308 bytes, sha256 fde9f77c8a303605
+  [PASS] SAME state_of_the_art   bar       352553992 bytes, sha256 35605aead3d3aa1e
+  [PASS] SAME capricorn_one      manifest  625688 bytes, sha256 4f10774ccf793dd5
+  [PASS] SAME capricorn_one      rows      30113288 bytes, sha256 3fa204017137a919
+  [PASS] SAME capricorn_one      audio     53276332 bytes, sha256 0b8c93e7e7109862
+  [PASS] SAME capricorn_one      bar       330454112 bytes, sha256 926ee315d585ca78
+  [PASS] SAME workbench_13       manifest  311514 bytes, sha256 2b6c8bc971e4b286
+  [PASS] SAME workbench_13       rows      15059168 bytes, sha256 7cd1e37222464e33
+  [PASS] SAME workbench_13       audio     26642632 bytes, sha256 e0720e20febc8785
+  [PASS] SAME workbench_13       bar       165254792 bytes, sha256 4418c6fbe981e654
+T-ID (e) (iii): PASS: the exporter output is byte-identical, base against candidate, on the three titles
+
+real	8m40,133s
+user	23m35,055s
+sys	0m8,243s

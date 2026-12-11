@@ -1,0 +1,6 @@
+1000 mouse btn 1
+1010 mouse btn 0
+2200 joy sw 0x10
+2210 joy sw 0
+3400 joy sw 0x10
+3410 joy sw 0

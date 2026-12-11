@@ -1,0 +1,35 @@
+workbench_13	/home/francesco/Amiga_Floppy/Wb13_1.adf	6000	-	-
+capricorn_one	/home/francesco/Amiga_Floppy/Capricorn One (Cydonia).adf	12000	-	-
+state_of_the_art	/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf	12800	-	-
+r565_shinobi	/home/francesco/Aminds game/Shinobi (1989)(Sales Curve)[cr PNA].adf	7000	/home/francesco/aminds-build/games-survey/inputs/shinobi.txt	raw
+r565_double_dragon	/home/francesco/Aminds game/Double Dragon.adf	6000	/home/francesco/aminds-build/games-survey/inputs/double_dragon.txt	raw
+r565_pang	/home/francesco/Aminds game/PANG.ADF	9000	/home/francesco/aminds-build/games-survey/inputs/pang_mfire.txt	raw
+r565_toki	/home/francesco/Aminds game/TOKI.ADF	9000	/home/francesco/aminds-build/games-survey/inputs/toki_nokeys.txt	raw
+r565_lionheart	/home/francesco/Aminds game/Lionheart (Thalion) A.adf	1300	-	-
+r565_arkanoid	/home/francesco/Aminds game/ARKANOID.ADF	7750	/home/francesco/aminds-build/r0584-gate0-wt/releases/R0565_Games_Corrections/docs/gate0/tools/input_ark_nospace.txt	raw
+r565_xenon	/home/francesco/aminds-build/games-survey/links/xenon.adf	4500	/home/francesco/aminds-build/games-survey/inputs/xenon.txt	raw
+r565_turrican	/home/francesco/aminds-build/games-survey/links/turrican.adf	6000	/home/francesco/aminds-build/games-survey/inputs/turrican.txt	raw
+r565_last_ninja_3	/home/francesco/Aminds game/Last Ninja 3 (1991)(System 3)(Disk 1 of 2)[cr].adf	16000	/home/francesco/aminds-build/r0584-gate0-wt/releases/R0565_Games_Corrections/docs/gate0/tools/input_ln3_long.txt	raw
+c_after_burner_ii	/home/francesco/Amiga_Floppy/After Burner II (1989)(Activision)[cr QTX].adf	6000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A/after_burner_ii.txt	raw
+c_altered_beast	/home/francesco/Amiga_Floppy/Altered Beast (1989)(Activision)[cr QTX][t +1 Avenger](Disk 1 of 2).adf	6000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A/altered_beast.txt	raw
+c_bubble_bobble	/home/francesco/Amiga_Floppy/Bubble Bobble.adf	4000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A/bubble_bobble.txt	raw
+c_bomb_jack	/home/francesco/Amiga_Floppy/Bomb Jack (1987)(Elite)[cr DF].adf	4500	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A/bomb_jack.txt	raw
+c_giana_sisters	/home/francesco/Amiga_Floppy/Giana Sisters.adf	9500	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/B/giana_sisters.txt	raw
+c_blood_money	/home/francesco/Amiga_Floppy/Blood Money (1989)(Psygnosis)[cr Orb](Disk 1 of 2).adf	12000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A2/blood_money.txt	raw
+c_die_hard_2	/home/francesco/Amiga_Floppy/Die Hard 2 - Die Harder (1992)(Grandslam)[cr CSL][t +3 AYS].adf	16500	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A2/die_hard_2.txt	raw
+c_dan_dare_3	/home/francesco/Amiga_Floppy/Dan Dare III - The Escape! (1990)(Virgin Mastertronic)[cr Tristar][t +11 Tristar].adf	10000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A2/dan_dare_3.txt	raw
+c_batman_caped_crusader	/home/francesco/Amiga_Floppy/Batman - The Caped Crusader (1988)(Ocean)[cr VF - Beyonders][h TBD][t +1 Band].adf	11000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A2/batman_caped_crusader.txt	raw
+c_live_and_let_die	/home/francesco/Amiga_Floppy/Live and Let Die - The Computer Game (1988)(Elite)[cr Band][t +2 Band].adf	11000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/B2/live_and_let_die.p2b.txt	raw
+c_samurai	/home/francesco/Amiga_Floppy/Samurai - The Way of the Warrior (1992)(Impressions)[cr LSD].adf	10950	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/C2/samurai.txt	spec
+c_first_samurai	/home/francesco/Amiga_Floppy/Firstsa1.adf	16930	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/B/first_samurai.txt	raw
+c_crazy_cars_2	/home/francesco/Amiga_Floppy/Crazy Cars II (1989)(Titus).adf	5000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A2/crazy_cars_2.txt	raw
+c_overlander	/home/francesco/Amiga_Floppy/Overlander (1989)(Elite)[cr Trilogy][t +3 Trilogy][a].adf	21500	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/B2/overlander.txt	raw
+c_rainbow_islands	/home/francesco/Amiga_Floppy/Rainbow Islands.adf	10950	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/C2/rainbow_islands.txt	spec
+c_desert_strike	/home/francesco/Amiga_Floppy/DStrike1.adf	14000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/A3/desert_strike.txt	raw
+c_speedball_2	/home/francesco/Amiga_Floppy/Speedball 2.adf	9950	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/C/speedball_2.txt	spec
+c_strider	/home/francesco/Amiga_Floppy/Strider (1989)(U.S. Gold)[cr VF][t +2 Trilogy].adf	9950	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/C/strider.txt	spec
+c_super_hang_on	/home/francesco/Amiga_Floppy/SuperHangOn.adf	968	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/C2/super_hang_on.txt	raw
+c_r_type_2	/home/francesco/Amiga_Floppy/R-type 2.adf	9950	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/C/r_type_2.txt	spec
+c_wings_of_fury	/home/francesco/Amiga_Floppy/Wings of Fury.adf	15700	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/C/wings_of_fury.txt	spec
+c_turbo_outrun	/home/francesco/Amiga_Floppy/Turbo Outrun (1989)(U.S. Gold)[cr Supreme][t +2 Supreme][a].adf	7600	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/C/turbo_outrun.txt	spec
+c_impossible_mission_2	/home/francesco/Amiga_Floppy/Impossible Mission II (1988)(Novotrade)[cr LS - Software House][t +1 Thrust].adf	18000	/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign/scripts/D/scr_impossible_mission_2.g.txt	raw

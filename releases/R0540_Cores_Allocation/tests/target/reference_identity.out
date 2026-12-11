@@ -3,7 +3,7 @@
 [PASS] stage 0: the HAL commit 40be259d (reference_hal_commit.txt) is a commit of the repository
 [PASS] stage 0: the machine tree (src/machine, include/aminds) of 40be259d equals the named commit 8aa205e5's (git diff empty)
 [PASS] stage 0: TMPDIR lies outside every repository
-[PASS] stage 1: tests/check_reference_frozen.sh: check_reference_frozen: reference/ equals commit 8aa205e5 plus 9 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patch corrections/R0549_blitter_idle.patch corrections/R0551_scroll_delayed_load.patch corrections/R0556_spooky_pictures.patch corrections/R0557_sprite_control_line.patch corrections/R0563_register_write_latency.patch corrections/R0565_games_corrections.patch corrections/R0580_right_edge.patch) (37 listed files)
+[PASS] stage 1: tests/check_reference_frozen.sh: check_reference_frozen: reference/ equals commit 8aa205e5 plus 10 correction(s) (corrections/R0530_level_latch.patch corrections/R0531_last_sector.patch corrections/R0549_blitter_idle.patch corrections/R0551_scroll_delayed_load.patch corrections/R0556_spooky_pictures.patch corrections/R0557_sprite_control_line.patch corrections/R0563_register_write_latency.patch corrections/R0565_games_corrections.patch corrections/R0580_right_edge.patch corrections/R0584_games_campaign_corrections.patch) (38 listed files)
 [PASS] stage 2: R0530_level_latch.patch: sha256 f2baed22fe0abe1aaff01cb4c684766cf135f3b0908634099f10ecdbd9a3f655 equals its line in reference/MANIFEST.sha256
 [PASS] stage 2: R0531_last_sector.patch: sha256 aa855b409326292868143fb2a74fe7fd5fb89d7991c93bc269fa921cde9ab06c equals its line in reference/MANIFEST.sha256
 [PASS] stage 2: R0549_blitter_idle.patch: sha256 960cbd5d7949f80d2cf7819f7dbcf563167cd3658123cd4fe707e565624d3586 equals its line in reference/MANIFEST.sha256
@@ -13,7 +13,8 @@
 [PASS] stage 2: R0563_register_write_latency.patch: sha256 6411b260a8b6c8cb825f1acb2d286aafc1be359076085d6aad5eca7ed77bbbf8 equals its line in reference/MANIFEST.sha256
 [PASS] stage 2: R0565_games_corrections.patch: sha256 c4b45fe897af9955323fcd03e03308c4bf22bc30145e213f99c441f7c2feb7cf equals its line in reference/MANIFEST.sha256
 [PASS] stage 2: R0580_right_edge.patch: sha256 1cbafd8853f6266689b74e2b5c2171ac0144471a0c39ce37067acb6e627d715f equals its line in reference/MANIFEST.sha256
-[PASS] stage 2: 9 patch(es) in name order (R0530_level_latch.patch R0531_last_sector.patch R0549_blitter_idle.patch R0551_scroll_delayed_load.patch R0556_spooky_pictures.patch R0557_sprite_control_line.patch R0563_register_write_latency.patch R0565_games_corrections.patch R0580_right_edge.patch), as many as the README's correction list
+[PASS] stage 2: R0584_games_campaign_corrections.patch: sha256 c4af08916e5e2d42bc9be9adba67c8cac431ec543ab991d2610be8815add217c equals its line in reference/MANIFEST.sha256
+[PASS] stage 2: 10 patch(es) in name order (R0530_level_latch.patch R0531_last_sector.patch R0549_blitter_idle.patch R0551_scroll_delayed_load.patch R0556_spooky_pictures.patch R0557_sprite_control_line.patch R0563_register_write_latency.patch R0565_games_corrections.patch R0580_right_edge.patch R0584_games_campaign_corrections.patch), as many as the README's correction list
 [PASS] stage 3: the extract directory lies outside every repository
 [PASS] stage 3: 40be259d extracted by git archive (src include third_party tools firmware tests/execution/frozen)
 [PASS] stage 3: R0530_level_latch.patch applied with patch -p1 --fuzz=0 (dry run first)
@@ -25,8 +26,9 @@
 [PASS] stage 3: R0563_register_write_latency.patch applied with patch -p1 --fuzz=0 (dry run first)
 [PASS] stage 3: R0565_games_corrections.patch applied with patch -p1 --fuzz=0 (dry run first)
 [PASS] stage 3: R0580_right_edge.patch applied with patch -p1 --fuzz=0 (dry run first)
+[PASS] stage 3: R0584_games_campaign_corrections.patch applied with patch -p1 --fuzz=0 (dry run first)
 [PASS] stage 4: diff -r src/machine against reference/src/machine is empty
 [PASS] stage 4: diff -r include/aminds against reference/include/aminds is empty
 [PASS] stage 4: file counts agree: src/machine 11 = 11, include/aminds 17 = 17
 [PASS] stage 4: every one of the 28 extracted files hashes to its line in reference/MANIFEST.sha256
-IDENTITY: PASS named=8aa205e5 hal=40be259d patches=f2baed22,aa855b40,960cbd5d,f827ead5,7f06f2bc,e58ffb3a,6411b260,c4b45fe8,1cbafd88 machine_files=11 include_files=17 manifest=ok
+IDENTITY: PASS named=8aa205e5 hal=40be259d patches=f2baed22,aa855b40,960cbd5d,f827ead5,7f06f2bc,e58ffb3a,6411b260,c4b45fe8,1cbafd88,c4af0891 machine_files=11 include_files=17 manifest=ok

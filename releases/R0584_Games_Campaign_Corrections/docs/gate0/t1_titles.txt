@@ -1,0 +1,45 @@
+R0584 GATE 0 - TASK 1: THE TITLES (the campaign's evidence, re-read; nothing here is new measurement unless marked "Gate 0")
+2026-12-10. Sonnet 5.5. Source of the evidence: branch research-games-campaign, docs/research/games_campaign/ (sommario.txt,
+pass2_A2.txt, pass2_B2.txt, pass2_C2.txt, pass2_D.txt, domanda_check.txt, risposta.txt, tools/). The campaign: 142 images, 141 games,
+105 OK with the Oracle at epsilon = 0, 5 "KO-MODEL" (defect of the model, shared by the Frozen Reference, which is why the Oracle
+could not see it), 17 to 18 protection or disk, 13 open after round D, 1 not a game. Its counts were checked by a fresh agent
+(domanda_check.txt: PASS WITH CHANGES; the changes were applied to the question, not to this release).
+
+THE FIVE BUGS OF THE OWNER'S LIST, AND WHAT THIS GATE ADDS
+
+A. crazy_cars_2 (motor latch). Observed (A2): after the OS loader the game runs its own trackloader; $2AAEA writes $7F then $F3 to
+   $BFD100 (MTR* and SEL0* change in one write), waits ~1 s, then loops on CIA-A PRA bit 5 (RDY*, active low). The model latches
+   MTR* = 1 (C-DM11), motor 0 from field ~880, head homed to cylinder 0, PC cycling $2AD94-$2AD9E, screen plain blue. With the
+   rule "motor on if MTR* was low before OR is low now": loads, title, the race (speed 0 to 82, steering). Oracle PASS 5000
+   fields with the trial in both trees; WITHOUT the trial machine and Reference agree on the stuck state (PASS 3000 fields).
+   Regression by A2: after_burner_ii, altered_beast, bubble_bobble identical END hashes. Gate 0: t3 (the full list).
+B. overlander (CIA mirror). Observed (B2): the poem page never ends; the key handler at $01070E-$010780 clears CRA SPMODE through the
+   alias $BDEE01 (code at ~$010720); the replayer loop at $0303D0 waits for an audio bit of INTREQ that the key handler's never-ending
+   handshake keeps from being produced. With the CIA window folded onto $A00000-$BFFFFF by A13/A12: the poem page ends, the game
+   proceeds; Oracle PASS 21500 fields frames and 20000 fields audio with the trial in both trees. No other title was found to
+   need it. Gate 0: t3.
+C. live_and_let_die (port 1). Observed (B2): trainer menu, START THE GAME by fire on PORT 1 (the game reads JOY0DAT/PRA bit 6),
+   briefing, the boat on the river, score 000101 to 000445, LEG 1. The shipped machine has the second player (R0578,
+   AM_CORES_USB_PAD2); the Reference has none; the Oracle FAILS at field 4620 without it and PASSES (11000 fields) with the
+   additions copied into the scratch Reference. The title is a witness; every title that polls port 1 is in the same case
+   (f1_domark, golden_axe and formula_one_grand_prix poll both ports in the campaign's notes and are still open on their input;
+   they are not claimed). Gate 0: this release's PAD2 scratch builds both exporters with the macro; t3.
+D. rainbow_islands (Copper past the end of a list). Observed (C2 section 3) and re-observed here (Gate 0, evidence/
+   rainbow_copper_excerpt.txt): the list at COP1LC=$214E is four pairs with no end; the Copper runs the game's own dead entry code
+   from line 255 cck 130, a MOVE to DMACON clears DMAEN at cck 174; the screen is black and silent. With a halt at a MOVE to
+   $1C0-$1FC (C2's AM_COPFIX): title (80 s), attract pages, world map "World 1 Insect Island", level 1. The scratch trial's
+   rule is not found in WinUAE or vAmiga (t2 D). Oracle without the trial: PASS 4000 fields (shared model). Gate 0: with the
+   trial in both trees the Oracle run is in t3 (c_rainbow_islands).
+E. impossible_mission_2 (audio datpend). Observed (pass2_D finding 1): the title waits on an interrupt that fires when DMA restarts
+   with a stale latched AUDxDAT. Trial AM_AUDDATFIX: gameplay reached, Oracle PASS 18000 fields on both exporters. Not helping
+   sinbad, golden_axe. HRM read (t2 E): does not support clearing: E stays open, out of R0584. Gate 0 still ran the trial on
+   the acceptance set and on audio titles (t3, "E" rows) to say what the later release's correction would cost.
+
+NOT IN THIS RELEASE (named, so the next Gate 0 does not rediscover them):
+- kings_quest_1, robocop_3 (and master_axe, not decided): the 68000 prefetch queue, ADR-0035 Decision 7, the source (Visual68000)
+  not in hand; his Q2 a: "poi prefetch", a later release after a Gate 0 that looks for a source.
+- the 17 or 18 protection and disk titles (his Q4 a).
+- the 13 titles still open after the campaign's round D (sommario.txt section 4, as counted there): crazy_cars_3, f1_domark,
+  dogs_of_war, blade_warrior, f18_interceptor, golden_axe, impossible_mission_2 (this release's E), formula_one_grand_prix,
+  paperboy, panza_kick_boxing, harley_davidson, road_rash, sinbad. The campaign's own sentence: most were the script, not the model.
+- speedball: the question of what a real 8520 does when the CPU writes SDR in input mode (node0140 silent; the game is OK).

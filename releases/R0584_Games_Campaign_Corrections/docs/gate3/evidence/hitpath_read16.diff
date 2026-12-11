@@ -1,0 +1,132 @@
+# objdump -d of am_memory_read16 in the board ELF, instruction text normalised (addresses removed): R0583 base F ELF against the cold-fold form (diff)
+1c1
+< 0000000000122130:
+---
+> 000000000011efe0:
+3c3
+< stp	x29, x30, [sp, #-64]!
+---
+> stp	x29, x30, [sp, #-80]!
+11a12
+> mov	w7, w1
+13,14c14,18
+< cbnz	w0, ADDR
+< tst	w1, #0xe00000
+---
+> cbz	w0, ADDR
+> mov	w4, #0x1                   	// #1
+> tst	w1, #0xfc0000
+> b.eq	A // b.none
+> tst	w7, #0xe00000
+24,26c28,30
+< adrp	x2, ADDR
+< add	x2, x2, #0xf28
+< add	x0, x2, x0, lsl #4
+---
+> adrp	x1, ADDR
+> add	x1, x1, #0x728
+> add	x0, x1, x0, lsl #4
+28d31
+< mov	w7, w1
+48,55c51,58
+< and	w0, w6, #0x1fe
+< sub	w0, w0, #0x2
+< and	w0, w0, #0xffff
+< cmp	w0, #0x1bc
+< b.hi	A // b.pmore
+< adrp	x1, ADDR
+< add	x1, x1, #0xb60
+< ldrb	w2, [x1, w0, uxtw]
+---
+> and	w3, w6, #0x1fe
+> sub	w3, w3, #0x2
+> and	w3, w3, #0xffff
+> cmp	w3, #0x1bc
+> b.hi	A // b.pmore
+> adrp	x0, ADDR
+> add	x0, x0, #0x360
+> ldrb	w2, [x0, w3, uxtw]
+61,63c64,66
+< adrp	x1, ADDR
+< add	x1, x1, #0xd20
+< ldrb	w1, [x1, w0, uxtw]
+---
+> adrp	x0, ADDR
+> add	x0, x0, #0x520
+> ldrb	w1, [x0, w3, uxtw]
+68,70c71,73
+< sub	w1, w2, #0x4
+< and	w1, w1, #0xff
+< cmp	w1, #0x1
+---
+> sub	w0, w2, #0x4
+> and	w0, w0, #0xff
+> cmp	w0, #0x1
+71a75
+> nop
+87c91
+< ldp	x29, x30, [sp], #64
+---
+> ldp	x29, x30, [sp], #80
+89,92d92
+< mov	w4, #0x1                   	// #1
+< tst	w1, #0xfc0000
+< b.ne	A // b.any
+< b	ADDR
+98c98
+< sub	w2, w6, #0xc00, lsl #12
+---
+> sub	w1, w6, #0xc00, lsl #12
+100c100
+< cmp	w2, w0
+---
+> cmp	w1, w0
+104c104
+< sub	w2, w6, #0xdc0, lsl #12
+---
+> sub	w1, w6, #0xdc0, lsl #12
+106c106
+< cmp	w2, w0
+---
+> cmp	w1, w0
+110,111c110,111
+< sub	w2, w6, #0xdff, lsl #12
+< cmp	w2, #0xfff
+---
+> sub	w1, w6, #0xdff, lsl #12
+> cmp	w1, #0xfff
+115,116c115,116
+< sub	w2, w6, #0xe80, lsl #12
+< cmp	w2, w0
+---
+> sub	w1, w6, #0xe80, lsl #12
+> cmp	w1, w0
+120c120
+< sub	w2, w6, #0xe90, lsl #12
+---
+> sub	w1, w6, #0xe90, lsl #12
+122c122
+< cmp	w2, w0
+---
+> cmp	w1, w0
+127d126
+< mov	w4, #0x1                   	// #1
+133a133,134
+> mov	x0, #0x0                   	// #0
+> b	ADDR
+136c137,138
+< mov	x0, #0x0                   	// #0
+---
+> ldr	x0, [x5, #24]
+> cbnz	x0, ADDR
+138,139c140,144
+< ldr	x1, [x5, #24]
+< cbnz	x1, ADDR
+---
+> mov	w0, w6
+> str	x5, [sp, #40]
+> bl	ADDR
+> ldr	x5, [sp, #40]
+> mov	w4, w1
+141d145
+< udf	#0

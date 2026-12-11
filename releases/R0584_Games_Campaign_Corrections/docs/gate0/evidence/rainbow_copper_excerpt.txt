@@ -1,0 +1,12 @@
+COP f=3172 v=255 h=4 ir1=3001 ir2=ff7e intena=4000 intreq=100a dmacon=0280
+COP f=3172 v=255 h=10 ir1=009c ir2=8010 intena=4000 intreq=100a dmacon=0280
+COP f=3172 v=255 h=14 ir1=ff7f ir2=ff7e intena=4000 intreq=101a dmacon=0280
+COP f=3172 v=255 h=130 ir1=4bfa ir2=eea0 intena=4000 intreq=101a dmacon=0280
+COP f=3172 v=255 h=134 ir1=426d ir2=001a intena=4000 intreq=101a dmacon=0280
+COP f=3172 v=255 h=140 ir1=41f9 ir2=00df intena=4000 intreq=101a dmacon=0280
+COP f=3172 v=255 h=150 ir1=7fff ir2=009a intena=4000 intreq=101a dmacon=0280
+COP f=3172 v=255 h=156 ir1=317c ir2=c000 intena=4000 intreq=101a dmacon=0280
+COP f=3172 v=255 h=160 ir1=009a ir2=317c intena=4000 intreq=101a dmacon=0280
+COP f=3172 v=255 h=164 ir1=7fff ir2=0096 intena=4000 intreq=101a dmacon=0280
+COP f=3172 v=255 h=170 ir1=317c ir2=8200 intena=4000 intreq=101a dmacon=0280
+COP f=3172 v=255 h=174 ir1=0096 ir2=43e8 intena=4000 intreq=101a dmacon=0280

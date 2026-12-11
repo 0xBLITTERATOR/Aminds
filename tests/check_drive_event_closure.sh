@@ -19,6 +19,9 @@
 #   move through the PBON timer paths (node0135), which is exactly why
 #   PB7 is never read from `prev_pins` and is always read LIVE at the
 #   SEL0*-falling latch (CONV-DT1).
+#   [R0584 (ADR-0061 A4.3 (b), RATIFIED by Francesco 2026-12-10, "a: ratifico A4 (Recommended)"): "never read from prev_pins" is about the
+#   CURRENT level of PB7, still read live from the pins at the latch; the latch's OR also reads the level PB7 HAD at the previous event, the
+#   stored one (R-DM-MTR-PREV). Annotation only: none of the seven clauses below counts PB7 reads, and none changes.]
 #
 #   [R0570 (ADR-0091 D4.6 and its Amends row ADR-0061 A3, RATIFIED by
 #   Francesco 2026-11-24, "a: sì, ratifico (Recommended)"; D-PBON (b), "b:

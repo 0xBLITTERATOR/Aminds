@@ -1,0 +1,114 @@
+R0584 GATE 0 - TASK 3, 4, 5: THE REGRESSION, THE COST ON THE BOARD, THE ESCALATION
+2026-12-10. Host only. Sonnet 5.5.
+
+=====================================================================================================
+0. SUMMARY
+=====================================================================================================
+- 34 runs completed, each: machine (fixes compiled in) against Frozen Reference (same fixes compiled in), the Perceptual Oracle at
+  epsilon = 0, frames AND audio. 34 of 34: VERDICT PASS, F lines of the fixed pair EQUAL. One further run (c_super_hang_on) did not
+  start: the campaign's C2 script has an action the stock runner rejects ("script: malformed: 20 mouse 0 20 10"); a script error,
+  not a verdict; the title is not counted.
+- THE ACCEPTANCE SET IS UNCHANGED: Workbench 1.3 (6000 fields), Capricorn One (12000), State of the Art (12800): the machine with
+  all fixes compiled in is F-line identical to the unmodified machine (main 9d7aecb5) AND to the golden manifests (golden/*/manifest.txt):
+  0 lines differ in all three. (R0565, by contrast, regenerated every golden.)
+- THE R0565 TITLES (shinobi, double_dragon, pang, toki, lionheart, arkanoid, xenon, turrican, last_ninja_3): 9 of 9 unchanged
+  against the unmodified machine, Oracle PASS.
+- THE CAMPAIGN'S OK TITLES: 22 run (16 unchanged, 6 changed: the four intended plus desert_strike and impossible_mission_2; see section 2).
+- WHAT CHANGES, by fix (F lines differing from the unmodified machine; every one is a title a fix is meant to change):
+  A crazy_cars_2 (from field 949), B overlander (from 2258), C live_and_let_die (from 1752, the PAD2 build), D rainbow_islands (from 3375).
+  Two more changed titles need their cause stated: desert_strike (88 fields from 13150, section 2) and impossible_mission_2 (1502
+  fields from 8501, section 2).
+- E (audio datpend): see section 2, "E rows".
+- ESCALATION: none (section 4). BOARD: Spooky Town rule L and the board Oracle on Workbench (section 3).
+
+=====================================================================================================
+1. METHOD
+=====================================================================================================
+- Scratch tree /home/francesco/aminds-build/r0584-scratch/tree = the worktree's src/, reference/, include/, tools/, golden/, tests/,
+  third_party/ at main 9d7aecb5 (the worktree itself untouched), plus the scratch patches (tools/scratch_patch_*.diff.txt):
+    A  am_drive.c, both trees: env AM_MOTORFIX (motor on if MTR* low in prev OR new).
+    B  am_memory.c, both trees: env AM_CIAMIRROR (the campaign's cia_canon fold; the diff applied unchanged to both trees).
+    C  reference/ pointing model and header replaced by the machine's (pure addition, 168 and 66 diff lines), built with
+       -DAM_CORES_USB_PAD2 in both exporters.
+    D  am_chipset.c, both trees: env AM_COPFIX (halt on a MOVE to $1C0-$1FC) and AM_COPCNT (print the first three offsets hit).
+    E  am_chipset.c, both trees: env AM_AUDDATFIX (datpend = 0 at 000->001). Run only in the "E rows".
+- Build: cmake Release, -DAM_CORES_USB_PAD2, targets refexport, refexport_new, oracle; 17 s.
+- Baseline: the campaign's own unmodified exporters (games-campaign/build = main 9d7aecb5, no PAD2).
+- Per title (tools/job2.sh.txt): base machine -> manifest; fixed machine -> rows, audio, manifest; fixed Reference -> rows, audio,
+  manifest; Oracle frames and audio on the fixed pair; F-line comparison (frame and audio hashes per field) of base machine against
+  fixed machine; for the three acceptance titles, also the fixed Reference's F lines against golden/<t>/manifest.txt with the golden's
+  stages. Scripts: the campaign's final scripts (tools/jobs.txt), read in place from branch research-games-campaign; R0565's from
+  games-survey/inputs and R0565's tools. ROM and ADFs read in place (hashes: evidence/inputs_sha256.txt); no frame kept.
+- 3 emulator processes at most; nice 19; rows and audio in /dev/shm and deleted per title. Raw table: evidence/regression_results.txt.
+
+=====================================================================================================
+2. THE TABLE (title, fields, Oracle frames/audio, F lines changed by the fixes against the unmodified machine, Copper hits)
+=====================================================================================================
+Acceptance set:
+  workbench_13 6000 PASS/PASS 0 (golden 0) | capricorn_one 12000 PASS/PASS 0 (golden 0) | state_of_the_art 12800 PASS/PASS 0 (golden 0)
+R0565's titles (all 0 changed, PASS/PASS): shinobi 7000, double_dragon 6000, pang 9000, toki 9000, lionheart 1300, arkanoid 7750,
+  xenon 4500, turrican 6000, last_ninja_3 16000.
+Campaign OK titles, unchanged (0), PASS/PASS: after_burner_ii 6000, altered_beast 6000, bubble_bobble 4000, bomb_jack 4500,
+  batman_caped_crusader 11000, blood_money 12000, dan_dare_3 10000, die_hard_2 16500, first_samurai 16930, r_type_2 9950, samurai 10950,
+  speedball_2 9950, strider 9950, wings_of_fury 15700, giana_sisters 9500 (hit $1C2, see D), turbo_outrun 7600 (hit $1E0, see D).
+Titles the fixes change (PASS/PASS on the fixed pair):
+  crazy_cars_2 5000   : 3725 fields from 949 (A: the motor latch; the title now runs). Only title of 34 on which A fires.
+  overlander 21500    : 18486 fields from 2258 (B: the poem page ends; the game proceeds). Only title of 34 on which B fires.
+  live_and_let_die 11000: 6425 fields from 1752 (C: the base build has no PAD2, so the comparison is "machine without port 1" against
+                        "machine with port 1"; the fixed pair PASSES, which the unmodified pair does not: B2's FAIL at field 4620).
+  rainbow_islands 10950 : 7564 fields from 3375 (D, hit $1FA; the game leaves the black screen).
+  desert_strike 14000 : 88 fields from 13150, Copper hit $1E6 (D's RANGE form halts a Copper that the unmodified machine runs).
+                        Attribution run d_cop_c_desert_strike (AM_COPFIX alone): see section 2b.
+  impossible_mission_2 18000: 1502 fields from 8501 with the fixes of A, B, C, D on (E NOT on); attribution run d_noenv: section 2b.
+THE READING FOR D (the numbers that matter for his Q1): offsets hit by a Copper MOVE in $1C0-$1FC across the 34 titles:
+  rainbow_islands $1FA; desert_strike $1E6; giana_sisters $1C2; turbo_outrun $1E0. The range form changes Desert Strike's output
+  (88 fields) and hits two titles more without changing them; the $1FA-only form hits one title of 34 (Rainbow Islands). Neither
+  form is sourced (t2 D); the narrow one is the one that leaves every other measured title as it is.
+Hits on the acceptance set: none.
+
+2b. ATTRIBUTION AND E ROWS
+d_cop_c_desert_strike (AM_COPFIX alone, PAD2 build): F lines base vs fix = 88, first field 13150, Oracle PASS/PASS. ATTRIBUTED:
+  the 88 fields are D's RANGE rule ($1C0-$1FC halt; the title hits $1E6). Desert Strike is a campaign OK title that the range form
+  CHANGES; the $1FA-only form does not touch it. (Strong argument for the narrow form, for his Q1.)
+d_noenv_c_impossible_mission_2 (no fix env at all, PAD2 build): 1502 fields from 8501, Oracle PASS/PASS. ATTRIBUTED: the change is C's
+  (the script uses port 1; the base build has no PAD2), not A, B or D.
+E ROWS (AM_AUDDATFIX=1, scratch only; E is NOT in the release): Oracle PASS/PASS on the fixed pair, but the fix MOVES THE ACCEPTANCE SET:
+  state_of_the_art: 11071 of 12800 fields differ from the unmodified machine, first at 432;
+  capricorn_one   : 10924 of 12000 fields differ, first at 1076.
+  impossible_mission_2: 15518 of 18000 fields differ, first at 2292 (Oracle PASS/PASS) - the title E is meant for.
+  (die_hard_2 and altered_beast were not run: the runner was stopped once the three decisive rows existed.)
+  READING: clearing datpend at 000->001 changes the audio hash of the acceptance titles, i.e. every golden. With no source in the HRM
+  (t2 E) that cost is not taken: E stays OPEN, as his "a: prima la fonte" rules.
+
+=====================================================================================================
+3. THE COST ON THE BOARD (core 0, rule L) AND THE STRUCTURAL CHECK
+=====================================================================================================
+The base ELF of tools check_cck_structure.sh (releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh:140,
+BASE_ELF 798f7d63..., R0583's F Spooky image) was found on disk (/home/francesco/aminds-build/r0583-cck-base/a/aminds_rpi4_boot.elf,
+sha256 798f7d63...) and read with nm: it was NOT rebuilt and no candidate image was built. Predictions from the inlining, as R0565's:
+  A  the latch is in am_bus_drive_pins_event (T, 0x548 bytes), the CIA-B PRB write path only; cold; one more test. No SC1/SC2 function.
+  B  CPU accesses: am_memory_read16 (0x22c), am_memory_write16 (0x1fc), am_memory_read32/write32, resolve_timed_cycle.lto_priv.0
+     (0x17c), am_memory_storage_read16/write16. One shift and compare per access (the fold's guard A23-A21 = 101), tens of accesses per
+     line. SC2 DIFFERS expected. The cost is one compare per CPU bus cycle: of the order of 0.1 % of a line's budget, to be
+     measured by R0563 C-10's host benchmark at Gate 3 (+3 % stop threshold), not here.
+  C  none on the board (the board already has PAD2); the Reference is host-only.
+  D  (if it enters) cop_execute is inlined into the per-colour-clock function enter_one_cck.part.0 (t, 0x3870 bytes) - SC1's own
+     guard function. A single range test in cop_move_allowed: SC1 DIFFERS expected, and the check's rule (D-A3.8, "b: avviso + riga
+     Spooky") is a warning plus the Spooky Town row.
+  E  not in the release.
+Conclusion: check_cck_structure.sh --verify will read DIFFERS (SC2 by B; SC1 by D if it enters). By D-A3.8 the sitting carries the
+Spooky Town rule-L row (sitting_plan.txt row 1). Memory: the base ELF and the structure check were not run; this is an estimate.
+
+=====================================================================================================
+4. THE ESCALATION DECISION (Gate Model Policy rule 13, decided once)
+=====================================================================================================
+Question: does any fix bring genuinely new architecture or new CPU state? Answer: NO.
+- A: one condition at an existing latch, on a previous level the drive already stores (prev_pins). No new field.
+- B: a decode step ahead of the existing window table. A map change (ADR-0016), which is his to approve (section 6.3) - a decision,
+  not a mechanism. No state, no table row, no new unit; the cost is a compare per access (section 3).
+- C: copies code that already exists and is already ratified (R0578) into the instrument. No behaviour of the machine changes.
+- D: if it enters, the existing HALTED state of ADR-0027 A1 with one more cause. No new state.
+- E: not in the release.
+No CPU state, no new architecture: Gates 2 and 3 stay on Sonnet; Gate 2 is blind on Sonnet as the policy's default (his Q7 may
+override). The two items that DO need weight are decisions of his, not of a model: B's map change (§6.3) and D's declared
+convention with its waiver (§6.4).

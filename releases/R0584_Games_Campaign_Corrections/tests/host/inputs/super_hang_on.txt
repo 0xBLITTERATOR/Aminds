@@ -1,0 +1,36 @@
+20 mouse 0 20 10
+25 click
+120 click
+123 click
+126 click
+129 click
+132 click
+135 click
+138 click
+141 click
+144 click
+147 click
+150 click
+153 click
+156 click
+159 click
+162 click
+165 click
+168 click
+171 click
+174 click
+177 click
+180 click
+183 click
+186 click
+189 click
+205 fire 2
+212 joy 0x01 2
+219 rclick
+226 key space 2
+233 key return 2
+240 joy 0x04 2
+247 joy 0x08 2
+254 key up 2
+261 mouse 0 -10 3
+268 click

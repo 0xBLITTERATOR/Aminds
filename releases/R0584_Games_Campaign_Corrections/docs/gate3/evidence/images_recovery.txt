@@ -1,0 +1,4 @@
+# R0584 board images from d02c8c7cee5fd48ef3c8df0e6951d6e47911dc26 (build_r0584_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0584-f-spooky r0584-f "spooky_town_fixed.adf" 1161996 107932e5ac16515ba006599c836be567e97652de20c5d62a8ac718af5bbb14cd elf d27969dca293afacca0651dbaa9770556f8fb9305c1488e557193fcdc9ca3b2b
+H build-r0584-h-wb13 r0584-h "Wb13_1.adf" 1008904 edec4b41366eedf4758bdb198ac7dac13fdca0ac7abb670ea88fd74d930e6750 elf 772b6cc44a543205c2cdae6163bc4a620946d45e81bafc593d8d86a873916bee
+F build-r0584-shipped r0584-f "Wb13_1.adf" 1161980 3062a9943f4587813f65d3e68938b63ca48796ac34cfacb46bd75f352bea1833 elf 97167e2af96ffc1695b2ca0e0827af8007854d60caa7e390c9f3342cb6e0202c

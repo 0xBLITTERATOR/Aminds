@@ -2691,6 +2691,23 @@ add_executable(test_right_edge_layout_ref ${R0580_TESTS}/test_right_edge_layout.
 target_include_directories(test_right_edge_layout_ref PRIVATE reference/include)
 target_compile_definitions(test_right_edge_layout_ref PRIVATE R0580_TREE_REFERENCE)
 
+# R0584 (the games campaign: three small model corrections A, B, C; ADR-0061 A4, ADR-0016 A2, ADR-0034 A4, RATIFIED by Francesco 2026-12-10, "a: ratifico" on each;
+# releases/R0584_Games_Campaign_Corrections/specs/spec.md sections A-C, I). A and B: each test is ONE SOURCE BUILT TWICE (R0565's shape), against aminds_machine and, as *_ref
+# with R0584_TREE_REFERENCE, against aminds_reference; T-A10 is the same source against aminds_machine_xd (AM_EXT_DRIVES; the Reference has no external drives). C: the PAD2
+# libraries and exporters, below, after R0578's aminds_tp_machine. check_r0584_twins.sh holds the three rules' text equal in both trees (spec F item 6),
+# check_r0584_off_identity.sh the macro-off preprocessed identity of C (F item 5), check_reference_correction_r0584.sh the tenth patch's guard. The mutants (mutate_camp.py),
+# the goldens, the Oracle, the games, the benchmark and the exporter identity are Gate 3 runs outside ctest, in this release's own tests/host/.
+set(R0584_TESTS ${CMAKE_SOURCE_DIR}/releases/R0584_Games_Campaign_Corrections/tests/host)
+foreach(r0584_t a_motor b_cia)
+    add_executable(test_camp_${r0584_t} ${R0584_TESTS}/test_camp_${r0584_t}.c)
+    target_link_libraries(test_camp_${r0584_t} PRIVATE aminds_machine)
+    add_executable(test_camp_${r0584_t}_ref ${R0584_TESTS}/test_camp_${r0584_t}.c)
+    target_compile_definitions(test_camp_${r0584_t}_ref PRIVATE R0584_TREE_REFERENCE)
+    target_link_libraries(test_camp_${r0584_t}_ref PRIVATE aminds_reference)
+endforeach()
+add_executable(test_camp_a_motor_xd ${R0584_TESTS}/test_camp_a_motor.c)
+target_link_libraries(test_camp_a_motor_xd PRIVATE aminds_machine_xd)
+
 # R0553 (ADR-0042 Amendment A1, RATIFIED 2026-11-08; docs/adr_0042_a1.md A1.5 items 2-4) - the machine's sprite predicate admits an
 # armed channel with both data words 0. test_denise_sprq is a SINGLE TU like R0443's: it #includes src/machine/am_denise.c with
 # AM_DENISE_SPRQ_SELFTEST (am_denise.c references nothing outside itself but memcpy/memset) and drives a gated instance and the
@@ -3850,6 +3867,22 @@ add_test(NAME right_edge_refguard COMMAND bash ${R0580_TESTS}/check_reference_co
 # T-COUPLE (spec 7.7, 1.5 (c); written at Gate 3 after the merge of main holding R0579): R0579's blanking start against the picture's end, and RM38
 add_test(NAME right_edge_couple COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh)
 add_test(NAME right_edge_couple_selftest COMMAND bash ${R0580_TESTS}/check_picture_end_coupling.sh --selftest)
+# R0584 (spec sections A-C, F items 5-6, I item 4)
+foreach(r0584_t a_motor b_cia)
+    add_test(NAME camp_${r0584_t} COMMAND test_camp_${r0584_t})
+    add_test(NAME camp_${r0584_t}_ref COMMAND test_camp_${r0584_t}_ref)
+endforeach()
+add_test(NAME camp_a_motor_xd COMMAND test_camp_a_motor_xd)
+add_test(NAME camp_c_pad2 COMMAND test_camp_c_pad2)
+add_test(NAME camp_c_pad2_ref COMMAND test_camp_c_pad2_ref)
+add_test(NAME camp_c_off_ref COMMAND test_camp_c_off_ref)
+add_test(NAME camp_c_diff COMMAND bash ${R0584_TESTS}/run_camp_c_diff.sh $<TARGET_FILE:test_camp_c_pad2> $<TARGET_FILE:test_camp_c_pad2_ref>)
+add_test(NAME camp_twins COMMAND bash ${R0584_TESTS}/check_r0584_twins.sh)
+add_test(NAME camp_off_identity COMMAND bash ${R0584_TESTS}/check_r0584_off_identity.sh)
+add_test(NAME camp_refguard COMMAND bash ${R0584_TESTS}/check_reference_correction_r0584.sh)
+# DISABLED, run by name at Gate 3 (it builds two trees, as R0578's does)
+add_test(NAME camp_exporter_identity COMMAND bash ${R0584_TESTS}/exporter_identity_r0584.sh)
+set_tests_properties(camp_exporter_identity PROPERTIES DISABLED TRUE)
 # the sitting S1's readers (spec section 9; tests/target): both selftests, every foreseen failure injected into both (they agree to the digit),
 # and the readers' own mutants - R0579's registration, re-used
 set(R0580_TARGET ${CMAKE_SOURCE_DIR}/releases/R0580_Right_Edge/tests/target)
@@ -4878,6 +4911,49 @@ add_library(aminds_tp_hal STATIC src/hal/am_input_bridge.c src/hal/am_input_port
 target_include_directories(aminds_tp_hal PUBLIC include src/hal/rpi4)
 target_compile_definitions(aminds_tp_hal PUBLIC AMINDS_DISK_MENU=1)
 target_link_libraries(aminds_tp_hal PUBLIC aminds_tp_machine)
+# R0584 C (ADR-0034 A4, spec section C, his Q5 a "bersagli CMake dedicati"): the Frozen Reference's ten sources compiled with AM_CORES_USB_PAD2 (the second exception to R0578's TP-3.7:
+# benches only, named here), its exporters, and the machine's exporters against R0578's aminds_tp_machine; no default library, test or exporter changes. The names are outside
+# aminds_machine_cores* (CS10). `oracle` is not rebuilt: it reads rows and audio and includes nothing macro-dependent.
+add_library(aminds_reference_pad2 STATIC
+    reference/src/machine/am_bus.c
+    reference/src/machine/am_chipset.c
+    reference/src/machine/am_cia.c
+    reference/src/machine/am_cpu.c
+    reference/src/machine/am_drive.c
+    reference/src/machine/am_kbd_model.c
+    reference/src/machine/am_machine.c
+    reference/src/machine/am_memory.c
+    reference/src/machine/am_pointing_model.c
+    reference/src/machine/am_timing.c
+)
+target_include_directories(aminds_reference_pad2 PUBLIC reference/include)
+target_compile_definitions(aminds_reference_pad2 PUBLIC AM_CORES_USB_PAD2)
+target_compile_options(aminds_reference_pad2 PRIVATE $<TARGET_PROPERTY:aminds_machine,COMPILE_OPTIONS>)
+target_compile_definitions(aminds_reference_pad2 PRIVATE $<TARGET_PROPERTY:aminds_machine,COMPILE_DEFINITIONS>)
+add_library(refexport_core_pad2 STATIC tools/refexport/refexport.c)
+target_include_directories(refexport_core_pad2 PUBLIC tools/refexport)
+target_link_libraries(refexport_core_pad2 PUBLIC aminds_reference_pad2)
+add_executable(refexport_pad2 tools/refexport/refexport_main.c)
+target_link_libraries(refexport_pad2 PRIVATE refexport_core_pad2)
+target_include_directories(refexport_pad2 PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+add_dependencies(refexport_pad2 aminds_build_identity)
+add_library(refexport_core_new_pad2 STATIC tools/refexport/refexport.c src/hal/am_input_record.c)
+target_include_directories(refexport_core_new_pad2 PUBLIC tools/refexport)
+target_link_libraries(refexport_core_new_pad2 PUBLIC aminds_tp_machine)
+target_compile_definitions(refexport_core_new_pad2 PRIVATE RX_NEW_MACHINE=1)
+add_executable(refexport_new_pad2 tools/refexport/refexport_main.c)
+target_link_libraries(refexport_new_pad2 PRIVATE refexport_core_new_pad2)
+target_include_directories(refexport_new_pad2 PRIVATE ${AMINDS_BUILD_IDENTITY_DIR})
+add_dependencies(refexport_new_pad2 aminds_build_identity)
+# T-C1..T-C6: ONE source against the two PAD2 libraries (T-C5's traces are compared by run_camp_c_diff.sh), and once WITHOUT the macro against the default Reference (T-C6)
+add_executable(test_camp_c_pad2 ${R0584_TESTS}/test_camp_c_pad2.c)
+target_link_libraries(test_camp_c_pad2 PRIVATE aminds_tp_machine)
+add_executable(test_camp_c_pad2_ref ${R0584_TESTS}/test_camp_c_pad2.c)
+target_compile_definitions(test_camp_c_pad2_ref PRIVATE R0584_TREE_REFERENCE)
+target_link_libraries(test_camp_c_pad2_ref PRIVATE aminds_reference_pad2)
+add_executable(test_camp_c_off_ref ${R0584_TESTS}/test_camp_c_pad2.c)
+target_compile_definitions(test_camp_c_off_ref PRIVATE R0584_TREE_REFERENCE)
+target_link_libraries(test_camp_c_off_ref PRIVATE aminds_reference)
 # T-MODEL, T-WIREBITS, T-PORT, T-MENU, T-REC and T-HASH (b) on the TP variants and a real chipset; T-HASH (a) and T-WIREBITS' macro-off line: ONE source against the default libraries
 # and against the TP variants, compared by compare_tp_hash.py
 add_executable(r0578_test_tp_model ${R0578_TESTS}/test_tp_model.c)
@@ -5736,6 +5812,29 @@ add_custom_target(verify
     COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-REFGUARD - check_reference_frozen.sh passes on the tree with nine patches and fails on each tampered copy of the ninth, the right edge, ADR-0037 A3 ADR-0038 A1 ADR-0054 A2..."
     COMMAND bash ${R0580_TESTS}/check_reference_correction_r0580.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-A - the motor latch takes MTR* low in the previous pin state or the new one, C-DM11 prime, ADR-0061 A4, the machine tree..."
+    COMMAND $<TARGET_FILE:test_camp_a_motor>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-A - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_camp_a_motor_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-A10 - the same rule for DF1 in the external drives build..."
+    COMMAND $<TARGET_FILE:test_camp_a_motor_xd>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-B - the CIA block repeats by A13 and A12, the corners are UNMAPPED, CC-49, ADR-0016 A2, the machine tree..."
+    COMMAND $<TARGET_FILE:test_camp_b_cia>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-B - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_camp_b_cia_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-C - the player-2 pointing model in the machine PAD2 library and in the Frozen Reference PAD2 library, ADR-0034 A4..."
+    COMMAND $<TARGET_FILE:test_camp_c_pad2>
+    COMMAND $<TARGET_FILE:test_camp_c_pad2_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-C6 - the macro off, the default Frozen Reference ignores the player-2 bits as before..."
+    COMMAND $<TARGET_FILE:test_camp_c_off_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-C5 - the two PAD2 models by output, 400 events, byte-identical traces..."
+    COMMAND bash ${R0584_TESTS}/run_camp_c_diff.sh $<TARGET_FILE:test_camp_c_pad2> $<TARGET_FILE:test_camp_c_pad2_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-TWINS - the three rules are the same text in both trees, the early-out line present once in each, ADR-0061 A4 ADR-0016 A2 ADR-0034 A4..."
+    COMMAND bash ${R0584_TESTS}/check_r0584_twins.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-OFFID - with AM_CORES_USB_PAD2 undefined the Reference pointing model is the preprocessed text of R0580, ADR-0034 A4..."
+    COMMAND bash ${R0584_TESTS}/check_r0584_off_identity.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-REFGUARD - check_reference_frozen.sh passes on the tree with ten patches and fails on each tampered copy of the tenth, the games campaign, ADR-0061 A4 ADR-0016 A2 ADR-0034 A4..."
+    COMMAND bash ${R0584_TESTS}/check_reference_correction_r0584.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
@@ -6388,7 +6487,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS r0578_test_tp_model r0578_test_tp_hash_default r0578_test_tp_hash_tp r0578_test_tp_assign r0578_test_tp_e2e r0577_test_wire_h r0577_test_wire_h_uart r0576_test_pad_fmt r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_camp_a_motor test_camp_a_motor_ref test_camp_a_motor_xd test_camp_b_cia test_camp_b_cia_ref test_camp_c_pad2 test_camp_c_pad2_ref test_camp_c_off_ref refexport_pad2 refexport_new_pad2 r0578_test_tp_model r0578_test_tp_hash_default r0578_test_tp_hash_tp r0578_test_tp_assign r0578_test_tp_e2e r0577_test_wire_h r0577_test_wire_h_uart r0576_test_pad_fmt r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

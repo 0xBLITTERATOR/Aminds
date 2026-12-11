@@ -1,0 +1,20 @@
+R0584 - RISPOSTE DI RATIFICA DI FRANCESCO (2026-12-10), alle domande di docs/gate1/ratification_questions.txt
+(dopo ratification_check.txt, PASS WITH CHANGES, applicato), poste con AskUserQuestion in due gruppi (testo
+delle domande condensato; le etichette sono quelle scelte, come ricevute).
+
+Q1 "Motore" (ADR-0061 A4, convenzione C-DM11': motore acceso se MTR* era basso prima OPPURE e' basso dopo)
+  -> "a: ratifico A4 (Recommended)"
+Q2 "Specchi CIA" (ADR-0016 A2, cambio di architettura; lettura della riga "Reserved" del nodo 00D3 come regola per il software)
+  -> "a: approvo, con la lettura (Recommended)"
+Q3 "Angoli CIA" (A13 = A12: come oggi, con le righe R-CIA-CORNER-00 e R-CIA-CORNER-11)
+  -> "a: come oggi, due righe (Recommended)"
+Q4 "Porta 1" (ADR-0034 A4: le sei parti di R0578 nel Riferimento sotto AM_CORES_USB_PAD2, senza la funzione di hash)
+  -> "a: ratifico A4 (Recommended)"
+Q5 "Banchi" (come l'Oracle costruisce gli esportatori con la macro)
+  -> "a: bersagli CMake dedicati (Recommended)"
+Q6 "Riga audio" (testo di R-AUD-DATPEND, adr_amendments.txt sezione E)
+  -> "a: va bene (Recommended)"
+Q7 "Ratifica" (documenti del Gate 1, passaggio al Gate 3)
+  -> "a: ratifico, Gate 3 (Recommended)"
+
+Esito: ADR-0061 A4, ADR-0016 A2, ADR-0034 A4 RATIFICATI 2026-12-10. Gate 3 su Sonnet (sua Q7 a del Gate 0).

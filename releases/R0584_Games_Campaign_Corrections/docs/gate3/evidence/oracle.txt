@@ -1,0 +1,30 @@
+=== R0584 the Oracle (build /home/francesco/aminds-build/r0584-g3/host; refexport refexport id=53aca41b3076cff696ad371db31f1ef3a5feed56-dirty; ROM sha256 ee05862d8102a084..., read in place) ===
+  host load 1.29 1.33 1.29
+  state_of_the_art: 12800 F lines; END (Reference) END fields 12800 total 45ab3a3c6d728505
+  [PASS] (G) state_of_the_art: the corrected Reference's 12800 F lines equal golden/state_of_the_art/manifest.txt line by line
+  [PASS] (G) state_of_the_art: END equal
+  [PASS] (O) state_of_the_art: oracle frames, machine against the corrected Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) state_of_the_art: oracle audio, machine against the corrected Reference: SUMMARY fields 12800 exact 12800 admitted 0 failed_exact 0 failed_spectral 0 samples 14209827 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) state_of_the_art: the machine's F lines equal the corrected Reference's
+  capricorn_one: 12000 F lines; END (Reference) END fields 12000 total 77d72ec8c0a8a87f
+  [PASS] (G) capricorn_one: the corrected Reference's 12000 F lines equal golden/capricorn_one/manifest.txt line by line
+  [PASS] (G) capricorn_one: END equal
+  [PASS] (O) capricorn_one: oracle frames, machine against the corrected Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) capricorn_one: oracle audio, machine against the corrected Reference: SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13319083 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) capricorn_one: the machine's F lines equal the corrected Reference's
+  workbench_13: 6000 F lines; END (Reference) END fields 6000 total 9df3d9665b2b2e92
+  [PASS] (G) workbench_13: the corrected Reference's 6000 F lines equal golden/workbench_13/manifest.txt line by line
+  [PASS] (G) workbench_13: END equal
+  [PASS] (O) workbench_13: oracle frames, machine against the corrected Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) workbench_13: oracle audio, machine against the corrected Reference: SUMMARY fields 6000 exact 6000 admitted 0 failed_exact 0 failed_spectral 0 samples 6660658 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) workbench_13: the machine's F lines equal the corrected Reference's
+  spooky: 18500 F lines; END (Reference) END fields 18500 total c60bf732935af992
+  [PASS] (O) spooky: oracle frames, machine against the corrected Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) spooky: oracle audio, machine against the corrected Reference: SUMMARY fields 18500 exact 18500 admitted 0 failed_exact 0 failed_spectral 0 samples 20537807 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) spooky: the machine's F lines equal the corrected Reference's
+  eon: 5700 F lines; END (Reference) END fields 5700 total 4694d41b1b5b1b7b
+  [PASS] (O) eon: oracle frames, machine against the corrected Reference: SUMMARY fields 5700 exact 5700 admitted 0 failed 0 rows differing 0 admitted 0 rejected 0 VERDICT PASS 
+  [PASS] (O) eon: oracle audio, machine against the corrected Reference: SUMMARY fields 5700 exact 5700 admitted 0 failed_exact 0 failed_spectral 0 samples 6327607 differing 0 admitted 0 rejected 0 worst_band 0.00 dB (field 0, 0 Hz) VERDICT PASS 
+  [PASS] (O) eon: the machine's F lines equal the corrected Reference's
+R0584 ORACLE: PASS
+oracle rc=0

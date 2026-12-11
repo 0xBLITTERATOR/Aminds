@@ -1305,8 +1305,64 @@ AMENDS / ANNOTATES (dated notes placed at R0578's Gate 3, after ratification: "A
 
 Not amended: A1.2's other clauses, A2, D2, D4, the frame, the checksum, the SEQ rule, ADR-0086 D1.2, the Manifest.
 
+*[R0584, ADR-0034 A4, RATIFIED 2026-12-10: the Frozen Reference is not named above; it now carries the guarded additions under the same macro (the tenth correction, reference/corrections/R0584_games_campaign_corrections.patch). A3's text on the macro is unchanged.]*
+
 FUTURE IMPLICATIONS (G2-10): a producer on ANOTHER link (a two-player Pico) must ship in lockstep with its consumer, or use a new spelling (a new type with the validity bound, the record kind and the exporter case of SPEC TP-4.5 (i)): an older consumer misreads both bits. This CLOSES the zero-cost route that Domanda 1 b described (a format an old receiver could ignore); his D1 a declined that route, so the choice is within his answer.
 
 REGISTER (written in SIMD_PATHS_MILESTONE_STATE.md's register at freeze): R-USB-TWOPLAYER carried (closed at freeze as far as D5 b allows); R-USB-TWOPAD-REAL, R-TP-REPLAY, R-TP-THIRD, R-TP-WB0, R-TP-ORDER new; R-TP-REPEAT closed at birth, declined (SPEC 14).
 
 QUESTIONS FOR FRANCESCO: none new in this draft; N1 (the spelling) and N4 (the owner state) are named decisions of the specification (SPEC 15) for the ratification; the one question that was his (rows 6 and 8) is answered ("a: prende subito il posto (Recommended)", docs/gate2/risposte.md); the notes are a record, docs/gate2/ratification_notes.txt.
+
+## Amendment A4 (R0584; RATIFIED by Francesco 2026-12-10, "a: ratifico A4 (Recommended)" and "a: bersagli CMake dedicati (Recommended)") — the Frozen Reference carries R0578's player-2 pointing model, under the same macro AM_CORES_USB_PAD2 (tenth correction)
+
+Status: RATIFIED by Francesco 2026-12-10 (his Q4 "a: ratifico A4 (Recommended)" and Q5 "a: bersagli CMake dedicati (Recommended)", releases/R0584_Games_Campaign_Corrections/docs/gate1/risposte_ratifica.txt); placed 2026-12-10 at R0584's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5).
+His answer that binds it (Gate 0, as received): Q4 "a: con la macro di R0578 (Recommended)".
+
+A4.1 CONTEXT.
+  R0578 gave the machine a second player on the first port under AM_CORES_USB_PAD2 (A3.5: the pointing model gains `sw2` and `p2`, the owner of the first port;
+  A3.1, A3.2: SW_STATE ARG bit 6 = player 2's word, DEV_STATUS bit 3 with bit 1 = player 2). The Frozen Reference's pointing model has none of it, so the Oracle cannot
+  compare a title that reads the first port as a joystick: Live and Let Die (START THE GAME by fire on PORT 1, the game reads JOY0DAT / CIA-A PRA bit 6) FAILS at
+  field 4620 with player 2 present in the machine and absent in the Reference (campaign B2: a tool gap of the comparison, not a divergence). The same applies to any
+  title that polls port 1 (Impossible Mission II's script, which opens with "pad status 11", is the second witness).
+
+A4.2 DECISION.
+  The Reference's pointing model (reference/src/machine/am_pointing_model.c and reference/include/aminds/am_pointing_model.h) receives R0578's guarded additions,
+  UNCHANGED in behaviour, under the SAME macro AM_CORES_USB_PAD2:
+    in the header: the two comment lines of AM_PTR_EV_SW's and AM_PTR_EV_DEV_STATUS's arg descriptions (R0578's wording), the block of the five constants
+    (AM_PTR_SW_P2, AM_PTR_DEV_P2, AM_PTR_P2_NONE, _OWNED, _RELEASE), and the two struct members `sw2` and `p2` after `dropped`;
+    in the .c file: the six `#ifdef AM_CORES_USB_PAD2` blocks of the machine's file at its lines 149-193 (present_switch_on and present_switch, with the #else that keeps
+    the base text), 231-235 (the pots), 271-275 (the fire), 336-341 and 345-371 (am_pointing_post's two cases) and 409-426 (am_pointing_model_field's release field,
+    with its #else).
+  NOT taken: R0521's am_pointing_model_hash (the Reference is not hashed; nothing in the model calls the hash) and its one guarded line (machine :472-476), and R0565's
+  comment sentence in the header (it states a field-length fact of the machine's; the Reference's own field length is R0565's, unchanged). The Reference keeps no
+  line removed: the patch is pure addition (plus the two replaced comment lines of the header).
+  The default Reference is UNCHANGED: with AM_CORES_USB_PAD2 undefined the six blocks keep the #else text, which is byte for byte the Reference's text today, so the
+  preprocessed files, the Reference library, both default exporters and the goldens are identical to R0580's (shown by output, section C of the specification).
+  The Oracle's benches build BOTH exporters with the macro (the Reference's and the machine's), in dedicated targets named by this release, so that no default
+  library, test or exporter gets the macro (R0578 TP-3.7 stands: the macro is on only in this release's and R0578's own variant libraries and benches).
+
+A4.3 WHAT IT IS NOT. No hardware claim, no new convention, no change to the machine, no change to the board image, no change to the packet contract. R0578's text on
+  the macro (A3.4: the bits are assigned; an old consumer misreads them) is unchanged and not re-argued. If the macro were taken unconditional in the Reference
+  (rejected: it would change the instrument's default build and every golden's inputs), that would be a second decision of his.
+
+A4.4 SOURCES AND CLASS. R0578's ADR-0034 A3 (docs/adr/0034-...md:1246) and its Gate 2; AHRM node0183, node017D, node018B (the port pins, as A3.5 cites them). Class: an addition
+  to the instrument; the Reference is the instrument the new machine is measured against, and the instrument must model every device the machine models (Manifest 2.3.1:
+  it is corrected by base plus patch, never edited).
+
+A4.5 AMENDS / ANNOTATES (placed at Gate 3).
+  | text | clause | what changes |
+  | ADR-0034 A3 (R0578), its closing "Not amended" list | "the Frozen Reference" is not named | annotation: "[R0584, A4: the Reference carries the guarded additions, tenth correction]" |
+  | ADR-0023 A1's list of Reference corrections (docs/adr/0023-...) | the correction list | the tenth patch is added in reference/README.md's table (the list the guard checks), not in the ADR |
+  | tests/host of R0578 (TP-3.7's rule "no host target but this release's own gets the macro") | the rule | annotation: R0584's named targets are the second exception, benches only |
+  | reference/README.md | the correction table | one row: the tenth patch, its sha256, the tag frozen-reference-r0584 |
+
+A4.6 ACCEPTANCE: the two trees' pointing models agree step by step on one script ("pad status 11", "joy sw 0x40|bits", the mouse's attach edge, the release field): same pins,
+  same counters; Live and Let Die's Oracle PASSES at epsilon = 0 over its 11,000 fields with the macro on in both exporters (Gate 0: PASS, with the fixed pair); with the macro off,
+  nothing in the Reference's preprocessed text or output changes (the acceptance set's goldens are identical, check on output).
+
+A4.7 ALTERNATIVES. (a) The macro unconditional in the Reference: rejected (A4.3). (b) Compile the exporters with -DAM_CORES_USB_PAD2 by a flag in a scratch build tree and no CMake
+  targets: possible and cheaper to write, rejected as the primary because it leaves the Oracle's PAD2 bench as an unrecorded recipe; Q5's option b. (c) Teach the Oracle to ignore
+  port 1 (declare Live and Let Die uncomparable): rejected, the rule is "ε = 0 on every comparison". (d) Copy the machine's file whole into the Reference: rejected, it would carry
+  R0521's hash into the Reference.
+
+A4.8 QUESTION FOR FRANCESCO: Q4 (and Q5, the form of the benches) of docs/gate1/ratification_questions.txt.

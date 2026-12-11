@@ -1,0 +1,77 @@
+R0584 - FRESH CHECK OF docs/gate1/ratification_questions.txt (rule of 2026-11-25). 2026-12-10. Fresh agent, Sonnet 5.5, blind to the drafter's reasoning.
+Read in place: the questions; adr_amendments.txt; specs/*.md; docs/gate2/review.txt, applied.txt; docs/gate0/*.txt and evidence/; the code (src/machine/am_drive.c,
+am_memory.c, reference twins); the HRM copy /home/francesco/ahrm_adcd21/txt (node014B, node00D3, node0110, node01AA, node018F); the emulator sources the Gate 0 fetched
+(/home/francesco/aminds-build/r0584-scratch/emusrc: winuae_cia.cpp, vamiga_Memory.cpp). Nothing was run; nothing but this file was written.
+
+VERDICT: PASS WITH CHANGES. No premise that flips a recommendation; five statements in the questions are wrong or unsupported and must be corrected before he sees them.
+
+=== CONFIRMED ===
+C1  Q1 sequence. $7F = 0111 1111 (MTR* low, SEL0* = bit 3 high); $F3 = 1111 0011 (MTR* high, SEL0* low). Standard on $7F,$77 (low in both) and off $FF,$F7 (high in both) unchanged
+    by the OR rule. Today's latch (src/machine/am_drive.c:940, reference :792) takes the new pins only; prev = drive->prev_pins at :908, stored :987-989 (mask $8F for DF0): all as cited.
+C2  Q1 HRM: node0110 (setup 1.4 us, hold 1.4 us), node01AA :102-109 (MTRXD- at least 1.4 us before select, flip-flop clocked by high-to-low SELxB-), node018F ("latch the motor signal at the time its
+    select signal turns on"): present; the HRM is silent on D changing at the clock edge. "una sola origine" is true (vAmiga's own comment says "from SAE / UAE"; WinUAE disk.cpp:3600-3606 identical rule).
+C3  Q1 T-A11 exists (spec.md:66) and covers the no-change DDRB case; the DDRB-vs-PRB difference is stated in adr_amendments A4.3 (a') and A4.5. Gate 0 evidence: only Crazy Cars II of 34 titles changes under A (t3 :55).
+C4  Q2 node014B quotes: "upper three address bits are 101", "CIAA is selected when A12 is low, A13 high; CIAB ... A12 high, A13 low", A11-A8 select the register, "All other bits are don't cares". The two printed
+    patterns ("101x xxxx xx01 rrrr xxxx xxx0" for CIAA, "...xx10... xxx1" for CIAB) really have A13/A12 and A0 exchanged against the prose and CIAA = BFEr01 / CIAB = BFDr00. Dissent is real.
+C5  Q2 node00D3: "A0 0000 - BE FFFF Reserved. Do not use." is present (line 31), then BF D000-DF00 8520-B even, BF E001-EF01 8520-A odd. The reading declared (software rule) is labelled [inferred] in A2.5, as it should be.
+C6  Q2 $BDEE01: (A13,A12) = (1,0), r = E (CRA), odd: a CIA-A alias of $BFEE01. Today cia_for_cycle (am_memory.c:274-292) claims only $BFE000-EFFF / $BFD000-DFFF; $A00000-$BFCFFF falls through to UNMAPPED.
+    The windows themselves are unchanged (fold is the identity on both).
+C7  Q3 the corners today: UNMAPPED, read $0000, write ignored (am_memory.c:114, :186; T-B4/T-B10 pin it). His earlier decision is verbatim in risposte.txt Q2 ("A13=A12 come oggi") with "a: sì, approvo (Recommended)".
+C8  Q3 emulator claim, reads: WinUAE cia.cpp:2410-2418 (case 0: (addr&1) ? ReadCIAA : ReadCIAB, guarded by !issinglecia()); vAmiga Memory.cpp:2239-2240 (case 0b00: a0 ? ciaa : ciab). Both serve both chips by lane
+    at A13=A12=0. Both give no chip at 11 (WinUAE :2436-2444, vAmiga :2248-2250). The single-select cases agree with node014B's prose (vAmiga 0b01 even CIA-B, 0b10 odd CIA-A; WinUAE cs 1/2 likewise).
+C9  Q4: the machine's am_pointing_model.c has seven AM_CORES_USB_PAD2 blocks (:149, :231, :271, :336, :345, :409, :472); the Reference has 0 and no hash function. Six blocks + header = A4; the hash (:472 block) is the 7th and is
+    NOT taken: "sei parti" and "non la funzione di hash" are right. Gate 0: Live and Let Die 11000 fields Oracle PASS with the fixed pair; Impossible Mission II's 1502-field change is C's (domande_check.txt :19-21).
+C10 Q5: R0578 TP-3.7 ("no default library, test or exporter gets the macro") and TP-6.4 ("adds NO exporter variant") as paraphrased; the target names and the two helper libraries (refexport_core_pad2, refexport_core_new_pad2)
+    match spec.md C; check_cores_structure.sh's pattern is aminds_machine_cores*, the names are outside it.
+C11 Q6 figures: State of the Art 11071 of 12800 from field 432; Capricorn One 10924 of 12000 from 1076 (e_rows.txt); Impossible Mission II playable, Oracle PASS 18000 fields (t1 :34, e_rows). His Gate 0 Q5 "a: sì, resta aperto"
+    and "nessun emendamento di ADR-0029/0041/R0432": verbatim in risposte.txt. Row text matches adr_amendments E and spec L.
+C12 Q7: Gate 2 PASS WITH CHANGES, no BLOCKING finding; applied.txt lists the changes; the D-6 model discrepancy is recorded in the Release Document; patch = five files (spec.md :215); rollback image and sha256, base move
+    of check_cck_structure.sh, SC2 DIFFERS accepted: all in applied.txt 5. Options are mutually exclusive in every question; the recommended one is first and marked.
+C13 Manifest fit: Q2 correctly escalates the map change (6.3); Q1's honest "convention, not a manual fact" respects 6.4; Q4/Q5/Q6 a are the smallest change (6.5). Recommendations Q1-Q7 a are sound.
+
+=== WRONG / UNSUPPORTED (to correct) ===
+W1  Q3, "WinUAE in scrittura scrive tutti e due i chip": TRUE but incomplete and it suggests vAmiga differs. vAmiga Memory.cpp:2333-2341 (pokeCIA8: selA = (addr & 0x1000) == 0, selB = (addr & 0x2000) == 0, both
+    poke) also writes BOTH chips at A13=A12=0, and it too ignores the lane. So "per corsia di byte" is true of READS only; in both emulators WRITES at 00 go to both chips. (The same omission is in adr_amendments A2.4
+    and Release Document line 48: both name only WinUAE. Gate 0/1 excerpts never quoted vAmiga's poke.)
+W2  Q3, "Nessun titolo misurato usa questi indirizzi": UNSUPPORTED. No Gate 0 run counted accesses at A13=A12; the 34-title runs count only the fold (cia_fold != masked, goldens_plan 1B is for Gate 3). Titles are
+    unchanged because the model leaves the corners as today, not because they do not hit them. State: "non e' stato misurato se un titolo li usi".
+W3  Q3 option b, "la release cambia di una riga e di un test": WRONG/understated. Reads by lane at 00 (odd CIA-A, even CIA-B) are not the single fold the amendment has (the fold maps to one window by A13/A12; at 00 the
+    window depends on A0), and the emulators' WRITE at 00 hits both chips, which no address fold can express (two chip accesses). It is a new decode path plus a lane-dependent fold plus a double write, with timing
+    class and ESYNC consequences, and it contradicts B-M3. Also "A13=A12=1 come oggi" there differs from the emulators' residue. Rewrite the option or say the cost is not estimated.
+W4  Q3, "(restituiscono i residui del bus)" for 11: only partly. vAmiga returns the prefetch bytes (IRD); WinUAE returns irc only if cpu_model == 68000 && cpu_compatible (cia.cpp:2437-2441), otherwise 0. Say "i residui
+    del bus (prefetch) in modalita' 68000 compatibile".
+W5  Header of the questions: "Nessuna risposta sposta le tue decisioni del Gate 0": FALSE for Q3 b/c (would move "A13=A12 come oggi"), Q6 c (would reverse "E fuori, resta aperto") and any non-a answer. Only the (a) answers
+    keep them. Also Q6 c RE-ASKS a point he already decided (Gate 0 Q5 a); Q3 b/c re-ask his Q2 corner decision, justified only by the new information, which Q3 says.
+W6  Q2, "la scelta e' una piccola decodifica prima della tabella": WRONG for the specified primary form. A2.2 and spec B say the fold in resolve_cycle runs AFTER the table, only on the fall-through ("ahead of the table loop" is
+    the FALLBACK form 2, which costs +2.4 % / +5.0 % in R0565's measure). And "nessuna istruzione in piu' quando l'indirizzo cade in una riga della tabella" is not true for the two CIA windows: cia_for_cycle is called
+    for every byte access (am_memory.c:625) and gains the early-out AND a fold step even on a window hit (spec B.2: the same spec says "no instruction on any access that hits a table row ... the two CIA windows", which
+    contradicts its own site 1). True for chip RAM/ROM/custom (the early-out REPLACES two compares). The cost on CIA accesses is small but real and is for Gate 3 to measure.
+W7  Q6, "sposta tutti i golden dell'insieme di accettazione": UNSUPPORTED for Workbench 1.3. Only State of the Art and Capricorn One were run with E (t3 :76-80; the runner was stopped); the third golden was not measured.
+W8  Q1, "nessun titolo lo fa" (DDRB changing PB7 between PRBs): the source says "no title is KNOWN to do it" (A4.3 a'); it was not measured. Say "nessun titolo noto".
+W9  Stale numbering after the question renumbering: spec.md:183 "his Q4's option a" (the form of the benches is now Q5 a); adr_amendments A4.7 (b) "Q3's option b" (now Q5 b); A4.8 "Q3 (and Q4, the form of the benches)"
+    (now Q4 and Q5). Gate 0's own answers (Q1-Q8 in risposte.txt) are a different numbering and are correct where cited.
+W10 The header's "(Nota per chi le pone ...)" must not reach him: delete it once this check is filed (it is the instruction that this check be run).
+
+=== STANDALONE / MISSING FOR RATIFYING ===
+M1  Q2 asks two things in one answer (the map change AND the reading of node00D3's reserved row). If he approves the map change but reads "Reserved. Do not use" as "the decode refuses", the only door is c) "indico io".
+    Add an option: "Approvo A2 come CONVENZIONE (da Overlander e dagli emulatori), non come lettura del manuale". The text already says this is the consequence of the other reading.
+M2  Q7 a) "con le risposte a Q1-Q6" is not standalone (it presumes his answers); acceptable, but the question should say that a non-a answer to Q1-Q6 sends the affected text back to Gate 1 before Gate 3.
+M3  Q3 does not say the emulators' disagreement cannot be settled by this project's own authority (hypothesis-grade, ADR-0060), which is why (a) is the 6.4-correct choice; add one clause.
+
+=== EXACT TEXT CHANGES ===
+1. Header: delete the paragraph "(Nota per chi le pone: ...)". Replace "Nessuna risposta sposta le tue decisioni del Gate 0 (docs/gate0/risposte.txt): qui si ratificano i testi che le attuano."
+   with "Le risposte (a) non spostano le tue decisioni del Gate 0 (docs/gate0/risposte.txt): ratificano i testi che le attuano. Q3 b/c e Q6 c le rimetterebbero in discussione (Q3 per un fatto nuovo)."
+2. Q1: "nessun titolo lo fa" -> "nessun titolo noto lo fa".
+3. Q2: "la scelta e' una piccola decodifica prima della tabella, che non costa nulla sugli accessi normali (nessuna istruzione in piu' quando l'indirizzo cade in una riga della tabella)"
+   -> "la scelta e' una piccola decodifica DOPO la tabella, solo per l'indirizzo che nessuna riga reclama, piu' un controllo all'inizio della ricerca del CIA: nessuna istruzione in piu' per RAM, ROM e registri custom;
+   gli accessi ai CIA ne hanno poche in piu', che il Gate 3 misura". Add "d) Approvo A2 come convenzione (Overlander e emulatori), non come lettura del manuale" and renumber the "indico io" option.
+4. Q3: "e WinUAE in scrittura scrive tutti e due i chip" -> "in scrittura entrambi scrivono tutti e due i chip, senza guardare la corsia (WinUAE cia.cpp:2575-2582, vAmiga Memory.cpp:2333-2341)";
+   "(restituiscono i residui del bus)" -> "(restituiscono il prefetch del bus; WinUAE solo in modalita' 68000 compatibile, altrimenti 0)";
+   "Nessun titolo misurato usa questi indirizzi." -> "Non e' stato misurato se un titolo li usi; i 34 titoli non cambiano perche' il modello li lascia come oggi.";
+   option b -> "Servire A13=A12=0 come gli emulatori (lettura per corsia, scrittura su tutti e due i chip) fin da ora: e' una decodifica nuova, non una riga; A13=A12=1 come oggi".
+5. Q6: "sposta tutti i golden dell'insieme di accettazione (State of the Art ..., Capricorn One ...)" -> "sposta i golden di State of the Art e di Capricorn One (Workbench 1.3 non e' stato misurato)".
+   Option c: keep only labelled "(riapre la tua decisione del Gate 0)", or drop it.
+6. Q7 a) append: "(se rispondi diversamente da a a Q1-Q6, il testo interessato torna al Gate 1 prima del Gate 3)".
+7. Companion texts (not the questions): adr_amendments A2.4 and Release Document line 48: add that vAmiga's pokeCIA8 also writes both chips at 00; A4.7 (b) "Q3's option b" -> "Q5's option b"; A4.8 -> "Q4 and Q5";
+   spec.md:183 "Q4's option a" -> "Q5's option a"; spec.md B (Site 3 text) "no instruction ... the two CIA windows" -> "none on a table hit except, in cia_for_cycle, the early-out and fold step on a CIA-window hit".
+After 1-6 the questions may go to him once. Q2 stays his (map change, 6.3) and Q3 a, Q6 a stay recommended.

@@ -1,0 +1,10 @@
+R0584 - LA RISPOSTA DI FRANCESCO AL CONGELAMENTO (2026-12-11), parola per parola. Premesse ricontrollate da un agente nuovo (tutte CONFERMATE; docs/gate4/reading.txt).
+
+Domanda: "R0584 (correzioni della campagna giochi): la seduta sulla scheda è passata. Spooky Town tiene la regola L: 73 finestre su 73 fino a t=365, la peggiore
+−94 µs a t=325 (R0583 aveva −28 µs), il limite è −5000. L'Oracle sulla scheda su Workbench 1.3 dà PASS su 13.109 campi. Sul PC: verifica completa OK, riferimenti
+invariati, costo +0,3/+0,2/−0,2%. Una differenza dalla specifica, registrata: il controllo degli specchi CIA ha una forma diversa da quella prevista, ma il
+comportamento è lo stesso. Restano aperte la riga R-AUD-DATPEND (l'audio di Impossible Mission II) e le righe del registro sugli angoli CIA e sul latch del motore,
+che scrivo al congelamento. Congelare R0584 vuol dire: decima correzione del Riferimento con il tag frozen-reference-r0584, unione a main, e kernel8-r0584-shipped
+diventa l'immagine di serie (per tornare indietro: kernel8-r0583-shipped). Poi R0585 si ribasa su R0584. Cosa faccio?"
+Opzioni: "a: congela e unisci (Recommended)" / "b: aspetta"
+Risposta: "a: congela e unisci (Recommended)"

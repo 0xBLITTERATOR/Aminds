@@ -379,6 +379,10 @@ am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus);
  *     the undriven lane of a word access, stated rather than invented
  *   - every other address bit inside a window is a documented
  *     don't-care (F-CC7 / node014B's partial decode)
+ *   - [R0584 (ADR-0016 Amendment A2, RATIFIED 2026-12-10; CC-49): the two
+ *     windows REPEAT across $A00000-$BFFFFF - with A23-A21 = 101, A13/A12 =
+ *     (1,0) selects CIA-A's window and (0,1) CIA-B's, every other bit a
+ *     don't-care (node014B); A13 = A12 is not folded and stays unmapped]
  *
  * The window bounds, their DEVICE class and their UNCONDITIONED timing
  * are untouched: E-synchronized access timing is deliberately NOT

@@ -1,0 +1,67 @@
+R0584 GATE 1 - THE CITATION CHECK. 2026-12-10. Sonnet 5.5. Every citation in docs/gate1/adr_amendments.txt and specs/ was reread against the file at the pin or at the
+worktree (r0584-gate0-wt at 4e75160a), not copied from Gate 0. Format: claim | where read | result. "FIXED" means Gate 0's text or an earlier line of this Gate said it wrong and the
+amendment text now says it right.
+
+1. HRM (AHRM 2.1 text corpus, /home/francesco/ahrm_adcd21/txt, read in place)
+  node014B lines 14-26 | "upper three address bits are 101", "CIAA is selected when A12 is low, A13 high; CIAB ... A12 is high, A13 low", "A11, A10, A9, and A8 ... register", "All other bits are don't cares", patterns "101x xxxx xx01 rrrr xxxx xxx0" (CIAA) and "...xx10 ... xxx1" (CIAB), "CIAA = BFEr01; CIAB = BFDr00", "Software must use byte accesses" | OK, quoted exactly. The patterns, read bit by bit: CIAA has A13,A12 = 0,1 and A0 = 0; CIAB 1,0 and 1: the opposite of the prose AND the addresses in BOTH fields (domande_check.txt 2, which found it; the Gate 0 draft said only A13/A12) | FIXED in A2.3.
+  node0110 line 31-32 | "Guaranteed setup time is 1.4 usec. Guaranteed hold time is 1.4 usec." | OK.
+  node01AA lines 104-109 | "for at least 1.4 microseconds after selecting the drive", "logic equivalent to a D flip-flop, whose D input is the MTRXD- signal, and whose clock input is activated by the off-to-on (high-to-low) transition of its SELxB- signal" | OK (the draft's quotation joins two sentences with "..."; A4.4 keeps the ellipsis).
+  node018F lines 48-57 (Table 8-5, PB7 DSKMOTOR*) | "Each drive will latch the motor signal at the time its select signal turns on ... will 'remember' the state of its motor when it is not selected" (the sentence spans lines 49-51 and 56-57) | OK.
+  node00F2 lines 36 and 108 | "the first data word must be thrown away"; "pbufld1 Load output buffer from holding latch written to by AUDxDAT" | OK, as the row R-AUD-DATPEND quotes it (the row says the node is silent on the stop).
+  node0183, node017D, node018B | cited by ADR-0034 A3.5 for the port pins; used here only through "as A3.5 cites them" | files exist; not re-argued.
+
+2. The repository (worktree r0584-gate0-wt at 4e75160a)
+  src/machine/am_drive.c:940 the latch `drive->motor = (uint8_t)(((pins & AM_DRIVE_PIN_MOTOR) == 0u) ? 1u : 0u);` | OK. :908 `prev = drive->prev_pins;` | OK. :987 and :989 the store `drive->prev_pins = (uint8_t)(pins & ...)` (the first under AM_EXT_DRIVES with unit_pin_mask, the second the base) | OK. The comment block above the latch :926-941 | OK.
+  reference/src/machine/am_drive.c:792 the same statement; :765 `prev = drive->prev_pins;` | OK (the amendment text's "Ref :778-791" is the comment block; the draft had only :792).
+  src/machine/am_memory.c: rows :139-140 are the CIA windows (BFD000/BFE000, ESYNC), :166 resolve_cycle, :207 resolve_timed_cycle, :274 cia_for_cycle (returns int, index 0/1/-1); reference/src/machine/am_memory.c: :166 resolve_cycle, :207, :266 cia_for_cycle (returns `am_cia_t *`, NULL) | OK. The two trees' resolve_cycle are the same text (R0565's patch put the CHIP repeat in both).
+  src/machine/am_memory.c uses of resolve_cycle: the storage helpers :1337-1459 (read at :1337, :1338, :1359-1360, :1380, :1421, :1440, :1459) and the word untimed path :872-873, :938-939 | OK: they resolve through the same function, hence through the fold.
+  include/aminds/am_memory.h:372-378 the map description of the CIA decode ("$BFE000-$BFEFFF, ODD byte -> CIA-A", "$BFD000-$BFDFFF, EVEN byte -> CIA-B", wrong parity -> $00) | OK.
+  docs/adr/0061-drive-and-medium.md :286-290 (Decision 3.4, Mechanism, Motor) and :840 (the row C-DM11); amendments A1 :945, A2 :1667, A3 (annotations at :349, :530, :637, :811) | OK; A4 is free.
+  docs/adr/0016-historical-address-map.md: H-M2 at :352, :356, :372-375; Amendment A1 at :377 (the last) | OK; A2 is free. FIXED: the draft's ":370" for H-M2's future implication is :372-375.
+  docs/adr/0022-cia-8520-pair.md:485-492 H-M2's disposition | OK ("modelling the wider mirrors is a map change that belongs to a map ADR ... H-M2 stays open with that boundary"); its amendments: A1 (R0561), A2 at :510 | OK.
+  docs/adr/0034-...md: A1 :633, A2 :1028, A3 :1246 (the last) | OK; A4 is free.
+  docs/adr/0023-interrupt-backbone.md:25 Amendment A1 (R0530), the procedure the Reference's README cites for "base plus patch" | OK (R0565's plan cites it the same way).
+  CC ids: the highest on any file under docs/adr, *.md, releases/*/docs is CC-48 (R0565) | CC-49 is free; Gate 3 rereads.
+  tests/check_drive_event_closure.sh header lines 18-21 "PB7 is never read from `prev_pins` and is always read LIVE at the SEL0*-falling latch (CONV-DT1)" | OK, the sentence A4.3 (b) annotates; clauses (1)-(7) count writers of prb/ddrb/port_b_input, callers of am_cia_write/am_cia_reset/am_bus_drive_pins_event, and R0570's two places: none counts PB7 reads | OK.
+  tests/machine/test_disk_drive.c:281-303 the C-DM11 assertion | OK: "SEL0* falls with MTRXD* low, one write -> motor ON" from PRB_IDLE: high before, low after: still true under C-DM11'.
+  tests/machine/test_memory_map.c:105-129 (rows $A00000, $BF0000, $BFD000, $BFE001, $BFF000), :330-342 (the CIA-A PRA write, the $BF0000 gap), :388-398 (storage helpers), :609 | OK: every address used is a window, or a corner (A13 = A12), or outside the block; none has A13 != A12 inside the block (checked by computing A13/A12 for each).
+  CMakeLists.txt:2203-2214 aminds_reference's ten sources; :2234 refexport; :2250 refexport_new; :4870-4915 R0578's variant libraries (aminds_tp_machine PUBLIC AM_CORES_USB_PAD2; aminds_tp_hal); :5259 the verify target; :5735-5737 R0563/R0565/R0580 T-REFGUARD lines; :6436 verify's DEPENDS | OK.
+  releases/R0565_Games_Corrections/docs/gate3_record.md section 9: the table form of C costs -0.08 % / -0.79 % and the ahead-of-the-loop form +2.36 % / +5.01 % | OK, quoted in specs/spec.md B and H.
+  tests/check_smp_barrier.sh R0549_PINS rows for src/machine/am_memory.c (:1163), am_drive.c (:1165), reference/src/machine/am_memory.c (:1159); reference/MANIFEST.sha256 (:1132), README (:1133) | OK: these files' pins move at Gate 3.
+  releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh:189 "for f in new/src/machine/*.c" | OK: CS7 checks every src/machine/*.c; am_memory.c and am_drive.c both need declared hunks (spec F item 3). NOT checked here: whether am_drive.c's R0570 hunks are already declared (its header says "no declared hunk: they preprocess ... to the base's text"); Gate 3 reads the script.
+  Older Reference guards counting patches: releases/R0531_Lost_Sector, R0549, R0551, R0556, R0557, R0563, R0565, R0580 `tests/host/check_reference_correction_r*.sh` ("plus 9 correction"); releases/R0540_Cores_Allocation/tests/target/reference_identity.out is a RECORD | OK (grep).
+
+3. The pinned emulators (hypothesis-grade; sources under /home/francesco/aminds-build/r0584-scratch/emusrc, read at Gate 1)
+  WinUAE 975a167c disk.cpp:3599-3606 (`if ((prev_data & 0x80) == 0 || (data & 0x80) == 0) { drive_motor (drv, 0); } else if (prev_data & 0x80) { drive_motor (drv, 1); }`, in the select-transition block) | OK. FIXED: Gate 0 cited 3588-3606 for the rule; the rule is at 3599-3606 (the comment "motor on/off workings tested with small assembler code on real Amiga 1200" is in the wider block; A4.4 cites both ranges).
+  vAmiga 7ae95310 FloppyDrive.cpp:1426-1437 | OK, quoted exactly ("Drive motor logic from SAE / UAE: if (!oldMtr || !newMtr) switchMotorOn(); else if (oldMtr) switchMotorOff();").
+  vAmiga Memory.cpp:871-876 (pages $A0-$BE CIA_MIRROR, $BF CIA) | OK (the draft's :873-877 is the same block, off by two lines: FIXED). :2231-2253 peekCIA8 (sel = A13..A12, a0): case 0b00 (:2239) odd ciaa / even ciab; 0b01 odd IRD / even ciab; 0b10 odd ciaa / even IRD; 0b11 both IRD | OK.
+  WinUAE cia.cpp:2377-2390 cia_chipselect ((addr >> 12) & 3), :2412-2418 case 0 (odd ReadCIAA / even ReadCIAB), :2419-2427 case 1 (odd irc-or-dummy / even CIAB), :2428-2435 case 2 (odd CIAA / even irc), :2436-2444 case 3 (irc), :2554-2580 cia_bput (the byte WRITE ignores the lane: CIAB written if (cs & 2) == 0, CIAA if (cs & 1) == 0, both on 00) | OK. FIXED: Gate 0's "vAmiga drives both chips on 00; neither on 11" was true of both emulators for reads and, for WinUAE, of writes with no lane at all; the amendment (A2.4) records it and the machine's decision ("as today", his Q2 a) is unchanged.
+  WinUAE audio.cpp:2433-2436 dat_written := true at an AUDxDAT write when the DMA is on; clears at :1876, :1897, :2404 | OK (the row R-AUD-DATPEND cites it).
+
+4. What this Gate could not check, and says so
+  - Hardware: nothing in A4 or A2 is a hardware observation; both are classed (A4.4, A2.5).
+  - That CIA-A DDRB and CIA-B DDRA read back with no side effect on the machine (spec B's storage registers): to be confirmed at Gate 3 by reading am_cia.c at those registers; the fallback registers are named in the spec.
+  - That check_component_observation.sh's Reference rows count nothing in the pointing model (spec F item 8): Gate 3 reads it.
+  - Whether `oracle` is macro-independent (spec C): Gate 3 builds it twice.
+
+5. Bit tables used by the tests (independent extraction, bit by bit, of A23-A21, A13, A12, A11-A8, A0; not computed by cia_fold)
+  address   A23-21  (A13,A12)  r(A11-8)  A0   role
+  BDE301    101     (1,0)       3         1    CIA-A alias, odd (T-B1)
+  B3E301    101     (1,0)       3         1    CIA-A alias (T-B1)
+  BEE301    101     (1,0)       3         1    CIA-A alias (T-B1)
+  A02301    101     (1,0)       3         1    CIA-A alias, lowest-block form (T-B1; also the node's printed CIAB pattern, T-B11)
+  BDE303    101     (1,0)       3         1    CIA-A alias, the long write's fourth byte (T-B6)
+  B9D200    101     (0,1)       2         0    CIA-B alias, even (T-B2)
+  B1D200    101     (0,1)       2         0    CIA-B alias (T-B2)
+  BED200    101     (0,1)       2         0    CIA-B alias (T-B2)
+  A01200    101     (0,1)       2         0    CIA-B alias, lowest-block form (T-B2)
+  A01300    101     (0,1)       3         0    the node's printed CIAA pattern, x = 0, r = 3 (T-B11)
+  B90301, A00301, BF0301 (odd) and B90200, A00200 (even): 101, (0,0): corner 00 (T-B4)
+  BFF301, BDF301, A03301 (odd) and BFF200, BDF200 (even): 101, (1,1): corner 11 (T-B4)
+  BDE300    101     (1,0)       3         0    CIA-A alias at the wrong parity (T-B6)
+  B9D201    101     (0,1)       2         1    CIA-B alias at the wrong parity (T-B6)
+  9FE301    100     (1,0)       3         1    outside the block, DEVICE row (T-B5)
+  DFE301    110     (1,0)       3         1    outside, UNMAPPED (T-B5)
+  E3E301    111     (1,0)       3         1    outside, UNMAPPED (T-B5)
+  5DE301    010     (1,0)       3         1    outside, DEVICE row (T-B5)
+  BFE001/BFD000 (the node's two addresses): (1,0) A0 1 and (0,1) A0 0, r 0: consistent with the prose.

@@ -1,6 +1,6 @@
 # ADR-0061 — The drive and the medium: DF0 with a diskette
 
-- **Status:** **RATIFIED by Francesco, 2026-09-16 ("Ratifico ADR-0061 rev 8"), revision 8.** **AMENDED by Amendment A3 (ADR-0091, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"):** in a build with AM_EXT_DRIVES, DF1-DF3 are three more drives of the same code (D3.1, D3.4-D3.6, D4.4, D6 noted in place), A1's closure row P7 is restated and E-DT1 / CONV-DT1 are widened to PB0-PB5 with PB6 and PB7 read live. Gate 2 attempt 6 (blind, Opus) returned PASS WITH CONDITIONS and its conditions are applied; the reviewer judged a seventh attempt unwarranted.
+- **Status:** **RATIFIED by Francesco, 2026-09-16 ("Ratifico ADR-0061 rev 8"), revision 8.** **AMENDED by Amendment A4 (R0584), RATIFIED by Francesco 2026-12-10 ("a: ratifico A4 (Recommended)"): the motor latch takes the motor ON if MTR* was low in the previous pin state OR is low in the new one (C-DM11 amended to C-DM11', Decision 3.4 and its register row annotated in place; CONV-DT1's PB7 sentence annotated). **AMENDED by Amendment A3 (ADR-0091, R0570), RATIFIED by Francesco 2026-11-24 ("a: sì, ratifico (Recommended)"):** in a build with AM_EXT_DRIVES, DF1-DF3 are three more drives of the same code (D3.1, D3.4-D3.6, D4.4, D6 noted in place), A1's closure row P7 is restated and E-DT1 / CONV-DT1 are widened to PB0-PB5 with PB6 and PB7 read live. Gate 2 attempt 6 (blind, Opus) returned PASS WITH CONDITIONS and its conditions are applied; the reviewer judged a seventh attempt unwarranted.
   - **Review history:** `releases/R0462_Drive_And_Medium/docs/adr_history.md`
     (eight revisions, six blind Gate 2 attempts, every disposition, and the
     session's own errors).
@@ -287,6 +287,7 @@ Francesco's constraints:
    - **Motor.** The latch takes PB7 at SEL0\*'s falling edge (`:314-315`).
      When SEL0\* and PB7 change in the **same** PRB write, the latch takes
      the value after the write (**C-DM11**).
+     *[R0584, ADR-0061 A4, RATIFIED 2026-12-10 ("a: ratifico A4 (Recommended)"): when SEL0\* falls the latch takes ON if PB7 was low in the previous pin state OR is low in the new one (C-DM11'); "high before, low after" still latches ON.]*
    - **Step** on PB0's falling edge while SEL0\* is low (C-DM3).
      - Direction: PB1 = 0 steps inward (`:334-336`). node0110 words DIRB
        differently from node01AA; that is a Register row.
@@ -837,7 +838,7 @@ Francesco's constraints:
 | C-DM6: cylinder 0 at power-up | convention | Platform Input | software reading TK0\* before any step |
 | C-DM7: labels not persisted | convention (ADF limit) | Platform Input | a program using `iotd_SecLabel` |
 | C-DM8: invalid sectors wholly inside a written run, counted | convention | Platform Input | `bad_sectors` > 0 on any run |
-| C-DM11: SEL0\* and PB7 in one write, latch takes the new PB7 | convention | Platform Input | hardware evidence |
+| C-DM11: SEL0\* and PB7 in one write, latch takes the new PB7 *[R0584, ADR-0061 A4: amended to C-DM11': the latch takes ON if PB7 was low in the previous pin state OR is low in the new one]* | convention | Platform Input | hardware evidence |
 | C-DM12: the clock bit at the track wrap follows G3 across the wrap | convention | Platform Input | a D7.2 read error at sector 10 → 0 |
 | C-DM13: SEL0\* and PB0 falling in one write step the drive | convention | Platform Input | hardware evidence |
 | C-DM14: no internal write inhibit after DRESB; a write armed after RESET is stored | convention | Platform Input | software or hardware evidence that a drive refuses writes after reset until some event |
@@ -1330,6 +1331,8 @@ never read from `prev_pins`**. It is read **live**, at the SEL0\*-falling
 latch and nowhere else. **The boundary reads no PB7 at all.** The convention
 rests entirely on E-DT1 and falls with it, which is why E-DT1 is guarded by a
 structure check (item 9) rather than by memory.
+
+> *[R0584, ADR-0061 A4 (A4.3 (b)), RATIFIED 2026-12-10: "PB7 is never read from `prev_pins`" is about the CURRENT level of PB7, still read live from `pins` at the latch. A4 adds a second reading, of the level PB7 HAD at the previous event: the stored level, by definition no claim about its live level between events (R-DM-MTR-PREV). The sentence above is annotated, not rewritten.]*
 
 **9. Consequences — blast radius, `sizeof`, and the frozen R0462 specification.**
 
@@ -1826,3 +1829,95 @@ What Aminds **cannot** do: nothing can recover a sector that was never persisted
 2. **Q2 — the fix is adopted on the host evidence** (both machines; the independent census 18 and 11 losses before and 0 after); the board repeat on the specified disk (`specs/lost_sector.md` §7) is carried to the next batched sitting, with R0532's (R-0061-BOARD).
 3. **Q3 — no counter of refused sectors**: R-0061-VISIBLE stays an accepted disclosure; the census tests make a recurrence visible.
 4. **Q4 — the walker stays in the release's `docs/`** (`docs/gate0_scratch/ofs.py`); shipping it in `tools/` is a release of its own, his to open; whether to audit, restore or replace card diskettes is his (R-0061-CARDS).
+
+## Amendment A4 (R0584, RATIFIED by Francesco 2026-12-10) — the motor latch takes MTR* low in the previous pin state OR the new one (C-DM11 amended to C-DM11')
+
+Status: RATIFIED by Francesco 2026-12-10 (his Q1 "a: ratifico A4 (Recommended)", releases/R0584_Games_Campaign_Corrections/docs/gate1/risposte_ratifica.txt); placed 2026-12-10 at R0584's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5).
+His answer that binds it (Gate 0, docs/gate0/risposte.txt, as received): Q3 "a: sì (Recommended)" to "C-DM11 -> motore acceso se MTR* era basso prima O e' basso dopo".
+
+A4.1 CONTEXT.
+  ADR-0061 Decision 3.4, "Motor" (docs/adr/0061-drive-and-medium.md:286-290): "The latch takes PB7 at SEL0*'s falling edge. When SEL0* and PB7 change in the
+  same PRB write, the latch takes the value after the write (C-DM11)"; its register row (:840): "C-DM11: SEL0* and PB7 in one write, latch takes the new PB7
+  | convention | Platform Input | hardware evidence".
+  Crazy Cars II's trackloader (campaign A2, disassembled from a field-945 dump: $2AAEA "motor on and spin up") writes $7F and then $F3 to $BFD100 (CIA-B PRB),
+  waits about one second, and loops on CIA-A PRA bit 5 (RDY*, active low). $7F: MTR* low, every select high. $F3: MTR* HIGH, SEL0* low. Under C-DM11 the second
+  write latches MTR* = 1 (motor OFF), RDY* stays high, the loop never ends: a plain blue screen, motor 0 from field ~880. Machine and Frozen Reference agree
+  on that stuck state (Oracle PASS), which is why the Oracle could not see it.
+
+A4.2 DECISION (the amended rule, C-DM11').
+  At SEL0*'s falling edge (the drive's own select edge, the one the latch already waits for) the latch takes the motor ON if PB7 (MTR*) was LOW in the pin
+  state of the PREVIOUS event OR is LOW in the new pin state; it takes the motor OFF only if PB7 was HIGH in both. Nothing else about the latch changes: it is
+  still clocked by SEL0*'s falling edge alone; a write that does not lower SEL0* never changes the latch.
+  In code, one condition at the existing latch (src/machine/am_drive.c:940, reference/src/machine/am_drive.c:792):
+      drive->motor = (uint8_t)((((pins & AM_DRIVE_PIN_MOTOR) == 0u) || ((prev & AM_DRIVE_PIN_MOTOR) == 0u)) ? 1u : 0u);
+  `prev` is `drive->prev_pins`, the drive's EXISTING stored previous pin level, read at the top of am_drive_pins_event (am_drive.c:908) and stored again at its
+  end (:987-989); its bit 7 (AM_DRIVE_PIN_MOTOR) is inside the stored mask ($8F for DF0 is 1000 1111). No new field, no new state, no new function.
+  The rule is the same for every unit of an AM_EXT_DRIVES build (ADR-0061 A3 / ADR-0091 D4): the latch statement is shared, `sel0_*` are the unit's own
+  select (R0570), MTR* is the one PB7 line all units read.
+
+A4.3 WHAT IT IS, AND WHAT THE TWO TEXTS THAT SAY OTHERWISE BECOME (stated, not absorbed).
+  (a) "Previous" is "at the previous EVENT" (the last time am_drive_pins_event ran: a CIA-B PRB or DDRB write, or the CIA reset), which is exactly what the two
+      pinned emulators call prev_data / oldMtr (the previous register write's data). Every PRB write is an event, so for a software sequence of PRB writes
+      "previous" is "the previous PRB write".
+  (b) CONV-DT1 (ADR-0061 A1; widened by A3 to PB0-PB5, with PB6 and PB7 read live) says PB7 "may NOT be taken from prev_pins, because PBON can move it with
+      no event at all", and tests/check_drive_event_closure.sh's header repeats it. The statement is about the CURRENT level of PB7: still read live from
+      `pins`, as before; that is the only reading the closure argument needed. A4 adds a second reading, of the level PB7 HAD at the previous event: the
+      stored level, by definition not a claim about PB7's live level between events. If PBON moved PB7 between the previous event and this one (R-XD-PBON: PBON
+      are not events, by convention; no title is known to enable it on PB7 while selecting a drive), the OR uses the older level, as the emulators do (they
+      have no PBON path to the pin). Both texts are ANNOTATED (A4.6), not rewritten. Register row R-DM-MTR-PREV (A4.5).
+  (a') WHAT COUNTS AS AN EVENT (Gate 2 finding 4). The stored `prev_pins` is refreshed at EVERY am_drive_pins_event: a PRB write, a DDRB write, the CIA reset (and
+      the machine-side events of am_machine.c). The emulators' prev_data is the previous PRB write only. The two agree whenever the intervening events leave the
+      pin level as it was: a DDRB write that changes no driven pin re-stores the same pins, so "$7F, DDRB write, $F3" reads MTR* low as "previous" in both (test T-A11,
+      expected motor 1). They differ only if an intervening DDRB write CHANGES which pins are driven and so changes the level of PB7 (a DDRB write that releases or
+      drives PB7): there the machine's "previous" is the level after that DDRB event, the emulators' the level of the last PRB write. This is the one case where a
+      DDRB-driven pin change counts as the previous event; no title is known to do it; it is stated under R-DM-MTR-PREV (A4.5), not a rule change.
+  (c) The amendment changes C-DM11 only where PB7 was low in the previous state and is high in the new one, in the select write: the setup-violating pair
+      (node0110, node01AA: the system sets MTRXD* at least 1.4 us before it selects and holds it 1.4 us after; a write that changes both at once violates
+      both). Every sequence that respects the times, and every sequence of the manual's own routines, is unchanged: motor on ($7F then $77: low in both) and
+      motor off ($FF then $F7: high in both) latch as before; "high before, low after" (the existing C-DM11 case) still latches ON.
+
+A4.4 SOURCES AND CLASS.
+  [established] node0110 (J7 pin 8, MTRXD*: "Motor on data, clocked into drive's motor-on flip-flop by the active transition of SELxB*. Guaranteed setup time
+  is 1.4 usec. Guaranteed hold time is 1.4 usec."); node01AA ("The system will always set MTRXD- at least 1.4 microseconds before it selects the drive, and
+  will not change MTRXD- for at least 1.4 microseconds after selecting the drive ... a D flip-flop, whose D input is the MTRXD- signal, and whose clock input
+  is activated by the off-to-on (high-to-low) transition of its SELxB- signal"); node018F Table 8-5, PB7 ("Each drive will latch the motor signal at the time
+  its select signal turns on"). WHAT THE SOURCES DO NOT STATE: what the flip-flop holds when D changes at the instant of its clock edge; the manual states
+  the times the SYSTEM keeps, and the game breaks them, so the manual is silent on the case and C-DM11 was a registered CONVENTION, not a reading of it.
+  [hypothesis-grade, one lineage] WinUAE 975a167c disk.cpp:3599-3606 (read at Gate 1: "if ((prev_data & 0x80) == 0 || (data & 0x80) == 0) { /* motor off:
+  if motor bit = 0 in prevdata or data -> turn motor on */ drive_motor (drv, 0); } else if (prev_data & 0x80) { ... drive_motor (drv, 1); }", on the select
+  transition; the cited block 3588-3606 reads "tested with small assembler code on real Amiga 1200"); vAmiga 7ae95310 FloppyDrive.cpp:1426-1437 ("The motor state
+  can only change on a falling edge on the select line ... Drive motor logic from SAE / UAE: if (!oldMtr || !newMtr) switchMotorOn(); else if (oldMtr)
+  switchMotorOff();"). The two are one rule from one origin (vAmiga's own comment); weight: concordant, not independent.
+  Original software: Crazy Cars II (ADR-0036 A1's class, on its terms: the title ran on real Amigas).
+  CLASS OF THE AMENDMENT: a CONVENTION amended (C-DM11 -> C-DM11'), evidence class "original software, with two concordant hypothesis-grade sources of one
+  lineage". Not a manual fact. A4 does not claim the physical flip-flop does this; it claims that a program that ran on the physical machine needs it.
+
+A4.5 CONVENTION AND REGISTER ROWS.
+  C-DM11' | convention | Platform Input (owner unchanged) | trigger: hardware evidence (an A500 trace of the select write with MTR* changing in the same write).
+  C-DM11's row (:840) is annotated "[R0584, ADR-0061 A4: amended to C-DM11']"; its trigger stays.
+  R-DM-MTR-PREV (new row, trigger: a title that enables PBON on PB7 and selects a drive, or a hardware trace): the previous level is the level at the previous
+  event, not the live pin level between events (A4.3 (b)); and "event" includes a DDRB write, so a DDRB write that changes the level of PB7 between two PRB writes
+  becomes the "previous" level, where the emulators keep the last PRB write's (A4.3 (a')); no title is known to do it.
+
+A4.6 AMENDS / ANNOTATES (placed at Gate 3, after ratification; frozen text is annotated).
+  | text | clause | what changes |
+  | docs/adr/0061 :286-290 | Decision 3.4 Mechanism, Motor | annotation: "[R0584, ADR-0061 A4: when SEL0* falls the latch takes ON if PB7 was low in the previous pin state OR is low in the new one (C-DM11')]" |
+  | docs/adr/0061 :840 | register row C-DM11 | annotation (A4.5) |
+  | docs/adr/0061, CONV-DT1 / E-DT1 text (A1, A3) | "PB7 is never read from prev_pins" | annotation (A4.3 (b)) |
+  | tests/check_drive_event_closure.sh header (lines 18-21) | the same sentence | annotation only; none of its seven clauses changes (none counts PB7 reads) |
+  | src/machine/am_drive.c:926-941 comment and the line :940 | the latch | the one condition; the comment gains the C-DM11' paragraph |
+  | reference/src/machine/am_drive.c:778-792 | the same | the same text, by the patch |
+  | tests/machine/test_disk_drive.c:281-303 | the C-DM11 assertion | annotation only: the assertion (high before, low after: ON) is still true; the new cases are this release's own |
+  Not amended: D3.1-D3.3, D3.5-D3.6, the step, the side, the spin-up rule (C-DM5), C-DM13 (SEL0* and PB0 in one write step the drive), A1's closure E-DT1.
+
+A4.7 ACCEPTANCE (the specification's section A): Crazy Cars II reaches its race (host, Oracle epsilon = 0; Gate 0 t3: from field 949, PASS/PASS); the host
+  test pins the sequences of A4.3 (c) and the two new ones; one mutant (the new-level-only rule) is killed; the acceptance set and R0565's nine titles are
+  unchanged field for field (Gate 0 t3: 0 of 34 titles but Crazy Cars II changed by this rule).
+
+A4.8 ALTERNATIVES.
+  (a) "the new level only" (C-DM11 as it stands): rejected, Crazy Cars II does not run. (b) "the old level only": rejected, it contradicts the existing
+  high-before/low-after case and the standard on-sequence's second write ($77 after $7F is low in both; but $7F after $FF would latch OFF). (c) a one-colour-clock
+  delay of the select edge so that MTR* "settles first": rejected, new state and a timing invention with no source. (d) change the title's input (a script
+  cannot change its own trackloader). (e) leave C-DM11 and add a per-title exception: rejected (No Magic, Manifest 7.2).
+
+A4.9 QUESTION FOR FRANCESCO: Q1 of docs/gate1/ratification_questions.txt.
