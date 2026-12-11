@@ -1,0 +1,64 @@
+R0584, Gate 5: the freeze record (the games campaign's corrections: ADR-0061 Amendment A4, ADR-0016 Amendment A2, ADR-0034 Amendment A4; the Frozen Reference's TENTH correction; the shipped image becomes kernel8-r0584-shipped), 2026-12-11
+==============================================================================================================================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session. Written as .txt. Paths are relative to releases/R0584_Games_Campaign_Corrections/ unless they start with src/, tests/, tools/, reference/ or docs/adr/.
+
+1. His words, verbatim
+   - Gate 0 (docs/gate0/risposte.txt): "a: come R0565 (Recommended)", "a: piccole, poi prefetch (Recommended)", "b: regola da WinUAE/vAmiga", "a: fuori campo (Recommended)", "a: prima la fonte (Recommended)", "a: nella release delle piccole (Recommended)"; Impossible Mission II: "a: sì, resta aperto (Recommended)".
+   - Gate 1 (docs/gate1/risposte_ratifica.txt, 2026-12-10): Q1 "a: ratifico A4 (Recommended)"; Q2 "a: approvo, con la lettura (Recommended)"; Q3 "a: come oggi, due righe (Recommended)"; Q4 "a: ratifico A4 (Recommended)"; Q5 "a: bersagli CMake dedicati (Recommended)"; Q6 "a: va bene (Recommended)"; Q7 "a: ratifico, Gate 3 (Recommended)".
+   - Gate 4 sitting: his words "ok ho completato i due avvii" (2026-12-11; docs/gate4/reading.txt).
+   - Gate 5 (docs/gate5/risposta_freeze.txt, 2026-12-11): "a: congela e unisci (Recommended)".
+
+2. WHAT IS FROZEN
+   - ADR-0061 A4 (the motor latch takes MTR* low in the previous pin state or the new one, C-DM11'), ADR-0016 A2 (the CIA block repeats across $A00000-$BFFFFF by A13/A12, CC-49; H-M2 closed for the CIA block; ADR-0022's H-M2 disposition carries the closing note), ADR-0034 A4 (player 2's pointing model in the Reference under AM_CORES_USB_PAD2), with the status lines of the three ADRs set to FROZEN at this freeze.
+   - The tenth Frozen Reference correction: reference/corrections/R0584_games_campaign_corrections.patch, sha256 c4af08916e5e2d42bc9be9adba67c8cac431ec543ab991d2610be8815add217c (five files, 16 hunks), its README row, and tests' reference guard.
+   - Impossible Mission II is NOT corrected (R-AUD-DATPEND, open); Rainbow Islands is R0585's.
+
+3. The sitting (docs/gate4/reading.txt; his, 2026-12-11)
+   - Row 1 kernel8-r0584-f-spooky (sha256 107932e5...14cd): rule L (rule_l_reader.py rc 0, docs/gate4/rule_l_r0584_f_spooky.txt): 93 windows, 0 fail; the judged stretch to t=365: 73 of 73 windows, 2 negative, worst -94 us at t=325 (t=10 +665 us, t=110 +2351 us); throttled 0x00000000 on all 93 status lines. PASS. (R0583's S1 for context: worst -28 us at t=325.)
+   - Row 2 kernel8-r0584-h-wb13 (sha256 edec4b41...6750): the board Oracle on Workbench 1.3, tools/board_compare.sh rc 0: "BF: 13109 lines equal, 0 not compared", PASS over 13,109 fields (docs/gate4/board_compare_r0584_wb13.txt). PASS.
+   - Verdict: both rows PASS. No Frozen Reference correction found by the sitting beyond the tenth.
+
+4. The verify, on a clean clone of the merged commit
+   - Merged commit 79cbfd52b06955d1590d221e1ccc94637b446be6 (main 412bd709 merged with origin/r0584-gate0 09120408, --no-ff; main differed from the branch's base only in CLAUDE.md). Clone /home/francesco/aminds-build/r0584-freeze-clone; configure `cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized` (Gate 3 deviation 1, a pre-existing -Werror of R0574's test_usbp_glue.c under gcc 14.2.0, identical on main), then `flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build . --target verify -j3` with TMPDIR=/home/francesco/aminds-build/tmp, alone (script /home/francesco/aminds-build/r0584-freeze-runverify.sh).
+   - RESULT (one run, no flake met, no rerun): rc=0, wall 8,479 s; 57,726 log lines; 38,637 lines containing [PASS]; 0 lines starting [FAIL]; 4 lines with [SKIP] by design. Log /home/francesco/aminds-build/r0584-freeze-verify.log sha256 feddf154a273be7173b81008ca6ab00a4ae2d10ed136e0ba002bb8d5a3dfc278 (Gate 3's attempt 5 read 38,637 [PASS] as well).
+   - The verify ran with the check's OLD base (R0583's), as the merged commit carries it; the pin moves with this record's commit (section 6), which changes the check's base only.
+
+5. Identity: the delivered bytes are the tested bytes
+   - Rebuilt from the merged commit 79cbfd52 with tests/target/build_r0584_images.sh 79cbfd52 /home/francesco/aminds-build/r0584-g5-images (log /home/francesco/aminds-build/r0584-g5-images.log; SOURCE_DATE_EPOCH=1795003200; Arm GNU Toolchain 15.2.Rel1; "R0584 IMAGES: ALL CHECKS PASS"; check_rpi4_boot_image.sh 44 PASS on each).
+   - kernel8-r0584-shipped.img: sha256 3062a9943f4587813f65d3e68938b63ca48796ac34cfacb46bd75f352bea1833 (1,161,980 bytes), ELF 97167e2af96ffc1695b2ca0e0827af8007854d60caa7e390c9f3342cb6e0202c. `cmp` against /home/francesco/aminds-build/r0584-g3/images/out/kernel8-r0584-shipped/kernel8-r0584-shipped.img: IDENTICAL.
+   - kernel8-r0584-f-spooky (the sat F): rebuilt sha256 107932e5ac16515ba006599c836be567e97652de20c5d62a8ac718af5bbb14cd, ELF d27969dca293afacca0651dbaa9770556f8fb9305c1488e557193fcdc9ca3b2b: the sat bytes exactly. The shipped image is the same F recipe with Wb13_1.adf as the power-on disk (16 bytes shorter disk name), as R0583's.
+   - kernel8-r0584-h-wb13 (the sat H): rebuilt sha256 8fd3b93a... where the sat reads edec4b41...: the H image embeds the commit id in its banner (79cbfd52b069 against d02c8c7cee5f), so its bytes differ by construction; nothing is decided on it and it is not delivered.
+   - NOT copied into /home/francesco/aminds-target-images: the delivery is the coordinator's.
+
+6. check_cck_structure.sh and its base: MOVED (ADR-0023 D-A3.8 item 4 (g) (ii); R0583's precedent)
+   - The reading: the check read DIFFERS for R0584's shipped F against R0583's base (SC1 SAME STRUCTURE 3612 instructions; SC2 am_memory_read16 140 -> 144 and am_memory_write16 128 -> 132, layout and registers, Gate 3 record 11b); the sitting carried the Spooky Town rule-L row on that code and rule L held (73 of 73 to t=365, worst -94 us). Item 4 (g) (ii) allows the move.
+   - What moved (releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh): BASE_COMMIT 2d65220e... -> 79cbfd52b06955d1590d221e1ccc94637b446be6 (its src/ include/ tools/ third_party/ are the code commit d02c8c7c's: git diff d02c8c7c 79cbfd52 on them is empty); BASE_IMG 9df8abb0... -> 107932e5ac16515ba006599c836be567e97652de20c5d62a8ac718af5bbb14cd; BASE_ELF 798f7d63... -> d27969dca293afacca0651dbaa9770556f8fb9305c1488e557193fcdc9ca3b2b; BASE_NAME r0583-f -> r0584-f. The header gained a dated note. The base IS the sat F-spooky image's bytes.
+   - Strict (shipped ELF 97167e2a... against the base ELF, with --img the Spooky image): "check_cck_structure: PASS" rc 0 (/home/francesco/aminds-build/r0584-cck-strict.out). With the move, in the work tree: --verify "check_cck_structure: PASS" rc 0 (the base rebuilds to the pinned bytes; r0584-cck-verify.out), --selftest PASS rc 0 (r0584-cck-selftest.out).
+   - There is no P base. The full verify was not re-run after the pin (it changes the check's base only; the check itself was run in all three modes).
+
+7. Register (SIMD_PATHS_MILESTONE_STATE.md) and annotations
+   - Written as rows: R-AUD-DATPEND (Impossible Mission II's audio: the latched word kept across a DMA stop; open), R-CIA-CORNER-00, R-CIA-CORNER-11 (A13 = A12 corners kept UNMAPPED against both emulators), R-CIA-NODE014B-PATTERN (node014B's printed patterns exchange CIAA and CIAB), R-DM-MTR-PREV (the previous level at the previous event, DDRB writes included). R-DM-GAMES gains the R0584 note.
+   - ADR-0022's H-M2 disposition says (its closing note, placed at Gate 3) that the mirrors across $A00000-$BFFFFF are modelled and the boundary stands for the corners: H-M2 is CLOSED for the CIA block, open for every other window. Its rows in CORRECTNESS_CAMPAIGN_STATE.md, CUSTOM_CHIPSET_MILESTONE_STATE.md and HISTORICAL_BOOT_MILESTONE_STATE.md are annotated.
+   - ADR-0061, ADR-0016, ADR-0034 status lines: FROZEN 2026-12-11 (R0584).
+   - reference/README.md already carries the patch's row with tag frozen-reference-r0584 (Gate 3).
+
+8. The tenth correction and the tag
+   - Tag frozen-reference-r0584 (annotated) on the merge commit 79cbfd52, pushed with main. The tag frozen-reference stays at 8aa205e5. CLAUDE.md is not edited by this Gate (the coordinator does it).
+
+9. WHAT SHIPS
+   - From 2026-12-11 the shipped image is kernel8-r0584-shipped.img (sha256 3062a994...), replacing kernel8-r0583-shipped.img, which is the first rollback. No Pico image. R0585 (Rainbow Islands) rebases onto R0584 and lands second. The Manifest is unchanged.
+
+10. Deviations
+   1. This record is .txt.
+   2. The hit-path form built differs from the spec's primary form (the cold-fold resolve_fold, not resolve_table): Gate 3 record 11b; behaviour unchanged, rule unchanged, SC2 read16/write16 +4 instructions each (layout), the sitting's rule L the arbiter and held.
+   3. The rule slips of Gate 3 (docs/gate3_record.txt section 13 item 7: one git add with a glob, a push to a stray remote branch deleted at once, one pkill, three scratch directories of the frozen R0583 deleted) are recorded there and not repeated here; Gate 3 deviations 1-8 stand.
+   4. The verify ran with -Wno-error=maybe-uninitialized (Gate 3 deviation 1, pre-existing on main).
+   5. The cck base is built from the merged commit 79cbfd52; the source trees are identical to the code commit d02c8c7c's.
+   6. The sat H image's bytes differ from the merged head's H rebuild by the banner id (section 5).
+   7. The commit trailer is "Co-Authored-By: Claude Opus 5.5" as the coordinator instructed.
+   8. Gate 5 ran on Sonnet 5.5 (Gate Model Policy).
+
+11. Open items
+   - R-AUD-DATPEND (Impossible Mission II), R-CIA-CORNER-00, R-CIA-CORNER-11, R-CIA-NODE014B-PATTERN, R-DM-MTR-PREV.
+   - R0585 (Rainbow Islands, ADR-0027) is next to integrate; the 68000 prefetch queue is a later release.
+   - CLAUDE.md item 1 is the coordinator's to update.

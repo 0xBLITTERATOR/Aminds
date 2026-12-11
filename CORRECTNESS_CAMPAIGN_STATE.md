@@ -391,7 +391,7 @@ All open, each with its trigger.
 | ID | Convention in force | Discharge trigger |
 |---|---|---|
 | **H-M1** | unmapped space behaves as the documented `UNMAPPED` class | an owner claims that window |
-| **H-M2** | **no mirrors are modelled** — documented windows respond, everything else follows H-M1 | schematics admitted as a source by Francesco, hardware probing on the target, or Historical Validation *[R0565: re-decided for $080000-$1FFFFF by ADR-0016 A1, CC-46 (RATIFIED 2026-11-22, his Q2 a): chip RAM repeats there at address AND $7FFFF; every other window keeps H-M2]* |
+| **H-M2** | **no mirrors are modelled** — documented windows respond, everything else follows H-M1 | schematics admitted as a source by Francesco, hardware probing on the target, or Historical Validation *[R0565: re-decided for $080000-$1FFFFF by ADR-0016 A1, CC-46 (RATIFIED 2026-11-22, his Q2 a): chip RAM repeats there at address AND $7FFFF; every other window keeps H-M2]* *[R0584 FROZEN 2026-12-11: closed for the CIA block by ADR-0016 A2 (CC-49); open for every other window; the corners A13 = A12 stay UNMAPPED, rows R-CIA-CORNER-00/-11 in `SIMD_PATHS_MILESTONE_STATE.md`.]* |
 | **H-M3** | the `DEVICE` placeholder convention | an owner claims that window |
 | **H-M4** | the CIA pages are `UNCONDITIONED` | **the E clock — the CIA release** |
 | **H-M5** | a write to ROM is silently ignored | a primary source showing otherwise |
