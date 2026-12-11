@@ -91,6 +91,24 @@ if [ -n "${R0585_BASE:-}" ] && [ -n "${R0585_HOST:-}" ]; then
   o="$("$OR" frames --ref "$S/x/ref.rows" --new "$S/x/base.rows" 2>&1 | tail -2 | cut -c1-200)"; echo "$o" | grep -q "VERDICT FAIL" && ok "X1 the machine WITHOUT the rule vs the corrected Reference, Rainbow Islands $XF fields: $(echo "$o" | grep -o 'VERDICT.*' | tail -1) (first changed F field: $(diff <(grep '^F ' "$S/x/base.m") <(grep '^F ' "$S/x/ref.m") | grep -m1 '^<' | awk '{print $3}'))" || bad "X1: $o"
   o="$("$OR" frames --ref "$S/x/ref.rows" --new "$S/x/new.rows" 2>&1 | tail -2 | cut -c1-200)"; echo "$o" | grep -q "VERDICT PASS" && ok "X2 the corrected machine vs the corrected Reference, same $XF fields: VERDICT PASS" || bad "X2: $o"
   rm -f "$S/x/ref.rows" "$S/x/base.rows" "$S/x/new.rows"
+  # X3/X4: the BOARD's own comparison quantities (tools/board_compare.sh step 5: per field frame, serial, barriers, fold, from `oracle barriers --fold-fields` of the replay), at EXACTLY the reader's minimum
+  # (the click at 15 s = field 750, then 600 fields: N = 1350, the replay running two fields more as the board_compare does): the machine WITHOUT the rule differs, the corrected machine is equal to itself.
+  echo "15.0 click" > "$S/x/click15.txt"; python3 -I -B "$SPEC" "$S/x/click15.txt" > "$S/x/click15.script"; NM=1352
+  ( cd /home/francesco/aminds-build/games-survey && \
+    $P "$R0585_BASE/refexport_new" --rom "$ROM" --adf "$RB" --fields "$NM" --script "$S/x/click15.script" --barriers "$S/x/base.ambar" --out "$S/x/bb.m" > /dev/null 2>&1 & p1=$!
+    $P "$R0585_HOST/refexport_new" --rom "$ROM" --adf "$RB" --fields "$NM" --script "$S/x/click15.script" --barriers "$S/x/new.ambar" --out "$S/x/bn.m" > /dev/null 2>&1 & p2=$!
+    wait $p1 $p2 )
+  "$OR" barriers --fold-fields "$S/x/base.ambar" > "$S/x/base.folds"; "$OR" barriers --fold-fields "$S/x/new.ambar" > "$S/x/new.folds"
+  d="$(paste -d ' ' <(head -n 1350 "$S/x/base.folds") <(head -n 1350 "$S/x/new.folds") | awk '{ if ($1 != $6 || $2 != $7 || $3 != $8 || $4 != $9 || $5 != $10) { print $1; exit } }')"
+  [ -n "$d" ] && [ "$d" -ge 750 ] && [ "$d" -lt 1350 ] && ok "X3 at the reader's minimum (click at 15 s, 600 fields after it, N 1350): the machine WITHOUT the rule differs from the corrected one in the board's compared quantities at field $d = click + $((d-750)): the board's PASS would be refused (FAIL at field $d)" || bad "X3: first differing field '$d'"
+  ( cd /home/francesco/aminds-build/games-survey && \
+    $P "$R0585_HOST/refexport" --rom "$ROM" --adf "$RB" --fields "$NM" --script "$S/x/click15.script" --title x --commit scratch --out "$S/x/rr.m" --rows "$S/x/rr.rows" > /dev/null 2>&1 & p1=$!
+    $P "$R0585_HOST/refexport_new" --rom "$ROM" --adf "$RB" --fields "$NM" --script "$S/x/click15.script" --title x --commit scratch --out "$S/x/rn.m" --rows "$S/x/rn.rows" > /dev/null 2>&1 & p2=$!
+    wait $p1 $p2 )
+  nd="$(diff <(grep '^F ' "$S/x/rr.m") <(grep '^F ' "$S/x/rn.m") | grep -c '^<')"; v="$("$OR" frames --ref "$S/x/rr.rows" --new "$S/x/rn.rows" 2>&1 | grep -o 'VERDICT.*' | tail -1)"
+  [ "$nd" = 0 ] && [ "$v" = "VERDICT PASS" ] && ok "X4 the corrected machine against the corrected Reference over the same $NM fields (click at 15 s): F lines equal (0 differ), oracle frames $v: the PASS case at the reader's minimum length" || bad "X4: F differ $nd, $v"
+  rm -f "$S/x/rr.rows" "$S/x/rn.rows"
+  rm -f "$S/x/base.ambar" "$S/x/new.ambar"
 else echo "  [SKIP] X1/X2 need R0585_BASE (the base's refexport_new dir) and R0585_HOST (the corrected build dir)"; fi
 echo "inject_sitting_r0585: $([ $rc = 0 ] && echo PASS || echo FAIL)"
 exit $rc

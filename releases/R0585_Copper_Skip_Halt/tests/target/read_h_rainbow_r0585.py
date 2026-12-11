@@ -16,7 +16,7 @@ THE RULES (each its own name; the first that applies wins, in this order):
   INVALID NO-EXIT       the comparison output has no EXIT line (a hand-made file is never trusted);
   INVALID NO-CLICK      the capture holds no [BI] "mouse btn N" with N != 0 (the cracktro waits for the click; without it the rule does not fire and a PASS shows nothing);
   INVALID CLICK-EARLY   the first click's span is before field 750 (15 s): the plan asks for a click after 15 s;
-  INVALID SHORT         the comparison passed over n fields with n < click field + 600 (the plan: 600 fields, 12 s, after the click);
+  INVALID SHORT         the comparison passed over n fields with n < click field + 600 (the plan: 600 fields, 12 s, after the click; see FIRST_DIFF_AFTER_CLICK);
   PASS                  EXIT 0, "PASS over n fields", a click at field c >= 750, n >= c + 600.
 c, the click field, is the index of the first [BH] line after the first non-zero "mouse btn" [BI] line (the field in whose span the record was made).
 Exit: 0 PASS, 1 FAIL, 3 INVALID, 2 unreadable, 4 usage.
@@ -25,6 +25,11 @@ import re, sys
 
 CLICK_MIN_FIELD = 750      # 15 s at 50 fields per second
 AFTER_CLICK = 600          # 12 s
+# WHY 600 AFTER THE CLICK (measured on the PC, docs/gate3/evidence/click_first_difference.txt): with ONE left click and no other input, the machine WITHOUT the rule differs from the corrected
+# machine in what tools/board_compare.sh step 5 compares per field (frame, serial, barriers, fold) first at FIRST_DIFF_AFTER_CLICK = 14 fields after the click, for a click at 10, 15, 20 and 30 s alike.
+# The reader's minimum must be at least that plus 50 % (21): 600 is 42 times it. (The Oracle's frames verdict, the picture, differs only 1642 fields after the click; the board row does NOT rely on it.)
+FIRST_DIFF_AFTER_CLICK = 14
+MARGIN = 1.5
 
 
 def read_capture(path):
@@ -94,6 +99,7 @@ def selftest(real):
     check("boundary: click 750, PASS over 1350", judge(750, c(pass_n=1350))[1], "PASS")
     check("click 749 -> CLICK-EARLY", judge(749, c())[1], "INVALID CLICK-EARLY")
     check("PASS over 1349 with click 750 -> SHORT", judge(750, c(pass_n=1349))[1], "INVALID SHORT")
+    check("the minimum after the click covers the measured first difference with the 50 percent margin", AFTER_CLICK >= FIRST_DIFF_AFTER_CLICK * MARGIN, True)
     check("no click -> NO-CLICK", judge(None, c())[1], "INVALID NO-CLICK")
     check("no EXIT line -> NO-EXIT", judge(1000, c(exit=None))[1], "INVALID NO-EXIT")
     check("FAIL at field 1785 -> ORACLE-FAIL", judge(1000, c(exit=1, fail=re.search(r"FAIL at field (\d+)", "FAIL at field 1785")))[1], "FAIL ORACLE-FAIL")

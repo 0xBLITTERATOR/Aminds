@@ -51,8 +51,8 @@ Bare-Metal Target Validation is Francesco's alone: nothing here was sat, nothing
 6. RAINBOW ISLANDS AND THE 35-TITLE REGRESSION (evidence/regression_35.txt; regress_all_r0585.sh, jobs_r0585.txt = Gate 0's list)
   35 titles, one at a time, corrected machine and corrected Reference in parallel (2 emulator processes), the BASE machine beside, a counting machine (scratch exporter from a git archive of HEAD with
   patch_count_r0585.py on am_chipset.c; never committed) for the rule firing. Not run under the timing lock (a regression, not a timing measurement; nice -n 19).
-  Oracle frames at epsilon 0: VERDICT PASS on 35 of 35. Oracle audio exact on every compared field on 35 of 35 (c_overlander: 20000 compared of its 21500 fields, as printed by the audio comparator;
-  not investigated here). F_ref_vs_new = 0 on 35 of 35.
+  Oracle frames at epsilon 0: VERDICT PASS on 35 of 35. Oracle audio exact on every compared field on 35 of 35 (c_overlander: 20000 compared of its 21500 fields: tools/oracle/oracle_audio.c:49,56 caps the audio comparison at 20,000 fields (g_counts[20000]);
+  a pre-existing tool limit, not an R0585 effect: the rule does not fire on that title and its F lines are identical to the base's. LATER CHORE: lift the cap or print it, in its own release). F_ref_vs_new = 0 on 35 of 35.
   The BASE machine's F lines equal the corrected machine's on 34 of 35 (F_base_vs_new = 0). The one title that differs is Rainbow Islands: 10,170 fields differ, first at field 1851, with the corrected
   machine matching the Reference and the base not.
   RULE FIRING (SKIPSTATS, the counting machine): Rainbow Islands 10,914 taken SKIPs, 0 over an allowed MOVE, 1,513 over a non-MOVE word, 9,401 OVER A REFUSED MOVE (the rule fires 9,401 times).
@@ -107,6 +107,20 @@ Bare-Metal Target Validation is Francesco's alone: nothing here was sat, nothing
   A FIRST RUN OF X1 AT 2400 FIELDS READ VERDICT PASS (frames identical: the F lines differ from field 1851 but the picture had not yet): so Gate 0's note that 2400 fields suffice was NOT reproduced; the script
   now runs the whole 13,500 fields (R0585_XFIELDS), and X1 FAILs there. Recorded, not hidden. I did not determine the first field where the picture differs.
 
+11b. THE H ROW AT THE LENGTH THE SHEET ASKS (the coordinator's question, 2026-12-11; evidence/click_first_difference.txt)
+  Question: does a board run that meets the sheet exactly (one click after 15 s, at least 600 fields after it, about 1350 fields) catch the machine without the rule, given that the Oracle frames verdict
+  FAILed only late? Measured on the PC, ONE left click at 10, 15, 20 and 30 s and no other input, rule-absent machine against the corrected machine / Reference:
+    - the F lines (frame hash, audio hash...) first differ 71 / 188 / 66 / 66 fields after the click (10 / 15 / 20 / 30 s); the regression's 1851 is the campaign script's click at 35.0 s (field 1750) + 101, in that range;
+    - the Oracle FRAMES verdict (the picture) first FAILs 1642 fields after the click, at all four times;
+    - what the BOARD ROW compares (tools/board_compare.sh step 5: per field the frame hash, serial, barriers count and fold of the replay; the cores image also the [BF] frame hash): the FOLD first differs
+      14 fields after the click at all four times: it depends on the click alone (the rule fires about 15 fields after it), not on gameplay; no further input is needed.
+  So the row's own compared quantity separates the two machines at click + 14, well inside the sheet's 600 fields after the click (42 times): the sheet's length catches the rule-absent machine. The picture
+  alone would need 1642 fields (+50 % = 2463, about 49 s); the board row does not rely on it. The reader's minimum stays 600 (>= 14 + 50 % = 21: FIRST_DIFF_AFTER_CLICK and MARGIN are in
+  read_h_rainbow_r0585.py with a selftest check); the image does not change, so no new sha256.
+  Injection at exactly the minimum (inject_sitting_r0585.sh, X3/X4; click at 15 s, N = 1350 + 2 as board_compare replays): X3 the rule-absent machine differs from the corrected one in the board's compared quantities at
+  field 764 = click + 14: the board's PASS is refused (FAIL at field 764); X4 the corrected machine against the corrected Reference over the same 1352 fields: 0 F lines differ, oracle frames VERDICT PASS.
+  Limit: this is the PC's emulation of the board's comparison (the host replay of two machines); a real board capture is Francesco's sitting. The first inject run (2400 fields) is superseded by X1 at 13,500 and X3.
+
 12. SITTING (docs/gate3/run_sheet_it.txt, Italian, table first: kernel | nome log | esito da verificare)
   Two rows: kernel8-r0585-f-spooky (rule L) and kernel8-r0585-h-rainbow (board Oracle on Rainbow Islands, one left click on the cracktro after 15 s, then 600 fields). The shipped image is not a row.
 
@@ -118,7 +132,8 @@ Bare-Metal Target Validation is Francesco's alone: nothing here was sat, nothing
   - A tracked __pycache__ file (releases/R0574_USB_Mouse_Joystick/tests/target/__pycache__/read_s3b.cpython-313.pyc) showed as modified; restored with git checkout -- <path>, never committed.
   - The goldens [SKIP] of refexport_cores: section 4 (built later; covered by the cores Oracle).
   - The regression ran without the timing lock (not a timing run). The 35-title counting machine ran on all 35 titles (COUNT_TITLES widened from the script's default of six).
-  - X1 at 2400 fields did not discriminate (section 11): corrected by running 13,500.
+  - X1 at 2400 fields did not discriminate (section 11): corrected by running 13,500, and the board row's own length measured (section 11b).
   - Images were built at 21c2826c; documents are committed after it (no src/reference/tests/CMakeLists change).
   - No ADF-derived bytes, no ROM copy, no .pyc, no scratch frames in the repository. No pkill, no rm with globs. Disk stayed above 3 GB after the coordinator's cleanup.
+  - c_overlander's audio compared 20,000 of 21,500 fields: the oracle_audio.c cap (section 6), a later chore, not an R0585 effect.
   - Not done / for the freeze: the register row R-COP-SKIP-MOVEONLY, the tag frozen-reference-r0585, the Release Document's final status, CLAUDE.md item 1: Gate 5, not Gate 3.

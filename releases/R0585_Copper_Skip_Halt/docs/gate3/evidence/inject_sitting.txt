@@ -19,4 +19,6 @@
   [PASS] H8 a comparison output without its EXIT line: INVALID NO-EXIT (rc 3)
   [PASS] X1 the machine WITHOUT the rule vs the corrected Reference, Rainbow Islands 13500 fields: VERDICT FAIL (first changed F field: 1851)
   [PASS] X2 the corrected machine vs the corrected Reference, same 13500 fields: VERDICT PASS
+  [PASS] X3 at the reader's minimum (click at 15 s, 600 fields after it, N 1350): the machine WITHOUT the rule differs from the corrected one in the board's compared quantities at field 764 = click + 14: the board's PASS would be refused (FAIL at field 764)
+  [PASS] X4 the corrected machine against the corrected Reference over the same 1352 fields (click at 15 s): F lines equal (0 differ), oracle frames VERDICT PASS: the PASS case at the reader's minimum length
 inject_sitting_r0585: PASS
