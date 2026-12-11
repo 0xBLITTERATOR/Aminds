@@ -9,7 +9,7 @@
 #      USB mouse on the cracktro, 600 fields after it; name r0585-h, folder kernel8-r0585-h-rainbow. A hash image built WITHOUT the USB options computes them OFF and its input
 #      is the RP2040's (R0580's H): the click could not be given, so the H row is H+U;
 #   S  the shipped image: the F configuration with Workbench 1.3 as the power-on diskette, name r0585-f, folder kernel8-r0585-shipped (the freeze's candidate, NOT a sitting row);
-# then refexport_new and oracle (build-r0585-cmp, kept at the images' identity for the H row's board_compare after the sitting), and check_cck_structure.sh on S against R0583's
+# then refexport_new and oracle (build-r0585-cmp, kept at the images' identity for the H row's board_compare after the sitting), and check_cck_structure.sh on S against R0584's (the base moved at R0584's freeze; R0583's before it)
 # F image ELF (the pinned base, sha256 checked) and, as information, against R0584's shipped ELF, the verdicts RECORDED (SC1, SC2), never re-based.
 # The layout of 2026-11-21: one folder per kernel, kernel8-r0585-<kind>-<title>/, the kernel under that name, a config.txt (the source config.txt with only kernel=
 # changed, plus a first comment line naming the boot) and a SHA256SUMS; a top-level SHA256SUMS. SOURCE_DATE_EPOCH fixed.
@@ -97,12 +97,12 @@ cmake -S "${T}" -B "${D}" -DCMAKE_BUILD_TYPE=Release > "${D}.cfg.log" 2>&1 && cm
     || { echo "  [FAIL] the comparison tools did not build"; FAIL=1; }
 XID="$("${D}/refexport_new" --version 2>/dev/null | sed -n 's/^refexport id=//p')"
 [ "${XID}" = "${CC}" ] && echo "  [PASS] build-r0585-cmp: refexport_new --version is ${XID:0:12}..., the H images' identity" || { echo "  [FAIL] build-r0585-cmp: refexport_new --version is '${XID}', not ${CC}"; FAIL=1; }
-CCK_BASE_DIR="${CCK_BASE_ELF_DIR:-/home/francesco/aminds-build/r0583-cck-base/a}"
-CCK_BASE_ELF_SHA="798f7d638bd5ca0e10bb71f1727fca1a75c7227d77edd99b9d07ba0f6f732a5d"   # check_cck_structure.sh's BASE_ELF (R0583's F recipe, name r0583-f, Wb13_1.adf)
+CCK_BASE_DIR="${CCK_BASE_ELF_DIR:-/home/francesco/aminds-build/r0584-g3/images/out.build/build-r0584-f-spooky}"
+CCK_BASE_ELF_SHA="d27969dca293afacca0651dbaa9770556f8fb9305c1488e557193fcdc9ca3b2b"   # check_cck_structure.sh's BASE_ELF since R0584's freeze (R0584's sat F Spooky image r0584-f, commit 79cbfd52; the base MOVED from R0583's 798f7d63...)
 if [ -f "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" ] && [ "$(sha256sum "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" | cut -d' ' -f1)" = "${CCK_BASE_ELF_SHA}" ]; then
     S="${B}/build-r0585-shipped"
-    bash "${T}/releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh" --img "${S}/kernel8.img" "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" "${S}/aminds_rpi4_boot.elf" > "${OUT}/cck_shipped_vs_r0583.txt" 2>&1
-    echo "  [INFO] check_cck_structure.sh strict, the shipped image against R0583's F ELF: rc $?$(tail -1 "${OUT}/cck_shipped_vs_r0583.txt")"
+    bash "${T}/releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh" --img "${S}/kernel8.img" "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" "${S}/aminds_rpi4_boot.elf" > "${OUT}/cck_shipped_vs_r0584base.txt" 2>&1
+    echo "  [INFO] check_cck_structure.sh strict, the shipped image against R0584's F ELF: rc $?$(tail -1 "${OUT}/cck_shipped_vs_r0584base.txt")"
 R84ELF="${CCK_R0584_ELF:-/home/francesco/aminds-build/r0584-g3/images/out.build/build-r0584-shipped/aminds_rpi4_boot.elf}"
 if [ -f "${R84ELF}" ] && [ -f "${B}/build-r0585-shipped/kernel8.img" ]; then
     bash "${T}/releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh" --img "${B}/build-r0585-shipped/kernel8.img" "${R84ELF}" "${B}/build-r0585-shipped/aminds_rpi4_boot.elf" > "${OUT}/cck_shipped_vs_r0584.txt" 2>&1
