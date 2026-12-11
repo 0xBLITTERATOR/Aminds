@@ -2708,6 +2708,18 @@ endforeach()
 add_executable(test_camp_a_motor_xd ${R0584_TESTS}/test_camp_a_motor.c)
 target_link_libraries(test_camp_a_motor_xd PRIVATE aminds_machine_xd)
 
+# R0585 (a taken SKIP does not step over a MOVE the Copper may not write; ADR-0027 Amendment A2, CC-50, RATIFIED by Francesco 2026-12-10, "a: ratifico A2" and, for the
+# Reference's eleventh patch, "a: accetto, undicesima patch"; releases/R0585_Copper_Skip_Halt/specs/spec.md). ONE test source built twice (R0565's and R0584's shape): against
+# aminds_machine and, as _ref with R0585_TREE_REFERENCE, against aminds_reference. check_r0585_twins.sh holds the SKIP_CMP block equal in both trees,
+# check_reference_correction_r0585.sh the eleventh patch's guard. The mutants (mutate_skip_halt.py), the goldens, the Oracle, the games and the benchmark are Gate 3 runs
+# outside ctest, in this release's own tests/host/.
+set(R0585_TESTS ${CMAKE_SOURCE_DIR}/releases/R0585_Copper_Skip_Halt/tests/host)
+add_executable(test_copper_skip_halt ${R0585_TESTS}/test_copper_skip_halt.c)
+target_link_libraries(test_copper_skip_halt PRIVATE aminds_machine)
+add_executable(test_copper_skip_halt_ref ${R0585_TESTS}/test_copper_skip_halt.c)
+target_compile_definitions(test_copper_skip_halt_ref PRIVATE R0585_TREE_REFERENCE)
+target_link_libraries(test_copper_skip_halt_ref PRIVATE aminds_reference)
+
 # R0553 (ADR-0042 Amendment A1, RATIFIED 2026-11-08; docs/adr_0042_a1.md A1.5 items 2-4) - the machine's sprite predicate admits an
 # armed channel with both data words 0. test_denise_sprq is a SINGLE TU like R0443's: it #includes src/machine/am_denise.c with
 # AM_DENISE_SPRQ_SELFTEST (am_denise.c references nothing outside itself but memcpy/memset) and drives a gated instance and the
@@ -3880,6 +3892,11 @@ add_test(NAME camp_c_diff COMMAND bash ${R0584_TESTS}/run_camp_c_diff.sh $<TARGE
 add_test(NAME camp_twins COMMAND bash ${R0584_TESTS}/check_r0584_twins.sh)
 add_test(NAME camp_off_identity COMMAND bash ${R0584_TESTS}/check_r0584_off_identity.sh)
 add_test(NAME camp_refguard COMMAND bash ${R0584_TESTS}/check_reference_correction_r0584.sh)
+# R0585 (spec section 11)
+add_test(NAME copper_skip_halt COMMAND test_copper_skip_halt)
+add_test(NAME copper_skip_halt_ref COMMAND test_copper_skip_halt_ref)
+add_test(NAME skip_halt_twins COMMAND bash ${R0585_TESTS}/check_r0585_twins.sh)
+add_test(NAME skip_halt_refguard COMMAND bash ${R0585_TESTS}/check_reference_correction_r0585.sh)
 # DISABLED, run by name at Gate 3 (it builds two trees, as R0578's does)
 add_test(NAME camp_exporter_identity COMMAND bash ${R0584_TESTS}/exporter_identity_r0584.sh)
 set_tests_properties(camp_exporter_identity PROPERTIES DISABLED TRUE)
@@ -5806,11 +5823,11 @@ add_custom_target(verify
     COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 T-REFGUARD - check_reference_frozen.sh passes on the tree with six patches and fails on each tampered copy of the sixth, ADR-0028 A1..."
     COMMAND bash ${R0557_TESTS}/check_reference_correction_r0557.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with nine patches - eight before R0580, seven before R0565 - and fails on each tampered copy of the seventh, ADR-0023 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - ten before R0585, nine before R0584, eight before R0580, seven before R0565 - and fails on each tampered copy of the seventh, ADR-0023 A2..."
     COMMAND bash ${R0563_TESTS}/check_reference_correction_r0563.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 T-REFGUARD - check_reference_frozen.sh passes on the tree with nine patches - R0580, was eight - and fails on each tampered copy of the eighth, the thirteen files, the signatures, ADR-0031 A3 ADR-0022 A2 ADR-0016 A1 ADR-0026 A3 ADR-0011 A1 ADR-0087 ADR-0040 A1..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - R0585, was ten; R0584, was nine; R0580, was eight - and fails on each tampered copy of the eighth, the thirteen files, the signatures, ADR-0031 A3 ADR-0022 A2 ADR-0016 A1 ADR-0026 A3 ADR-0011 A1 ADR-0087 ADR-0040 A1..."
     COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-REFGUARD - check_reference_frozen.sh passes on the tree with nine patches and fails on each tampered copy of the ninth, the right edge, ADR-0037 A3 ADR-0038 A1 ADR-0054 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches (R0585: was ten; R0584: was nine) and fails on each tampered copy of the ninth, the right edge, ADR-0037 A3 ADR-0038 A1 ADR-0054 A2..."
     COMMAND bash ${R0580_TESTS}/check_reference_correction_r0580.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-A - the motor latch takes MTR* low in the previous pin state or the new one, C-DM11 prime, ADR-0061 A4, the machine tree..."
     COMMAND $<TARGET_FILE:test_camp_a_motor>
@@ -5833,8 +5850,16 @@ add_custom_target(verify
     COMMAND bash ${R0584_TESTS}/check_r0584_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-OFFID - with AM_CORES_USB_PAD2 undefined the Reference pointing model is the preprocessed text of R0580, ADR-0034 A4..."
     COMMAND bash ${R0584_TESTS}/check_r0584_off_identity.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-REFGUARD - check_reference_frozen.sh passes on the tree with ten patches and fails on each tampered copy of the tenth, the games campaign, ADR-0061 A4 ADR-0016 A2 ADR-0034 A4..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches (R0585: was ten) and fails on each tampered copy of the tenth, the games campaign, ADR-0061 A4 ADR-0016 A2 ADR-0034 A4..."
     COMMAND bash ${R0584_TESTS}/check_reference_correction_r0584.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-S1..T-S12 - a taken SKIP over a MOVE the Copper may not write halts the Copper, two slots spent, CC-18', ADR-0027 A2 CC-50, the machine tree..."
+    COMMAND $<TARGET_FILE:test_copper_skip_halt>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-S12 - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_copper_skip_halt_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-TWINS - the SKIP_CMP block is the same text in both trees, the rule's signature lines present once in each, ADR-0027 A2..."
+    COMMAND bash ${R0585_TESTS}/check_r0585_twins.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches and fails on each tampered copy of the eleventh, the Copper's skipped MOVE, ADR-0027 A2..."
+    COMMAND bash ${R0585_TESTS}/check_reference_correction_r0585.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
@@ -6487,7 +6512,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_camp_a_motor test_camp_a_motor_ref test_camp_a_motor_xd test_camp_b_cia test_camp_b_cia_ref test_camp_c_pad2 test_camp_c_pad2_ref test_camp_c_off_ref refexport_pad2 refexport_new_pad2 r0578_test_tp_model r0578_test_tp_hash_default r0578_test_tp_hash_tp r0578_test_tp_assign r0578_test_tp_e2e r0577_test_wire_h r0577_test_wire_h_uart r0576_test_pad_fmt r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_copper_skip_halt test_copper_skip_halt_ref test_camp_a_motor test_camp_a_motor_ref test_camp_a_motor_xd test_camp_b_cia test_camp_b_cia_ref test_camp_c_pad2 test_camp_c_pad2_ref test_camp_c_off_ref refexport_pad2 refexport_new_pad2 r0578_test_tp_model r0578_test_tp_hash_default r0578_test_tp_hash_tp r0578_test_tp_assign r0578_test_tp_e2e r0577_test_wire_h r0577_test_wire_h_uart r0576_test_pad_fmt r0576_test_pad_sel r0576_pad_xcheck r0576_test_pad_glue r0576_test_ptr_ptt_r r0576_test_ptr_wire_r r0576_test_usbk_glue_r r0576_test_usbk_cells_r r0576_test_usbp_glue_r test_ptr_padrep test_ptr_mouse test_ptr_ptt test_ptr_named test_ptr_wire test_ptr_cells r0574_test_usbp_glue r0574_test_usbp_tags r0574_test_epreset r0574_test_usbk_glue_r r0574_test_usbk_cells_r test_ptr_fmt test_usbk_encode test_usbk_cells test_usbk_cells_off test_usbk_boot test_usbk_wire test_usbk_wire_off test_usbk_filter test_usbk_preinit r0573_test_usbk_glue test_xd_menu test_xd_light test_xd_light_run test_xd_take test_xd_take_hash test_xd_units test_xd_layout test_cores_xd_layout test_usbp_encode test_usbp_seq test_usbh_encode test_usbh_interval test_usbh_enum test_usbh_cells test_usb0_boot test_dm_packet test_dm_old test_dm_firmware test_dm_bridge test_dm_filter test_dm_menu test_dm_catalogue test_dm_swap test_dm_swap_hash test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_collision_lut test_denise_hoists test_denise_serializer_step test_colour_lut test_interlace_presentation test_pmu_arithmetic test_display_window test_sd_rpi4 test_sha256 test_storage_rpi4 test_storage_runs test_pwm_dma_chain test_audio_rs_window test_audio_status_window test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

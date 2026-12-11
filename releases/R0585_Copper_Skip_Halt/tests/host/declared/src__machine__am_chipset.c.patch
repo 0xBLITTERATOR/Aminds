@@ -1,0 +1,25 @@
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index ec61ebc..1fdf59a 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -4934,7 +4934,19 @@ static void cop_tick(am_chipset_t *chipset, const struct am_timing *timing,
+     }
+     if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_SKIP_CMP) {
+         if (cop_condition_met(chipset, timing) && cop_blitter_gate(chipset)) {
+-            chipset->cop_pc = (uint32_t)(chipset->cop_pc + 4u) & AM_CHIPSET_BPL_PT_MASK;
++            /* R0585 (ADR-0027 A2, CC-50): a taken SKIP does not step over a
++             * MOVE the Copper may not write. The PC stays at that MOVE; it is
++             * fetched (its two slots are spent) and refused by cop_execute,
++             * which halts the Copper (CC-18'). */
++            uint16_t next = 0u;
++
++            if (storage != NULL) {
++                (void)am_memory_storage_read16(storage, chipset->cop_pc, &next);
++            }
++            if (storage == NULL || (next & 0x0001u) != 0u
++                    || cop_move_allowed(chipset, (uint16_t)(next & 0x01FEu))) {
++                chipset->cop_pc = (uint32_t)(chipset->cop_pc + 4u) & AM_CHIPSET_BPL_PT_MASK;
++            }
+         }
+         chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+         return;

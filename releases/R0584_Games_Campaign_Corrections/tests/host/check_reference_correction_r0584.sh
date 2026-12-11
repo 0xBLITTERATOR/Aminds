@@ -2,7 +2,7 @@
 # R0584 T-REFGUARD (ADR-0061 A4, ADR-0016 A2, ADR-0034 A4, RATIFIED by Francesco 2026-12-10; ADR-0023 A1's base-plus-patch procedure): the Frozen Reference's TENTH
 # correction, reference/corrections/R0584_games_campaign_corrections.patch (A the motor latch, B the CIA mirrors, C the player-2 pointing model, ONE patch).
 # R0580's harness (releases/R0580_Right_Edge/tests/host/check_reference_correction_r0580.sh) extended to the tenth patch, in this release's own file. It asserts:
-#   - tests/check_reference_frozen.sh passes on the tree (ten patches, "plus 10 correction(s)") and FAILS on each tampered copy: a byte in reference/src, the tenth
+#   - tests/check_reference_frozen.sh passes on the tree (ten patches, "plus 11 correction(s)") and FAILS on each tampered copy: a byte in reference/src, the tenth
 #     patch deleted, edited (a trailing line; the early-out's NULL changed), an extra file, the README row's hash changed, the row removed, a stale row added, an eleventh
 #     patch without a row, the patch + manifest + tree changed together consistently with the README untouched;
 #   - strict application: the tenth patch is REFUSED against a base (the named commit plus the nine) with one context line altered, ACCEPTED against the unaltered
@@ -11,6 +11,8 @@
 #   - the signature lines are present in reference/ (the OR latch, cia_fold, the early-out, resolve_fold, the PAD2 members and constants);
 #   - the twin check (check_r0584_twins.sh) holds.
 # Nothing in the repository is modified: every tamper is made in a mktemp -d copy and removed on exit.
+# [R0585 (ADR-0027 A2, CC-50; the eleventh correction, RATIFIED by Francesco 2026-12-10): amended where it lives - the guard now counts eleven
+#  corrections (R0585: was ten) and every "base + patches" fact applies R0585_copper_skip_halt.patch after R0584's]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -25,8 +27,8 @@ for p in $PREV $P10; do [ -f "$p" ] || { echo "check_reference_correction_r0584:
 S=$(mktemp -d "${TMPDIR:-/tmp}/r0584_refguard.XXXXXX")
 trap 'rm -rf "$S"' EXIT
 
-if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, ten patches ($(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
-grep -q "plus 10 correction" "$S/pristine.log" && ok "the guard counted ten corrections" || bad "the guard did not report ten corrections"
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, eleven patches (R0585: was ten; $(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+grep -q "plus 11 correction" "$S/pristine.log" && ok "the guard counted eleven corrections (R0585: was ten)" || bad "the guard did not report eleven corrections"
 
 fresh() { rm -rf "$S/w"; mkdir -p "$S/w/tests"; cp tests/check_reference_frozen.sh "$S/w/tests/"; cp -r reference "$S/w/reference"; }
 guard() { ( cd "$S/w" && GIT_DIR="$ROOT/.git" bash tests/check_reference_frozen.sh ) >"$S/w.log" 2>&1; }
@@ -109,10 +111,10 @@ else
 fi
 base_nine "$S/strict2" && ( cd "$S/strict2" && env -u GIT_DIR git apply --check "$ROOT/$P10" ) >/dev/null 2>&1 \
     && ok "...and is accepted against the unaltered base plus the nine (the control)" || bad "the tenth patch is refused by the unaltered base plus the nine"
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P10" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
-    && ok "base + the ten patches gives reference/src and reference/include exactly" || bad "base + the ten patches differ from the Reference"
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P10" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0585_copper_skip_halt.patch" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
+    && ok "base + the ten patches and R0585's eleventh gives reference/src and reference/include exactly (R0585: was base + ten)" || bad "base + the ten patches and R0585's eleventh differ from the Reference"
 rm -rf "$S/gnu"; mkdir -p "$S/gnu"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/gnu"
-( cd "$S/gnu" && for p in $PREV $P10; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
+( cd "$S/gnu" && for p in $PREV $P10 reference/corrections/R0585_copper_skip_halt.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
   && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
     && ok "GNU patch -p1 --fuzz=0 applies the ten in order, leaves no .orig or .rej, and gives the Reference exactly" || bad "GNU patch --fuzz=0 does not reproduce the Reference cleanly"
 

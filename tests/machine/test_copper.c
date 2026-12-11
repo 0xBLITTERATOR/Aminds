@@ -952,8 +952,12 @@ static void test_group3b_halted(void)
           "*** a CPU READ of COPJMP1 RESUMES a halted Copper at COP1LC (node0050/"
           "node0051; F-4's read strobe): the new list's MOVE lands");
 
-    /* SKIP over a refused MOVE: the model never fetches the skipped pair,
-     * so it does NOT halt (recorded divergence, ADR-0027 A1.3). */
+    /* SKIP over a refused MOVE: [R0585, ADR-0027 A2, CC-50: was: the model never
+     * fetches the skipped pair, so it does NOT halt (recorded divergence, ADR-0027
+     * A1.3). A taken SKIP now leaves the PC on a MOVE the Copper may not write; the
+     * MOVE is fetched (its two slots spent) and refused, and the Copper HALTS, as
+     * WinUAE and vAmiga do. This release's own tests (T-S1..T-S12) cover the rule;
+     * this line keeps the case where it lives.] */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     list_put(&g_m, LIST1, 0u, wait_ir1(0x00u, 0x00u), skip_ir2(0x7Fu, 0xFEu));   /* always skips */
     list_put(&g_m, LIST1, 1u, move_ir1(OFF_BLTDDAT), 0xFFFFu);
@@ -961,11 +965,14 @@ static void test_group3b_halted(void)
     list_put(&g_m, LIST1, 3u, wait_ir1(0xFFu, 0xFEu), wait_ir2(0x7Fu, 0xFEu));
     if (drive_to_hpos(&g_m, 0x0020u)) {
         arm(&g_m, LIST1);
-        CHECK(run_to_mark(&g_m, 64u, NULL, NULL)
-                  && g_m.chipset.cop_state != (uint8_t)AM_CHIPSET_COP_HALTED,
-              "*** a satisfied SKIP over a refused MOVE does NOT halt: the model never "
-              "fetches the skipped pair (D4's SKIP shape). WinUAE and vAmiga halt here - "
-              "the recorded divergence of ADR-0027 A1.3, with the same trigger");
+        /* R0585 (ADR-0027 A2, CC-50; was: run_to_mark(...) && cop_state != HALTED,
+         * "a satisfied SKIP over a refused MOVE does NOT halt") */
+        CHECK(run_to_halt(&g_m, 64u, NULL)
+                  && g_m.chipset.cop_state == (uint8_t)AM_CHIPSET_COP_HALTED
+                  && g_m.chipset.bpl1mod != (int16_t)MARK1,
+              "*** a satisfied SKIP over a refused MOVE HALTS the Copper [R0585, ADR-0027 "
+              "A2, CC-50; was: does NOT halt, the recorded divergence of ADR-0027 A1.3]: "
+              "the MOVE is fetched and refused, as WinUAE and vAmiga do");
     } else {
         CHECK(0, "the machine reached hpos $20");
     }
