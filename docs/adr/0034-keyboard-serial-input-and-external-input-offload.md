@@ -1315,7 +1315,7 @@ QUESTIONS FOR FRANCESCO: none new in this draft; N1 (the spelling) and N4 (the o
 
 ## Amendment A4 (R0584; RATIFIED by Francesco 2026-12-10, "a: ratifico A4 (Recommended)" and "a: bersagli CMake dedicati (Recommended)") — the Frozen Reference carries R0578's player-2 pointing model, under the same macro AM_CORES_USB_PAD2 (tenth correction)
 
-Status: RATIFIED by Francesco 2026-12-10 (his Q4 "a: ratifico A4 (Recommended)" and Q5 "a: bersagli CMake dedicati (Recommended)", releases/R0584_Games_Campaign_Corrections/docs/gate1/risposte_ratifica.txt); placed 2026-12-10 at R0584's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5).
+Status: RATIFIED by Francesco 2026-12-10 (his Q4 "a: ratifico A4 (Recommended)" and Q5 "a: bersagli CMake dedicati (Recommended)", releases/R0584_Games_Campaign_Corrections/docs/gate1/risposte_ratifica.txt); placed 2026-12-10 at R0584's Gate 3; IMPLEMENTED on the host at Gate 3; SITTING PASSED 2026-12-11 (rule L 73 of 73 windows to t=365, worst -94 us at t=325; the board Oracle PASS over 13,109 fields); **FROZEN 2026-12-11 (R0584)**, his "a: congela e unisci (Recommended)" (releases/R0584_Games_Campaign_Corrections/docs/gate5_freeze.txt); the Frozen Reference's tenth correction, tag `frozen-reference-r0584`.
 His answer that binds it (Gate 0, as received): Q4 "a: con la macro di R0578 (Recommended)".
 
 A4.1 CONTEXT.

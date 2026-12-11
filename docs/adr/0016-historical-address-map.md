@@ -482,7 +482,7 @@ This text, with CC-46 and its trigger (his Q2 a). Two decisions were added at Ga
 
 ## Amendment A2 (R0584, RATIFIED by Francesco 2026-12-10) — the CIA address block repeats: with A23-A21 = 101, A13/A12 select the CIA window (H-M2 closed for the CIA block; convention CC-49)
 
-Status: RATIFIED by Francesco 2026-12-10 (his Q2 "a: approvo, con la lettura (Recommended)" and Q3 "a: come oggi, due righe (Recommended)", releases/R0584_Games_Campaign_Corrections/docs/gate1/risposte_ratifica.txt); placed 2026-12-10 at R0584's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5).
+Status: RATIFIED by Francesco 2026-12-10 (his Q2 "a: approvo, con la lettura (Recommended)" and Q3 "a: come oggi, due righe (Recommended)", releases/R0584_Games_Campaign_Corrections/docs/gate1/risposte_ratifica.txt); placed 2026-12-10 at R0584's Gate 3; IMPLEMENTED on the host at Gate 3; SITTING PASSED 2026-12-11 (rule L 73 of 73 windows to t=365, worst -94 us at t=325; the board Oracle PASS over 13,109 fields); **FROZEN 2026-12-11 (R0584)**, his "a: congela e unisci (Recommended)" (releases/R0584_Games_Campaign_Corrections/docs/gate5_freeze.txt); the Frozen Reference's tenth correction, tag `frozen-reference-r0584`.
 A1 (R0565, chip RAM repeat, CC-46). Model in force at the placing: Sonnet 5.5.
 His answer that binds it (Gate 0, as received): Q2 "a: sì, approvo (Recommended)" to "ADR-0016 A2: A23-A21 = 101, A13=1/A12=0 CIA-A, A13=0/A12=1 CIA-B;
 A13=A12 come oggi; testo del nodo 014B"; and, in the same file, "A13=A12 come oggi; dare loro righe di registro" (the corners get rows).

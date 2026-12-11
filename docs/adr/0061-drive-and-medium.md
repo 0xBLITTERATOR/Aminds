@@ -1832,7 +1832,7 @@ What Aminds **cannot** do: nothing can recover a sector that was never persisted
 
 ## Amendment A4 (R0584, RATIFIED by Francesco 2026-12-10) — the motor latch takes MTR* low in the previous pin state OR the new one (C-DM11 amended to C-DM11')
 
-Status: RATIFIED by Francesco 2026-12-10 (his Q1 "a: ratifico A4 (Recommended)", releases/R0584_Games_Campaign_Corrections/docs/gate1/risposte_ratifica.txt); placed 2026-12-10 at R0584's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5).
+Status: RATIFIED by Francesco 2026-12-10 (his Q1 "a: ratifico A4 (Recommended)", releases/R0584_Games_Campaign_Corrections/docs/gate1/risposte_ratifica.txt); placed 2026-12-10 at R0584's Gate 3; IMPLEMENTED on the host at Gate 3; SITTING PASSED 2026-12-11 (rule L 73 of 73 windows to t=365, worst -94 us at t=325; the board Oracle PASS over 13,109 fields); **FROZEN 2026-12-11 (R0584)**, his "a: congela e unisci (Recommended)" (releases/R0584_Games_Campaign_Corrections/docs/gate5_freeze.txt); the Frozen Reference's tenth correction, tag `frozen-reference-r0584`.
 His answer that binds it (Gate 0, docs/gate0/risposte.txt, as received): Q3 "a: sì (Recommended)" to "C-DM11 -> motore acceso se MTR* era basso prima O e' basso dopo".
 
 A4.1 CONTEXT.
