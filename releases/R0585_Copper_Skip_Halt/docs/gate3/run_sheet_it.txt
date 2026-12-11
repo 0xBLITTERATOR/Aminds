@@ -1,0 +1,25 @@
+R0585 - BOZZA DELLA SCHEDA DI SEDUTA (due righe sulla scheda). Gate 3, 2026-12-11. Immagini costruite a 21c2826c8d07 (sorgenti identici a HEAD); sha256 in fondo.
+La validazione sulla scheda e' solo tua. Le immagini sono in /home/francesco/aminds-build/r0585-g3/images/out/ (una cartella per kernel, con config.txt e SHA256SUMS; SHA256SUMS in cima). NIENTE e' stato copiato in /home/francesco/aminds-target-images.
+Regola tua: ridurre al minimo e all'essenziale; ogni guasto previsto e' stato iniettato sul PC e mostrato distinguibile (docs/gate3_record.txt, sezione 11 "guasti previsti").
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0585-f-spooky.img (immagine F, Spooky Town nel drive) | r0585_f_spooky.log | Regola L: lead_min_us >= -5000 in OGNI finestra (rule_l_reader.py sulla cattura); throttled 0; ratio 100; immagine e suono come al solito. Obbligatoria: la funzione per colour clock cambia forma (check_cck_structure.sh legge DIFFERS a SC1, 3612 -> 3644 istruzioni; SC2 uguale su tutte e dieci le funzioni). Se tiene, la base di check_cck_structure.sh si sposta all'immagine F di R0585 al freeze. |
+| kernel8-r0585-h-rainbow.img (immagine H con l'hash della scheda e il mouse USB, Rainbow Islands nel drive; UN solo clic del pulsante sinistro sul cracktro, dopo almeno 15 s, poi lasciare andare almeno 600 campi = 12 s) | r0585_h_rainbow.log | Oracolo sulla scheda: tools/board_compare_exit.sh PASS, nessuna differenza, e il lettore tests/target/read_h_rainbow_r0585.py dice PASS: nella cattura c'e' la riga [BI] "mouse btn 1" del clic (a campo >= 750) e almeno 600 campi dopo di essa. E' l'unica riga che esegue sulla scheda il ramo nuovo: Workbench e Spooky Town non lo eseguono mai. Un PASS senza clic NON vale (il lettore dice INVALID NO-CLICK). |
+
+Come si leggono (comandi):
+  riga 1:  python3 -I releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py logs/r0585_f_spooky.log
+  riga 2:  bash tools/board_compare_exit.sh logs/r0585_h_rainbow.log <ROM> "Rainbow Islands.adf" > logs/r0585_h_rainbow.cmp.out
+           python3 -I -B releases/R0585_Copper_Skip_Halt/tests/target/read_h_rainbow_r0585.py logs/r0585_h_rainbow.log logs/r0585_h_rainbow.cmp.out
+  Il lettore dice PASS, FAIL (l'Oracolo trova una differenza: il campo e' nominato) o INVALID (rifiutata: senza clic, clic prima dei 15 s, meno di 600 campi dopo, immagine o diskette sbagliati, trasmissione danneggiata, niente riga EXIT).
+  Un esito INVALID per trasmissione danneggiata si ripete una sola volta.
+
+Nota: il piano del Gate 0 chiamava il log della riga 2 "r0585_hash_rainbow.log" e il kernel "kernel8-r0585-hash-rainbow.img"; qui sono r0585_h_rainbow.log e kernel8-r0585-h-rainbow.img (stesso schema di R0584; l'immagine H con il mouse USB e' la ricetta H+U).
+La riga 2 NON guarda il gioco: guarda che la scheda faccia come il PC nel punto in cui la regola scatta (sul PC, Rainbow Islands con la regola: Oracolo PASS su 13500 campi; la macchina senza la regola contro il Riferimento corretto: FAIL).
+Non sono righe (le decide il PC): Rainbow Islands che "arriva a giocare", Workbench 1.3 sulla scheda (la regola non vi scatta), gli altri 34 titoli (la regola non scatta o non cambia nessuna riga F: 35 titoli, Oracolo PASS, solo Rainbow Islands cambia rispetto alla base).
+
+sha256 delle immagini:
+  kernel8-r0585-f-spooky.img   d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d
+  kernel8-r0585-h-rainbow.img  349d4eae7dc32680e5f90dfacf870023ee1a6a003b88102af293d9534dd9ca6d
+  kernel8-r0585-shipped.img    685a583b4cf20f88f2666074e8e9144038b4c0b9f9edbb2f0cda68ded26bc1a2  (non e' una riga)
+Nota per te: il benchmark host e' entro +3 % (wb13 -0,16 %, spooky +0,29 %, sota +0,27 %; docs/gate3_record.txt sez. 7). La regola L di Spooky e' l'arbitro per il costo.

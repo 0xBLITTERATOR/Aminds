@@ -1,0 +1,62 @@
+R0585 - the Copper halts on a taken SKIP's skipped MOVE it may not write (the machine tree)
+    (T-S1: armed 1 halted 0 marked 1 state 0 pc LIST1+16 claims_total 7 cmp 1 claims_after_cmp 2)
+  [FAIL] *** T-S1 a taken SKIP over a MOVE to $000 HALTS the Copper: MARK not written, cop_pc past both words of the refused MOVE (LIST1 + 12)
+  [FAIL] *** T-S2 the halt costs the MOVE's TWO SLOTS: exactly 2 Copper claims after the SKIP's compare tick (IR1, IR2), HALTED not set on the compare tick itself
+  [PASS] *** T-S2 the whole list claims 7 slots from the arm (WAIT 2 + WAKEUP 1 + SKIP 2 + MOVE 2), counted independently of the skip
+  [FAIL] *** T-S1b the MOVE words $F000,$317C (register field 0, bits 15-9 set: Rainbow Islands' own) are refused: HALTED, cop_pc LIST1 + 12
+  [PASS] *** T-S3 a taken SKIP over an ALLOWED MOVE steps over it as before: no halt, X not written, MARK written
+  [PASS] *** T-S4 a taken SKIP over a WAIT steps over it (the any-instruction skip, row R-COP-SKIP-MOVEONLY, unchanged): no halt, MARK written
+  [PASS] *** T-S4 a taken SKIP over a SKIP steps over it (the same row): no halt, MARK written
+    (T-S5: armed 1 halted 1 marked 0 state 4 pc LIST1+12 claims_total 7 cmp 1 claims_after_cmp 2)
+  [PASS] *** T-S5 a SKIP NOT taken leaves the MOVE to be fetched and refused by CC-18' (the old path): HALTED, cop_pc LIST1 + 12, the same 2 claims after the compare
+  [PASS] *** T-S6 with CDANG set a taken SKIP over a MOVE to $040 steps over it (allowed): no halt, X not written, MARK written
+  [FAIL] *** T-S6 with CDANG clear the same list HALTS (offset $040 refused), cop_pc LIST1 + 12
+  [FAIL] *** T-S7 CDANG clear: a taken SKIP over a MOVE to $03E HALTS (the same cop_move_allowed as CC-18')
+  [FAIL] *** T-S7 CDANG clear: a taken SKIP over a MOVE to $040 HALTS (the same cop_move_allowed as CC-18')
+  [FAIL] *** T-S7 CDANG clear: a taken SKIP over a MOVE to $07E HALTS (the same cop_move_allowed as CC-18')
+  [PASS] *** T-S7 CDANG clear: a taken SKIP over a MOVE to $080 (COP1LCH, always allowed) steps over it
+  [FAIL] *** T-S7 CDANG set: a MOVE to $03E still HALTS (below $40 is never writable)
+  [PASS] *** T-S7 CDANG set: a MOVE to $040 is stepped over
+  [PASS] *** T-S7 CDANG set: a MOVE to $07E is stepped over
+  [PASS] *** T-S8 a WAIT $0201,$FFFE after the taken SKIP (bit 0 set, offset field 0) is stepped over, not taken for a MOVE: no halt, MARK written promptly
+  [PASS] *** T-S8 a WAIT $0241,$FFFE (offset field $040, CDANG clear) is stepped over as well: no halt, MARK written promptly
+  [FAIL] *** T-S9 the VERTICAL-BLANK RELOAD clears the new halt: FETCH1, cop_pc = COP1LC
+  [FAIL] *** T-S9 and the same list halts again the next field (Rainbow Islands' pattern), cop_pc LIST1 + 12
+  [FAIL] *** T-S9 a CPU READ of COPJMP1 RESUMES the halted Copper at COP1LC (R0458's exit): the new list's MARK lands
+  [FAIL] *** T-S10 the new path ends in exactly CC-18''s state: cop_state, cop_pc, cop_ir1, cop_ir2 equal to the not-taken SKIP's halt (IR1 $0000, IR2 $FFFF)
+  [FAIL] *** T-S11 residue (a), peek 'refused': CDANG set by the CPU after the compare and before the MOVE's IR2 -> the MOVE is EXECUTED (X written; the emulators skip it)
+  [PASS] *** T-S11 residue (a), peek 'allowed': CDANG cleared after the compare -> the MOVE stays skipped (X not written; the emulators halt)
+
+test_copper_skip_halt (the machine tree): 25 checks, 13 failed
+exit 1
+R0585 - the Copper halts on a taken SKIP's skipped MOVE it may not write (the FROZEN REFERENCE tree)
+    (T-S1: armed 1 halted 0 marked 1 state 0 pc LIST1+16 claims_total 7 cmp 1 claims_after_cmp 2)
+  [FAIL] *** T-S1 a taken SKIP over a MOVE to $000 HALTS the Copper: MARK not written, cop_pc past both words of the refused MOVE (LIST1 + 12)
+  [FAIL] *** T-S2 the halt costs the MOVE's TWO SLOTS: exactly 2 Copper claims after the SKIP's compare tick (IR1, IR2), HALTED not set on the compare tick itself
+  [PASS] *** T-S2 the whole list claims 7 slots from the arm (WAIT 2 + WAKEUP 1 + SKIP 2 + MOVE 2), counted independently of the skip
+  [FAIL] *** T-S1b the MOVE words $F000,$317C (register field 0, bits 15-9 set: Rainbow Islands' own) are refused: HALTED, cop_pc LIST1 + 12
+  [PASS] *** T-S3 a taken SKIP over an ALLOWED MOVE steps over it as before: no halt, X not written, MARK written
+  [PASS] *** T-S4 a taken SKIP over a WAIT steps over it (the any-instruction skip, row R-COP-SKIP-MOVEONLY, unchanged): no halt, MARK written
+  [PASS] *** T-S4 a taken SKIP over a SKIP steps over it (the same row): no halt, MARK written
+    (T-S5: armed 1 halted 1 marked 0 state 4 pc LIST1+12 claims_total 7 cmp 1 claims_after_cmp 2)
+  [PASS] *** T-S5 a SKIP NOT taken leaves the MOVE to be fetched and refused by CC-18' (the old path): HALTED, cop_pc LIST1 + 12, the same 2 claims after the compare
+  [PASS] *** T-S6 with CDANG set a taken SKIP over a MOVE to $040 steps over it (allowed): no halt, X not written, MARK written
+  [FAIL] *** T-S6 with CDANG clear the same list HALTS (offset $040 refused), cop_pc LIST1 + 12
+  [FAIL] *** T-S7 CDANG clear: a taken SKIP over a MOVE to $03E HALTS (the same cop_move_allowed as CC-18')
+  [FAIL] *** T-S7 CDANG clear: a taken SKIP over a MOVE to $040 HALTS (the same cop_move_allowed as CC-18')
+  [FAIL] *** T-S7 CDANG clear: a taken SKIP over a MOVE to $07E HALTS (the same cop_move_allowed as CC-18')
+  [PASS] *** T-S7 CDANG clear: a taken SKIP over a MOVE to $080 (COP1LCH, always allowed) steps over it
+  [FAIL] *** T-S7 CDANG set: a MOVE to $03E still HALTS (below $40 is never writable)
+  [PASS] *** T-S7 CDANG set: a MOVE to $040 is stepped over
+  [PASS] *** T-S7 CDANG set: a MOVE to $07E is stepped over
+  [PASS] *** T-S8 a WAIT $0201,$FFFE after the taken SKIP (bit 0 set, offset field 0) is stepped over, not taken for a MOVE: no halt, MARK written promptly
+  [PASS] *** T-S8 a WAIT $0241,$FFFE (offset field $040, CDANG clear) is stepped over as well: no halt, MARK written promptly
+  [FAIL] *** T-S9 the VERTICAL-BLANK RELOAD clears the new halt: FETCH1, cop_pc = COP1LC
+  [FAIL] *** T-S9 and the same list halts again the next field (Rainbow Islands' pattern), cop_pc LIST1 + 12
+  [FAIL] *** T-S9 a CPU READ of COPJMP1 RESUMES the halted Copper at COP1LC (R0458's exit): the new list's MARK lands
+  [FAIL] *** T-S10 the new path ends in exactly CC-18''s state: cop_state, cop_pc, cop_ir1, cop_ir2 equal to the not-taken SKIP's halt (IR1 $0000, IR2 $FFFF)
+  [FAIL] *** T-S11 residue (a), peek 'refused': CDANG set by the CPU after the compare and before the MOVE's IR2 -> the MOVE is EXECUTED (X written; the emulators skip it)
+  [PASS] *** T-S11 residue (a), peek 'allowed': CDANG cleared after the compare -> the MOVE stays skipped (X not written; the emulators halt)
+
+test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 13 failed
+exit 1

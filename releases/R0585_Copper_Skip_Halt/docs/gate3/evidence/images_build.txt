@@ -1,0 +1,26 @@
+=== R0585 build_r0585_images.sh from 21c2826c8d07 (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-r0585-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0585-f; disk=spooky_town_fixed.adf; disk-menu=on
+  [PASS] F build-r0585-f-spooky: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19427824 bytes (g_machine 5099392)
+  [PASS] kernel8-r0585-f-spooky/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0585-f-spooky.img), plus the first comment line
+  [PASS] H build-r0585-h-rainbow: configure 'R0546 flip: OFF R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON R0522 board hash image: ON'; name r0585-h; disk=Rainbow Islands.adf; disk-menu=on; board-hash=on id=21c2826c8d07
+  [PASS] H build-r0585-h-rainbow: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19962816 bytes (g_machine 5099392)
+  [PASS] kernel8-r0585-h-rainbow/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0585-h-rainbow.img), plus the first comment line
+  [PASS] F build-r0585-shipped: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0585-f; disk=Wb13_1.adf; disk-menu=on
+  [PASS] F build-r0585-shipped: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19427840 bytes (g_machine 5099392)
+  [PASS] kernel8-r0585-shipped/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0585-shipped.img), plus the first comment line
+  [PASS] build-r0585-cmp: refexport_new --version is 21c2826c8d07..., the H images' identity
+  [INFO] check_cck_structure.sh strict, the shipped image against R0584's F ELF: rc 1check_cck_structure: FAIL
+  [INFO] check_cck_structure.sh strict, the shipped image against R0584's shipped ELF (97167e2af96f...), information only: rc 0check_cck_structure: FAIL
+  [PASS] SHA256SUMS (relative paths): sha256sum -c OK
+# R0585 board images from 21c2826c8d07434a8ee4c69caa2dcc6724146922 (build_r0585_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0585-f-spooky r0585-f "spooky_town_fixed.adf" 1164044 d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d elf a95acd53179822ecf99b47dee600e3a8806c1d69f60dbd571cdeb51f15af2294
+H build-r0585-h-rainbow r0585-h "Rainbow Islands.adf" 1149952 349d4eae7dc32680e5f90dfacf870023ee1a6a003b88102af293d9534dd9ca6d elf 86a08d42e9273b838df8cd10cc5b1c1d7311052a00a11c6caa4388d98b66acae
+F build-r0585-shipped r0585-f "Wb13_1.adf" 1164028 685a583b4cf20f88f2666074e8e9144038b4c0b9f9edbb2f0cda68ded26bc1a2 elf 16230243cce796d12c02446c6aae101a372156a65b8aa55254090b722b6d4752
+--- SHA256SUMS
+d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d  kernel8-r0585-f-spooky/kernel8-r0585-f-spooky.img
+349d4eae7dc32680e5f90dfacf870023ee1a6a003b88102af293d9534dd9ca6d  kernel8-r0585-h-rainbow/kernel8-r0585-h-rainbow.img
+685a583b4cf20f88f2666074e8e9144038b4c0b9f9edbb2f0cda68ded26bc1a2  kernel8-r0585-shipped/kernel8-r0585-shipped.img
+c908c2d4b5c9a05309b34794c924e3afe8c7c92793ce001fb452443cc5a92bca  kernel8-r0585-f-spooky/config.txt
+1bf5217ef929182e555789107ec22586acfeb8340327381ca588cdfbb8f7d399  kernel8-r0585-h-rainbow/config.txt
+fa15992aa16e75856ca9f997bc6a160e1c1e198ee30e8dfc4e10181c83c9acb0  kernel8-r0585-shipped/config.txt
+R0585 IMAGES: ALL CHECKS PASS

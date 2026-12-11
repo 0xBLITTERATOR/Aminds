@@ -1,0 +1,10 @@
+R0585 echo lines (added or changed vs base of a76504cb): 8; fail now: 0; fail after removing ' ; ( ): 0
+line	text	result
+5826	Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - ten before R0585, nine before R0584, eight before R0580,	now: OK	after: OK
+5828	Running R0565 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - R0585, was ten, R0584, was nine, R0580, was eight - and 	now: OK	after: OK
+5830	Running R0580 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - R0585 was ten and R0584 was nine - and fails on each tam	now: OK	after: OK
+5853	Running R0584 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - R0585 was ten - and fails on each tampered copy of the t	now: OK	after: OK
+5855	Running R0585 T-S1..T-S12 - a taken SKIP over a MOVE the Copper may not write halts the Copper, two slots spent, CC-18, ADR-0027 A2 CC-50, the machine	now: OK	after: OK
+5857	Running R0585 T-S12 - the same rule in the Frozen Reference tree...	now: OK	after: OK
+5859	Running R0585 T-TWINS - the SKIP_CMP block is the same text in both trees, the rule signature lines present once in each, ADR-0027 A2...	now: OK	after: OK
+5861	Running R0585 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches and fails on each tampered copy of the eleventh, the Coppe	now: OK	after: OK

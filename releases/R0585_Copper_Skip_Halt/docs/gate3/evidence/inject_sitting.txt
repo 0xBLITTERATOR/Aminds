@@ -1,0 +1,22 @@
+  [PASS] rule_l_reader.py --selftest: PASS (-5000 passes, -5001 fails, ratio 99, throttled, 'none')
+  [PASS] G1 the good capture: capture r0582_s1_f2.log: 222 windows (t = 5..1110) -> HOLDS
+222 windows; edited window #111
+  [PASS] G2 lead -5001 in one window: DOES NOT HOLD, 'FAIL: lead_min_us -5001 < -5000'
+  [PASS] G2 lead exactly -5000: HOLDS (the boundary)
+  [PASS] G3 ratio 99: DOES NOT HOLD, 'FAIL: ratio 99'
+  [PASS] G3 throttled 0x00000008: DOES NOT HOLD, named
+  [PASS] G4 truncated capture: the reader HOLDS on what it read but prints windows/t range '111 5 555' (the good capture: '222 5 1110'): distinguishable by the count and the last t, which the Gate 4 threshold (the demo's length) refuses
+  [PASS] G5 another image's H capture: board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's 21c2826c8d07434a8ee4c69caa2dcc6724146922
+  [PASS] G6 the wrong diskette (shadowed by G5, see the header): board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's 21c2826c8d07434a8ee4c69caa2dcc6724146922
+  [PASS] read_h_rainbow_r0585.py --selftest: PASS
+  [PASS] H1 click at field 1000, PASS over 2000 fields: PASS (rc 0)
+  [PASS] H2 the committed capture without a click, comparison PASS: INVALID NO-CLICK (rc 3): a clickless PASS shows nothing
+  [PASS] H3 click at 1000, PASS over 1500 (500 after it): INVALID SHORT (rc 3)
+  [PASS] H4 click at field 500 (10 s): INVALID CLICK-EARLY (rc 3)
+  [PASS] H5 the comparison says FAIL at field 1851: FAIL ORACLE-FAIL (rc 1), the field named
+  [PASS] H6 REFUSED (wrong image or diskette): INVALID REFUSED (rc 3)
+  [PASS] H7 DAMAGED: INVALID DAMAGED (rc 3), the row is repeated
+  [PASS] H8 a comparison output without its EXIT line: INVALID NO-EXIT (rc 3)
+  [PASS] X1 the machine WITHOUT the rule vs the corrected Reference, Rainbow Islands 13500 fields: VERDICT FAIL (first changed F field: 1851)
+  [PASS] X2 the corrected machine vs the corrected Reference, same 13500 fields: VERDICT PASS
+inject_sitting_r0585: PASS

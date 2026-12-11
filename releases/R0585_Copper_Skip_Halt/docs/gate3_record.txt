@@ -1,0 +1,124 @@
+R0585 Gate 3 record - the Copper halts on a taken SKIP's skipped MOVE it may not write (ADR-0027 A2, CC-50)
+2026-12-11. Model in force: Sonnet 5.5 (the Gate Model Policy default; no escalation). Worktree /home/francesco/aminds-build/r0585-gate0-wt, branch r0585-gate0.
+Evidence under docs/gate3/evidence/ (copies of the scratch outputs; nothing ADF- or ROM-derived). Italian run sheet: docs/gate3/run_sheet_it.txt.
+Bare-Metal Target Validation is Francesco's alone: nothing here was sat, nothing was copied to /home/francesco/aminds-target-images.
+
+1. WHAT WAS DONE (commits on r0585-gate0)
+  89ae7f9e  the base: R0584's tip merged (before any R0585 code; the base for fail-first, bench and regression)
+  a76504cb  the rule: ONE twin hunk in cop_tick's SKIP_CMP, src/machine/am_chipset.c and reference/src/machine/am_chipset.c (identical text); the eleventh Reference patch
+            reference/corrections/R0585_copper_skip_halt.patch (sha256 000e7d4a0b5324cd457093055d9b52599b97b6e276e10ea92daecba8367dbd53, 1 file, 1 hunk), README row, MANIFEST.sha256 (39 files),
+            reference_identity.out regenerated (IDENTITY: PASS with 11 patches), R0549 pins moved, CS7 declared hunk, nine older guards ten -> eleven (all PASS) and the new guard, tests T-S1..T-S12,
+            twin check, mutants, the one test_copper.c A1.3 assertion amended where it lives (R0585 note), ADR-0027 Amendment A2 placed.
+  5b5fa114  the oracle, goldens, regression, bench and image-build scripts and the H-row reader (committed before being run)
+  34502757, 0356d917, 924b203d  CMakeLists.txt echo-line fixes (section 3)
+  a5dcf31c  merge of origin/main (R0584 FROZEN: merge 79cbfd52, records 7dd40599): section 9
+  21c2826c  build_r0585_images.sh reads the structure against R0584's F ELF (the base moved); THE IMAGES ARE BUILT FROM THIS COMMIT (src, reference, include, tools identical to a5dcf31c)
+  (this record and the run sheet: the commit after 21c2826c, documents only)
+
+2. TESTS (T-S1..T-S12, releases/R0585_Copper_Skip_Halt/tests/host/test_copper_skip_halt.c, built for both trees)
+  Candidate: machine 25 checks, 0 failed; Frozen Reference 25 checks, 0 failed. test_copper (A1.3 amended): ALL TESTS PASSED. T-S2 (exactly 2 claims after the compare, halted at the end) and
+  T-S11 (the declared residue (a): a write between the compare and IR2 flips the refusal either way, pinned) were both constructible and are in.
+  FAIL-FIRST on the base (git archive of 89ae7f9e, same tests linked against its libraries): 13 of 25 checks fail in each tree (evidence/tests_first_base.txt).
+  MUTANTS (evidence/mutants.txt): M0 unmutated PASS in both trees; M1..M11 all KILLED (M10 by T-S12 and the twin check, M11 by the twin check).
+  Twin check (check_r0585_twins.sh) PASS. The ten Reference guards (r0531, r0549, r0551, r0556, r0557, r0563, r0565, r0580, r0584, r0585) PASS; check_reference_frozen.sh reports 11 corrections.
+
+3. THE HOST VERIFY: FOUR ATTEMPTS (evidence/verify_summary.txt; evidence/echo_check.txt)
+  Run 1 stopped at R0565 T-REFGUARD (rc 2): ';' characters in a new echo line I wrote in CMakeLists.txt; /bin/sh ran the pieces as commands (127). 31,408 PASS lines before it.
+  Run 2 stopped just after it (rc 2): '(' in the R0580 echo line I had changed ('Syntax error: "(" unexpected'). 31,440 PASS lines. Same class as run 1.
+  Run 3: I stopped it myself (my own PIDs) after ~4 minutes: sh -n on the generated Makefile lines of CMakeLists.txt:5855 ("CC-18',") and :5859 ("rule's") showed 'Unterminated quoted string' (a single
+  apostrophe; the older "Paula's" line passes only because its two apostrophes pair up), so the run was certain to stop there: a third stop of the class. The coordinator took the decision to him.
+  HIS ANSWER, verbatim: "a: tolgo gli apostrofi, quarta corsa (Recommended)". THE QUESTION put to him (by the coordinator): the verify stopped three times on shell metacharacters in R0585's new echo
+  lines; the 8 lines were checked with sh -n, and 0 fail once the two apostrophes are gone.
+  Run 4 (924b203d, under flock -x /home/francesco/aminds-build/.timing.lock, nice -n 19): rc 0, wall 5718 s, 38,725 [PASS] lines; 413 '[FAIL]' substrings, 411 inside 'KILLED' mutant lines and 2
+  informational (the FP/SIMD scan's broken-scan note; R0535's checker note on a synthetic input): no test failed; no known timing flake failed, so none was rerun. The goldens stayed unchanged.
+  echo_check.txt: the 8 echo lines R0585 added or changed, each Makefile line through sh -n: 0 fail on run 4's tree.
+  My miss: new CMake echo lines were never passed through the shell before the verify; I should have run sh -n on them at Gate 3's start. Lesson: no ' ; ( ) in -E echo text.
+
+4. GOLDENS UNCHANGED (evidence/goldens.txt)
+  The corrected Reference's F, S and END lines equal golden/{workbench_13,capricorn_one,state_of_the_art}/manifest.txt line for line (6000, 12000, 12800 F lines); the machine (refexport_new, serial) equals
+  the golden on the three; the BASE machine's F lines equal the corrected machine's on the three (the rule changes no acceptance picture or sample). 'R0585 GOLDENS UNCHANGED: PASS'.
+  [SKIP] in goldens.txt: refexport_cores was not built in that first run. NOT LEFT SILENT: refexport_cores was built afterwards (cores_build.log: Built target refexport_cores) and the cores schedule is covered
+  by the cores Oracle run of section 5 (oracle_cores.txt: R0585 ORACLE: PASS, 21 PASS lines, ORACLE_MACHINE=refexport_cores). The goldens check on the cores machine as such was not rerun: the cores Oracle's
+  (O) lines compare the cores machine's F lines with the corrected Reference's, which equal the golden on the three acceptance titles (G lines of the same run).
+
+5. THE ORACLE AT EPSILON = 0 (evidence/oracle_serial.txt, oracle_cores.txt; oracle_r0585.sh)
+  Serial schedule (refexport_new) against the corrected Reference: State of the Art 12800 fields, Capricorn One 12000, Workbench 1.3 6000, Spooky Town 18500, Eon 5700: oracle frames VERDICT PASS
+  (every field exact, 0 admitted, 0 failed, 0 rows differing), oracle audio exact on every field (0 failed_exact, 0 failed_spectral, 0 differing), F lines equal. 'R0585 ORACLE: PASS'.
+  Cores schedule (refexport_cores): the same five titles, the same checks: 'R0585 ORACLE: PASS'.
+  Reading (Manifest 2.3.1, accepted by him, Q2 a): both trees carry the rule, so epsilon = 0 cannot test it; what it shows is that the machine still equals the Reference. The rule's own proof is
+  T-S1..T-S12 and the regression below.
+
+6. RAINBOW ISLANDS AND THE 35-TITLE REGRESSION (evidence/regression_35.txt; regress_all_r0585.sh, jobs_r0585.txt = Gate 0's list)
+  35 titles, one at a time, corrected machine and corrected Reference in parallel (2 emulator processes), the BASE machine beside, a counting machine (scratch exporter from a git archive of HEAD with
+  patch_count_r0585.py on am_chipset.c; never committed) for the rule firing. Not run under the timing lock (a regression, not a timing measurement; nice -n 19).
+  Oracle frames at epsilon 0: VERDICT PASS on 35 of 35. Oracle audio exact on every compared field on 35 of 35 (c_overlander: 20000 compared of its 21500 fields, as printed by the audio comparator;
+  not investigated here). F_ref_vs_new = 0 on 35 of 35.
+  The BASE machine's F lines equal the corrected machine's on 34 of 35 (F_base_vs_new = 0). The one title that differs is Rainbow Islands: 10,170 fields differ, first at field 1851, with the corrected
+  machine matching the Reference and the base not.
+  RULE FIRING (SKIPSTATS, the counting machine): Rainbow Islands 10,914 taken SKIPs, 0 over an allowed MOVE, 1,513 over a non-MOVE word, 9,401 OVER A REFUSED MOVE (the rule fires 9,401 times).
+  Giana Sisters 1,750 taken (650 allowed MOVE, 1,100 non-MOVE, 0 refused); State of the Art 31,351 (all allowed MOVE); Desert Strike 2 (non-MOVE). No other title took a SKIP.
+  Verdict of the regression: the rule fires on Rainbow Islands only; on it the corrected machine equals the corrected Reference for 13,500 fields (frames and audio PASS), and on the 34 others the rule changes nothing.
+  Rainbow frames every 250 fields were kept in scratch only (runs/c_rainbow_islands/frames, 54 files), not in the repository.
+
+7. HOST BENCH, the +3 % rule (evidence/bench_host.txt; bench_host_r0585.sh with R0584's bench_bus_r0584.c; base = git archive of 89ae7f9e; 7 runs each, interleaved, flock -x, taskset -c 3)
+  wb13 (2000 fields)   base 5529.4 ms, candidate 5520.8 ms, ratio 0.9984 (-0.16 %)
+  spooky (6000 fields) base 21842.0 ms, candidate 21905.0 ms, ratio 1.0029 (+0.29 %)
+  sota (2500 fields)   base 7773.4 ms, candidate 7794.7 ms, ratio 1.0027 (+0.27 %)
+  The digests (steps, samples, state, stream) are equal in each pair: the same simulation. All three are inside +3 %.
+
+8. SC1 / SC2 (evidence/cck_verify.txt, cck_shipped_vs_r0584_F_base.txt, cck_shipped_vs_r0584_shipped.txt)
+  check_cck_structure.sh --verify on the merged tree against the MOVED base (R0584's sat F Spooky image, commit 79cbfd52, image 107932e5ac16515b..., ELF d27969dca293afac...; the base rebuilt to the
+  pinned bytes with the pinned compiler, arm-none-elf 15.2.Rel1): SC1 enter_one_cck.part.0 DIFFERS, 3612 -> 3644 instructions, 500 in changed regions (as the Gate 0 prediction said); SC2 SAME STRUCTURE on
+  all ten functions (enter_one_cck.lto_priv.0 64, enter_one_cck.constprop.0 72, am_bus_present 340, am_bus_settle 100, am_bus_instruction_boundary 144, am_bus_deliver_rows 260, cores_spin 208,
+  bus_den_hand_over 228, am_memory_read16 144, am_memory_write16 132 instructions); SC3 (information) guest_run_kickstart 3052 -> 3068. Exit 0 (report-only, his Q2 b): a release whose F image reads
+  DIFFERS carries a Spooky rule-L row, and does (kernel8-r0585-f-spooky).
+  The same strict comparison of the shipped image (build-r0585-shipped) against R0584's F ELF read the same verdicts (SC1 DIFFERS 3612 -> 3644, SC2 SAME x10: cck_shipped_vs_r0584_F_base.txt); against
+  R0584's SHIPPED ELF the file reads the same (information only). 'check_cck_structure: FAIL' in those two strict-mode files is the strict mode's own word for SC1 DIFFERS; the --verify mode is report-only.
+  The builder's base moved from R0583's ELF (798f7d63...) to R0584's (d27969dc...): build_r0585_images.sh edited accordingly (commit 21c2826c).
+
+9. THE MERGE OF origin/main (R0584 FROZEN)
+  Plain merge, no rebase, no force push. Pre-merge tip 924b203d, merged tip a5dcf31c. `git diff 924b203d a5dcf31c -- src reference tests CMakeLists.txt tools` is EMPTY (0 files); the merge brought only
+  R0584's records, docs and the state file (14 files changed, 229 insertions, 16 deletions). The verify, goldens, Oracle, regression and bench of the pre-merge tree therefore stand. The images and the
+  --verify run are from the merged tree (21c2826c, which adds only the image builder's base change and, later, these documents).
+
+10. THE BOARD IMAGES (evidence/images_build.txt, images.txt; build_r0585_images.sh from 21c2826c8d07434a8ee4c69caa2dcc6724146922; SOURCE_DATE_EPOCH fixed; outputs in /home/francesco/aminds-build/r0585-g3/images/out/)
+  kernel8-r0585-f-spooky.img   d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d   F, Spooky Town (rule L); tools/check_rpi4_boot_image.sh 44 PASS
+  kernel8-r0585-h-rainbow.img  349d4eae7dc32680e5f90dfacf870023ee1a6a003b88102af293d9534dd9ca6d   H+U (hash, USB mouse), Rainbow Islands; check_rpi4_boot_image.sh 44 PASS; board-hash id 21c2826c8d07...
+  kernel8-r0585-shipped.img    685a583b4cf20f88f2666074e8e9144038b4c0b9f9edbb2f0cda68ded26bc1a2   F, Workbench 1.3 (the freeze's candidate; NOT a sitting row); check_rpi4_boot_image.sh 44 PASS
+  Each in its own folder with config.txt (src/hal/rpi4/config.txt, only kernel= changed, plus an Italian first comment line) and SHA256SUMS; a top SHA256SUMS; 'sha256sum -c' OK. build-r0585-cmp (refexport_new,
+  oracle at the images' identity, for the H row's board_compare after the sitting) is under images/out.build/. NOTHING was copied to /home/francesco/aminds-target-images.
+  The H row is supported: the H+U recipe (R0577's: -DAMINDS_BOARD_HASH=ON with the USB host, keyboard, pointer and pad options, the flip core off) records the USB mouse as [BI] 'mouse btn N' lines in the capture,
+  so a click is visible in the log; the reader read_h_rainbow_r0585.py (tests/target) judges the click and the 600 fields after it.
+  WHAT THE ROW SHOWS, said plainly: per Gate 0's measurement on the PC (docs/gate0/evidence, rainbow_click_times.txt, not re-measured here) the rule fires at the click's field + about 15 once the click is at
+  15 s or later, and never without a click (0 firings in 3000 fields). The H row PASS therefore shows the board equals the host over the branch the rule opens; the reader refuses a capture with no click,
+  a click before 15 s, or fewer than 600 fields after it. Whether the rule fires in a given board run is not visible in the board capture itself, only that a click was made (the [BI] line).
+
+11. GUASTI PREVISTI (every foreseen sitting failure injected on the PC and shown distinguishable) - evidence/inject_sitting.txt, tests/target/inject_sitting_r0585.sh, 'inject_sitting_r0585: PASS'
+  F row (rule L, rule_l_reader.py on R0583's real capture r0582_s1_f2.log, edited in scratch): G1 good capture HOLDS (222 windows, t 5..1110); G2 lead -5001 in one window DOES NOT HOLD
+  ('FAIL: lead_min_us -5001 < -5000'), exactly -5000 HOLDS (the boundary); G3 ratio 99 and throttled 0x00000008 each DOES NOT HOLD, named; G4 a truncated capture reads '111 windows, t 5..555' against the good
+  '222 windows, t 5..1110' (a count the Gate 4 threshold refuses); G5 another image's H capture REFUSED by tools/board_compare.sh on the build id (the capture's 3ee7fce8... against the exporter's 21c2826c...);
+  G6 the wrong diskette is shadowed by G5 on the PC (the build id is checked first); the medium_id refusal itself is shown by R0558's committed r0558_h_wb13.cmp.refused_original_adf.out.
+  H row (Rainbow Islands with its click; read_h_rainbow_r0585.py on edited copies of R0558's real H capture and synthetic comparison outputs; selftest 11 checks PASS):
+    H1 click at field 1000 + 'PASS over 2000 fields' -> PASS (rc 0); H2 the committed capture WITHOUT a click + a comparison PASS -> INVALID NO-CLICK (rc 3): a clickless PASS shows nothing;
+    H3 click at 1000, PASS over 1500 (500 after it) -> INVALID SHORT; H4 click at field 500 (10 s) -> INVALID CLICK-EARLY; H5 the comparison FAIL at field 1851 -> FAIL ORACLE-FAIL (rc 1), the field named;
+    H6 REFUSED -> INVALID REFUSED; H7 DAMAGED -> INVALID DAMAGED (the row is repeated once); H8 no EXIT line -> INVALID NO-EXIT.
+  The machine WITHOUT the rule: X1 the base's refexport_new against the corrected Reference on Rainbow Islands, 13,500 fields: oracle frames VERDICT FAIL (the F lines first differ at field 1851);
+  X2 the corrected machine against the corrected Reference, same run: VERDICT PASS.
+  A FIRST RUN OF X1 AT 2400 FIELDS READ VERDICT PASS (frames identical: the F lines differ from field 1851 but the picture had not yet): so Gate 0's note that 2400 fields suffice was NOT reproduced; the script
+  now runs the whole 13,500 fields (R0585_XFIELDS), and X1 FAILs there. Recorded, not hidden. I did not determine the first field where the picture differs.
+
+12. SITTING (docs/gate3/run_sheet_it.txt, Italian, table first: kernel | nome log | esito da verificare)
+  Two rows: kernel8-r0585-f-spooky (rule L) and kernel8-r0585-h-rainbow (board Oracle on Rainbow Islands, one left click on the cracktro after 15 s, then 600 fields). The shipped image is not a row.
+
+13. DEVIATIONS AND RULES BROKEN, honestly
+  - The 3 GB disk floor: free space fell to 2990 MB (2.92 GiB) during the first verify; I stopped there as the rule says, committed and pushed only small scripts, and resumed after the coordinator freed disk. No rule broken, but it cost the first session's end.
+  - Three verify stops on echo-line metacharacters: my error (section 3); his answer applied; a fourth run passed.
+  - Run 3 was killed by me before it could stop (own PIDs), plus one orphaned test child of that run (test_input_halves, PID 1221641) that I had not started directly: killed by PID, no pkill, no -f, no -x.
+  - Wait loops 'while pgrep -f goldens_r0585_check ...' that never ended (pgrep -f matches its own command line); the coordinator killed them by PID (1564601, 1593335, 1915080). Afterwards I waited on PIDs I held ('tail --pid'). pgrep -f is not kill -f, but the coordinator said not to use it, and I did not again.
+  - A tracked __pycache__ file (releases/R0574_USB_Mouse_Joystick/tests/target/__pycache__/read_s3b.cpython-313.pyc) showed as modified; restored with git checkout -- <path>, never committed.
+  - The goldens [SKIP] of refexport_cores: section 4 (built later; covered by the cores Oracle).
+  - The regression ran without the timing lock (not a timing run). The 35-title counting machine ran on all 35 titles (COUNT_TITLES widened from the script's default of six).
+  - X1 at 2400 fields did not discriminate (section 11): corrected by running 13,500.
+  - Images were built at 21c2826c; documents are committed after it (no src/reference/tests/CMakeLists change).
+  - No ADF-derived bytes, no ROM copy, no .pyc, no scratch frames in the repository. No pkill, no rm with globs. Disk stayed above 3 GB after the coordinator's cleanup.
+  - Not done / for the freeze: the register row R-COP-SKIP-MOVEONLY, the tag frozen-reference-r0585, the Release Document's final status, CLAUDE.md item 1: Gate 5, not Gate 3.

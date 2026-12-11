@@ -1,0 +1,35 @@
+M0 (unmutated)
+  machine   PASS  (test_copper_skip_halt (the machine tree): 25 checks, 0 failed)
+  reference PASS  (test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 0 failed)
+M1  KILLED  (the refusal negated; the spec names T-S1 T-S3)
+    machine   failing: ['T-S1', 'T-S10', 'T-S11', 'T-S1b', 'T-S2', 'T-S3', 'T-S6', 'T-S7', 'T-S9'] | test_copper_skip_halt (the machine tree): 25 checks, 16 failed
+    reference failing: ['T-S1', 'T-S10', 'T-S11', 'T-S1b', 'T-S2', 'T-S3', 'T-S6', 'T-S7', 'T-S9'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 16 failed
+M2  KILLED  (the PC always advanced (the rule absent in effect); the spec names T-S1)
+    machine   failing: ['T-S1', 'T-S10', 'T-S11', 'T-S1b', 'T-S2', 'T-S6', 'T-S7', 'T-S9'] | test_copper_skip_halt (the machine tree): 25 checks, 13 failed
+    reference failing: ['T-S1', 'T-S10', 'T-S11', 'T-S1b', 'T-S2', 'T-S6', 'T-S7', 'T-S9'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 13 failed
+M3  KILLED  (the PC never advanced: an allowed MOVE would be executed; the spec names T-S3)
+    machine   failing: ['T-S11', 'T-S3', 'T-S4', 'T-S6', 'T-S8'] | test_copper_skip_halt (the machine tree): 25 checks, 6 failed
+    reference failing: ['T-S11', 'T-S3', 'T-S4', 'T-S6', 'T-S8'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 6 failed
+M4  KILLED  (the word peeked is IR2, not IR1; the spec names T-S1 T-S8)
+    machine   failing: ['T-S1', 'T-S10', 'T-S1b', 'T-S2', 'T-S3', 'T-S7', 'T-S9'] | test_copper_skip_halt (the machine tree): 25 checks, 9 failed
+    reference failing: ['T-S1', 'T-S10', 'T-S1b', 'T-S2', 'T-S3', 'T-S7', 'T-S9'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 9 failed
+M5  KILLED  (the 0x1FE mask dropped (a MOVE word's bits 15-9 are not the register field); the spec names T-S1b)
+    machine   failing: ['T-S1b'] | test_copper_skip_halt (the machine tree): 25 checks, 1 failed
+    reference failing: ['T-S1b'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 1 failed
+M6  KILLED  (cop_move_allowed replaced by the scratch's range $1C0-$1FC; the spec names T-S1 T-S7)
+    machine   failing: ['T-S1', 'T-S10', 'T-S11', 'T-S1b', 'T-S2', 'T-S6', 'T-S7', 'T-S9'] | test_copper_skip_halt (the machine tree): 25 checks, 13 failed
+    reference failing: ['T-S1', 'T-S10', 'T-S11', 'T-S1b', 'T-S2', 'T-S6', 'T-S7', 'T-S9'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 13 failed
+M7  KILLED  (the halt set inside SKIP_CMP: no slots spent (the research's scratch form), 4 CCK early; the spec names T-S2)
+    machine   failing: ['T-S10', 'T-S11', 'T-S2'] | test_copper_skip_halt (the machine tree): 25 checks, 4 failed
+    reference failing: ['T-S10', 'T-S11', 'T-S2'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 4 failed
+M8  KILLED  (the bit-0 test dropped; the spec names T-S8)
+    machine   failing: ['T-S8'] | test_copper_skip_halt (the machine tree): 25 checks, 2 failed
+    reference failing: ['T-S8'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 2 failed
+M9  KILLED  (the PC advance outside the condition test: a SKIP NOT taken steps over the MOVE too; the spec names T-S5)
+    machine   failing: ['T-S10', 'T-S5'] | test_copper_skip_halt (the machine tree): 25 checks, 2 failed
+    reference failing: ['T-S10', 'T-S5'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 2 failed
+M10  KILLED  (the Reference's hunk reverted; the spec names T-S12 and the twin check)
+    reference test failing: ['T-S1', 'T-S10', 'T-S11', 'T-S1b', 'T-S2', 'T-S6', 'T-S7', 'T-S9'] | test_copper_skip_halt (the FROZEN REFERENCE tree): 25 checks, 13 failed
+    twin check: FAILS (kills)
+M11  KILLED  (the rule removed from both trees: the twin check's signature count)
+MUTANTS: ALL KILLED

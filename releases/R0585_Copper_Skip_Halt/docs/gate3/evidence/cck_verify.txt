@@ -1,0 +1,19 @@
+=== R0563 check_cck_structure --verify (REPORT-ONLY, D-A3.8 (A3.3) item 4): tree /home/francesco/aminds-build/r0585-gate0-wt; base 79cbfd52b069 (sat 107932e5ac16515b...) ===
+  [PASS] the compiler is the pinned one: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+  [PASS] the base (79cbfd52b069, name r0584-f, spooky_town_fixed.adf) rebuilds to the pinned bytes: kernel8.img 107932e5ac16515b... (R0572's F Spooky image, structure equal to the sat F's), ELF d27969dca293afac...
+  [info] the candidate (name r0563a3-f, spooky_town_fixed.adf): kernel8.img 7def8120991b7848d0fb54f342cad501dcaccb83c8d9bc0fab4b5ca912f57b19, ELF ec3cad906179428452d9ffd475c0f10ecd8c63ce0c478385ff6f8ec9397b2202
+  [DIFFERS] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3612 -> 3644 instructions, 500 in changed regions
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 144 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 132 instructions, the same masked sequence, all 35 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 3052 -> 3068 instructions, 202 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1332 instructions, the same masked sequence, all 233 internal branch targets equal
+check_cck_structure: DIFFERS (REPORT ONLY, D-A3.8 (A3.3) item 4 as ratified with his Q2 b: verify does not fail on it. A release whose F image reads DIFFERS must put a Spooky Town rule-L row in its sitting plan, and its run sheet must say so)
