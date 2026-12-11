@@ -1,0 +1,23 @@
+R0584 - THE READING OF THE TWO-ROW SITTING (Gate 4, 2026-12-11). Read by the coordinator after Francesco's words "ok ho completato i due avvii".
+Validation on the board was Francesco's alone; this file only reads his two captures (logs/r0584_f_spooky.log, logs/r0584_wb13.log, root-owned, read in place).
+
+ROW 1 - kernel8-r0584-f-spooky (sha256 107932e5...14cd), r0584_f_spooky.log
+  Banner: "=== Aminds IMAGE: r0584-f [... usb-pad2=on simd=neon ext-drives=on disk=spooky_town_fixed.adf] ===" (once).
+  FATAL/WARNING lines: 0. flip refused/torn: none. throttled: 0x00000000 on all 93 status lines. Last status line t=465s, ratio=100.
+  Rule L (releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py, rc 0; docs/gate4/rule_l_r0584_f_spooky.txt):
+    93 windows, 0 fail (0 on lead_min_us < -5000, 0 on ratio, 0 on throttled): "RULE L (restated) HOLDS".
+    The judged stretch to t=365: 73 windows, 2 negative, worst -94 us at t=325; t=10 +665 us; t=110 +2351 us.
+    For context only (not a verdict): R0583's S1 read 73/73, worst -28 us at t=325 (docs/gate4/reading_s1.txt of R0583).
+  VERDICT row 1: PASS.
+
+ROW 2 - kernel8-r0584-h-wb13 (sha256 edec4b41...6750), r0584_wb13.log
+  Banner: "=== Aminds IMAGE: r0584-h [... ext-drives=on disk=Wb13_1.adf board-hash=on id=d02c8c7cee5fd48ef3c8df0e6951d6e47911dc26] ===".
+  "[XD] drives.txt: absent - profile a500_pal" (no external drives, as the summary asked). FATAL/WARNING: 0. throttled 0x00000000 on 52 status lines.
+  [BM] medium_id=6f70cef5124ae25b = `oracle fnv /home/francesco/Amiga_Floppy/Wb13_1.adf` (the other Wb13 copies hash differently).
+  Tools: refexport_xd / refexport_new / oracle built from a detached worktree at d02c8c7c (/home/francesco/aminds-build/r0584-cmp-src, build r0584-cmp-xd);
+  both --version id=d02c8c7cee5fd48ef3c8df0e6951d6e47911dc26 = the banner's. (The Gate 3 image script built only refexport_new and oracle; the capture carries an
+  [XD] line, so board_compare.sh needs REFEXPORT_XD - built here, same commit.)
+  tools/board_compare.sh (rc 0; docs/gate4/board_compare_r0584_wb13.txt): "BF: 13109 lines equal, 0 not compared", "PASS over 13109 fields (script 0 events, host 13111 fields)".
+  VERDICT row 2: PASS.
+
+BOTH ROWS PASS. No Frozen Reference correction found by the sitting. Next: his freeze decision.
