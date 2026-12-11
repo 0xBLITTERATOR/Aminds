@@ -136,7 +136,7 @@ static const region_row_t k_window_table[] = {
      * $000000-$03FFFF only (resolve_timed_cycle, H-M6; WinUAE's dissent
      * is R-CHIP-OVL).] */
     { 0x200000u, 0x9FFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: primary auto-config space (unclaimed placeholder) */
-    { 0xBFD000u, 0xBFDFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ESYNC },         /* F-M1: 8520-B; full-page bound is a CONVENTION beyond the printed BFD000-BFDF00 (D1 note b); class ESYNC - H-M4 DISCHARGED, the E clock exists (R0408, ADR-0024 D1) */
+    { 0xBFD000u, 0xBFDFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ESYNC },         /* [R0584 (ADR-0016 A2): the two CIA windows REPEAT across $A00000-$BFFFFF by A13/A12 - cia_fold, applied on the fall-through of this table; the rows are unchanged] F-M1: 8520-B; full-page bound is a CONVENTION beyond the printed BFD000-BFDF00 (D1 note b); class ESYNC - H-M4 DISCHARGED, the E clock exists (R0408, ADR-0024 D1) */
     { 0xBFE000u, 0xBFEFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ESYNC },         /* F-M1: 8520-A; same bound convention (printed BFE001-BFEF01); class ESYNC, same discharge */
     { 0xC00000u, 0xC7FFFFu, AM_MEMORY_REGION_SLOW, AM_BUS_ACCESS_ARBITRATED },      /* F-M1: "Internal expansion (slow) memory (on some systems)" - CONFIGURED, per Francesco's written ratification of 2026-08-24, through ADR-0016 D1/D7's own "when configured" provision. ARBITRATED: behind Agnus even though the custom chips cannot use it. */
     /* $C80000-$D7FFFF: the rest of the slow window is NOT populated in
@@ -163,6 +163,51 @@ typedef struct resolved {
     am_bus_access_class_t cls;   /* R0356: the window's ADR-0016 D1 timing class */
 } resolved_t;
 
+/*
+ * R0584 (ADR-0016 Amendment A2, RATIFIED 2026-12-10, his Q2 "a: approvo, con la lettura (Recommended)" and Q3 "a: come oggi, due righe (Recommended)";
+ * CC-49): with A23-A21 = 101 the CIA windows REPEAT across $A00000-$BFFFFF, selected by A13/A12 (node014B: "CIAA is selected when A12 is low, A13 high;
+ * CIAB is selected when A12 is high, A13 low ... All other bits are don't cares"): (A13,A12) = (1,0) -> CIA-A's window, (0,1) -> CIA-B's. A13 = A12
+ * is NOT folded: the two corners stay UNMAPPED (CC-49, R-CIA-CORNER-00, R-CIA-CORNER-11). Every other bit is a don't-care. The fold is the identity on the
+ * two windows themselves ($BFD000 has (A13,A12) = (0,1), $BFE000 (1,0)), so the window table is unchanged: this is a step BEFORE the CIA decode and on the
+ * fall-through of the table, never a table row.
+ */
+static uint32_t cia_fold(uint32_t masked)          /* masked = address & 0x00FFFFFFu */
+{
+    if ((masked & 0x00E00000u) == 0x00A00000u) {
+        uint32_t sel = masked & 0x00003000u;        /* A13, A12 */
+
+        if (sel == 0x00002000u) { return 0x00BFE000u | (masked & 0x00000FFFu); }
+        if (sel == 0x00001000u) { return 0x00BFD000u | (masked & 0x00000FFFu); }
+    }
+    return masked;
+}
+
+/* R0584 (ADR-0016 A2): the fall-through of resolve_cycle, out of line and cold: the table loop above is the base's own text and stays inline; only an
+ * access no row claims arrives here. Fold the CIA block, look the folded address up in the same table, else UNMAPPED. The folded address lands inside
+ * $BFD000-$BFDFFF or $BFE000-$BFEFFF, so the row found is a DEVICE row and the CHIP row's offset mask (the loop above) cannot apply to it. Gate 3 (the
+ * hit-path cost, record section 11b): the first form, the loop moved into a helper called twice, made resolve_cycle a real function and cost +3.4/+4.9 % on the host. */
+static __attribute__((noinline, cold)) resolved_t resolve_fold(uint32_t masked)
+{
+    resolved_t r;
+    uint32_t folded = cia_fold(masked);
+    size_t i;
+
+    if (folded != masked) {
+        for (i = 0u; i < sizeof(k_window_table) / sizeof(k_window_table[0]); i++) {
+            if (folded >= k_window_table[i].base && folded <= k_window_table[i].limit) {
+                r.kind = k_window_table[i].kind;
+                r.offset = folded - k_window_table[i].base;
+                r.cls = k_window_table[i].cls;
+                return r;
+            }
+        }
+    }
+    r.kind = AM_MEMORY_REGION_UNMAPPED;
+    r.offset = 0u;
+    r.cls = AM_BUS_ACCESS_UNCONDITIONED; /* H-M1's space never contends (ADR-0016 D1) */
+    return r;
+}
+
 static resolved_t resolve_cycle(uint32_t address)
 {
     resolved_t r;
@@ -183,10 +228,7 @@ static resolved_t resolve_cycle(uint32_t address)
             return r;
         }
     }
-    r.kind = AM_MEMORY_REGION_UNMAPPED;
-    r.offset = 0u;
-    r.cls = AM_BUS_ACCESS_UNCONDITIONED; /* H-M1's space never contends (ADR-0016 D1) */
-    return r;
+    return resolve_fold(masked);
 }
 
 /*
@@ -239,6 +281,13 @@ static resolved_t resolve_timed_cycle(const am_memory_t *memory, uint32_t addres
  * word-level routing of its own: each of its two bytes resolves here
  * independently, so exactly one lane finds a chip.
  *
+ * R0584 (ADR-0016 A2, CC-49): the windows repeat across $A00000-$BFFFFF by
+ * A13/A12 (cia_fold, above): (1,0) -> CIA-A's window, (0,1) -> CIA-B's, every
+ * other bit a don't-care (node014B); the corners A13 = A12 are not folded
+ * (CC-49, R-CIA-CORNER-00/-11). The fold runs here, before the two window
+ * compares, behind an early-out on A23-A21 != 101 (every CIA address has them).
+ * The lane rule below is unchanged.
+ *
  * A0's participation in the chip select rests on node014B's two printed
  * binary strings, read as a PAIRED LABEL TRANSPOSITION (ADR-0022 D3):
  * CIA-A's printed string encodes CIA-B's documented characteristics and
@@ -269,6 +318,8 @@ static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
     if (memory->chipset == NULL) {
         return NULL;
     }
+    if ((masked & 0x00E00000u) != 0x00A00000u) { return NULL; }   /* R0584 (ADR-0016 A2): every CIA address has A23-A21 = 101; one AND and compare for the two range compares below */
+    masked = cia_fold(masked);
     if (masked >= 0x00BFE000u && masked <= 0x00BFEFFFu) {
         if ((masked & 1u) == 0u) {
             return NULL; /* even byte in CIA-A's window: no chip is selected */

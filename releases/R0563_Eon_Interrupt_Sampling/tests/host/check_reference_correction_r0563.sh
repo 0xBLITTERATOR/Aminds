@@ -19,6 +19,8 @@
 # [R0580 (ADR-0023 A1 procedure; specs/right_edge.txt RE-12.4, the ninth correction, ADR-0037 A3 RATIFIED by Francesco 2026-12-04, "a: ratifico
 #  (Recommended)"): amended where it lives - the guard now counts nine corrections and every "base + patches" fact applies
 #  R0580_right_edge.patch after R0565's.]
+# [R0584 (ADR-0061 A4, ADR-0016 A2, ADR-0034 A4; the tenth correction, RATIFIED by Francesco 2026-12-10): amended where it lives - the guard now counts ten
+#  corrections (R0584: was nine) and every "base + patches" fact applies R0584_games_campaign_corrections.patch after R0580's]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -38,8 +40,8 @@ P7=reference/corrections/R0563_register_write_latency.patch
 S=$(mktemp -d)
 trap 'rm -rf "$S"' EXIT
 
-if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, nine patches (R0580: was eight; R0565: was seven) ($(tail -1 "$S/pristine.log" | cut -c1-150))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
-grep -q "plus 9 correction" "$S/pristine.log" && ok "the guard counted nine corrections (R0580: was eight; R0565: was seven)" || bad "the guard did not report nine corrections"
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, ten patches (R0584: was nine; R0580: was eight; R0565: was seven) ($(tail -1 "$S/pristine.log" | cut -c1-150))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+grep -q "plus 10 correction" "$S/pristine.log" && ok "the guard counted ten corrections (R0584: was nine; R0580: was eight; R0565: was seven)" || bad "the guard did not report ten corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"
@@ -104,10 +106,10 @@ fi
 rm -rf "$S/strict2"; mkdir -p "$S/strict2"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/strict2"
 ( cd "$S/strict2" && for p in "$P1" "$P2" "$P3" "$P4" "$P5" "$P6"; do env -u GIT_DIR git apply "$ROOT/$p" || exit 1; done && env -u GIT_DIR git apply --check "$ROOT/$P7" ) >/dev/null 2>&1 \
     && ok "...and is accepted against the unaltered base plus R0530, R0531, R0549, R0551, R0556 and R0557 (the control)" || bad "the seventh patch is refused by the unaltered base plus the first six"
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P7" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0565_games_corrections.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0580_right_edge.patch" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P7" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0565_games_corrections.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0580_right_edge.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0584_games_campaign_corrections.patch" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
     && ok "base + the seven patches and R0565's gives reference/src and reference/include exactly" || bad "base + the seven patches differs from the Reference"
 rm -rf "$S/gnu"; mkdir -p "$S/gnu"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/gnu"
-( cd "$S/gnu" && for p in "$P1" "$P2" "$P3" "$P4" "$P5" "$P6" "$P7" reference/corrections/R0565_games_corrections.patch reference/corrections/R0580_right_edge.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
+( cd "$S/gnu" && for p in "$P1" "$P2" "$P3" "$P4" "$P5" "$P6" "$P7" reference/corrections/R0565_games_corrections.patch reference/corrections/R0580_right_edge.patch reference/corrections/R0584_games_campaign_corrections.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
   && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
     && ok "GNU patch -p1 --fuzz=0 applies the seven in order, leaves no .orig or .rej, and gives the Reference exactly" || bad "GNU patch --fuzz=0 does not reproduce the Reference cleanly"
 ( rm -rf "$S/alone" && mkdir -p "$S/alone" && git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/alone" && cd "$S/alone" && env -u GIT_DIR git apply --check "$ROOT/$P7" ) >/dev/null 2>&1 \

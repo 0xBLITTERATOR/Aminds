@@ -146,6 +146,29 @@ static void expand_motion(am_pointing_model_t *m)
  * a press that changes both pins of a pair decomposes into two single-pin
  * steps of net +/-2, never 0, and the low two bits follow the pins always.
  */
+#ifdef AM_CORES_USB_PAD2
+/* R0578 (TP-5.9): the body is present_switch_on(m, port, word), so that player 2's word is presented on the first port by the SAME inversion; the
+ * inversion stays here, once. present_switch(m) is present_switch_on(m, m->sw_port, m->sw). */
+static void present_switch_on(am_pointing_model_t *m, uint8_t port, uint8_t word)
+{
+    uint8_t fwd   = (uint8_t)((word >> 0) & 1u);
+    uint8_t back  = (uint8_t)((word >> 1) & 1u);
+    uint8_t left  = (uint8_t)((word >> 2) & 1u);
+    uint8_t right = (uint8_t)((word >> 3) & 1u);
+
+    /* the wire bit -> pin routing and inversion of present_switch below (A1.2(5); node0183), with the port and the word as arguments */
+    (void)am_chipset_joy_pins(m->chipset, port,
+                              (uint8_t)(back  ? 0u : 1u),   /* x  = H  */
+                              (uint8_t)(right ? 0u : 1u),   /* xq = HQ */
+                              (uint8_t)(fwd   ? 0u : 1u),   /* y  = V  */
+                              (uint8_t)(left  ? 0u : 1u));  /* yq = VQ */
+}
+
+static void present_switch(am_pointing_model_t *m)
+{
+    present_switch_on(m, m->sw_port, m->sw);
+}
+#else
 static void present_switch(am_pointing_model_t *m)
 {
     uint8_t fwd   = (uint8_t)((m->sw >> 0) & 1u);
@@ -167,6 +190,7 @@ static void present_switch(am_pointing_model_t *m)
                               (uint8_t)(fwd   ? 0u : 1u),   /* y  = V  */
                               (uint8_t)(left  ? 0u : 1u));  /* yq = VQ */
 }
+#endif
 
 /*
  * The pot pins, all four in one store, and the D9 coherence the
@@ -204,6 +228,11 @@ static void present_pots(am_pointing_model_t *m)
     if ((m->sw & 0x20u) != 0u) {                  /* button 2 -> pin 9 */
         levels = (uint8_t)(levels & ~(uint8_t)(1u << sw_y));
     }
+#ifdef AM_CORES_USB_PAD2
+    if (m->p2 == AM_PTR_P2_OWNED && (m->sw2 & 0x20u) != 0u) {   /* R0578 (TP-5.6): player 2's button 2 -> the first port's pin 9 (OR-ed with the right button) */
+        levels = (uint8_t)(levels & ~(uint8_t)(1u << ptr_y));
+    }
+#endif
 
     (void)am_chipset_pot_pins(m->chipset, levels);
 
@@ -239,6 +268,11 @@ static void present_fire(am_pointing_model_t *m)
     if ((m->sw & 0x10u) != 0u) {                  /* joystick button 1  */
         value = (uint8_t)(value & ~(uint8_t)(1u << (6u + m->sw_port)));
     }
+#ifdef AM_CORES_USB_PAD2
+    if (m->p2 == AM_PTR_P2_OWNED && (m->sw2 & 0x10u) != 0u) {   /* R0578 (TP-5.6): player 2's button 1 -> PA6 + ptr_port (OR-ed with the left button) */
+        value = (uint8_t)(value & ~(uint8_t)(1u << (6u + m->ptr_port)));
+    }
+#endif
 
     (void)am_chipset_fire_pins(m->chipset, value);
 }
@@ -299,9 +333,42 @@ bool am_pointing_post(am_pointing_model_t *m, am_pointing_event_t ev)
         m->btn = (uint8_t)(ev.arg & 0x07u);       /* bits 3-7 reserved */
         return true;
     case AM_PTR_EV_SW:
+#ifdef AM_CORES_USB_PAD2
+        if ((ev.arg & AM_PTR_SW_P2) != 0u) {       /* R0578 (TP-5.2): player 2's word; player 1's untouched */
+            m->sw2 = (uint8_t)(ev.arg & 0x3Fu);
+            return true;
+        }
+#endif
         m->sw = (uint8_t)(ev.arg & 0x3Fu);        /* bits 6-7 reserved */
         return true;
     case AM_PTR_EV_DEV_STATUS:
+#ifdef AM_CORES_USB_PAD2
+        /*
+         * R0578 (ADR-0034 A3.5, A3.6; TP-5.3, TP-5.4, TP-5.11). THE CLASS is bit 1 then bit 3: pointing (bit 1 clear, bit 3 ignored), player 1's switch
+         * (bit 1 set, bit 3 clear: R0471's branch below, unchanged), player 2's switch (bits 1 and 3 set). Player 2's attach makes it the OWNER of the
+         * first port, idempotently (an attach while owned clears nothing); its detach owes the release field. `p2` is the one state that gates (A3.6):
+         * a port has one presenter. THE MOUSE WINS, KEYED ON ITS ATTACH EDGE: a pointing attach arriving while ptr_present is 0 releases an owned port;
+         * a repeat (ptr_present already 1, the 1 Hz floor) changes nothing about p2.
+         */
+        if ((ev.arg & 0x02u) != 0u && (ev.arg & AM_PTR_DEV_P2) != 0u) {
+            if ((ev.arg & 0x01u) != 0u) {
+                if (m->p2 != AM_PTR_P2_OWNED) {
+                    m->p2  = AM_PTR_P2_OWNED;
+                    m->sw2 = 0u;
+                }
+            } else {
+                if (m->p2 == AM_PTR_P2_OWNED) {
+                    m->p2 = AM_PTR_P2_RELEASE;
+                }
+                m->sw2 = 0u;
+            }
+            return true;
+        }
+        if ((ev.arg & 0x02u) == 0u && (ev.arg & 0x01u) != 0u && !m->ptr_present && m->p2 == AM_PTR_P2_OWNED) {
+            m->p2  = AM_PTR_P2_RELEASE;            /* the mouse's attach EDGE: the first port returns to it after one release field */
+            m->sw2 = 0u;
+        }
+#endif
         /*
          * The attached flag GATES NOTHING (A1.2(13)): the model presents
          * whatever the device reports, exactly as the keyboard bridge's
@@ -339,7 +406,24 @@ void am_pointing_model_field(am_pointing_model_t *m)
         return;
     }
 
+#ifdef AM_CORES_USB_PAD2
+    /*
+     * R0578 (TP-5.5, TP-5.7): the first port by its owner. OWNED: player 2's word is its only presentation this field; the pointing device's pend is
+     * HELD, not stepped. RELEASE: the all-open word ONCE, FIRST, then the pointing device's motion steps from that neutral phase (no jump between the
+     * mouse's last phase and the neutral word is ever counted), then the port is the pointing device's again. NONE: R0471's presentation.
+     */
+    if (m->p2 == AM_PTR_P2_OWNED) {
+        present_switch_on(m, m->ptr_port, m->sw2);
+    } else {
+        if (m->p2 == AM_PTR_P2_RELEASE) {
+            present_switch_on(m, m->ptr_port, 0u);
+        }
+        expand_motion(m);
+        m->p2 = AM_PTR_P2_NONE;
+    }
+#else
     expand_motion(m);
+#endif
     present_switch(m);
     present_pots(m);
     present_fire(m);

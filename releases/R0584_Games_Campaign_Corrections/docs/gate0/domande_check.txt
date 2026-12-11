@@ -1,0 +1,178 @@
+R0584 - CONTROLLO DI domande.txt (agente nuovo, 2026-12-10). Nessun altro file toccato, nessun commit.
+Metodo: ogni cifra ricalcolata da evidence/regression_results.txt, e_rows.txt e dai summary in
+/home/francesco/aminds-build/r0584-scratch/runs/; ogni fonte riletta nei file (AHRM txt, emusrc, ADR).
+
+VERDETTO: PASS WITH CHANGES. Le cifre della bozza sono giuste; i testi delle domande reggono. Ci sono 3 errori di
+fatto (Q8, Q2/t2, t3) e 4 punti che fanno apparire piu' di quanto e' stato misurato (Q1c, Q5b, Q5 sulla figura,
+regressione). Cambi esatti in fondo.
+
+=====================================================================================================
+1. CIFRE
+=====================================================================================================
+CONFIRMED  Desert Strike: 88 fields da 13150 (regression_results.txt: c_desert_strike F_base_vs_fix_diff=88
+           first_field=13150; la run di attribuzione d_cop_c_desert_strike con AM_COPFIX da solo da' 88 / 13150
+           identico: run_d1.out; chain2.sh passa AM_COPFIX=1 a jobs_d1; job3.sh non esporta nient'altro). Il
+           titolo e' OK nella campagna (pass2_A3.txt: "OK ... 28000 fields"). Desert Strike non usa la porta 1
+           (0 righe "pad" nello script), quindi PAD2 non confonde l'attribuzione.
+           NOTA: misurato su 14000 field (la campagna ne ha fatti 28000): 88 e' il valore a quell'orizzonte.
+CONFIRMED  State of the Art campo 432 (11071 di 12800 diversi), Capricorn One campo 1076 (10924 di 12000): e_rows.txt.
+CONFIRMED  Impossible Mission II 1502 da 8501: sia c_impossible_mission_2 (tutte le correzioni, E esclusa) sia
+           d_noenv_c_impossible_mission_2 (nessuna correzione, solo build PAD2) danno 1502 / 8501. Attribuzione a C
+           CORRETTA, e la spiegazione e' questa: lo script (scr_impossible_mission_2.g.txt) apre con "pad status 11"
+           e usa "joy sw 0x40/0x50" (porta 1, 15 volte); la base di confronto e' la build della campagna SENZA
+           PAD2, la build di scratch ha la macro. Non e' un effetto del codice della porta 1 con la macro spenta:
+           e' la differenza "macchina senza porta 1" contro "macchina con porta 1" sullo stesso script. Con la
+           macro spenta (default del Riferimento e degli esportatori) nulla cambia. domande.txt NON lo spiega (vedi cambi).
+CONFIRMED  34 run: 35 righe in regression_results.txt = 3 accettazione + 9 R0565 + 23 "c_"; la 23-esima e'
+           c_super_hang_on (rc=2, nessun verdetto). 34 completate. Tutte PASS/PASS, F-line fixref=fixnew.
+WRONG      "18 di 22 invariati" (t3 sez. 0: "22 run (18 unchanged...)"; non e' in domande.txt). I titoli "c_" completati
+           sono 22: INVARIATI 16 (after_burner_ii, altered_beast, bubble_bobble, bomb_jack, batman, blood_money,
+           dan_dare_3, die_hard_2, first_samurai, r_type_2, samurai, speedball_2, strider, wings_of_fury,
+           giana_sisters, turbo_outrun); CAMBIATI 6 (crazy_cars_2, overlander, live_and_let_die, rainbow_islands =
+           i 4 voluti; desert_strike e impossible_mission_2 = i due da spiegare). 18 = 22 - 4 voluti, non gli invariati.
+CONFIRMED  Acceptance set invariata: workbench_13, capricorn_one, state_of_the_art: golden_vs_fixref_F_diff=0,
+           F_base_vs_fix_diff=0, cophit_lines=0.
+CONFIRMED  R0565: 9 titoli, tutti 0 cambiati.
+CONFIRMED  Colpi del Copper in $1C0-$1FC: rainbow $1FA, desert $1E6 (3 righe stampate), giana $1C2, turbo $1E0
+           (fix_new.err). LIMITE: AM_COPCNT stampa solo i primi tre colpi; Desert ne ha 3 (il tetto), quindi "solo
+           $1E6" e' i primi tre, non tutti. E la forma STRETTA ($1FA) non e' stata mai eseguita su nessun titolo: "la
+           stretta tocca solo Rainbow Islands" e' un'inferenza dagli offset stampati, non una misura.
+CONFIRMED  Pin: WinUAE 975a167c = 5.0.0 (memoria aminds_winuae_vamiga_reference_policy.md; GATE0_RESEARCH_PROTOCOL.md:213);
+           vAmiga 7ae95310 NON e' nel file di memoria ma e' nel repo come pin usato: R0549 (adr_0036_a3.md:158),
+           R0556 (adr_0036_a4.md:31), COMPONENTS_ON_CORES_MILESTONE_STATE.md, e il SHA intero
+           7ae9531039c54669eb821e748220652a3854d34b in R0563 t1 e R0565 evidence/emulator_reading.txt.
+           I file letti (emusrc) sono quelli ai pin.
+
+=====================================================================================================
+2. FONTI
+=====================================================================================================
+CONFIRMED  D, nessuno dei due ferma una MOVE a $1C0-$1FC o $1FA. WinUAE custom.cpp:8204-8213 test_copper_dangerous
+           (soglia 0x40 con copcon&2 e OCS... in realta' "ecs_agnus ? 0 : 0x40", altrimenti 0x80); vAmiga
+           Copper.cpp:395-402 e CopperEvents.cpp:141-144 (controllo prima dello skip). Riletti sui file: giusto.
+           I due offset del Copper junk: $4BFA & $1FE = $1FA. Il resto del "Copper junk" (le parole sono codice di
+           avvio del gioco) e' un'inferenza dal decodificare le parole (LEA/CLR/MOVE #,$9A(a0)...): l'excerpt mostra
+           le parole, non che siano il codice di avvio gia' eseguito. Da dire "sembrano".
+CONFIRMED  B, nodo 014B (ahrm_adcd21/txt/node014B.txt): testo "CIAA selected when A12 low, A13 high; CIAB when
+           A12 high, A13 low"; "All other bits are don't cares"; indirizzi BFEr01 / BFDr00; pattern binari
+           "101x xxxx xx01 rrrr xxxx xxx0" (CIAA) e "...xx10... xxx1" (CIAB). Letti bit per bit: CIAA ha A13=0,A12=1
+           (opposto al testo) E A0=0 (pari; il testo e BFEr01 dicono dispari). Gli schemi sono scambiati sia in
+           A13/A12 sia in A0.
+WRONG      t2 sez. B dice: "i pattern: their odd/even byte lanes agree with the prose: CIAA odd, CIAB even". FALSO:
+           il pattern stampato dice CIAA xxx0 (pari) e CIAB xxx1 (dispari), il contrario del testo e di BFEr01. Gli
+           schemi hanno le etichette CIAA/CIAB scambiate per intero. Q2 dice solo "(A13/A12)": e' incompleto, non falso.
+           Non cambia la raccomandazione (testo e due indirizzi concordano tra loro e con la mappa); va corretto il
+           motivo nel testo di t2/t4.
+CONFIRMED  E, nodi 00E4, 00E5, 00F2: nessuno dice che un dato AUDxDAT scritto prima dello stop del DMA si scarta o
+           resta. 00F2 dice "the first data word must be thrown away" e "pbufld1: Load output buffer from holding
+           latch written to by AUDxDAT" (non citato in t2: c'e' un "holding latch", ma resta silenzioso sullo stop).
+           LIMITE NON DETTO: "letto per intero" vale per il testo. La Figura 5-8 non e' nel corpus testuale; la
+           lettura ratificata (ADR-0029 D2, tabella archi) la mostra con l'arco 001->101 condizionato da
+           AUDxON.AUDxDAT, cioe' con il dato come CAUSA dell'arco, che e' il comportamento attuale. Questo e' vicino
+           al contrario di una fonte a favore della correzione. La conclusione "resta aperto" regge, ma la frase
+           "non dicono ne' l'uno ne' l'altro" va completata con la figura.
+CONFIRMED  A, "OR dei due livelli": WinUAE disk.cpp:3600-3606 (prev_data&0x80)==0 || (data&0x80)==0 -> motore
+           acceso, altrimenti se prev alto -> spento; vAmiga FloppyDrive.cpp:1426-1437 "!oldMtr || !newMtr ->
+           switchMotorOn, else if oldMtr -> switchMotorOff". Identiche, solo sul fronte di discesa di SEL.
+           "Stessa origine" e' provata dal commento di vAmiga ("from SAE / UAE"); la riga di WinUAE ha il suo
+           commento "tested ... on real Amiga 1200". Sequenze standard: $7F,$77 (basso,basso: on) e $FF,$F7
+           (alto,alto: off) invariate: giusto. ADR-0061 :286-290 e src/machine/am_drive.c:940 come citati.
+           Lettere di emendamento libere: ADR-0061 A3 e' l'ultima (A4 ok), ADR-0016 ha solo A1 (A2 ok),
+           ADR-0034 ha A3 (A4 ok), ADR-0027 ha A1 (A2 ok).
+WRONG      Q5 b: "convenzione dichiarata (regola dat_written di WinUAE)". La prova di scratch (AM_AUDDATFIX) azzera
+           datpend al passaggio 000->001; la regola di WinUAE (audio.cpp:2433-2436) e' un'altra: il flag si imposta
+           solo se il DMA del canale e' attivo, e dat_written ha altre pulizie (:1876,:1897,:2404). Non sono la
+           stessa cosa, e vAmiga non e' stato letto per E (t2 E: "not read"). E' la stessa trappola di D: il nome
+           "regola da WinUAE" attaccato a una regola che e' della prova. Q5 b va riscritta.
+
+=====================================================================================================
+3. RISPETTA LE RISPOSTE DI PRIMA
+=====================================================================================================
+D ("b: regola da WinUAE/vAmiga"): Q1 e' formulata con onesta': dice subito che la regola non esiste, non propone
+  b/c come "la sua scelta", la raccomandata (a) e' coerente con il §6.4 e con la sua frase "presa ai commit fissati".
+  Le opzioni b e c sono presentate come deroga esplicita al §6.4 (che la sua "b" prevedeva: "con una sua deroga
+  esplicita"). RISERVA: la sua "b" ammetteva la deroga solo per una regola presa da WinUAE/vAmiga; b e c qui sono
+  regole del campaign non sorrette da quelle fonti, quindi non sono "la sua b": e' una scelta nuova. Q1 lo dice
+  ("non e' quello che hai deciso con 'b'"). Va bene.
+E ("a: prima la fonte"): rispettata (E fuori). Con la riserva sulla Figura 5-8 sopra e la correzione di Q5 b.
+"Rainbow dove: a: nella release delle piccole": Q1 a la porta fuori da R0584 se la ricerca non trova la regola; e' una
+  deviazione da quella risposta, ma resa esplicita dalla domanda. OK.
+
+=====================================================================================================
+4. COSA MANCA O FUORVIA
+=====================================================================================================
+(a) Q8: la frase "(l'ELF base, letto: SC1 e SC2 daranno DIFFERS)" e' SBAGLIATA come scritta. t3 sez. 3: l'ELF base e'
+    stato letto con nm, il controllo NON e' stato eseguito ("this is an estimate"); SC2 previsto DIFFERS per B; SC1
+    solo SE D entra, e la raccomandata di Q1 e' D fuori. Inoltre sitting_plan.txt dice "opzionale, domanda Q8" per una
+    riga di gioco (Crazy Cars II): Q8 non ha quell'opzione (due righe / una riga Spooky).
+(b) Q1 c: "tocca Giana e Turbo Outrun" si legge come "li cambia". t3: li COLPISCE ($1C2, $1E0) senza cambiare un
+    field. Dire cosi', perche' il confronto fra b e c sta proprio qui. Anche: la forma stretta non e' stata eseguita.
+(c) C (Q4): manca una riga che spiega a lui perche' un titolo cambia con la macro: IM2 e Live and Let Die cambiano
+    (a 8501 e 1752) perche' i loro script usano la porta 1; con la macro spenta nulla.
+(d) Regressione: "l'insieme di accettazione non cambia nemmeno un campo" e' vero; dire anche che i titoli sono 34 e
+    che Super Hang-On non e' stato eseguito (errore di script, non verdetto) cosi' non si legge "tutto passato".
+(e) Q7: "B e' una decodifica" e' un GIUDIZIO. La regola 13 (CONCURRENT_RELEASE_PROTOCOL.md:136-141) scatta "solo con
+    nuova architettura o nuovo stato CPU". B cambia la mappa (ADR-0016 A2) ma non aggiunge stato, ne' unita', ne'
+    una riga di tabella; ADR-0016 e' pero' "architettura" nel senso del §6.3 (per questo serve la sua approvazione
+    in Q2). Il testo di Q7 lo dichiara gia' ("B chiede la TUA decisione") ma non dice che la distinzione e'
+    nostra. Aggiungere una frase; l'opzione b resta a sua disposizione. Raccomandazione a: sostenibile.
+(f) Q6 non ha il "Perche'" delle altre; t4 (riga 6-8) rimanda alla "Q2 of domande.txt": la domanda e' Q6.
+(g) Intestazione "Bozza: la fa partire l'agente, non e' ancora stata posta": togliere prima di porla.
+(h) Q1, "le parole che il Copper esegue sono il codice di avvio del gioco, gia' eseguito dalla CPU": e' [inferred]
+    in t2 ma e' scritto come fatto. Scrivere "sembrano".
+
+=====================================================================================================
+5. OPZIONI E RACCOMANDAZIONI
+=====================================================================================================
+Q1 a/b/c: mutuamente esclusive, autonome. Raccomandazione a coerente con §6.4, §6.5.
+Q2 a/b: ok. a coerente con §6.3 (e' la sua approvazione), §6.4 (fonte primaria: nodo 014B), §6.5. Nota: il caso
+  A13=A12 resta come oggi; coerente.
+Q3 a/b: ok; a e' una convenzione emendata, con fonte di classe "software originale" (ADR-0036 A1) e due emulatori
+  concordi (ma una sola origine). Dire "una sola origine" anche nella domanda e' gia' fatto in A.
+Q4 a/b: ok. a: Riferimento di default invariato (macro). Verificato: tutte le run usano la build PAD2 e i golden
+  restano uguali.
+Q5 a/b: a regge; b da riscrivere (sopra).
+Q6 a/b: ok.
+Q7 a/b: ok; vedi (e).
+Q8 a/b: ok dopo la correzione di (a).
+
+=====================================================================================================
+6. CAMBI ESATTI AL TESTO
+=====================================================================================================
+domande.txt
+ 1. Riga 1: togliere " Bozza: la fa partire l'agente, non e' ancora stata posta."
+ 2. Voce B (elenco iniziale): sostituire
+      "e i due schemi binari sono scambiati rispetto al testo (A13/A12); seguo il testo e i due indirizzi."
+    con
+      "e i due schemi binari stampati hanno CIAA e CIAB scambiati (sia in A13/A12 sia in A0) rispetto al testo e ai due
+       indirizzi; seguo il testo e i due indirizzi."
+ 3. Voce C: aggiungere in coda: " Con la macro un titolo che usa la porta 1 cambia (Live and Let Die; Impossible
+    Mission II, il cui script usa 'pad status 11'): e' la porta 1 che c'e' o non c'e', non un altro difetto. Senza
+    macro, nessun titolo cambia."
+ 4. Voce D: sostituire "ho visto che le parole che il Copper esegue sono il codice di avvio del gioco, gia' eseguito
+    dalla CPU: la vera ragione ... puo' essere un'altra." con "le parole che il Copper esegue sembrano il codice di
+    avvio del gioco (lettura mia, non provata); la vera ragione per cui sul vero Amiga non succede puo' essere un'altra."
+ 5. Voce E: dopo "NON dicono che un dato audio ... (ne' che resti)" aggiungere: "La Figura 5-8 e' un disegno che il
+    testo non contiene; la lettura ratificata (ADR-0029 D2) mostra l'arco 001->101 condizionato dal dato AUDxDAT, cioe'
+    il comportamento di oggi, senza dire nulla sullo stop del DMA."
+ 6. Voce Regressione: sostituire "l'insieme di accettazione non cambia nemmeno un campo." con "34 titoli in
+    confronto con il Riferimento e con la macchina senza correzioni: l'insieme di accettazione non cambia nemmeno un
+    campo; Super Hang-On non e' stato eseguito (errore del mio script, nessun verdetto)."
+ 7. Q1 c: sostituire "e tocca Giana e Turbo Outrun; la stretta tocca solo Rainbow Islands." con "e colpisce
+    Giana ($1C2) e Turbo Outrun ($1E0) senza cambiare un field; la stretta, che non ho eseguito, dagli offset
+    stampati colpirebbe solo Rainbow Islands. (Desert Strike: 88 field misurati in 14000.)"
+ 8. Q5 b: sostituire "(regola dat_written di WinUAE)" con "(la prova: azzerare il dato in attesa all'avvio del DMA;
+    WinUAE ha una regola vicina ma non uguale, dat_written solo a DMA attivo; vAmiga non letto per questo caso)".
+ 9. Q6: aggiungere "Perche' a: e' la forma di R0565 (la sua Q1 di allora); una sola ripetizione di base piu' patch
+    e una sola etichetta."
+10. Q7: dopo "(B e' una decodifica, D usa lo stato HALTED che c'e' gia')" aggiungere "(e' un mio giudizio: la mappa e'
+    architettura per il §6.3, per questo B e' una tua decisione; non aggiunge stato ne' componenti)".
+11. Q8 "Perche' a": sostituire "(l'ELF base, letto: SC1 e SC2 daranno DIFFERS)" con "(letto con nm l'ELF base, controllo
+    non eseguito: previsto DIFFERS su SC2 per B, su SC1 solo se D entra)".
+
+altri file (non domande.txt)
+12. t3_regression_cost.txt sez. 0: "22 run (18 unchanged; ...)" -> "22 run (16 unchanged, 6 changed: the four
+    intended plus desert_strike and impossible_mission_2)".
+13. t2_sources.txt sez. B: cancellare "(their odd/even byte lanes agree with the prose: CIAA odd, CIAB even)" e
+    scrivere "(the printed patterns have CIAA and CIAB exchanged, in A13/A12 and in A0)". t4 A2.x se ripete la frase.
+14. t4_adr_drafts.txt riga 6-8: "Q2 of domande.txt" -> "Q6 of domande.txt".
+15. sitting_plan.txt: togliere "opzionale, domanda Q8" per la riga Crazy Cars II, o aggiungere l'opzione a Q8.

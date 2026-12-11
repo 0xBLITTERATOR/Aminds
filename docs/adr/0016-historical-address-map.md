@@ -1,6 +1,6 @@
 # ADR-0016: The Historical Address Map — Region Decode, the Reset Overlay, and Storage Ownership
 
-**Status:** Accepted — **RATIFIED by Francesco in writing, 2026-08-24,
+**Status:** Accepted — **AMENDED by Amendment A2 (R0584), RATIFIED by Francesco 2026-12-10** ("a: approvo, con la lettura (Recommended)"; "a: come oggi, due righe (Recommended)"): the CIA block repeats by A13/A12, H-M2 closed for it (CC-49), annotated in place. **RATIFIED by Francesco in writing, 2026-08-24,
 "così come scritta"** ("Ratifica Francesco — Memory System +
 Configurazione Macchina", §1), explicitly INCLUDING the U16
 implication below. History of the acceptance: adopted under his live
@@ -102,8 +102,8 @@ H-items for what the sources do not settle.
    | $080000–$0FFFFF | UNMAPPED | UNCONDITIONED | F-M1 "Extended chip RAM" — deliberately left undecoded in the A500 reference config *[R0565, ADR-0016 Amendment A1, RATIFIED 2026-11-22: CHIP (repeat, address AND $7FFFF), ARBITRATED, CC-46]* |
    | $100000–$1FFFFF | UNMAPPED | UNCONDITIONED | F-M1 "Reserved. Do not use." *[R0565, ADR-0016 Amendment A1: CHIP (repeat, address AND $7FFFF), ARBITRATED, CC-46]* |
    | $200000–$9FFFFF | DEVICE_PLACEHOLDER (autoconfig, unclaimed) | UNCONDITIONED | F-M1 "Primary 8 MB Auto-config space" |
-   | $A00000–$BEFFFF | UNMAPPED | UNCONDITIONED | F-M1 "Reserved. Do not use." |
-   | $BF0000–$BFCFFF | UNMAPPED | UNCONDITIONED | **no row at all in node00D3** — follows H-M1 by default rather than by decision (C5 note c) |
+   | $A00000–$BEFFFF | UNMAPPED | UNCONDITIONED | F-M1 "Reserved. Do not use." *[R0584, ADR-0016 A2: read as a rule for software (node00D3), not a statement that the decode refuses; with A23-A21 = 101 the block repeats the CIA windows by A13/A12 (node014B), corners UNMAPPED]* |
+   | $BF0000–$BFCFFF | UNMAPPED | UNCONDITIONED | **no row at all in node00D3** — follows H-M1 by default rather than by decision (C5 note c) *[R0584, ADR-0016 A2: $BF0000–$BFCFFF resolves by A13/A12 when A23-A21 = 101; only A13 = A12 is UNMAPPED (CC-49)]* |
    | $BFD000–$BFDFFF | DEVICE_PLACEHOLDER (CIA-B, unclaimed) | UNCONDITIONED (H-M4) | F-M1 "8520-B (even-byte addresses)"; the $100 register-select stride (BFD000, BFD100, … BFDF00 — node012E); the full-page bound is a CONVENTION where it exceeds the printed `BFD000–BFDF00` row (C5 note b) |
    | $BFE000–$BFEFFF | DEVICE_PLACEHOLDER (CIA-A, unclaimed) | UNCONDITIONED (H-M4) | F-M1 "8520-A (odd-byte addresses)"; stride BFE001, BFE101, … BFEF01; same bound convention |
    | $BFF000–$BFFFFF | UNMAPPED | UNCONDITIONED | gap after the CIA rows — H-M1 |
@@ -355,6 +355,8 @@ H-items for what the sources do not settle.
 
   *[R0565, ADR-0016 Amendment A1, RATIFIED 2026-11-22: H-M2 is re-decided for $080000-$1FFFFF only - chip RAM repeats there (CC-46); every other window keeps H-M2.]*
 
+  *[R0584, ADR-0016 Amendment A2, RATIFIED 2026-12-10: H-M2 is closed for the CIA block - with A23-A21 = 101, A13/A12 select the CIA window across $A00000-$BFFFFF (CC-49 keeps the corners A13 = A12 UNMAPPED); open for every other window.]*
+
 ## Future Implications
 
 - **Custom Chipset milestone**: claims the $DFF000 window (registers)
@@ -373,6 +375,8 @@ H-items for what the sources do not settle.
   resolver's table absorbs aliases without interface change.
 
   *[R0565, ADR-0016 Amendment A1: partly discharged - the chip RAM repeat through $1FFFFF is decided as CC-46 (his Q2 a); H-M2 stands elsewhere.]*
+
+  *[R0584, ADR-0016 Amendment A2: discharged for the CIA block - the CIA windows repeat by A13/A12 (CC-49 for the corners); the resolver's fold is a step before the CIA decode, the table unchanged.]*
 
 ## Amendment A1 (R0565) — with 512 KB of chip RAM, a CPU access in $080000-$1FFFFF is a chip RAM access at (address AND $7FFFF) (bug C, *Toki*; H-M2 re-decided for this range; convention CC-46)
 
@@ -475,3 +479,102 @@ The trainer's writes are lost and the game jumps into zeros. H-M2, *"no mirrors 
 His words, as received (2026-11-22, `docs/gate0/risposte.md`, "Advance ratification"): *"ok ratifico a priori tutto quello che avrai da richiedermi al punto 2"*. Within their bounds they ratify the following.
 
 This text, with CC-46 and its trigger (his Q2 a). Two decisions were added at Gate 1, and both are within Q2 a. The overlay is not repeated: Q2's "address AND $7FFFF" read with H-M6, already ratified, which bounds the overlay to one image at $000000. The storage helpers share the decode, a design choice of the model's instruments, not a hardware question.
+
+## Amendment A2 (R0584, RATIFIED by Francesco 2026-12-10) — the CIA address block repeats: with A23-A21 = 101, A13/A12 select the CIA window (H-M2 closed for the CIA block; convention CC-49)
+
+Status: RATIFIED by Francesco 2026-12-10 (his Q2 "a: approvo, con la lettura (Recommended)" and Q3 "a: come oggi, due righe (Recommended)", releases/R0584_Games_Campaign_Corrections/docs/gate1/risposte_ratifica.txt); placed 2026-12-10 at R0584's Gate 3; IMPLEMENTED on the host at Gate 3; NOT frozen (Gate 5).
+A1 (R0565, chip RAM repeat, CC-46). Model in force at the placing: Sonnet 5.5.
+His answer that binds it (Gate 0, as received): Q2 "a: sì, approvo (Recommended)" to "ADR-0016 A2: A23-A21 = 101, A13=1/A12=0 CIA-A, A13=0/A12=1 CIA-B;
+A13=A12 come oggi; testo del nodo 014B"; and, in the same file, "A13=A12 come oggi; dare loro righe di registro" (the corners get rows).
+
+A2.1 CONTEXT.
+  ADR-0022's disposition of H-M2 (docs/adr/0022-cia-8520-pair.md:485-492): the don't-cares INSIDE the two 4 KB windows are modelled; the mirrors ACROSS
+  $A00000-$BFFFFF are not, "though both halves come from the same sentence of node014B ... modelling the wider mirrors is a map change that belongs to a map
+  ADR, not a device ADR. H-M2 stays open with that boundary." This is that map ADR. Overlander clears CIA-A's CRA SPMODE with `andi.b #$BF,$BDEE01`, an alias
+  of $BFEE01; the access is unclaimed, the keyboard handshake never ends, the poem page never ends (campaign B2). Machine and Reference agree on the stuck
+  state.
+
+A2.2 DECISION.
+  Let a be a CPU byte cycle's 24-bit address (resolution is per 16-bit cycle and per byte, ADR-0016 U1). With A23-A21 = 101 (the block $A00000-$BFFFFF):
+    A13 = 1, A12 = 0 : the cycle resolves as $BFE000 | (a AND $FFF)   - the CIA-A window, the ODD byte lane answers (ADR-0022 D3, unchanged);
+    A13 = 0, A12 = 1 : the cycle resolves as $BFD000 | (a AND $FFF)   - the CIA-B window, the EVEN byte lane answers (unchanged);
+    A13 = A12        : (0,0) and (1,1) are NOT folded: they resolve as today (UNMAPPED fall-through: reads $0000, writes ignored, class UNCONDITIONED),
+                       convention CC-49, register rows R-CIA-CORNER-00 and R-CIA-CORNER-11 (A2.4, A2.8).
+  Every other bit of a, A20-A14 and A7-A1, is a don't-care (node014B: "All other bits are don't cares"); A11-A8 select the register (unchanged), and A0 stays
+  the lane (ADR-0022 D3, unchanged). A word or long access is two or four byte cycles, each folded alone (CC-1 per-byte resolution unchanged: "Software must use
+  byte accesses to these address, and no other"). The timing class of a folded cycle is the window's: ESYNC (the E clock), because the fold happens BEFORE the
+  class is read. The untimed storage helpers resolve through the same fold (as A1.2 item 2 did for chip RAM: an instrument that read the alias as unmapped
+  while the CPU reads the window would be a dishonest instrument), and answer exactly as they answer for the window itself (they refuse a device window).
+  The fold is the identity on both windows ($BFD000-$BFDFFF has A13,A12 = 0,1; $BFE000-$BFEFFF has 1,0), so the window table's rows are UNCHANGED: the fold is a
+  step before the CIA decode and on the fall-through of the table, not a table row (the mirrors are 128 repeats of two non-contiguous 4 KB windows).
+  WHERE (the narrowest form; the specification's section B fixes it): (1) cia_for_cycle gains a first early-out "A23-A21 != 101 -> no chip" (every CIA address
+  has A23-A21 = 101, so this is a single AND and compare that REPLACES, for the commonest accesses, the two range compares that follow), then the fold; (2)
+  resolve_cycle folds ONLY on its fall-through to UNMAPPED, i.e. only for an address that no table row claimed. No access that hits a table row (chip RAM, ROM,
+  the custom block, the two CIA windows) executes an added instruction in resolve_cycle. No new state.
+
+A2.3 THE NODE'S INTERNAL DISSENT (recorded, not absorbed).
+  node014B prints the binary patterns "CIAA ... 101x xxxx xx01 rrrr xxxx xxx0; CIAB ... 101x xxxx xx10 rrrr xxxx xxx1". Read bit by bit, the CIAA string has
+  A13,A12 = 0,1 AND A0 = 0; the node's own prose ("CIAA is selected when A12 is low, A13 high"; "CIAA communicates on data bits 7-0") and its two addresses
+  (CIAA = BFEr01, CIAB = BFDr00: BFE001 has A13 = 1, A12 = 0 and A0 = 1; BFD000 has A13 = 0, A12 = 1 and A0 = 0) say the opposite in BOTH fields. The printed
+  patterns have CIAA and CIAB exchanged as a pair, in A13/A12 and in A0 (the ADR-0022 D3 reading of A0 as "a paired label transposition" is the same
+  observation, made earlier for A0 alone). The decode follows the prose and the two addresses, which agree with each other, with the machine's two windows,
+  with the 68000's byte lanes (odd = /LDS = D7-0 = CIA-A) and with both pinned emulators; the patterns are the dissent. Register row R-CIA-NODE014B-PATTERN.
+
+A2.4 THE CORNERS (his decision: as today; rows, not decisions).
+  The node's prose says one chip per single-select case and nothing about A13 = A12.
+  R-CIA-CORNER-00 (A13 = A12 = 0): the machine keeps UNMAPPED (no chip; read $0000, write ignored). BOTH pinned emulators instead serve both chips by byte lane
+  (WinUAE 975a167c cia.cpp:2412-2418 "case 0: ... v = (addr & 1) ? ReadCIAA(r, &flags) : ReadCIAB(r, &flags)", and the write twin cia_bput at :2554 ff. (the select at :2575); vAmiga 7ae95310
+  Memory.cpp:2239-2240 "case 0b00: return a0 ? ciaa.peek(reg) : ciab.peek(reg)"): odd CIA-A, even CIA-B (WinUAE's byte WRITE, cia_bput :2575-2582, does not use the lane at all: it writes CIA-B when A13 = 0 and CIA-A when A12 = 0, so A13 = A12 = 0 writes BOTH chips, and vAmiga's pokeCIA8 (Memory.cpp:2333-2341: selA = (addr & 0x1000) == 0, selB = (addr & 0x2000) == 0) also writes BOTH chips there, ignoring the lane; its single-select writes also ignore A0, a lane difference from ADR-0022 D3 that predates R0584 and is untouched). A program that reached CIA-A through, say, $B90001 would
+  work in both emulators and not here. Trigger: a title that does it, or a hardware read of an address with A13 = A12 = 0 in the block on an A500.
+  R-CIA-CORNER-11 (A13 = A12 = 1): the machine keeps UNMAPPED. Both emulators return bus residue (the CPU's prefetch word) and select no chip (WinUAE :2436-2444
+  "case 3"; vAmiga :2248-2250 "case 0b11"); the machine's $0000 differs from the residue as ADR-0022 D3's wrong-parity placeholder already does. Trigger: as above.
+  Both rows' wording says: the decision "as today" is his (Q2 a); the rows carry the emulators' disagreement so that a later reader does not meet it by surprise.
+  Convention CC-49: the two corners resolve as UNMAPPED (UNCONDITIONED, $0000, writes ignored). Trigger: the rows' own.
+
+A2.5 SOURCES AND CLASS.
+  [established] node014B (F 8520 Complex Interface Adapters, Hardware Connection Details): "The system hardware selects the CIAs when the upper three address bits are
+  101. Furthermore, CIAA is selected when A12 is low, A13 high; CIAB is selected when A12 is high, A13 low. ... Address bits A11, A10, A9, and A8 are used to
+  specify which of the 16 internal registers you want to access. ... All other bits are don't cares. ... CIAA = BFEr01; CIAB = BFDr00. Software must use byte
+  accesses to these address, and no other." (read in place at Gate 1: /home/francesco/ahrm_adcd21/txt/node014B.txt.)
+  [hypothesis-grade, concordant on the single-select cases] vAmiga 7ae95310 Memory.cpp:871-876 (pages $A0-$BE are CIA_MIRROR, $BF is CIA: the whole block
+  reaches the CIA code) and :2231-2253 (peekCIA8: sel = A13..A12, odd/even); WinUAE 975a167c cia.cpp:2377-2390 (cia_chipselect: (addr >> 12) & 3) and :2412-2444
+  (cia_bget), the bank mapped over the whole block. They agree with the prose on the two single-select cases; they differ from the machine on the corners (A2.4).
+  Original software: Overlander (the keyboard handler's alias $BDEE01).
+  [established, and in tension with the above: read in place at Gate 2, /home/francesco/ahrm_adcd21/txt/node00D3.txt, Appendix D "A1000, A500 and A2000 Memory
+  Map"] the row "A0 0000 - BE FFFF  Reserved. Do not use." (ADR-0016 D1 note c already cites it, 0016:106), then "BF D000 - BF DF00  8520-B (access at even-byte
+  addresses only)" and "BF E001 - BF EF01  8520-A (access at odd-byte addresses only)". The two nodes do not say the same thing about $A00000-$BEFFFF: the memory map
+  says software must not use it; node014B says what the decode does with the upper three bits 101 and A13/A12. THE READING DECLARED (ours, [inferred]): node00D3's
+  row is a rule for SOFTWARE ("Do not use"), not a statement that the hardware refuses the access; node014B is the statement of what the address decode does. The two
+  are not contradictory on that reading: Overlander uses an address the map tells programmers to avoid, and the hardware (by node014B and by both pinned
+  emulators) answers it. The tension is recorded here, as the dissent of A2.3 is, and not decided by the machine: a reader who takes node00D3's row as "the decode
+  refuses" would conclude that the unmapped fall-through is the historical behaviour, and the amendment would then be a convention (class "original software",
+  Overlander), not a reading of the manual.
+  CLASS OF THE AMENDMENT: the manual's DECODE SENTENCE (node014B: "a source's sentence the machine implemented half"), read against node00D3's reserved row as declared
+  above; not a convention beyond the sources (contrast CC-46, CC-49) on that reading. What remains his is the MAP CHANGE (6.3) and the corners' decision, both asked in Q2
+  and Q3, and, new at Gate 2, that reading of node00D3's row (Q2).
+
+A2.6 H-M2 AND THE TEXTS ANNOTATED.
+  node00D3's row "A0 0000 - BE FFFF Reserved. Do not use." is named in the annotations below as the software rule against which A2 is read (A2.5); the annotation of
+  D1 note c says so in one clause.
+  ADR-0016's H-M2 (:356, :375): annotated "closed for the CIA block by A2 (R0584); open for every other window". ADR-0022's H-M2 disposition (:485-492): annotated
+  "[R0584, ADR-0016 A2: the mirrors across $A00000-$BFFFFF are modelled; the boundary stands for the corners R-CIA-CORNER-00/-11]". ADR-0022's own amendments stay A1
+  (R0561) and A2 (R0565). ADR-0016 D1's rows are unchanged; D1 note c ("$BF0000-$BFCFFF named in no row") is annotated: "$BF0000-$BFCFFF resolves by A13/A12 when
+  A23-A21 = 101 (A2); only A13 = A12 is UNMAPPED". include/aminds/am_memory.h's map description (:375-376 area) gains the repeat as a comment, in both trees.
+  Code, both trees, src/machine/am_memory.c (Reference: reference/src/machine/am_memory.c, same functions): the fold function, its two call sites (A2.2 WHERE), the
+  comments of cia_for_cycle (:274 ff.) and of the window rows (:139-140) annotated.
+
+A2.7 TIMING AND TESTS (named here, specified in section B): byte reads and writes at $BDEE01, $BFEE01, $B9EE00 (the CIA-B alias) and a 4,096-address differential
+  of alias against canonical (state equality), the corners unchanged, both wrong parities, the class ESYNC of the alias, the outside-the-block neighbours
+  ($9FE201, $DFE201), the storage helpers, the bench posture; mutants: fold off, lanes swapped, fold on the corners, fold in one site only, guard widened.
+
+A2.8 REGISTER (written at the freeze): R-CIA-CORNER-00, R-CIA-CORNER-11, R-CIA-NODE014B-PATTERN (new); H-M2's rows annotated (CORRECTNESS_CAMPAIGN_STATE.md:394,
+  CUSTOM_CHIPSET_MILESTONE_STATE.md:584, HISTORICAL_BOOT_MILESTONE_STATE.md:197: "closed for the CIA block by ADR-0016 A2, R0584"); R-DM-GAMES gains "B corrected".
+
+A2.9 ALTERNATIVES.
+  (a) Fold every access with A23-A21 = 101 regardless of A13/A12 (all of $A00000-$BFFFFF to one window): rejected, it contradicts the node's own select rule and the
+  emulators. (b) Serve the corners as the emulators do (00: both chips by lane): NOT adopted, his Q2 a keeps them as today; recorded as a row so that adopting it is a
+  later one-line decision. (c) A second window table of the 256 repeated pairs: rejected, 256 rows against one fold, and the table is the one spelling of the map.
+  (d) A fold ahead of the table loop (Gate 0's scratch form): not rejected, the specified FALLBACK form (section B), kept for Gate 3 to measure; the primary form costs
+  nothing on a table hit. (e) Leave H-M2 open and patch Overlander's input: not possible (the access is the game's own).
+
+A2.10 QUESTION FOR FRANCESCO: Q2 of docs/gate1/ratification_questions.txt.

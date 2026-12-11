@@ -279,6 +279,9 @@ static void group_b_mechanism(void)
           "\"a selected drive\" drives these lines (node01AA)");
 
     /* --- the motor latch (C-DM11) --- */
+    /* [R0584 (ADR-0061 A4, RATIFIED 2026-12-10): C-DM11 is amended to C-DM11' - the latch takes ON if MTRXD* was low in the previous pin state OR is
+     * low in the new one. The assertions below (high before, low after: ON; low while already selected: nothing) are still true; the cases the
+     * amendment adds are R0584's own (releases/R0584_Games_Campaign_Corrections/tests/host/test_camp_a_motor.c).] */
     prb(m, PRB_IDLE);            /* the latch first - see df0_power's note */
     wr8(m, CIAB_DDRB, 0xFFu);
     prb(m, PRB_IDLE);

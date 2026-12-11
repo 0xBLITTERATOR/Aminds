@@ -1,0 +1,37 @@
+R0584 - GATE 2 FINDINGS APPLIED. 2026-12-10. Texts and specs only: no src/, reference/ or docs/adr/ change, no emulator run. The rules do not change.
+Findings of docs/gate2/review.txt (PASS WITH CHANGES; SHOULD 1-6, NIT 7-11). Files: AMD = docs/gate1/adr_amendments.txt; SPEC = specs/spec.md;
+REL = R0584_Games_Campaign_Corrections.md; RQ = docs/gate1/ratification_questions.txt.
+
+1 [SHOULD] node00D3's reserved row. APPLIED. node00D3 read in place (/home/francesco/ahrm_adcd21/txt/node00D3.txt): "A0 0000 - BE FFFF Reserved. Do not use.",
+  then "BF D000 - BF DF00 8520-B (even)", "BF E001 - BF EF01 8520-A (odd)". AMD A2.5: the row quoted, the tension named, the reading DECLARED ([inferred]: a rule for
+  software, not "the decode refuses"; node014B says what the decode does), the consequence if he reads it the other way (A2 would be a convention from Overlander and
+  the emulators); the class sentence softened to "the manual's decode sentence, read against node00D3's reserved row". AMD A2.6: one paragraph naming the row in the
+  annotations (D1 note c). REL: a note under "ADRs touched". RQ Q2 states the reading and asks for it (a/b/c).
+2 [SHOULD] Process order and the model record. APPLIED. REL Status (Gate 2 done, applied, then the fresh check, then him once), Next (reordered), and a new Model
+  bullet "the model of each Gate": Gates 0-1 Sonnet 5.5; Gate 2 REQUESTED with model: sonnet by the orchestrator, the reviewer's own note claims Opus 5.5 "by the
+  coordinator's brief", which is not what was requested; the session cannot observe the serving model; recorded as the reviewer's claim, not fact; new deviation D-6.
+  The fresh-agent check (D-2) is NOT done here; RQ's header says it is to be run now on the updated text.
+3 [SHOULD] Form of the second lookup. APPLIED. SPEC B.3: resolve_table(masked,&r) is the PRIMARY form; the pass loop is FORBIDDEN unless the Gate 3 disassembly of
+  am_memory_read16/write16 shows the hit path identical; new paragraph "Verification of the hit path": objdump of the inlined bodies or the SC2 count, base against
+  candidate, the table-hit instructions listed side by side and identical; a bench inside +3 % is not proof. SPEC H gets the same bullet; REL need not.
+4 [SHOULD] "Previous event" semantics. APPLIED. SPEC A: test T-A11 ($7F, DDRB := $FF again (an event, same pins), $F3 -> motor 1; fails on base) and the mutant note
+  A-M6; AMD A4.3 (a'): what counts as an event (PRB, DDRB, reset, machine-side), the one case where a DDRB-driven pin change counts and where the emulators differ (no
+  title does it; not tested, not a rule change); AMD A4.5: the same sentence under R-DM-MTR-PREV. REL: T-A1-T-A11. RQ Q1 carries it.
+5 [SHOULD] Rollback and freeze guards. APPLIED. REL Dependencies bullet and SPEC F item 4 and J: (a) rollback image kernel8-r0583-shipped, sha256
+  2863b1049d986b1fa46c5f9f936d705fc3f4c6c2922d6fe3cac522008136c643; (b) check_cck_structure.sh's base moves to R0584's F Spooky image at Gate 5 (as at R0583, R0561,
+  R0582, R0580), tag frozen-reference-r0584 and "corrected ten times" recorded in the freeze record; (c) the expected reading stated BEFORE the image is built: SC1
+  holds, SC2 DIFFERS ACCEPTED with Spooky rule L as arbiter; SC1 DIFFERS or another function stops Gate 3. RQ Q7 mentions it.
+6 [SHOULD] Mutant coverage of the early-out. APPLIED (the assertion option, not the drop). SPEC F item 6: the twin check asserts the early-out line present exactly
+  once in cia_for_cycle of each tree (a one-line mutant makes it fail); SPEC B-M8 rewritten: behaviourally equivalent, killed by the twin check, no longer left to the
+  bench. B-M7's equivalence kept, with the sentence on resolve_cycle's offset for the untimed helpers (harmless: a device window is refused).
+7 [NIT] T-B11. APPLIED. Register 2 (DDRA of each chip, no drive pins). The all-zero instantiation would be T-B2's own $A01200 (and $A02201), so the x bits are set
+  (A20=1, A19-A16=0101, A15-A14=10, A7-A1=1010101): CIAA pattern = $B592AA, CIAB pattern = $B5A2AB (bits checked by hand: (A13,A12) = (0,1) even; (1,0) odd). Read back at
+  the canonical windows; no restore needed.
+8 [NIT] T-B4/T-B5 comment. APPLIED: the test source carries a comment naming R-CIA-CORNER-00/-11 and the UNMAPPED value (SPEC, T-B4, T-B5 rows).
+9 [NIT] Oracle limits. APPLIED: REL (Acceptance) and SPEC G state that the Oracle at epsilon = 0 cannot detect an error in the rule, only a divergence of the trees;
+  the independent evidence is the host tests and the three titles. RQ Q7 says it.
+10 [NIT] T-A10 and the XD branch. APPLIED: SPEC T-A10 row states T-A1-T-A9 do not kill a mutant of the XD-only #ifdef branch; T-A10 does.
+11 [NIT] Header "Gate 2 (blind, Sonnet)". APPLIED: REL Status and SPEC header no longer say it; the model of Gate 2 is in the Model section and D-6.
+C (PAD2), assessed by the reviewer with no finding: nothing changed. The reviewer's note for Gate 3 (no Reference source other than am_pointing_model.c reads or
+sizes the struct under the macro) is a Gate 3 confirmation: not added as a text change (carried by "Gate 3 confirms" in the Reference plan's own checks).
+NOT APPLIED: nothing of findings 1-11. The fresh-agent check of the questions (finding 2's order) remains to run.

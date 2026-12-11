@@ -1,0 +1,13 @@
+import subprocess,sys,os,time
+from concurrent.futures import ThreadPoolExecutor
+jobsfile=sys.argv[1]; outf=sys.argv[2]; skip=set(sys.argv[3].split(',')) if len(sys.argv)>3 and sys.argv[3] else set()
+extra=sys.argv[4:]
+jobs=[l.rstrip('\n').split('\t') for l in open(jobsfile)]
+jobs=[j for j in jobs if j[0] not in skip]
+def run(j):
+    r=subprocess.run(['./job2.sh']+j+extra,capture_output=True,text=True)
+    return r.stdout.strip()+r.stderr.strip()
+with ThreadPoolExecutor(3) as ex, open(outf,'a') as o:
+    for s in ex.map(run,jobs):
+        o.write(s+'\n'); o.flush()
+    o.write('ALLDONE\n')

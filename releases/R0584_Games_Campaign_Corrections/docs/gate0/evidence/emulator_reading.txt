@@ -1,0 +1,43 @@
+WinUAE / vAmiga SOURCE READING (hypothesis grade, ADR-0060 terms), 2026-12-10, by the Gate 0 session itself (Sonnet 5.5).
+Pins: WinUAE 975a167c7636d563db1c8b3292f690b6f30e71d2 (5.0.0); vAmiga 7ae9531039c54669eb821e748220652a3854d34b.
+Fetched with curl from raw.githubusercontent.com at those exact SHAs into /home/francesco/aminds-build/r0584-scratch/emusrc/
+(winuae_custom.cpp, winuae_disk.cpp, winuae_cia.cpp, winuae_audio.cpp; vamiga_Copper.cpp/.h, vamiga_CopperEvents.cpp,
+vamiga_CopperRegs.cpp, vamiga_FloppyDrive.cpp, vamiga_Memory.cpp, vamiga_Agnus.cpp). Read, never copied into Aminds
+(GPL / MPL-2.0); the lines below are short quotations with their file:line, for audit. Nothing was run.
+sha256 prefixes of the fetched files: winuae_audio a0e6681c, winuae_cia a3c0dd05, winuae_custom 9385a46b, winuae_disk 9fa67318,
+vamiga_Copper a3cb6d39, vamiga_CopperEvents e606baf6, vamiga_FloppyDrive 95a8eda0, vamiga_Memory 4fbef254.
+
+--- A. motor latch ---
+WinUAE disk.cpp:3588-3589  "/* motor on/off workings tested with small assembler code on real Amiga 1200. */"
+                           "/* motor/id flipflop is set only when drive select goes from high to low */"
+WinUAE disk.cpp:3600-3606  "if ((prev_data & 0x80) == 0 || (data & 0x80) == 0) { /* motor off: if motor bit = 0 in prevdata or data -> turn motor on */
+                            drive_motor (drv, 0); } else if (prev_data & 0x80) { /* motor on: ... -> turn motor off */ drive_motor (drv, 1); }"
+                           (drive_motor's second argument is "off": 0 = motor ON.)
+vAmiga FloppyDrive.cpp:1426-1437  "The motor state can only change on a falling edge on the select line"; "Drive motor logic from SAE / UAE":
+                           "if (!oldMtr || !newMtr) { switchMotorOn(); } else if (oldMtr) { switchMotorOff(); }"
+
+--- B. CIA mirrors ---
+vAmiga Memory.cpp:873-877  "// CIAs  for (isize i = 0xA0; i <= 0xBE; i++) { cpuMemSrc[i] = MemSrc::CIA_MIRROR; }  cpuMemSrc[0xBF] = MemSrc::CIA;"
+vAmiga Memory.cpp:2231-2253 (peekCIA8)  "u32 sel = (addr >> 12) & 0b11; bool a0 = addr & 1; switch (sel) { case 0b00: return a0 ? ciaa.peek(reg) : ciab.peek(reg);
+                           case 0b01: return a0 ? LO_BYTE(cpu.getIRD()) : ciab.peek(reg); case 0b10: return a0 ? ciaa.peek(reg) : HI_BYTE(cpu.getIRD());
+                           case 0b11: return a0 ? LO_BYTE(cpu.getIRD()) : HI_BYTE(cpu.getIRD()); }"
+                           (the same prose rule as node014B: A13=1,A12=0 odd = CIAA; A13=0,A12=1 even = CIAB; the 00 and 11 corners drive both or neither.)
+WinUAE cia.cpp:2392-2420 (cia_bget)  "switch (cia_chipselect(addr)) { case 0: ... v = (addr & 1) ? ReadCIAA(r, &flags) : ReadCIAB(r, &flags); ..."
+                           the bank is mapped over the whole CIA block (cia_bank, cia.cpp:2198).
+
+--- D. Copper ---
+WinUAE custom.cpp:8204-8213  static int test_copper_dangerous(uaecptr address) { int addr = address & 0x01fe;
+                           if (addr < ((copcon & 2) ? (ecs_agnus ? 0 : 0x40) : 0x80)) { cop_state.state = COP_stop; ...return 1; } return 0; }
+WinUAE custom.cpp:10687    "test_copper_dangerous(reg);" in COP_read2's MOVE branch; "was 'dangerous' register -> copper stopped".
+WinUAE custom.cpp:10757-10799 (coppercomp)  "int vp = vpos_cmp & (((cop_state.ir[1] >> 8) & 0x7F) | 0x80); int hp = hpos_cmp & (cop_state.ir[1] & 0xFE);
+                           if (vp < cop_state.vcmp) return -1; ... if (vp > cop_state.vcmp) return 0; if (vp == cop_state.vcmp && hp >= cop_state.hcmp) return 0;"
+WinUAE custom.cpp:15031    "/* writing to read-only register causes read access */" (the default branch of custom_wput_1: a MOVE to an offset with no case, such as $1FA, is a read).
+vAmiga Copper.cpp:395-402  bool Copper::isIllegalAddress(u32 addr) const { if (cdang) { return agnus.isOCS() ? addr < 0x40 : false; } else { return addr < 0x80; } }
+vAmiga CopperEvents.cpp:144-145  "// Stop the Copper if address is illegal  if (isIllegalAddress(reg)) { agnus.cancel<SLOT_COP>(); break; }"
+vAmiga Copper.cpp:228-247  runComparator / runHorizontalComparator: "if (beam.h < 0xE0) return ((beam.h + 0x02) & mask) >= (waitpos & 0xFF & mask);"
+RESULT: no rule halts the Copper at a MOVE to $1C0-$1FC or $1FA in either source. The machine's halt (CC-18') is the same rule as theirs.
+
+--- E. audio data write (read only to say what the HRM does not settle; not a basis for a change) ---
+WinUAE audio.cpp:2433-2436 (AUDxDAT)  "if (chan_ena) { cdp->dat = v; cdp->dat_written = true; }"
+WinUAE audio.cpp:1683     "} else if (cdp->dat_written && !isirq (nr)) {" (the interrupt-driven branch in state 0);
+WinUAE audio.cpp:1876, 1897, 2404  "cdp->dat_written = false;"

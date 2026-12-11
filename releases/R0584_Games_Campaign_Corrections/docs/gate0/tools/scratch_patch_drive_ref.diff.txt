@@ -1,0 +1,21 @@
+--- /home/francesco/aminds-build/r0584-gate0-wt/reference/src/machine/am_drive.c	2026-12-10 07:42:25.856203618 +0100
++++ reference/src/machine/am_drive.c	2026-12-10 07:47:51.164446831 +0100
+@@ -25,6 +25,7 @@
+  * am_drive.c is still called from enter_one_cck, just not on every clock.
+  */
+ #include "aminds/am_drive.h"
++#include <stdlib.h>
+ #include "aminds/am_chipset.h"
+ #include <stddef.h>
+ #include <string.h>
+@@ -789,7 +790,9 @@
+      * always one of the three events, where the live level is here.
+      */
+     if (!sel0_prev && sel0_now) {
+-        drive->motor = (uint8_t)(((pins & AM_DRIVE_PIN_MOTOR) == 0u) ? 1u : 0u);
++        { static int mf = -1; if (mf < 0) mf = getenv("AM_MOTORFIX") ? 1 : 0;
++          if (mf) drive->motor = (uint8_t)((((pins & AM_DRIVE_PIN_MOTOR) == 0u) || ((prev & AM_DRIVE_PIN_MOTOR) == 0u)) ? 1u : 0u);
++          else    drive->motor = (uint8_t)(((pins & AM_DRIVE_PIN_MOTOR) == 0u) ? 1u : 0u); }
+     }
+ 
+     /*

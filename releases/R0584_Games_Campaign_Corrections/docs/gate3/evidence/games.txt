@@ -1,0 +1,33 @@
+[REGRESS] c_impossible_mission_2 fields=18000 rc new/base=0/0 base vs corrected: 1502 differing F lines, first at field 8501; F lines new 18000 base 18000
+[REGRESS] c_first_samurai fields=16930 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 16930 base 16930
+[REGRESS] c_die_hard_2 fields=16500 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 16500 base 16500
+[REGRESS] c_wings_of_fury fields=15700 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 15700 base 15700
+c_overlander [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (21500) F base vs corrected: 18486 differing F lines, first at field 2258 
+r565_last_ninja_3 [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (16000) F base vs corrected: 0 differing F lines 
+[REGRESS] c_blood_money fields=12000 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 12000 base 12000
+[REGRESS] c_desert_strike fields=14000 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 14000 base 14000
+[REGRESS] c_batman_caped_crusader fields=11000 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 11000 base 11000
+[REGRESS] c_rainbow_islands fields=10950 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 10950 base 10950
+[REGRESS] c_samurai fields=10950 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 10950 base 10950
+[REGRESS] c_dan_dare_3 fields=10000 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 10000 base 10000
+[REGRESS] c_r_type_2 fields=9950 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 9950 base 9950
+c_live_and_let_die [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (11000) F base vs corrected: 6425 differing F lines, first at field 1752 
+[REGRESS] c_speedball_2 fields=9950 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 9950 base 9950
+[REGRESS] c_strider fields=9950 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 9950 base 9950
+[REGRESS] c_giana_sisters fields=9500 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 9500 base 9500
+r565_pang [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (9000) F base vs corrected: 0 differing F lines 
+r565_toki [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (9000) F base vs corrected: 0 differing F lines 
+r565_arkanoid [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (7750) F base vs corrected: 0 differing F lines 
+[REGRESS] c_turbo_outrun fields=7600 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 7600 base 7600
+[REGRESS] c_after_burner_ii fields=6000 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 6000 base 6000
+[REGRESS] c_altered_beast fields=6000 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 6000 base 6000
+r565_shinobi [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (7000) F base vs corrected: 0 differing F lines 
+r565_double_dragon [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (6000) F base vs corrected: 0 differing F lines 
+[REGRESS] c_bomb_jack fields=4500 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 4500 base 4500
+r565_turrican [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (6000) F base vs corrected: 0 differing F lines 
+c_crazy_cars_2 [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (5000) F base vs corrected: 3725 differing F lines, first at field 949 
+[REGRESS] c_bubble_bobble fields=4000 rc new/base=0/0 base vs corrected: 0 differing F lines; F lines new 4000 base 4000
+[REGRESS] c_super_hang_on fields=968 rc new/base=2/2 base vs corrected: 0 differing F lines; F lines new 0 base 0
+r565_lionheart [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (1300) F base vs corrected: 0 differing F lines 
+r565_xenon [ORACLE] rc new 0 ref 0 oracle frames: VERDICT PASS oracle audio: VERDICT PASS F lines: EQUAL (4500) F base vs corrected: 0 differing F lines 
+rc=0 wall=1563s

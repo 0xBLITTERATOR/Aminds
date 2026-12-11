@@ -1,0 +1,34 @@
+R0584 - PIANO MINIMO DELLA SEDUTA SULLA SCHEDA (proposta di Gate 0; le immagini si costruiscono al Gate 4)
+
+Regola permanente (sua, 2026-11-21): "dobbiamo ridurre al minimo e all'essenziale i run sulla board". Restano solo le righe
+che il PC non puo' decidere. La validazione sulla scheda e' sua soltanto. Kernel e sha256 si scrivono al Gate 4; qui la forma.
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0584-f-spooky.img (l'immagine F, Spooky Town nel drive) | r0584_f_spooky.log | Regola L: lead_min_us >= -5000 in OGNI finestra (rule_l_reader.py sulla cattura); throttled 0; immagine e suono come al solito. Obbligatoria se entra B (e D): la decodifica di am_memory_read16/write16 (B) e il tick per colour clock (D) cambiano forma, check_cck_structure.sh dara' DIFFERS (SC2, e SC1 se entra D). |
+| kernel8-r0584-shipped.img (Workbench 1.3) | r0584_wb13.log | Oracolo sulla scheda: PASS (board_compare), nessuna differenza. E' l'unica riga che vede un errore di compilazione o di scheda nel percorso di accesso della CPU (B) e nel latch del motore (A): Workbench carica dal drive, quindi tocca il latch con la sequenza standard. |
+
+Non sono righe (si possono decidere sul PC):
+- Crazy Cars II (A), Overlander (B), Live and Let Die (C): dopo il PASS dell'Oracolo su Workbench la macchina sulla scheda e' quella
+  del PC; nessuno dei tre usa un percorso d'ingresso o di visualizzazione che la scheda non abbia gia' mostrato. Live and Let
+  Die con il joystick sulla porta 1 e' coperto da R0578 (PAD2, gia' provato sulla scheda); C non cambia il codice della scheda.
+- Impossible Mission II (E) e Rainbow Islands (D, se resta fuori): non entrano.
+Una riga di gioco "per vedere" (Crazy Cars II) non e' proposta: il PC la decide (Oracolo PASS).
+
+GUASTI PREVISTI IN SEDUTA E COME SI DISTINGUONO SUL PC (regola sua: ogni guasto previsto, iniettato sul PC e mostrato
+distinguibile prima che l'immagine sia consegnata; la prova con le immagini vere si fa al Gate 4; qui la lista e il metodo):
+1. Regola L non tenuta (lead_min_us < -5000 in una finestra, ratio != 100, throttled != 0) per il costo di B (e D) sui
+   percorsi caldi. Sul PC: il benchmark di R0563 C-10 sull'host (soglia +3 %) prima delle immagini; il lettore
+   releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py ha --selftest con casi sintetici (finestra a -5200 = FAIL,
+   a -4900 = ok); al Gate 4 se ne aggiunge uno con la cattura del PC alterata a mano. Firma: "FAIL: lead_min_us -5200 < -5000".
+2. Oracolo sulla scheda: differenza al campo N (errore del compilatore AArch64 o inlining diverso). Sul PC: una build host con
+   un mutante (la fold di B con le corsie scambiate; il latch di A tornato a C-DM11) fa divergere l'Oracolo di un titolo
+   (la prova di Gate 3); il lettore dell'Oracolo sulla scheda (tools/board_compare.sh) riporta il primo barrier [BH]
+   che non passa; senza mutante, nessuno. Firma distinguibile: l'indice n di quel [BH].
+3. Immagine o log sbagliato: board_compare.sh RIFIUTA (REFUSED con la ragione) quando l'identita' di build del banner
+   (`board-hash=on id=...`) non e' quella di `refexport_new --version`, quando la build e' sporca, o quando medium_id della
+   riga [BM] non e' l'`oracle fnv` dell'ADF dato. Provato sul PC con un log di un'altra immagine (deve dare REFUSED).
+4. Cattura troncata (scheda spenta presto): rule_l_reader.py stampa il numero di finestre lette e l'intervallo di t; al
+   Gate 4 si fissa la soglia minima (la durata minima di Spooky Town; per Workbench il numero di campi del
+   confronto) e si prova su una cattura tagliata a meta' (deve dare FAIL "troppo corta").
+5. Il disco sbagliato nel drive: coperto dal punto 3 (medium_id) per Workbench; per Spooky Town il banner del demo.
