@@ -5827,7 +5827,7 @@ add_custom_target(verify
     COMMAND bash ${R0563_TESTS}/check_reference_correction_r0563.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - R0585, was ten, R0584, was nine, R0580, was eight - and fails on each tampered copy of the eighth, the thirteen files, the signatures, ADR-0031 A3 ADR-0022 A2 ADR-0016 A1 ADR-0026 A3 ADR-0011 A1 ADR-0087 ADR-0040 A1..."
     COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches (R0585: was ten, R0584: was nine) and fails on each tampered copy of the ninth, the right edge, ADR-0037 A3 ADR-0038 A1 ADR-0054 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - R0585 was ten and R0584 was nine - and fails on each tampered copy of the ninth, the right edge, ADR-0037 A3 ADR-0038 A1 ADR-0054 A2..."
     COMMAND bash ${R0580_TESTS}/check_reference_correction_r0580.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-A - the motor latch takes MTR* low in the previous pin state or the new one, C-DM11 prime, ADR-0061 A4, the machine tree..."
     COMMAND $<TARGET_FILE:test_camp_a_motor>
@@ -5850,7 +5850,7 @@ add_custom_target(verify
     COMMAND bash ${R0584_TESTS}/check_r0584_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-OFFID - with AM_CORES_USB_PAD2 undefined the Reference pointing model is the preprocessed text of R0580, ADR-0034 A4..."
     COMMAND bash ${R0584_TESTS}/check_r0584_off_identity.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches (R0585: was ten) and fails on each tampered copy of the tenth, the games campaign, ADR-0061 A4 ADR-0016 A2 ADR-0034 A4..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches - R0585 was ten - and fails on each tampered copy of the tenth, the games campaign, ADR-0061 A4 ADR-0016 A2 ADR-0034 A4..."
     COMMAND bash ${R0584_TESTS}/check_reference_correction_r0584.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-S1..T-S12 - a taken SKIP over a MOVE the Copper may not write halts the Copper, two slots spent, CC-18', ADR-0027 A2 CC-50, the machine tree..."
     COMMAND $<TARGET_FILE:test_copper_skip_halt>
@@ -5858,7 +5858,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_copper_skip_halt_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-TWINS - the SKIP_CMP block is the same text in both trees, the rule's signature lines present once in each, ADR-0027 A2..."
     COMMAND bash ${R0585_TESTS}/check_r0585_twins.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches and fails on each tampered copy of the eleventh, the Copper's skipped MOVE, ADR-0027 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches and fails on each tampered copy of the eleventh, the Copper skipped MOVE, ADR-0027 A2..."
     COMMAND bash ${R0585_TESTS}/check_reference_correction_r0585.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
