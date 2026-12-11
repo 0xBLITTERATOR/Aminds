@@ -1,0 +1,33 @@
+R0585 - LE RISPOSTE DI RATIFICA DI FRANCESCO (Gate 1, 2026-12-10), parola per parola.
+Domande: docs/gate1/ratification_questions.txt (dopo ratification_check.txt), poste in una chiamata AskUserQuestion, quattro domande.
+
+Q1 (Regola) "R0585, la regola del Copper per Rainbow Islands (ADR-0027 A2). Oggi, se uno SKIP scatta su una MOVE verso un registro vietato, la macchina la
+   salta. Con la regola la legge e il Copper si ferma, come fanno vAmiga e WinUAE. L'HRM non dice niente su questo caso: è una convenzione dichiarata, sotto la
+   tua "b: regola da WinUAE/vAmiga". Con la regola Rainbow Islands arriva al livello 1 con l'Oracle PASS, e negli altri 34 titoli non cambia nulla. Un vecchio
+   test dice il contrario, e si corregge dove si trova. Ratifichi?"
+   Opzioni: "a: ratifico A2 (Recommended)" / "b: non ratifico" / "c: ratifico con modifica"
+   Risposta: "a: ratifico A2 (Recommended)"
+
+Q2 (Riferimento) "R0585, la patch del Riferimento Congelato. Al Gate 0 hai scelto l'undicesima patch. Il Manifesto (2.3.1) permette di correggere il
+   Riferimento solo se è "mostrato sbagliato" rispetto alle fonti tecniche, e qui le fonti tacciono. La lettura proposta: il Riferimento blocca un gioco che su
+   un A500 vero funziona, quindi è sbagliato. Attenzione: il Manifesto non elenca "un gioco che funziona" tra le fonti di verità, e il vantaggio pratico (far
+   confrontare Rainbow Islands all'Oracle) è proprio il motivo che il 2.3.1 esclude. È una tua scelta, non un fatto. Accetti la lettura?"
+   Opzioni: "a: accetto, undicesima patch (Recommended)" / "b: non accetto"
+   Risposta: "a: accetto, undicesima patch (Recommended)"
+
+Q3 (Differenza) "R0585, una piccola differenza dagli emulatori. La macchina decide di non saltare la MOVE quando lo SKIP confronta; gli emulatori decidono
+   circa 4 colour clock dopo. Se proprio in quell'intervallo la CPU o il blitter riscrivono quella parola, o la CPU cambia CDANG (il bit che lascia scrivere al
+   Copper i registri $40-$7E), possono comportarsi diversamente. Non l'abbiamo mai visto nei 35 titoli, ma non l'abbiamo nemmeno cercato apposta. Toglierla
+   richiede uno stato nuovo del Copper. Cosa scegli?"
+   Opzioni: "a: accetto dichiarata (Recommended)" / "b: forma esatta" / "c: accetto, senza test"
+   Risposta: "a: accetto dichiarata (Recommended)"
+
+Q4 (Riga) "R0585, il testo della riga di registro R-COP-SKIP-MOVEONLY, che hai voluto al Gate 0. Dopo uno SKIP che scatta, il modello salta qualunque
+   istruzione; vAmiga e WinUAE saltano solo una MOVE. Tre titoli lo fanno: Giana Sisters 1100 volte, Desert Strike 2, Rainbow Islands 1513. La riga descrive
+   modello ed emulatori, cita i nodi HRM 0059 e 002A (che dicono due cose diverse) e dice quando riaprirla: quando un titolo con WAIT o SKIP dopo uno SKIP che
+   scatta va diverso. Approvi?"
+   Opzioni: "a: approvo il testo (Recommended)" / "b: cambio parole"
+   Risposta: "a: approvo il testo (Recommended)"
+
+Esito: ADR-0027 A2 (CC-50) RATIFICATO 2026-12-10; la lettura del 2.3.1 accettata per l'undicesima patch; il residuo A2.3(a) dichiarato con test se
+costruibile; la riga R-COP-SKIP-MOVEONLY approvata. Gate 3 su Sonnet.
