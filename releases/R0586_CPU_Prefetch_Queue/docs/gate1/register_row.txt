@@ -13,11 +13,13 @@ both words after the update, vAmiga holds IRD (D2). R0586 takes the side of his 
 is preceded by a write of the word after it, that runs differently | owner: SIMD Paths (R-DM-GAMES family) |
 
 ROW 3 (new): R-PQ-DMA
-| R-PQ-DMA | open | A chip write (Blitter, disk, bitplane) into the word at P+L or P+L+2 between the dispatch snapshot and the hardware's fetch time is seen by the hardware and
-missed by the model; one instruction's duration at most | declared residual | trigger: a title whose code is overwritten by the Blitter at the pc ahead | owner: SIMD Paths |
+| R-PQ-DMA | open | A chip write (Blitter, disk, bitplane, Copper) into a word the queue covers is invisible or visible at the wrong time, in TWO directions: (1) a writing form's dispatch
+snapshot is taken EARLIER than the hardware's refill read, so a DMA write in between is missed by the model and seen by the hardware; (2) a non-writing form's tail peek is taken LATER than the
+hardware's refill read (inside the instruction), so a DMA write in between is seen by the model and missed by the hardware. Each is at most one instruction's duration. Gate 0's probe did not count
+DMA writes; Gate 3's DMA counter does | declared residual | trigger: a title whose code is overwritten by DMA at the pc ahead, or the Gate 3 counter nonzero | owner: SIMD Paths |
 
 ROWS THAT STAY OPEN, NAMED (annotations, no new text):
-- R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR (ADR-0011): the Group 0 frame's PC and IR words and the faulting-refill composition; the queue is discarded at the entry, the frame is unchanged.
+- R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR (ADR-0011): the Group 0 frame's PC and IR words and the faulting-refill composition; the queue is discarded at the entry, the frame is unchanged. **R-AE-PREFETCH's own trigger (ADR-0011 A1: "the prefetch queue's level-2 work (ADR-0035), or an admitted source") names this work and FIRES with R0586.** It stays open for this reason: fault composition is outside the value half he chose ("b: parte con la deroga 6.4", value only), and no title in hand needs it. The decision to keep it open is put to him in Q8.
 - X-P16 (ADR-0024 A1): the handler-prefetch pair after an interrupt entry: the value is fresh (spec section 4); the placement stays open.
 - X-P5, X-P6 remainders (ADR-0035 D8): the faulting-refill composition.
 - ADR-0035 D7: cycle-exact placement; R0586 discharges the VALUE half only.

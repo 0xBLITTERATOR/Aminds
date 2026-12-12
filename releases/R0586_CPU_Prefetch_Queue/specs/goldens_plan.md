@@ -9,11 +9,11 @@
 `tests/host/goldens_r0586_check.sh <build-dir> <work-dir>` (R0585's `goldens_r0585_check.sh`, re-titled):
 1. The corrected Reference (`refexport`) exports each of the three titles with its own `--title`, `--stages golden/<t>/stages.txt` and length, `--commit scratch`: its `F` lines equal `golden/<t>/manifest.txt` line by line, and its `END` line is equal.
 2. The machine (`refexport_new`, serial) and with the cores schedule: equal as well.
-3. The corrected machine and the unmodified machine of the base the release builds on (`git archive 9ebca7a5`, built in a scratch tree): the three F-line streams equal.
+3. The corrected machine and the unmodified machine of the base the release builds on (`git archive 9ebca7a5`, built in a scratch tree): the F-line streams equal, **for ALL 35 titles of R0585's regression set plus King's Quest I and RoboCop 3, not the three goldens only** (Gate 2, change 10: the Oracle at epsilon = 0 compares two trees that carry the same rule and cannot see a shared behaviour change; goldens exist for three titles). The F lines do not carry the three new hashed members, so this comparison is against the base directly. Any title other than KQ1 and RoboCop 3 whose F lines change is reported to him BEFORE Gate 4, decomposed as section 3 says.
 Nothing is written to `golden/`. The ROM and ADFs are read in place.
 
 ## 3. If a line differs
 Gate 3 STOPS (a finding, not a task). The difference is decomposed (the first differing F line, which field, which instruction wrote which held word: the probe `AM_PFPROBE` of Gate 0 is the instrument), reported to the orchestrator for his decision (regenerate by R0565's decomposition method, change the rule's row, or drop the row). No `golden/` file is modified without his word, and the stop is not resolved by the implementer.
 
 ## 4. What is recorded
-At Gate 3: the three comparisons' output (line counts, END lines) in `docs/gate3_record.md`; a counter (scratch, never committed) of the times a HELD word differed from the fresh peek at consume, per acceptance title, with the first field of each; `sha256sum golden/*/manifest.txt` before and after, equal.
+At Gate 3: the three comparisons' output (line counts, END lines) in `docs/gate3_record.md`; a counter (scratch, never committed) of the times a HELD word differed from the fresh peek at consume, for ALL 37 titles of item 3, with the first field of each; **and a DMA counter: the times a word held in `Q` was written by DMA between its read into `Q` and its consume** (the class Gate 0's probe excluded, `docs/gate0/t3_titles.txt` section 2; both directions of R-PQ-DMA); `sha256sum golden/*/manifest.txt` before and after, equal.

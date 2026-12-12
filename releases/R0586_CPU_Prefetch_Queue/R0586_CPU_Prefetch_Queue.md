@@ -1,6 +1,6 @@
 # R0586 — The 68000's prefetch queue, level 2 (King's Quest I, RoboCop 3; ADR-0035 Decision 7)
 
-**Status (2026-12-12): Gate 0 CLOSED with his answers (`docs/gate0/risposta.txt`, `risposte_seguito.txt`); Gate 1 WRITTEN, awaiting Gate 2 (Opus, blind) and his ratification (`docs/gate1/ratification_questions.txt`). Nothing is ratified.** No code under `src/` or `reference/` is changed by Gate 0.
+**Status (2026-12-12): Gate 0 CLOSED with his answers (`docs/gate0/risposta.txt`, `risposte_seguito.txt`); Gate 1 WRITTEN; Gate 2 (Opus, blind) PASS WITH CHANGES, `docs/gate2/review.txt`, the 21 changes applied in `docs/gate2/applied.txt`; awaiting a short Gate 2 confirmation read, the fresh question check and his ratification (`docs/gate1/ratification_questions.txt`). Nothing is ratified.** No code under `src/` or `reference/` is changed by Gate 0.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), row R-DM-GAMES, where R0556, R0557, R0563, R0565, R0580, R0584 and R0585 (Reference corrections) also sit. His form decisions, as received (`docs/research/games_campaign/risposta.txt` on branch `research-games-campaign`): Q2 **"a: piccole, poi prefetch (Recommended)"** (the small corrections first; the prefetch after, with a Gate 0 that looks for the source, starting only if it finds one) and **"a: prima la fonte (Recommended)"**.
 
@@ -46,6 +46,6 @@ Manifest v2.2 → this document → the ratified ADR text → the specifications
 | `docs/gate1/citation_check.txt` | what was re-read, how, and what was not |
 | `docs/gate1/ratification_questions.txt` | eight questions, Italian, Recommended first |
 
-**Findings that change his Gate 0 framing** (put to him as Q3): the word right after any memory-writing instruction is held, not only after read-modify-write forms (it was read before the write); and "MOVE to (xxx).L from memory" is as today under the emulators' order.
+**Findings against the option text he was given at Gate 0** (`docs/gate0/risposte_seguito.txt`, Q1 option b: OUR wording, not his; put to him as Q3): (1) the word right after any memory-writing instruction is held, not only after read-modify-write forms, because it was read before the write; Gate 0's probe found ZERO writes to the next opcode in all 35 titles and the acceptance set, RoboCop 3 alone has one (`docs/gate0/evidence/pf_exposure.tsv`, column `next_opcode_word`); (2) "MOVE to (xxx).L from memory" is as today under the emulators' order.
 
 **Escalation (decided once at Gate 0):** Gate 2 on Opus (`gate-architecture-review`, blind), Gate 3 on Opus (`gate-new-mechanism-implementation`) after Gate 2 passes; Gates 4, 5 on Sonnet. Not re-decided here.

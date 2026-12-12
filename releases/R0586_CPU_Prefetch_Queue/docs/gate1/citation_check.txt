@@ -5,7 +5,7 @@ R0586 GATE 1 - CITATION CHECK. 2026-12-12. Sonnet 5.5. Every citation in specs/o
      MoiraInit_cpp.h 5749a4d0bd59f5db (I), MoiraExceptions_cpp.h a28a5c34f28a4989 (X), Memory.cpp 4fbef254dd3b780e   (sha256 prefixes, 16 hex)
    WinUAE 975a167c7636d563db1c8b3292f690b6f30e71d2 (5.0.0): gencpu.cpp 4f225c7f92167347 (G), table68k c7d2df938a4c824e (T), newcpu.cpp 14907385c1a9d2a7 (N),
      cpu_prefetch.h e91feed6c22c5be8, memory.cpp a80cb173988beb73, cia.cpp a3c0dd052785a945
-   Kickstart 1.3 ROM (read in place): sha256 prefix ee05862d8102a084; the OVL-clear code 13FC 0002 00BF E001 at offset $100.
+   Kickstart 1.3 ROM (read in place): sha256 prefix ee05862d8102a084; the OVL-clear code 13FC 0002 00BF E001 at ROM offset $100, which executes at $FC0100 (AM_MEMORY_ROM_BASE = 0xFC0000, include/aminds/am_memory.h:156; the earlier text said $F80100: corrected by Gate 2 change 9).
    One correction made by this re-read: the WinUAE file is gencpu.cpp (the first fetch tried gencpu.c, 404).
 
 2. WHAT WAS RE-READ MECHANICALLY (this Gate): a script of (file, line, pattern) probes over the two emulators (about 105 lines probed); every one matched at first run except three, which were
@@ -43,3 +43,8 @@ R0586 GATE 1 - CITATION CHECK. 2026-12-12. Sonnet 5.5. Every citation in specs/o
    /home/francesco/aminds-build/r0586-g0/tree (rebuilt for this Gate), run one title at a time under flock -x /home/francesco/aminds-build/.timing.lock. Outputs: r0586-g1/state_of_the_art.err,
    capricorn_one.err, hits/*.err. Decoded in specs/order_table.md section 5. At the time of writing the background run had finished 5 of 14 jobs (Shinobi, Double Dragon, Pang, Xenon,
    Last Ninja 3; Altered Beast's log is complete to the 40-hit cap) and was still running the others; the table lists only what was read. The log is capped at 40 hits per title.
+
+8. THE AHRM FULL-CORPUS SWEEP (Gate 2 change 16 / F20; re-run by this revision): `LC_ALL=C /bin/grep -a -l -i <term> /home/francesco/ahrm_adcd21/txt/*`: "prefetch" -> node000C, node02E3 (two files);
+   "pre-fetch", "self-modif", "decrypt" -> node000C only (per Gate 2; "prefetch" re-run here gives the same two files). The record's two nodes are complete. The 774-site census of spec section 5 and the
+   facts 950a892a (am_memory_storage_read16 at the cold opcode read), R0457 (vacuous MCL68 PASSes), am_machine.c:926-929 and :1619, AM_MEMORY_ROM_BASE were re-checked against the repository by this
+   revision (docs/gate2/applied.txt lists each).
