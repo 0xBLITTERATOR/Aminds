@@ -1617,6 +1617,7 @@ static void line_barrier(am_machine_t *m, am_line_t *line, const am_den_closed_t
     LH(c->last_instruction_timing.kind); LH(c->last_instruction_timing.n);
     LH(c->last_instruction_timing.r); LH(c->last_instruction_timing.w);
     LH(c->cur_opcode); LH(c->trace_pending);                            /* R0565 (ADR-0011 A1, ADR-0087 D1) */
+    LH(c->pq_pc); LH(c->pq_w); LH(c->pq_valid);                         /* R0586 (ADR-0035 A1, CC-51): the held words */
     g[2] = h;
     /* group 3 - the chipset's remaining value fields, the CIAs excluded */
     h = AM_LINE_FNV_INIT;

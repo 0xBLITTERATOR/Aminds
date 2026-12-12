@@ -107,17 +107,29 @@ typedef struct {
     unsigned nlog;
     uint64_t whash;
     unsigned qv, qpc, qw0, qw1;
+    int q_untouched;   /* the queue after the step equals the queue the step began with (STOP; a failed step) */
 } res_t;
 
 
+/* The queue compared by what it HOLDS (Gate 3 test-authoring fix, recorded in docs/gate3_record.txt: the first version compared pq_pc and
+ * the words also where pq_valid says nothing is held, and an injected pq_pc left stale read as a difference): pq_pc when anything is held,
+ * each word when its bit is set. */
+static int q_same(unsigned va, unsigned pa, unsigned a0, unsigned a1, unsigned vb, unsigned pb, unsigned b0, unsigned b1)
+{
+    return va == vb && (va == 0u || pa == pb) && (!(va & 1u) || a0 == b0) && (!(va & 2u) || a1 == b1);
+}
+
 static void run(uint16_t op, uint16_t mem_p2, int hold, uint16_t held_p2, am_cpu_t *cpu, res_t *r)
 {
+    unsigned v0, p0, w0, w1;
+
     *cpu = g_tmpl;
     (void)am_memory_storage_write16(g_mem, P, op);
     (void)am_memory_storage_write16(g_mem, P + 2u, mem_p2);
     if (hold) {
         PQ_SET(cpu, P, op, held_p2, 3u);
     }
+    v0 = PQ_VALID(cpu); p0 = PQ_PC(cpu); w0 = PQ_W(cpu, 0); w1 = PQ_W(cpu, 1);
     r->st = am_cpu_execute_instruction(cpu, g_mem);
     memcpy(r->d, cpu->d, sizeof r->d); memcpy(r->a, cpu->a, sizeof r->a);
     r->usp = cpu->usp; r->ssp = cpu->ssp; r->pc = cpu->pc; r->sr = cpu->sr;
@@ -128,13 +140,15 @@ static void run(uint16_t op, uint16_t mem_p2, int hold, uint16_t held_p2, am_cpu
     r->nlog = scan(g_mem->chip, g_chip0, sizeof g_chip0, P, &r->whash, 0);
     r->nlog += scan(g_mem->slow, g_slow0, sizeof g_slow0, 0xFFFFFFF0u, &r->whash, 0);
     r->qv = PQ_VALID(cpu); r->qpc = PQ_PC(cpu); r->qw0 = PQ_W(cpu, 0); r->qw1 = PQ_W(cpu, 1);
+    r->q_untouched = q_same(r->qv, r->qpc, r->qw0, r->qw1, v0, p0, w0, w1);
 }
 
 static int same(const res_t *x, const res_t *y)
 {
     return x->st == y->st && !memcmp(x->d, y->d, sizeof x->d) && !memcmp(x->a, y->a, sizeof x->a) && x->usp == y->usp && x->ssp == y->ssp
         && x->pc == y->pc && x->sr == y->sr && x->n == y->n && x->r == y->r && x->w == y->w && x->kind == y->kind && x->stopped == y->stopped
-        && x->nlog == y->nlog && x->whash == y->whash && x->qv == y->qv && x->qpc == y->qpc && x->qw0 == y->qw0 && x->qw1 == y->qw1;
+        && x->nlog == y->nlog && x->whash == y->whash
+        && (q_same(x->qv, x->qpc, x->qw0, x->qw1, y->qv, y->qpc, y->qw0, y->qw1) || (x->q_untouched && y->q_untouched));
 }
 
 static uint16_t mem_now(uint32_t a)

@@ -19381,6 +19381,17 @@ typedef struct am_cpu {
      * the next machine step takes the trace. Writers: am_cpu_execute_instruction, am_cpu_raise_exception (4, 8, 10, 11),
      * am_cpu_raise_address_error, am_cpu_take_trace, am_cpu_init/reset. The machine loop only reads it. */
     uint8_t trace_pending;
+
+    /* R0586 (ADR-0035 Amendment A1, CC-51, a declared convention from vAmiga 7ae95310 / WinUAE 975a167c under his Manifest 6.4 waiver):
+     * THE TWO HELD WORDS. pq_w[0] is the word at pq_pc as it was read into the queue (the next IRD), pq_w[1] the word at pq_pc + 2 (IRC);
+     * pq_valid bit 0 / bit 1 say which is held. A held word is used only when pq_pc is the address asked for. Between two calls of
+     * am_cpu_execute_instruction only bits 0-1 are ever set; bits 7 and 6 are the step's own marks (am_cpu.c, AM_CPU_PQ_STEP and
+     * AM_CPU_PQ_SET), cleared before the call returns. 0 after init and reset (nothing held: every word read fresh, the model before R0586).
+     * Writers: am_cpu_execute_instruction (dispatch and tail), the JSR handlers (their commit), am_cpu_raise_exception and
+     * am_cpu_raise_address_error (cleared on success), am_cpu_init/reset. Hashed in line_barrier, group 2. */
+    uint32_t pq_pc;
+    uint16_t pq_w[2];
+    uint8_t pq_valid;
 } am_cpu_t;
 
 /*

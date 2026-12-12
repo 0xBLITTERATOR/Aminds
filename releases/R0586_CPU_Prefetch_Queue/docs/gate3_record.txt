@@ -43,3 +43,86 @@ branch r0586-gate0. Bare-Metal Target Validation is Francesco's alone: nothing h
 5. RULES
   No rule broken in this part: one `git add` per path; no pkill, no pgrep loops, no rm; no emulator run; nothing ADF- or ROM-derived; no vector bytes in the repository (counts and case
   names only); disk 9.4 GB free throughout.
+
+=====================================================================================================================================================
+THE RESUMPTION (2026-12-12, after his JSR answer "a: passo a WinUAE (Recommended)", docs/gate3/risposta_jsr.txt; the coordinator's "resume from step 3")
+
+6. THE SPEC TEXT FIRST (88bc9e48): JSR row D1 to WinUAE's order, R-PQ-DISAGREE, adr_amendments where JSR is named, T-P5j and M18 added; spec section 4 corrected for the 778
+  sites and DBcc's three outcomes with a dated note (internal inconsistencies of the ratified text, no new decision).
+
+7. TESTS FIRST (6ac6ca6e): releases/R0586_CPU_Prefetch_Queue/tests/host/ test_prefetch_queue.c (T-P1..T-P9b, T-P11, T-P13 by the _ref twin, T-P15, T-P5j), test_pq_sweep.c (T-P10),
+  r0586_common.h, failfirst_base_r0586.sh. Base (git archive of 0a8c220d): 343 checks, 81 failed per tree; the sweep 2 of 2 failed; 166 starred FAILs, 0 unstarred
+  (evidence/tests_first_base.txt). Fail-first deviation: am_memory_set_write_tap is not declared in the Reference's header, so the sweep's write observation became a chunk diff of
+  chip and slow RAM against a pristine copy, in both trees.
+
+8. THE CODE (both trees, one text; reference/corrections/R0586_cpu_prefetch_queue.patch, 2 files, 692 hunks, sha256 4492f549a25690d73e3e4ca88cf2d7f2dc5ef43de28c49c38cec397e6d2a3ea6;
+  the ten older correction guards raised to "plus 12" with an R0586 note and the patch appended to their chains, all PASS; check_reference_correction_r0586.sh and check_r0586_twins.sh PASS).
+  Implementation choices, stated (none changes a ratified behaviour; each is inside spec sections 2-5's text):
+  8.1 The step mark lives in pq_valid (AM_CPU_PQ_STEP 0x80, AM_CPU_PQ_SET 0x40 for JSR's commit), not in a fourth member: an invalidation (pq_valid = 0) clears it, so the tail
+      knows the queue was discarded without comparing pc with P+L (spec section 4). Record 4.6 proposed a separate member; not used.
+  8.2 Flow forms by a static per-opcode class (g_pq_class, low nibble the class, high nibble L, built at the end of dispatch_index_build by pq_classify for opcodes with a row), not by edits
+      inside each flow handler; Bcc's taken branch and the four primitives invalidate in place (record 4.3).
+  8.3 W05 (ADDX/SUBX.L -(Ay),-(Ax)) as record 4.4: [B] is the dispatch snapshot iff the final Ax (24-bit compare) equals np+2, else peeked at the tail.
+  8.4 The tail peeks sit before the ADR-0035 tail fetch-ahead bus read (the bus read is unchanged; its value is discarded as before).
+  8.5 The storage-class test as record 4.5 (am_memory_storage_read16's status only). SEE SECTION 12: the guard of ADR-0015 D13(i) refuses it. THIS IS THE STOP.
+  8.6 FINDING (not a deviation, flagged for Gate 4 and him): the RESET instruction's tail peek of [B] happens before the machine applies the RESET pulse (the overlay and the CIAs
+      change after am_cpu_execute_instruction returns); WinUAE reads it after the pulse. Inside spec section 4's literal rule; T-P7's ColdReboot shape is unaffected (the held [A]).
+  8.7 The rule-absent build for step 11 is "filled, never consumed" (the dispatch never uses the held opcode, the funnels return the bus value), not spec section 3(3)'s literal "the
+      queue disabled": a never-filled build differs in the barrier fold from field 0 through the three hashed members alone, so its first difference would measure the hash, not the
+      rule. A deviation from the literal wording, to be reported; scratch only (patch_count_r0586.py, mode "absent").
+
+9. TEST-AUTHORING BUGS FOUND AND FIXED (recorded, not silently corrected)
+  9.1 T-P10's first run on the candidate: 45,564 diffs. The test compared pq_pc and the words when nothing was held (a stale injected pq_pc) and did not allow the two legal "queue
+      untouched" outcomes (STOP; a failed step). Fixed with q_same() (compares what is held) or both runs untouched. Not a code defect: the corrected code was not changed.
+  9.2 Two gaps found while designing the mutants: no taken Bcc case (M1b survived the first design) and no "pc moved by hand" case (M6). Added to T-P5 ($6402; $6400 $0002) and T-P7.
+      Now 349 checks: both trees 0 failed; the base 83 failed.
+  9.3 The R0585 guard amendment's own assert failed (the `for p in $PREV $P11; do` text occurs twice); re-anchored on the `( cd "$S/gnu" &&` line.
+
+10. MUTANTS (mutate_prefetch_queue.py, the R0585 form; evidence/mutants.txt): M0 clean PASS; M1a, M1b, M2-M18 ALL KILLED in both trees (M1a/M1b T-P5, M2 T-P6, M3 T-P3/T-P4, M4a
+  T-P1/3/4, M4b T-P3/8, M5 T-P7/8, M6 T-P7, M7 T-P9a, M8 T-P1/T-P10/T-P4, M9 T-P3, M10 T-P3, M11 T-P1-4, M12 T-P6, M13 T-P7, M14 T-P3/8, M15 T-P15/T-P3, M16 T-P9b, M17 T-P3f/T-P7/T-P9a,
+  M18 T-P5j). T-P11: the candidate's dumps equal the base's in both trees.
+
+11. MEASUREMENTS AFTER THE CODE
+  11.1 GOLDENS, THE FIRST MEASUREMENT: 12 of 12 PASS - the Reference (refexport) on workbench_13 6000, capricorn_one 12000, state_of_the_art 12800 F lines; refexport_new and refexport_cores
+       on the three; the unmodified base machine's F lines equal the corrected machine's on the three. golden/*/manifest.txt sha256 unchanged. NO STOP.
+  11.2 EXISTING TESTS THAT FLIPPED (ctest subset cpu|vector|vec|mcl|frames|dispatch|instruction, 117 tests: 3 failed), reported before amending, each amended with an R0586 note:
+       - cpu_dispatch_index: its reference_execute_instruction is a transcribed mirror (R0565 amended it the same way); the mirror now transcribes the queue head and tail, the class
+         computed by pq_classify on the row the linear scan finds (never g_pq_class, the file's own discipline for g_dispatch_index).
+       - cpu_timing_exposure (three sites: :177 the second NOP, :580 MULU, :659 the failing MOVE.W) and cpu_timing_mul_div (:638 DIVS overflow): each rewrites the word at the pc the
+         queue already holds after a first instruction, so the stale held word executed - spec section 8's harness contamination (Gate 2 change 20); the queue is emptied test-side
+         (cpu.pq_valid = 0u). No src/ change for a test.
+       Rerun: 117 of 117 PASS.
+  11.3 THE VECTORS (spec section 8; the whole corpus fetched: the 54 remaining v1 files, 54 of 54 equal to the listing's size and git blob sha1, /home/francesco/aminds-build/r0586-vectors/,
+       never committed; flattened by this Gate's own struct parser, /home/francesco/aminds-build/r0586-g3/vecscripts/binflat.py, written to vecflat.py's format, python3 -I; the corpus's
+       decode.py never executed). am68k_vectors: base ALL FIVE 254,887 / 317,500 = 80.28 % (R0457's figure), EXACT-differs 7,930; the candidate's report byte-identical to the base's
+       (evidence/vectors_am68k_cand.txt). am68k_frames: 317,500 cases, output sha256 7fd69040... identical. HONEST READING: every vector case starts from am_cpu_init (empty queue) and
+       executes one instruction, so neither instrument can see a held word; the identity is a no-regression check, not evidence for the queue (the queue's evidence is the
+       transaction ORDER, section 2).
+  11.4 check_vecmem_wraps.sh (R0457) FAILED on the candidate: am_cpu.c now calls am_memory_storage_read16 (pq_peek's class test), which vecmem did not wrap, so in the three flat-memory
+       instruments the queue's class came from the Amiga 500's map (R0457's defect class). Fixed test-side: tests/vectors/vecmem.c wraps am_memory_storage_read16 (flat storage at every
+       address) and the three targets link with --wrap=am_memory_storage_read16 (placed before R0457's line: the guard's block ends at the first ")", which R0457's comment holds); an
+       R0586 note at vecmem.c's "storage sextet is NOT wrapped" paragraph. Guard PASS. Vectors rerun: still byte-identical to the base.
+  11.5 MCL68 (a confirmation, spec section 7): test_mcl68_suite PASS on the candidate and on the base, 58 families, the 16 quarantined assertions; outputs identical but for the image path.
+  11.6 check_hash_coverage.sh PASS. check_smp_barrier.sh: B12 FAILS as expected (am_cpu.h in both trees, the Reference's am_cpu.c, MANIFEST.sha256, README.md are R0549's pinned texts):
+       the per-release pin move, to be done with the barrier pins after the Oracle passes (R0563 G2 C-5). Not done yet.
+
+12. THE STOP (2026-12-12): tests/check_bus_discipline.sh check (1) FAILS
+  "[FAIL] am_cpu.c calls the UNTIMED storage path ... every CPU operand access must go through the timed accessors (ADR-0015 Decision 13(i))" - at pq_peek's class test,
+  am_memory_storage_read16(memory, address, &unused) (src/machine/am_cpu.c:48; the same text in reference/src/machine/am_cpu.c).
+  Why it stops the Gate: the ratified Text 4 (docs/gate1/adr_amendments.txt) annotates D13(i) for the untimed VALUE path (am_memory_prefetch_read16) serving extension word 1 and the
+  snapshots, keeps "every operand access remains a timed accessor", and changes only "the comment and the echo" of check_bus_discipline.sh - not check (1)'s grep, which forbids any
+  am_memory_storage_* call in am_cpu.c. Spec section 2 (Gate 2 change 7) REQUIRES the storage-class test (a peek at a custom register or a CIA has side effects) but names no accessor,
+  and am_memory.h offers none other: the class is known only to am_memory.c's window table. So the ratified text is incomplete here, and each way out changes an ADR rule or a public
+  API, which Gate 3 does not decide (Manifest 6.3, 11.1):
+    (a) keep am_memory_storage_read16 as a STATUS-ONLY class probe (its value never used) and amend check (1) to allow exactly that one call site, with Text 4's annotation extended
+        to say so. No code change; every measurement above stands.
+    (b) a new am_memory function answering only "is this address storage" (both trees: am_memory.h/.c in the machine and the Reference, a larger patch; vecmem wraps it instead).
+        Same behaviour; the patch, the guards and the goldens are redone.
+    (c) classify in am_cpu.c from the address ranges: a second spelling of the map. Not recommended (No Magic; ADR-0016's one map).
+  What does not depend on the answer: the behaviour (the same classes either way), the tests, the mutants, the goldens.
+  NOT DONE: the verify, the Oracle, the 37 titles, the bench, check_cck_structure.sh, the images, the injections, the barrier pins (B12), CS7 for am_machine.c's hash line, the ADR
+  placement, the run sheet, the Release Document's status.
+
+13. RULES (this part): one git add per path; no pkill, no pgrep loops, no rm (the 200 MB flattened stream /home/francesco/aminds-build/tmp/r0586_all.flat is kept for the resumption);
+  at most two emulator processes (vectors and frames ran one at a time; no emulator of a title ran); nothing ADF- or ROM-derived in the repository; no vector bytes in the repository
+  (counts and opcode numbers only); disk 7.5 GB free.

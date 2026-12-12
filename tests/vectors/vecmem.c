@@ -25,6 +25,8 @@
  * The storage sextet is NOT wrapped: the harness seeds and inspects
  * through flat memory directly, and a wrapped sextet would only add a
  * second way to reach the same array.
+ * R0586: was the whole sextet unwrapped, CC-51 - am_memory_storage_read16
+ * is now wrapped too (see R0586 below), because the CPU calls it.
  *
  * R0457. A SEVENTH accessor is wrapped: am_memory_prefetch_read16, the
  * opcode-value read R0425 (ADR-0035) introduced. It resolves through the
@@ -140,6 +142,23 @@ am_status_t __wrap_am_memory_write32(am_memory_t *memory, uint32_t address,
  */
 am_status_t __wrap_am_memory_prefetch_read16(const am_memory_t *memory, uint32_t address,
                                               uint16_t *out_value)
+{
+    return __wrap_am_memory_read16(memory, address, out_value);
+}
+
+/*
+ * R0586 (ADR-0035 Amendment A1, CC-51). An EIGHTH accessor is wrapped:
+ * am_memory_storage_read16. The prefetch queue's peek (am_cpu.c, pq_peek)
+ * asks it whether an address is storage before it holds the word there -
+ * only its status is used, the value comes from am_memory_prefetch_read16.
+ * Unwrapped, that status would come from the Amiga 500's map, so in these
+ * instruments the queue would hold words only where chip RAM, slow RAM or
+ * the ROM happen to sit: the R0457 defect class, caught by
+ * tests/check_vecmem_wraps.sh at R0586's Gate 3. The flat array is storage
+ * at every address, so the wrap answers as the flat read does.
+ */
+am_status_t __wrap_am_memory_storage_read16(const am_memory_t *memory, uint32_t address,
+                                            uint16_t *out_value)
 {
     return __wrap_am_memory_read16(memory, address, out_value);
 }

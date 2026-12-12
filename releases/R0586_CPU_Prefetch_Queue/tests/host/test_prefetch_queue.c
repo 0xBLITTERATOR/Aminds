@@ -352,6 +352,23 @@ static void t_p5(void)
         CHECK(step() == AM_OK && C()->pc == X + 4u, "DBT falls through to X+4");
         CHECK(PQ_VALID(C()) == 0u, "*** T-P5 DBcc: the fall-through leaves no word held (pq_valid %u)", PQ_VALID(C()));
     }
+    /* A TAKEN Bcc discards the queue (spec section 4, the flow row; added at Gate 3 with mutant M1b, recorded in docs/gate3_record.txt: the first
+     * version had no taken Bcc). A Bcc.B cannot land on P + 2 (displacement 0 is the word form), so no stale word can be shown executing; the
+     * queue state is checked, as for DBcc. The word form lands on its own sequential address: it must not look sequential. */
+    {
+        static const uint16_t p[] = { 0x6402, OP_MOVEQ_1_D1, OP_MOVEQ_1_D2, OP_NOP };   /* BCC.B *+4: C is clear, taken to X+4 */
+        setup_sr(0x2700u);
+        prog(X, p, 4);
+        CHECK(step() == AM_OK && C()->pc == X + 4u, "BCC.B *+4 taken to X+4");
+        CHECK(PQ_VALID(C()) == 0u, "*** T-P5 Bcc.B taken: no word held after it (pq_valid %u)", PQ_VALID(C()));
+    }
+    {
+        static const uint16_t p[] = { 0x6400, 0x0002, OP_MOVEQ_1_D2, OP_NOP };            /* BCC.W *+4: taken to X+4 = P + L */
+        setup_sr(0x2700u);
+        prog(X, p, 4);
+        CHECK(step() == AM_OK && C()->pc == X + 4u, "BCC.W *+4 taken to X+4, its own sequential address");
+        CHECK(PQ_VALID(C()) == 0u, "*** T-P5 Bcc.W taken to P+L: no word held, it does not look sequential (pq_valid %u)", PQ_VALID(C()));
+    }
 }
 
 /* T-P5j: JSR, WinUAE's and the MAME vectors' order (his answer): the target's FIRST word is read BEFORE the push, the second after it. The
@@ -517,6 +534,19 @@ static void t_p7(void)
     CHECK(cur() == 0x4ED0u && C()->pc == 0xFC0010u && C()->d[7] == 0u,
           "*** T-P7 ColdReboot: the JMP held across the reset pulse executes (executed $%04X, pc $%06X, D7 $%08X)", cur(), (unsigned)C()->pc,
           (unsigned)C()->d[7]);
+
+    /* The address check (spec section 3; added at Gate 3 with mutant M6): a word held for one address is never used at another. The pc is moved by
+     * hand after a NOP has left the queue holding X+2; the instruction at the new pc is read fresh. */
+    {
+        static const uint16_t p[] = { OP_NOP, OP_MOVEQ_1_D1, OP_NOP };
+        setup_sr(0x2700u);
+        prog(X, p, 3);
+        seed16(g_m, X + 0x100u, OP_MOVEQ_1_D2);
+        CHECK(step() == AM_OK && C()->pc == X + 2u, "NOP; the queue holds X+2");
+        C()->pc = X + 0x100u;
+        (void)step();
+        CHECK(cur() == OP_MOVEQ_1_D2, "*** T-P7 the pc moved by hand: the word held for X+2 is not used at X+$100 (executed $%04X)", cur());
+    }
 }
 
 /* T-P8: the overlay, no special case (his "a: nessun caso speciale (Recommended)"). Code executed from ROM through the overlay dismisses it with a
