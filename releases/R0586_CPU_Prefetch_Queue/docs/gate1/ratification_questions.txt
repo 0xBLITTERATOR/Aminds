@@ -9,7 +9,8 @@ Q1  Intestazione: "La regola"
     "leggi / scrivi" di ogni istruzione preso da vAmiga e WinUAE. Nessun accesso alla memoria cambia. Ne' il manuale Motorola ne' l'HRM danno l'ordine: e' una convenzione
     dichiarata (ipotesi), sotto la tua deroga al 6.4. Toglie l'errore ai due giochi; che arrivino a giocare non e' promesso. Sulle istruzioni MOVE speciali i due emulatori
     seguono lo stesso documento della comunita': li' sono una voce sola. Il testo comprende cinque note ai documenti di decisione gia' esistenti: ADR-0013 D5 (riaprire se si
-    modella la coda), ADR-0015 D13(i) (la lettura senza ciclo vale anche per la prima parola dopo l'istruzione), ADR-0035 D1 (la divergenza con MCL68 era un artefatto), ADR-0065
+    modella la coda), ADR-0015 D13(i) (la lettura senza ciclo vale anche per la prima parola dopo il codice dell'istruzione), ADR-0035 D1 (la vecchia divergenza con MCL68 e' ricostruita
+    come difetto del banco di prova, non scritta in un documento), ADR-0065
     (la riga sul perimetro della CPU) e la tabella REFERENCE_SCOPE (riga 0035).
       a) Ratifico la regola e le cinque note come scritte (Recommended)
       b) Non ratifico: King's Quest I e RoboCop 3 restano fermi
@@ -34,13 +35,14 @@ Q3  Intestazione: "TAS e MOVE"
 
 Q4  Intestazione: "JSR e SR"
     Su due punti i due emulatori sono in disaccordo. JSR (salto a sottoprogramma): WinUAE legge la prima parola del bersaglio prima di salvare l'indirizzo di ritorno, vAmiga dopo;
-    conta solo se la pila e' sopra il codice a cui si salta, nessun titolo noto lo fa. Istruzioni che cambiano SR o CCR (otto: MOVE a SR, MOVE a CCR, ANDI/ORI/EORI a SR,
+    conta solo se la pila (la memoria dove si salva l'indirizzo di ritorno) e' sopra il codice a cui si salta, nessun titolo noto lo fa. Istruzioni che cambiano il registro di
+    stato della CPU, SR o la sua parte bassa CCR (otto: MOVE a SR, MOVE a CCR, ANDI/ORI/EORI a SR,
     ANDI/ORI/EORI a CCR): WinUAE rilegge le due parole dopo l'aggiornamento, vAmiga tiene la prima; il valore e' lo stesso salvo per MOVE a SR/CCR da registro o (An)/(An)+/-(An).
     Il manuale dice "dopo l'aggiornamento" solo per MOVE, ANDI ed EORI a SR (per le altre cinque tace). La codifica dell'istruzione SR di RoboCop 3 non e' nei documenti: se e'
-    MOVE D0,SR la scelta lo tocca, se e' un valore immediato no.
+    MOVE D0,SR la scelta potrebbe contare (solo se l'istruzione prima ha riscritto la parola seguente), se e' un valore immediato no.
       a) JSR: tutte e due dopo (come vAmiga e come oggi, nessun codice nuovo). SR: rilettura di tutte e due le parole (come WinUAE, un po' piu' di lavoro) (Recommended)
-      b) JSR come WinUAE (codice nuovo). SR come sopra
-      c) JSR come sopra. SR come vAmiga (tengo la prima parola)
+      b) JSR come WinUAE (codice nuovo). SR come WinUAE (rilettura di tutte e due)
+      c) JSR come vAmiga (come oggi). SR come vAmiga (tengo la prima parola)
       d) Tutte e due come l'altro emulatore: JSR come WinUAE, SR come vAmiga
 
 === DIALOGO 2 - PATCH, STRUMENTI, REGISTRO, CRITERIO ===
@@ -73,8 +75,9 @@ Q7  Intestazione: "Righe di registro"
       c) Voglio chiudere anche R-AE-PREFETCH in questa release (cambia la dimensione: va ridiscusso)
 
 Q8  Intestazione: "Criterio"
-    Il criterio e' il tuo, scelto al Gate 0: niente piu' errore su King's Quest I e RoboCop 3 (non si promette che arrivino al gioco); Oracolo a epsilon 0 su accettazione, sui 35
-    titoli della regressione di R0585 e sui due titoli; golden invariate; una seduta con Spooky Town (regola L) e l'Oracolo sulla scheda su King's Quest I, senza input. Se le righe
-    F di uno qualsiasi dei 37 titoli cambiano fuori dai due dove la regola deve scattare, mi fermo e ti chiedo.
-      a) Confermo il criterio come scritto (Recommended)
+    Il tuo criterio, scelto al Gate 0: niente piu' errore su King's Quest I e RoboCop 3 (sul copione della ricerca; non si promette che arrivino al gioco); Oracolo a epsilon 0
+    sull'insieme di accettazione, sui 35 titoli della regressione di R0585 e sui due titoli; golden invariate (se una cambia mi fermo e ti chiedo); se un titolo poi si ferma per
+    un altro motivo e' un difetto nuovo fuori da R0586. La seduta, tua scelta: Spooky Town (regola L) e l'Oracolo sulla scheda su King's Quest I, senza input.
+    Aggiungo io, dal Gate 2: se cambiano le righe F (il riassunto per campo) di uno qualsiasi dei 37 titoli fuori dai due dove la regola deve scattare, mi fermo e ti chiedo.
+      a) Confermo il criterio e l'aggiunta (Recommended)
       b) Lo cambio come indico io
