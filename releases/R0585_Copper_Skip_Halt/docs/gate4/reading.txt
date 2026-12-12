@@ -1,0 +1,38 @@
+R0585 Gate 4 - THE TWO-ROW SITTING, READ (2026-12-12)
+
+Francesco performed the sitting on the Raspberry Pi 4 and said it was closed: "ok ho completato i due avvii".
+The captures were read only after that. The images are the ones delivered on 2026-12-11, built at 21c2826c (sources identical to the Gate 3 tip).
+
+Captures (logs/, root-owned, read with tr -d '\0'):
+  r0585_f_spooky.log   sha256 ddcbeaf96f4c2b2879ebd124827d3d1715d328d14c83bf9704bc6789233fa41a
+  r0585_h_rainbow.log  sha256 cedfbe38caa83f52a61f0ed3be7087abb15c1129e93206f767720dee9d3cbbf8
+
+ROW 1 - kernel8-r0585-f-spooky.img (sha256 d4d2844f...0b9d), r0585_f_spooky.log
+  Banner: r0585-f, smp-cores=on, flip-core=on, flip-cut=on, disk-menu=on, usb-* on, simd=neon. [XD] drives.txt: absent - profile a500_pal.
+  FATAL/WARNING lines: 0.
+  Reader: python3 -I releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py (full output: rule_l_r0585_f_spooky.txt)
+    181 windows (t = 5..905); 0 fail rule L (0 on lead_min_us < -5000, 0 on ratio, 0 on throttled); strict late 0 windows.
+    "RULE L (restated) HOLDS".
+    lead_min_us: no window negative over the whole capture; worst +7 us at t=325; t=10 +809 us; t=110 +2458 us.
+    Over the comparison span used by R0584 (to t=365, 73 windows): 0 negative, worst +7 us at t=325
+    (R0584's sitting: 2 negative, worst -94 us at t=325).
+    ratio=100 to the end (t=905).
+  VERDICT: PASS.
+
+ROW 2 - kernel8-r0585-h-rainbow.img (sha256 349d4eae...6d), r0585_h_rainbow.log
+  Banner: r0585-h id=21c2826c8d07434a8ee4c69caa2dcc6724146922, board-hash=on, smp-cores=on, disk=Rainbow Islands.adf.
+  [XD] drives.txt: absent - profile a500_pal. [BM] medium_id=96ea044e6ea0b3ec. FATAL/WARNING lines: 0.
+  Exporters built from a detached worktree at 21c2826c (/home/francesco/aminds-build/r0585-cmp-xd: refexport_xd,
+  refexport_new, oracle; refexport_xd --version id = the banner's id), because the capture carries an [XD] line.
+  tools/board_compare_exit.sh <capture> <Kickstart 1.3 ROM> "Rainbow Islands.adf" (full output: board_compare_r0585_h_rainbow.txt):
+    "PASS over 10011 fields (script 25237 events, host 10013 fields)"; BF: 10011 lines equal, 1 not compared; EXIT 0.
+    The cut tail at power-off (34 bytes) is not compared, as always.
+  Reader: releases/R0585_Copper_Skip_Halt/tests/target/read_h_rainbow_r0585.py (output: read_h_rainbow_r0585.txt)
+    "PASS: PASS over 10011 fields, click at field 1678, 8333 fields after it (>= 600)".
+  What it shows: the board's per-field fold equals the corrected machine's replay for 8333 fields after the click;
+  on the PC the machine without the rule differs in that quantity 14 fields after the click (gate3_record.txt 11b),
+  so the board ran the new branch and ran it as the corrected Reference does.
+  VERDICT: PASS.
+
+The sitting: both rows PASS. No Frozen Reference correction beyond the planned eleventh patch (R0585_copper_skip_halt.patch).
+Next: his freeze answer (Gate 5).

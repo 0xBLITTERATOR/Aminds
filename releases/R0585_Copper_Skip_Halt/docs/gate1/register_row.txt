@@ -1,0 +1,32 @@
+R0585 GATE 1 - THE REGISTER ROWS (DRAFT ONLY). 2026-12-10. Sonnet 5.5.
+Not written into SIMD_PATHS_MILESTONE_STATE.md by this Gate: the freeze step (Gate 5) adds them, with the id and the form re-read against the register's style then.
+(His Q2 a: "a: riga di registro (Recommended)".)
+
+---------------------------------------------------------------------------------------------------------------------------------
+ROW 1 (new): R-COP-SKIP-MOVEONLY
+---------------------------------------------------------------------------------------------------------------------------------
+| R-COP-SKIP-MOVEONLY | open | A taken SKIP in the model skips whatever instruction follows (four bytes, no slot: R0505's choice, ADR-0027 D4). vAmiga
+7ae95310 (CopperEvents.cpp :99-102 sets the skip flag at the SKIP's successor fetch, :151 honours it in COP_MOVE, :208 clears it in COP_WAIT2) and WinUAE 975a167c
+(custom.cpp :10693 reads ignore_next only in the MOVE branch; :10643 clears it in the WAIT/SKIP branch) skip ONLY a MOVE; a WAIT or a SKIP that follows a taken SKIP is
+EXECUTED there. The AHRM is in two voices: node0059 "skip the next instruction", node002A's table "skips following MOVE instruction unless beam position has been
+reached" (its "unless" runs opposite to node0059 and is not relied on). | Hypothesis-grade (the two emulators; one lineage possible) | trigger: a title or a Copper
+bus trace in which a WAIT or a SKIP follows a taken SKIP, showing whether the Copper executes it; counted at R0585's Gate 0 over the 35-title list (t3_regression.txt
+section 4): three titles exercise it (Giana Sisters 1,100 taken SKIPs followed by a WAIT/SKIP word; Desert Strike 2, followed by $FFFF, the end WAIT, so the model
+steps over the list's end; Rainbow Islands' earlier lists 1,513, followed by $4843,$7C0B, which vAmiga FETCHES) | owner: SIMD Paths (R-DM-GAMES family) | NOT in R0585
+(his Q2 a): correcting it changes the F lines of those three titles, which is not measured; it needs its own release or an admission as a convention. Relation:
+CC-50 (ADR-0027 A2) is about a MOVE and is independent of it. |
+
+---------------------------------------------------------------------------------------------------------------------------------
+ROW 2 (new): CC-50 (the convention's row; A2.7 in docs/gate1/adr_amendments.txt)
+---------------------------------------------------------------------------------------------------------------------------------
+| CC-50 | convention | Custom Chipset (the Copper) | a taken SKIP does not step over a MOVE to a register the Copper may not write; the MOVE is fetched (two
+slots) and refused (halt, CC-18') | hypothesis-grade evidence (two emulators at pinned commits, vAmiga run; original software that runs) | declared under his Manifest
+6.4 waiver ("b: regola da WinUAE/vAmiga") | trigger: a Copper bus trace on an OCS A500 of a taken SKIP before a MOVE to $000-$03E | ADR-0027 A2 (R0585) |
+
+---------------------------------------------------------------------------------------------------------------------------------
+ANNOTATIONS to existing rows (Gate 5)
+---------------------------------------------------------------------------------------------------------------------------------
+- H-1 (ADR-0027, CC-18''s hardware trigger): "A2 (R0585) shares this trigger."
+- R-DM-GAMES: "R0585: Rainbow Islands reaches level 1 (Oracle PASS, 13,500 fields)."
+- The Frozen Reference's residual register: "the Reference carries CC-50 as of the eleventh correction (tag frozen-reference-r0585); the Oracle cannot arbitrate the rule
+  itself, both trees carry it."

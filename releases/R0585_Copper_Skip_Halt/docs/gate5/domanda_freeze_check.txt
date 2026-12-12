@@ -1,0 +1,43 @@
+R0585 Gate 5 - CHECK OF domanda_freeze.txt (fresh agent, 2026-12-12). Nothing else was changed.
+
+P1  CONFIRMED. I reran rule_l_reader.py on logs/r0585_f_spooky.log: its output is byte-identical to docs/gate4/rule_l_r0585_f_spooky.txt.
+    181 windows (t=5..905), 181 "ok", 0 negative lead_min_us, minimum +7 us at t=325, "RULE L (restated) HOLDS". Capture sha256 ddcbeaf9... matches reading.txt. 0 FATAL/WARNING lines.
+    Wording: "la peggiore +7 us" is correct but it is the smallest positive lead, so it can read as thin margin; the threshold is -5000 us. Suggest "il margine minimo e' +7 us (soglia -5000 us)". Optional: add that R0584's sitting had -94 us at the same t=325.
+P2  CONFIRMED. board_compare: "PASS over 10011 fields", EXIT 0, 1 line not compared (power-off tail). read_h_rainbow_r0585.txt: click at field 1678, 8333 fields after it (>=600). 10012 [BH] lines in the capture, [BI] mouse btn lines present, 0 FATAL/WARNING; banner r0585-h id=21c2826c..., medium_id 96ea044e6ea0b3ec. Capture sha256 cedfbe38... matches.
+    Missing caveat (gate3_record sec. 10): the board capture does not show that the rule fired, only that a click was made. What it shows is that the board's per-field fold equals the corrected machine's for 8333 fields after the click, and on the PC the rule-absent machine differs 14 fields after the click (sec. 11b). Suggest adding one clause: "la riga prova che la scheda fa come la macchina corretta nel tratto dopo il clic, dove sul PC la macchina senza regola differisce gia' 14 campi dopo il clic".
+P3  CONFIRMED, every figure, against gate3_record.txt:
+    - verify run 4: rc 0, 38,725 [PASS] (sec. 3). "alla quarta corsa" correct.
+    - goldens unchanged (sec. 4); Oracle epsilon 0 on the five titles (State of the Art, Capricorn One, Workbench 1.3, Spooky Town, Eon), serial and cores (sec. 5); 35 of 35 PASS; the rule fires only on Rainbow Islands, 9,401 times (sec. 6); bench -0.16 / +0.29 / +0.27 % (sec. 7).
+    Caveats he should know, recorded in gate3_record.txt and absent from the question:
+    1. The Oracle cannot test the rule (both trees carry it, epsilon 0 only shows machine == Reference). The rule's proof is T-S1..T-S12 (25 checks, 13 fail on the base, 11 mutants killed) and the regression/board row. He accepted this reading at Gate 1 Q2, so a short reminder is enough.
+    2. Declared residue A2.3(a): the machine decides at the compare, the emulators about 4 colour clocks later; a CPU/blitter write or a CDANG change in that window can differ. Not seen in the 35 titles, pinned by T-S11. He ratified it ("a: accetto dichiarata").
+    3. oracle_audio compares at most 20,000 fields (tools/oracle/oracle_audio.c:49,56): c_overlander was compared on 20,000 of 21,500. Pre-existing tool limit, not an R0585 effect; later chore. So "35 titoli PASS" is exact on every compared field but one title's audio is not compared to its end.
+    4. Verify run 4 ran on 924b203d, before the merge of origin/main (a5dcf31c); the diff of src/reference/tests/CMakeLists/tools between them is empty (sec. 9). The images are from 21c2826c. The question's "verify rc=0" is therefore for the pre-merge tree, equivalent by that empty diff.
+    5. The verify needed four runs, three stopped on my echo-line metacharacters (his answer "a: tolgo gli apostrofi, quarta corsa" is in the record). Not a test failure, but "alla quarta corsa" without this may sound like flakiness; the draft does say "quarta corsa", so one clause "(le prime tre fermate da apostrofi nelle righe echo, decise da te)" would make it self-explanatory.
+    6. check_cck_structure SC1 reads DIFFERS (3612 -> 3644), SC2 SAME on all ten functions; this is why the F row was mandatory and why the base moves. Not in the question, but P4 says the base moves; add the reason.
+    7. The shipped image kernel8-r0585-shipped (Workbench 1.3) is NOT a sitting row and has not been run on the board; only the F Spooky and H Rainbow images were. Its static check passed (check_rpi4_boot_image.sh 44 PASS). His standing rule (skip rows whose PC output equals a board-passed one) covers it, but the question should say it plainly.
+    8. Gate 3 deviations (all recorded, none affecting results): a first X1 run at 2400 fields did not discriminate and was redone at 13,500; goldens check on the cores machine as such not rerun (covered by the cores Oracle); regression run outside the timing lock (not a timing run); disk floor stop. 
+P4  CONFIRMED with two notes.
+    - Eleventh patch: Gate 0 Q5 "a: undicesima patch (Recommended)"; Gate 1 Q2 "a: accetto, undicesima patch". OK.
+    - Tag name frozen-reference-r0585 and the register row R-COP-SKIP-MOVEONLY: Gate 0 Q2 "a: riga di registro", Gate 1 Q4 "a: approvo il testo" (the row's text is docs/gate1/register_row.txt, which names the tag). OK.
+    - Base of check_cck_structure.sh moves to R0585's F image: run_sheet_it.txt says so ("Se tiene, la base ... si sposta al freeze"); Gate 0 Q4 a (Spooky + Rainbow). OK. He decided the rows, not the move itself, but it follows the standing precedent (R0584 did the same).
+    - Gate 0 Q1 (the two slots spent), Gate 1 Q1 (ADR-0027 A2, CC-50) and Q3 (declared residue) are decisions the freeze also carries but P4 does not list; suggest adding "ADR-0027 A2 (CC-50)" to the list.
+    - Not in P4 but part of what freezes: the amended test_copper A1.3 assertion (the old test said the opposite), told to him at Gate 1 Q1 ("si corregge dove si trova"). Optional mention.
+    - Not decided by him individually: the name kernel8-r0585-shipped and the rollback order. That follows CLAUDE.md practice; fine.
+IMAGES  CONFIRMED against /home/francesco/aminds-build/r0585-g3/images/out/SHA256SUMS: shipped 685a583b4cf20f88f2666074e8e9144038b4c0b9f9edbb2f0cda68ded26bc1a2 (the draft's "685a583b...a2" is right: ends in ...26bc1a2); f-spooky d4d2844f...0b9d and h-rainbow 349d4eae...6d match reading.txt and gate3_record sec. 10.
+SHIPPED-NOW CONFIRMED: CLAUDE.md item 1 says "The shipped image is kernel8-r0584-shipped.img" (from 2026-12-11), so r0584-shipped as first rollback is right (next after it r0583-shipped).
+LABELS: "R0585 (lo SKIP preso su una MOVE rifiutata ferma il Copper; Rainbow Islands)" matches ADR-0027 A2 as ratified.
+
+FAIRNESS / SELF-CONTAINMENT
+- Fair in structure: premises have sources, option a is marked Recommended, option b gives him an exit. Both options are consistent with the evidence.
+- Not fully self-contained: it never says what the rule is in plain words nor that it is a declared convention from WinUAE/vAmiga (HRM silent) accepted under his 6.4 waiver; and the Oracle cannot arbitrate it. He ratified these, but the freeze question should carry them in one line, because "Oracolo epsilon 0" and "35 titoli PASS" alone could be read as proof of the rule itself.
+- Option a's justification "entrambe le righe PASS e tutti i controlli sul PC passano" is slightly absolute: the 20,000-field audio cap is a limitation of one check (not a fail) and the residue is declared. Suggest: "entrambe le righe PASS, i controlli sul PC passano; restano dichiarati il residuo A2.3(a) e il tetto di 20.000 campi dell'audio Oracolo (una titolo, strumento, non R0585)".
+- "35 titoli PASS": exact "35 su 35, Oracolo cornici e audio esatti su ogni campo confrontato".
+- Suggest also stating for option b which items are open to him (nothing blocks; no Francesco-only validation left, both rows were his sitting).
+- Language: Italian, no figures wrong. "10.011 campi" uses the Italian thousands dot, consistent.
+
+SUGGESTED WORDING FIXES (summary)
+ 1. P1: "margine minimo +7 us a t=325 (soglia -5000 us); in R0584 era -94 us nello stesso punto".
+ 2. P2: add the clause on what the row shows (fold equal 8333 fields after the click; the rule-absent machine would differ 14 fields after it).
+ 3. P3: add "(la regola e' una convenzione dichiarata da WinUAE/vAmiga; l'Oracolo a epsilon 0 non la prova, la prova sono i test T-S1..T-S12 e il confronto sulla scheda, come hai accettato)"; mention the declared residue A2.3(a) and the 20,000-field audio cap (c_overlander 20,000 of 21,500); say the verify ran on the tree before the merge (diff empty).
+ 4. P4: add ADR-0027 A2 (CC-50); say kernel8-r0585-shipped is Workbench 1.3, not a sitting row, not run on the board.

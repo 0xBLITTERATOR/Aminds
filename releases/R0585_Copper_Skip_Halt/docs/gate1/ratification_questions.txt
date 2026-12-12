@@ -1,0 +1,40 @@
+R0585 - DOMANDE DI RATIFICA DEL GATE 1 (2026-12-10). Per Francesco.
+Riscritte dopo il controllo fresco (docs/gate1/ratification_check.txt): nessuna cifra sbagliata; sei punti poco chiari corretti; Q5 unita a Q1 e Q6 unita a Q2
+(erano notifiche, non scelte), quattro domande in una chiamata. Testo esatto: docs/gate1/adr_amendments.txt (ADR-0027 A2); specifiche in specs/.
+Le cifre vengono dai registri del Gate 0 (t2_proof.txt, t3_regression.txt, t4_board_cost.txt).
+
+Q1  La regola (ADR-0027, emendamento A2; CC-50 e' il suo nome)
+    Se uno SKIP del Copper scatta e l'istruzione dopo e' una MOVE verso un registro che il Copper non puo' scrivere, oggi la macchina la salta; con la
+    regola la legge (due slot) e il Copper si ferma, come fanno vAmiga e WinUAE. L'HRM non dice se la protezione vale per una MOVE saltata: e' una
+    convenzione dichiarata, come CC-18' (R0458), sotto la tua deroga al 6.4 di oggi ("b: regola da WinUAE/vAmiga"). Rainbow Islands arriva al livello 1
+    (13500 campi, 9401 scatti, Oracolo PASS); negli altri 34 titoli non scatta mai e nessuna riga cambia. Un'asserzione vecchia di test_copper.c dice il
+    contrario: per la regola del progetto si cambia dove vive, con la nota "R0585".
+      a) Ratifico A2 come scritto, e l'asserzione vecchia si cambia (Recommended)
+      b) Non ratifico: Rainbow Islands resta fermo
+      c) Ratifico con una modifica che indico io
+
+Q2  La patch del Riferimento Congelato (l'undicesima correzione) e il Manifesto 2.3.1
+    Al Gate 0 hai scelto l'undicesima patch (Q5 a). Il Gate 2 ha trovato che per il Manifesto serve una lettura esplicita, e la chiedo qui.
+    Il 2.3.1 dice: il Riferimento si corregge solo se e' "mostrato sbagliato" rispetto alle fonti tecniche, mai per seguire la macchina nuova. Qui le
+    fonti tacciono. La lettura proposta: il Riferimento blocca un gioco che su un A500 vero funziona, quindi e' sbagliato e si corregge con la regola della Q1.
+    Attenzione: il Manifesto non elenca "un gioco che funziona" tra le fonti di verita' (4.3.1), e il vantaggio pratico (far confrontare Rainbow Islands
+    all'Oracolo) e' proprio il motivo che il 2.3.1 esclude. La lettura regge solo se il gioco che funziona vale come prova: e' una tua scelta, non un fatto.
+    La patch si costruisce sopra quella di R0584 (non ancora congelata); se R0584 non congelasse per prima, si ricalcola in modo meccanico.
+      a) Accetto la lettura: il gioco che funziona vale come prova; undicesima patch (Recommended)
+      b) Non la accetto: nessuna patch; la macchina cambia lo stesso, ma l'Oracolo non puo' confrontare Rainbow Islands (solo test sul PC)
+
+Q3  Una piccola differenza dagli emulatori, dichiarata e non corretta
+    La macchina decide "non salto la MOVE" quando lo SKIP confronta; gli emulatori decidono due slot dopo (circa 4 colour clock, di piu' con i bitplane
+    attivi). Se in quell'intervallo la CPU o il blitter riscrive proprio quella parola, oppure la CPU cambia CDANG (il bit che permette al Copper di
+    scrivere i registri $40-$7E), i due possono comportarsi diversamente. Non l'abbiamo mai osservato nei 35 titoli, ma non e' stato misurato apposta:
+    e' un'ipotesi ragionevole, non una prova. Eliminarla vuol dire uno stato nuovo del Copper.
+      a) Accetto la differenza dichiarata, nessuno stato nuovo; un test la fissa se il banco riesce a costruirla (Recommended)
+      b) Voglio la forma esatta degli emulatori (stato nuovo: la release cambia e va ridiscussa)
+      c) Accetto, ma senza test (solo dichiarata)
+
+Q4  Il testo della riga di registro R-COP-SKIP-MOVEONLY (l'hai voluta al Gate 0)
+    Dopo uno SKIP che scatta il modello salta qualunque istruzione, anche WAIT o SKIP; vAmiga e WinUAE solo una MOVE. Tre titoli lo eseguono (Giana
+    Sisters 1100 volte, Desert Strike 2, Rainbow Islands 1513). Il testo (docs/gate1/register_row.txt) dice cosa fanno modello ed emulatori, cita i
+    nodi HRM 0059 e 002A (che dicono due cose diverse) e quando riaprirla: un titolo con una WAIT o uno SKIP dopo uno SKIP che scatta, che va diverso.
+      a) Approvo il testo come scritto (Recommended)
+      b) Approvo, ma cambio le parole che indico io

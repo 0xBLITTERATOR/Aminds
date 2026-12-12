@@ -1,0 +1,17 @@
+import subprocess, threading, queue, os
+X='/home/francesco/aminds-build/r0585-scratch'
+q=queue.Queue()
+for l in open(X+'/tools/jobs_all.txt'):
+    f=l.rstrip('\n').split('\t')
+    if len(f)>=5: q.put(f[:5])
+out=open(X+'/runs/stats_results.txt','a'); lock=threading.Lock()
+def w(slot):
+    while True:
+        try: f=q.get_nowait()
+        except queue.Empty: return
+        env=dict(os.environ, SLOT=str(slot))
+        r=subprocess.run([X+'/tools/stats1.sh']+f, capture_output=True, text=True, env=env)
+        with lock: out.write(r.stdout); out.flush()
+ts=[threading.Thread(target=w,args=(i,)) for i in range(2)]
+[t.start() for t in ts]; [t.join() for t in ts]
+out.write('STATSDONE\n'); out.close()

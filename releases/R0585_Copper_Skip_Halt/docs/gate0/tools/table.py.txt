@@ -1,0 +1,13 @@
+import re,sys
+rows=[]
+for l in open(sys.argv[1]):
+    l=l.strip()
+    if not l or l.startswith('ALLDONE'): continue
+    n=l.split()[0]
+    g=lambda k:(re.search(k+r'=(\S+)',l) or [None,'-'])[1]
+    fo=re.search(r'oracle_frames=\[([^\]]*)\]',l); ao=re.search(r'oracle_audio=\[([^\]]*)\]',l)
+    ex=re.search(r'rule_fired=\d+ first_fire_field=\S+ \[([^\]]*)\]',l)
+    rows.append((n,g('fields'),'PASS' if fo and 'PASS' in fo.group(1) else (fo.group(1) if fo else '?'),'PASS' if ao and 'PASS' in ao.group(1) else (ao.group(1) if ao else '?'),
+      g('F_fixref_vs_fixnew'),g('F_base_vs_fix'),g('first_changed_field'),g('rule_fired'),g('first_fire_field'),(ex.group(1).strip() if ex else ''),g('golden_vs_fixref'),g('wall'),'ERR' if ' ERR:' in l else ''))
+print('title | fields | Oracle frames | Oracle audio | F pair differ | F base-vs-rule differ | first changed field | rule fired | first fire | top (count v/h/next) | golden vs fixed Reference | wall | error')
+for r in rows: print(' | '.join(r))

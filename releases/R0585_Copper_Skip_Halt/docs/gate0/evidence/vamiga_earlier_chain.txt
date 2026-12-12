@@ -1,0 +1,21 @@
+# vAmiga 7ae95310 (vadrv2 of /home/francesco/aminds-build/rainbow-research/drv, a scratch driver on vAmiga's public API), Rainbow Islands, Copper breakpoints at the addresses the model's trace names (pc = the word after the SKIP): the 1,513-frame chain of the game's earlier lists
+# model (machine with the rule, trace): SKIPNONMOVE v255 h142 next $4843 pc $0011ce (the model steps over it); SKIPHALT v255 h158 next $9a46 pc $0011da (refused MOVE to $046)
+# first lines of each run (the driver prints 8 lines per breakpoint; duplicates are line steps at the same position)
+== bp $11ce
+frame=260 v=255 h=144 coppc0=0011ce active=1 cop1lc=001126 ins=4843/7c0b dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013fa
+frame=260 v=255 h=144 coppc0=0011ce active=1 cop1lc=001126 ins=4843/7c0b dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013fa
+frame=260 v=256 h=3 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013f4
+frame=260 v=256 h=3 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013f4
+frame=260 v=256 h=3 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013f4
+frame=260 v=257 h=10 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013fa
+frame=260 v=257 h=10 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013fa
+frame=260 v=257 h=10 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013fa
+== bp $11da
+frame=260 v=255 h=170 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013f4
+frame=260 v=255 h=170 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013f4
+frame=260 v=255 h=170 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013f4
+frame=260 v=256 h=3 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013f4
+frame=260 v=256 h=3 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013f4
+frame=260 v=257 h=10 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013fa
+frame=260 v=257 h=10 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013fa
+frame=260 v=257 h=10 coppc0=0011da active=0 cop1lc=001126 ins=9a46/6a04 dmaconr=0280 intenar=0000 intreqr=1000 cpupc=0013fa

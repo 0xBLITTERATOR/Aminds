@@ -1,0 +1,12 @@
+#!/bin/bash
+# stats1.sh NAME ADF FIELDS SCRIPT|- FMT (env SLOT): the machine with the rule + counting trace (b_fix2), one process; prints SKIPSTATS
+export TMPDIR=/home/francesco/aminds-build/tmp
+X=/home/francesco/aminds-build/r0585-scratch; B=$X/b_fix2/refexport_new
+G=/home/francesco/aminds-build/r0585-gate0-wt/golden; CAMP=/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; adf=$2; N=$3; sc=$4; fmt=$5; SLOT=${SLOT:-0}
+R=$X/runs/stats; mkdir -p $R
+sa=(); if [ "$sc" != "-" ]; then if [ "$fmt" = spec ]; then python3 -I $CAMP/scripts/C2/mk.py.txt $sc > $R/slot$SLOT.script; sa=(--script $R/slot$SLOT.script); else sa=(--script $sc); fi; fi
+st=(); [ -f $G/$n/stages.txt ] && st=(--stages $G/$n/stages.txt)
+taskset -c 0,1 nice -n 19 $B --rom $ROM --adf "$adf" --fields $N --title $n "${sa[@]}" "${st[@]}" --out /dev/shm/r0585_stats_slot$SLOT.manifest 2> $R/$n.err
+echo "$n fields=$N $(grep SKIPSTATS $R/$n.err | tail -1 | sed 's/SKIPSTATS //') halt_events=$(grep -c SKIPHALT $R/$n.err) nonmove_first=[$(grep SKIPNONMOVE $R/$n.err | head -1 | sed 's/SKIPNONMOVE //')]"

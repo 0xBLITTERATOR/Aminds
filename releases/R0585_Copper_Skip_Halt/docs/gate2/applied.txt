@@ -1,0 +1,34 @@
+R0585 - GATE 2 FINDINGS APPLIED. 2026-12-10. Texts and specs only: no src/, reference/ or docs/adr/ change, no build, no emulator run. The rules do not change.
+Findings of docs/gate2/review.txt (PASS WITH CHANGES; MUST 1-2, SHOULD 3-5 and 4, NIT 6-10 by the reviewer's numbering). Files: SPEC = specs/spec.md;
+PLAN = specs/reference_correction_plan.md; AMD = docs/gate1/adr_amendments.txt; RQ = docs/gate1/ratification_questions.txt; REL = R0585_Copper_Skip_Halt.md;
+CHK = docs/gate1/citation_check.txt.
+
+1 [MUST] Manifest 2.3.1 reading for the Reference patch. APPLIED. Manifest 2.3.1 re-read in place (Aminds_Development_Manifest_v2.2.md :435-436): "only to correct a
+  behaviour shown wrong against the Authorized Technical Ground Truth (4.3.1) - never to follow the new machine". The primary ground truth is silent (A2.2), so the
+  Gate 1 text no longer says or implies "shown wrong against the AHRM". AMD A2.6 gains "THE MANIFEST 2.3.1 READING" (the reading offered: the Reference kills the display of a
+  game that runs on a real A500, the admitted class of CC-18', corrected under CC-50; a reading, not a finding; the Oracle cannot test the rule; if not ratified, no patch);
+  AMD A2.8 lists it as decision (2); AMD's change list item 7. SPEC section 7 gains the same paragraph. PLAN's intro replaces "Why a patch at all" with the reading and the
+  refusal consequence (no patch, no Oracle comparison of Rainbow Islands, host tests only, the machine's hunk lands). RQ: new Q2 asks him to ratify the reading (a/b).
+2 [MUST] T-S2's slot count. APPLIED. The reviewer's count checked in place (src/machine/am_chipset.c :4938-4958: the WAIT leaves the state WAITING, the next tick sets
+  WAKEUP, the next eligible slot CLAIMS it): from the arm the list claims 7 (WAIT 2 + WAKEUP 1 + SKIP 2 + MOVE 2), 4 without the leading WAIT, and the scratch form's is
+  5, not 4. SPEC section 4: the list written literally (+0 WAIT(0,0), +4 SKIP, +8 MOVE $000, +12 MOVE BPL1MOD, +16 end WAIT); test_copper group 3's own list (no
+  leading WAIT) noted with cop_pc LIST1+8; T-S2 redefined as the count of claims AFTER the SKIP's compare tick (exactly 2, HALTED on the second, none before), independent of
+  WAKEUP and of the list's head; the scratch form is "0 claims after the compare, 4 CCK earlier". T-S1's +12 is right for that list.
+3 [SHOULD] "Gate 2 has run" in the spec's header. APPLIED: it now says a fresh Sonnet reviewer has reviewed it (review.txt, applied.txt).
+4 [SHOULD] Question form. APPLIED. RQ: Q1 shortened; the old Q4 split into Q5 (the old test) and Q6 (the order after R0584), each standing alone; the old Q2's claim that
+  option b "passes to the Opus escalation" was NOT in any Gate 0 record and is replaced by "the release changes and the Gate 2 model must be reconsidered" (now Q3 b). RQ's
+  header says which "Q1-Q5" is which (finding 9).
+5 [SHOULD] R0585_BASE mechanism. APPLIED. SPEC section 4: the fail-first build is a git archive of the base commit, not a macro; "R0585_BASE" no longer appears as a selector;
+  every "on R0585_BASE" now reads "on the base archive".
+6 [NIT] Line ranges. APPLIED. SKIP_CMP block machine :4967-4973, Reference :4894-4900 (read in place, closing braces); storage is "const struct am_memory *". SPEC, CHK.
+7 [NIT] The four-clock residue is longer where bitplane DMA denies even slots. APPLIED in SPEC section 2 and AMD A2.3 (a); RQ Q3.
+8 [NIT] "field 1770" depends on the click. APPLIED: SPEC section 7 and AMD A2.6 say it is for the campaign's script (first click 35 s); the first hit follows the click
+  (about field 765, 1266, 1767, 2268 for a click at 15, 25, 35, 45 s: docs/gate0/evidence/rainbow_click_times.txt). docs/gate0/sitting_plan.txt is a Gate 0 record and is NOT
+  edited; its own "primo scatto a circa 15 s, 25 s, ... piu' 15 campi" is consistent with this.
+9 [NIT] "Q1-Q5" ambiguity. APPLIED: AMD A2.8 and RQ's header say "Gate 0 Q1-Q5 (docs/gate0/risposte.txt)" where they mean his Gate 0 answers.
+10 [NIT] T-S5's slot-count reason. APPLIED: the row now says a not-taken SKIP spends the same idle and compare cycles (R0505), so the MOVE's two slots follow identically.
+
+NOT CHANGED, as the reviewer found nothing wrong: the hunk (valid C against the real types, identical in both trees), the other readers of cop_pc and the state, the class
+table, the mutants M1-M10 (all killed by the named tests), the Reference plan's procedure and its R0584 dependency, the 24 emulator line citations checked.
+The reviewer could not check: the AHRM nodes beyond the quotes in the citation check; the emulator pin hashes; a vAmiga run; the CS7, R0549_PINS and size-pin mechanics; the
+Oracle numbers (taken from the Gate 0 evidence files). Gate 3 owns the mechanics; the Gate 4 reading owns the board.

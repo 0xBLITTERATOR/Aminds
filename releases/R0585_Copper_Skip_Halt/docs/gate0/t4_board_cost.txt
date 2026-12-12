@@ -1,0 +1,50 @@
+R0585 GATE 0 - TASK 4 AND 5: THE COST ON THE BOARD (SC1), THE HOST COST, THE ESCALATION DECISION
+2026-12-10. Host only. Sonnet 5.5. No image was delivered, no board run was made, none is simulated (CLAUDE.md: Bare-Metal Target Validation is his alone).
+
+=====================================================================================================
+1. DOES THE HALT TOUCH enter_one_cck.part.0 (SC1 of check_cck_structure.sh)? YES: MEASURED, NOT PREDICTED
+=====================================================================================================
+Where the Copper lives on the board. In the base ELF (R0583's F Spooky image, ELF sha256 798f7d63..., the pinned base of check_cck_structure.sh;
+cached by an earlier release at /home/francesco/aminds-build/r0583-cck-base/a) there is NO standalone cop_tick symbol: nm lists
+enter_one_cck.part.0 (3,612 instructions, 0x3870 bytes), enter_one_cck.constprop.0 and enter_one_cck.lto_priv.0 only. cop_tick, cop_execute and
+cop_move_allowed are inlined into enter_one_cck.part.0 (it calls am_memory_storage_read16.isra.0 eight times, one of them the Copper's fetch).
+The rule changes the body of cop_tick's SKIP_CMP state: it adds a second read16 and a compare to a branch of the per-colour-clock function.
+THE MEASUREMENT. check_cck_structure.sh --verify, run unmodified from the repository (releases/R0563_Eon_Interrupt_Sampling/tests/target/),
+with CCK_ROOT = the scratch tree carrying the rule (r0585-scratch/fix: main aff42c6a plus the one hunk; the AM_R0585_TRACE blocks are
+preprocessed out in the board build), CCK_BASE_CACHE = the base's cache, the pinned compiler (aarch64-none-elf-gcc 15.2.1 20251203, PASS):
+  [info] candidate (name r0563a3-f, spooky_town_fixed.adf): kernel8.img 6c66bf1f3215c236360c482283ad519ddd6c19513f1c3e89c2efdeb98830c3bd,
+         ELF 14f52f80101ddc0af3756efbc66ecc2e20a70b9edd3574254ead24d9b72425d5   (a scratch image: never delivered, never booted)
+  [DIFFERS] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3612 -> 3644 instructions, 500 in changed regions
+  [PASS] SC2 (all ten hot functions): SAME STRUCTURE  (enter_one_cck.lto_priv.0, enter_one_cck.constprop.0, am_bus_present, am_bus_settle.constprop.0,
+         am_bus_instruction_boundary.constprop.0, am_bus_deliver_rows, cores_spin.lto_priv.0, bus_den_hand_over.lto_priv.0, am_memory_read16, am_memory_write16)
+  [info] SC3: guest_run_kickstart.constprop.0, am_bus_cpu_cycle, ks_field.lto_priv.0: same structure
+  check_cck_structure: DIFFERS (report-only; exit 0). Full output: evidence/cck_verify.txt.
+CONSEQUENCE (D-A3.8 item 4, ratified with his "b: avviso + riga Spooky (Recommended)"): a release whose F image reads DIFFERS must put a
+Spooky Town rule-L row (its F image; lead_min_us >= -5000 us in every window, rule_l_reader.py on his capture) in its sitting plan, and its
+run sheet must say so. The base then moves at the freeze (R0585's own F Spooky image) only if rule L held, as at R0583/R0561/R0582/R0580.
+Could a shape that keeps SC1 be found? Not by a noinline helper (R0560's Q1 c excluded noinline from src/machine/). Not tried: 500 changed
+instructions from 32 added show the compiler re-lays the function, which is what A3's finding says happens for any change in this
+function; the rule is rule-L's row, not a reason to contort the source.
+
+=====================================================================================================
+2. THE COST IN WORK (host, then board estimate)
+=====================================================================================================
+Added work per taken SKIP only: one read16 of the next word and a compare (about ten instructions); nothing on any colour clock that is not
+a SKIP's compare slot. How many taken SKIPs the titles execute: t3_regression.txt section 4 (counted by an instrumented build). State of the Art
+is the SKIP-heaviest title of the set (per-line loops exit on a SKIP: R0505).
+Host A/B timing: t3_regression.txt section 5 (the base and the rule built identically, the same title, repeated).
+Board: the executed-path cost is negligible; the open question is the LAYOUT of the re-laid function (SC1), which only Spooky Town's rule L
+reads (A3's investigation: the same instruction count, a different layout, cost about 1.5 % of core 0 per field). Rule L's margin on the last
+sitting (R0583's S1: worst t=325 -28 us; R0561's: worst -1752 us at t=110) is large against -5000 us. Estimate, not a measurement.
+
+=====================================================================================================
+3. THE ESCALATION DECISION (rule 13 of CONCURRENT_RELEASE_PROTOCOL.md: decided once, at Gate 0)
+=====================================================================================================
+NO ESCALATION. Is there new CPU state or new architecture? No:
+  - no new state: COP_HALTED is R0458's; the rule leaves FETCH1 and the PC on the MOVE and the existing refusal sets HALTED;
+  - no new field, no new enum value, no new function; one hunk of about a dozen lines in cop_tick's SKIP_CMP state, the same text in the machine and
+    in the Reference; cop_move_allowed, cop_execute, am_ep_cop_class unchanged;
+  - no change to a core boundary, the repository structure or a HAL (Manifest 6.3): the one decision that is his is the convention itself
+    and its 6.4 waiver, which he has taken in principle ("b: regola da WinUAE/vAmiga") and ratifies in its text at Gate 1.
+The model in force is Sonnet 5.5 (the release document, "Model"). The three gate-* subagents are not invoked. The Gate 2 review (blind,
+a fresh agent: R0584's form) is the orchestrator's to launch; whether it runs on Sonnet or Opus is question Q3 of domande.txt.

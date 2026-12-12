@@ -1,0 +1,146 @@
+R0585 GATE 2 - ARCHITECTURE REVIEW. Date 2026-12-10.
+Reviewer note: model Sonnet (5.5), fresh context, review only; nothing outside this file was written. Worktree r0585-gate0-wt, branch r0585-gate0.
+No build or test was run; everything below is read from the code, the sources and the Gate 0/1 records.
+
+=====================================================================================================
+WHAT I READ AND CHECKED IN PLACE
+=====================================================================================================
+Read in full: specs/spec.md, specs/reference_correction_plan.md, specs/goldens_plan.md, docs/gate1/adr_amendments.txt, register_row.txt,
+ratification_questions.txt, the head of citation_check.txt (sections 1-6), docs/gate0/risposte.txt, sitting_plan.txt, copper_tests_flip.txt.
+Skimmed for the facts the spec relies on: t2_proof, t3_regression, t4_board_cost, evidence/skip_stats, rainbow_summary, rainbow_click_times.
+Code, checked against the worktree:
+ - src/machine/am_chipset.c: cop_move_allowed :4736 (>= $80 allowed; >= $40 iff CDANG; else refused: matches spec 1); cop_execute :4772 (MOVE refusal
+   sets HALTED, CC-18'); the SKIP branch ends in SKIP_IDLE1 (:4826); cop_tick :4909; SKIP_IDLE1/2/CMP :4959-4972; fetch :4978-4989.
+ - reference/src/machine/am_chipset.c: cop_move_allowed :4663, cop_execute :4707, cop_tick :4836 (same signature, `const struct am_memory *storage`),
+   SKIP_CMP :4894. I diffed the SKIP_IDLE2..SKIP_CMP region of the two trees: byte-identical. The hunk applies to both unchanged.
+ - Every reader of cop_pc/cop_state: cop_pc is read only at :4969, :4979 (and written at :597, :3262, :3265, :4917, :4980); am_machine.c:1605 hashes it
+   (so the hash moves only on a run where the rule fires); am_ep_cop_class (:8334) reads dmacon, HALTED, WAITING only; AM_CHIPSET_COP_SKIP_* appear only
+   in the enum and cop_tick. No other consumer of the skipped word. No state/field/enum change, so size pins and state_equal are untouched.
+ - tests/machine/test_copper.c group 3 :955-972 and helpers; test_blitter.c :1319-1350 and test_copper.c :1225-1330 (every other SKIP in tests): all
+   skip over BPLxMOD or COLOR MOVEs, never a protected one; test_copper_skip_instant uses MOVE COLORxx. grep for the old rule's text over tests and
+   releases/*/tests finds only test_copper.c :955-956 and :966-967. The one flipping assertion is correctly identified.
+ - docs/adr/0027-copper.md :635-637 (A1.3 SKIP paragraph) and :723 (A1.5 last bullet): quoted correctly; only Amendment A1 exists (:429), so A2 is free.
+ - ADR-0023 A1.D5, reference/README.md "The procedure" steps 1-6, reference/corrections/ (nine patches, tags frozen-reference-r0530..r0580).
+ - R0584 on origin/r0584-gate0: its reference_correction_plan.md; `git diff --stat main..origin/r0584-gate0 -- src reference` lists am_drive.c, am_memory.c,
+   am_memory.h, am_pointing_model.[ch] and the patch/README/MANIFEST: no am_chipset.c in either tree. R0585's claim "the hunk rebases without a
+   textual conflict" holds.
+Emulator citations (hypothesis grade), 24 line cites spot-checked in the source files:
+ vAmiga CopperEvents.cpp :89 (case COP_FETCH), :96-102 (isSkipCmd, skip = runComparator(), BFD/blitter), :114 (cop1ins read), :127 (COP_MOVE),
+ :135 (IR2 read), :136 (advancePC), :145 (isIllegalAddress -> cancel), :148 (schedule COP_FETCH), :151 (skip honoured after the test), :208 (skip =
+ false in COP_WAIT2); Copper.cpp :395-402 (isIllegalAddress). WinUAE custom.cpp :8204-8214 (test_copper_dangerous), :10617 (COP_read2), :10643
+ and :10732 (ignore_next = 0), :10678-10679 (alloc_cycle then ip += 2), :10687-10690, :10693 (ignore_next > 0 -> reg = 0x1fe), :10940-10954
+ (coppercomp), :11002-11010 (COP_skip). All match the text quoted. ignore_next is read at :10693 only (plus debug prints :10722, :11014), so both
+ emulators indeed skip only a MOVE and execute a WAIT/SKIP after a taken SKIP, as register_row.txt says.
+Not checked: the HRM nodes node0059/002A/0052/0057 beyond what citation_check.txt quotes (I did not reopen the AHRM files); the SHA/pin identity
+of the emulator trees (no .git there); CS7/R0549_PINS/size-pin mechanics of spec 6 items 1-3 (read, not run); the Spooky/Rainbow board rows beyond
+reading sitting_plan.txt; vAmiga was not run by me; the Gate 0 Oracle numbers were taken from the evidence files, not re-run.
+
+=====================================================================================================
+THE HUNK (spec 3): what I verified
+=====================================================================================================
+ - Compiles against the real types: `storage` is `const struct am_memory *`, am_memory_storage_read16 takes `const am_memory_t *` (am_memory.h:739);
+   cop_move_allowed is static and defined above cop_tick; cop_pc is uint32_t, already masked; `uint16_t next = 0u;` is the first statement of its
+   block (no declaration-after-statement); no file-scope or in-scope identifier `next` exists (grep); the project uses -Wall -Wextra -Werror, no
+   -Wshadow. `(next & 0x01FEu)` promotes to int and converts back to uint16_t with the explicit cast: clean.
+ - cop_pc at SKIP_CMP IS the instruction after the SKIP: IR1 and IR2 of the SKIP each advanced it by 2 (:4980), and SKIP_IDLE1/2/CMP touch no pc.
+ - Slot rule: SKIP_IDLE1, IDLE2 and CMP each need an eligible even slot with bpl_claimed == 0 (:4950) and claim nothing; the state returns to FETCH1
+   at the CMP tick; the next eligible slot fetches IR1 (claims), the next IR2 and calls cop_execute, which sets HALTED. So "two slots then HALTED, 4 CCK
+   after the compare when no bitplane slot intervenes" is right, and the scratch form (halt in SKIP_CMP) is 4 CCK earlier. cop_pc after the halt is
+   MOVE + 4. The halted state equals CC-18''s (T-S10's claim holds).
+ - storage == NULL: the later `if (storage == NULL) return;` makes the arm unreachable in effect; harmless, keeps today's behaviour.
+ - If the read ever failed, `next` stays 0 -> "refused" -> stay on the word -> the fetch also reads 0 -> MOVE $000 -> halt. Consistent, no new failure
+   mode (the function's own INFALLIBLE note covers it).
+ - Residue (a) stated with both directions is accurate; a heavy bitplane load denies Copper slots, so the window is "four CCK or more" (NIT 6).
+
+=====================================================================================================
+FINDINGS
+=====================================================================================================
+
+1. MUST - Manifest 2.3.1 is not addressed for the Reference patch.
+   Files: specs/reference_correction_plan.md (intro, "Why a patch at all"), docs/gate1/adr_amendments.txt A2.6, ratification_questions.txt Q1/Q4.
+   Manifest 2.3.1: the Reference "is touched only through an ordinary release, and only to correct a behaviour shown wrong against the Authorized
+   Technical Ground Truth (4.3.1) - never to follow the new machine." The plan justifies the eleventh patch only by "without it the machine would halt
+   on Rainbow Islands' SKIP and the Reference would not, and the Oracle could not compare the title". That is the reason 2.3.1 forbids, and A2.2 itself
+   says the primary sources are SILENT and the rule is a convention under his 6.4 waiver, i.e. the Reference is not "shown wrong against ATGT".
+   (`grep -rn '2\.3\.1\|shown wrong' releases/R0585...` finds nothing; ADR-0023 A1.D5 argues the reading explicitly for R0530, and R0584's A4.4
+   argues its own, "the instrument must model every device the machine models".) His Q5 "a" at Gate 0 settles WHAT to do, but the text he ratifies
+   must say under which reading 2.3.1 is met, at its true grade, as A1.D5 did.
+   Fix: add to A2.6 (and the plan's intro) a paragraph "THE 2.3.1 READING": state that ATGT is silent; that the Reference is corrected because it
+   carries the same behaviour the model is now declared to have (the Reference's Copper kills the display on Rainbow Islands, a game that runs on a
+   real A500, the class admitted in A2.2) under the same convention, CC-50, ratified here; that this is a reading of 2.3.1, not a finding of "shown
+   wrong against ATGT"; and that the Oracle at epsilon = 0 cannot test the rule (spec 7 already says so). Add one clause to ratification Q1 (or a
+   fifth short question, a/b/c) so he ratifies that reading explicitly. Also state in the plan what happens if he refuses: no Reference patch means
+   no Oracle comparison of Rainbow Islands (the Gate 3 acceptance for the game is then host-test-only).
+
+2. MUST - T-S2's slot count is wrong for the list the spec itself describes.
+   File: specs/spec.md section 4, row T-S2 ("6 slots (WAIT 2, SKIP 2, MOVE 2)"; "the scratch form: 4 slots").
+   With the leading WAIT(0,0) the table's setup and T-S1 describe, the Copper also spends the WAKEUP cycle: after the WAIT's IR2 the state is WAITING,
+   the condition is met on the next tick, the state becomes WAKEUP (:4942-4943) and the next eligible slot CLAIMS it (:4955-4958, cop_claimed = 1).
+   Claims from the arm to the halt are therefore 2 + 1 + 2 + 2 = 7, and the scratch form's would be 5, not 4. If the list has NO leading WAIT (test
+   group 3's own shape, where the SKIP is entry 0) the count is 4 and the pc is LIST1 + 8, not +12. As written, T-S2 and T-S1's "+12" cannot both be
+   asserted against one list under both readings, and a Gate 3 author would fail first-run on the number. M7 is still killed (by T-S1's pc, and T-S2),
+   but the observable is mis-specified.
+   Fix: (a) state the T-S1/T-S2 list literally as entries (+0 WAIT(0,0), +4 SKIP, +8 MOVE $000, +12 MOVE BPL1MOD, +16 WAIT end) and say that
+   test_copper group 3's list has no leading WAIT; (b) define T-S2 as the count of Copper claims AFTER the SKIP's compare tick (exactly 2, HALTED set on
+   the second, none before), which is independent of WAKEUP and of the list's head; if the absolute count is kept, write 7 (6 with the WAKEUP excluded
+   is not what cop_claimed counts); (c) correct "4 slots" for the scratch form to "0 claims after the compare, 4 CCK earlier".
+
+3. SHOULD - spec.md line 3 says "Gate 2 (blind-style, separate pass) has run".
+   It had not when written; this file is that pass. The Release Document's status line (R0585_Copper_Skip_Halt.md:3) says Gate 2 is pending.
+   Fix: change to "Gate 2 is docs/gate2/review.txt" and cite its verdict after this review's findings are applied.
+
+4. SHOULD - Ratification Q1 is too long to stand alone and Q4 carries two decisions.
+   File: docs/gate1/ratification_questions.txt. Q1's context is eleven lines (SKIP mechanism, Rainbow chain, three sets of figures, the waiver, the timing,
+   the hardware trigger). His 2026-11-25 rule asks for short, standalone questions; every figure in Q1-Q3 is in a Gate 0 record (13,500, 9,401, 34 of 34,
+   1,100 / 2 / 1,513 verified against evidence/skip_stats.txt and t3_regression.txt section 4), so the problem is length and Q4's bundling, not accuracy.
+   Q4 joins "amend the old assertion where it lives" and "the Reference patch is cut over R0584's not-yet-frozen tenth", with option (c) marked "not
+   recommended" and option (b) a real stop of the release. These are two decisions.
+   Fix: cut Q1's context to: what the rule is, why (Rainbow Islands dies without it), the grade (a convention, the sources are emulators), the
+   cost (two slots spent). Split Q4 into Q4 (old test) and Q5 (patch order, with its own a/b). Add the 2.3.1 clause of finding 1.
+   Also: Q2's option (b) says "la release passa all'escalation Opus": t4_board_cost.txt section 3 says escalation is decided once at Gate 0 and
+   that Gate 2 model is a separate question (his Q3); the claim is plausible (new state = new architecture) but is not a Gate 0 record. Say "ne
+   riparleremmo" instead of asserting the consequence, or cite where it is decided.
+
+5. SHOULD - R0585_BASE fail-first mechanism is under-specified.
+   File: specs/spec.md section 4 ("R0585_BASE selects the fail-first build against the unmodified tree").
+   After Gate 3 edits src/ and reference/, a macro cannot make the same source tree behave as the base. goldens_plan.md section 2 item 3 correctly uses
+   `git archive <BASE>` built in a scratch tree; spec 4 should say the same: the fail-first run builds the new test source against an archive of the
+   base commit (R0584's tip), the output of which is recorded in docs/gate3_record.md, and R0585_BASE only switches the expected values of the
+   regression-guard rows if needed.
+   Fix: one sentence in section 4 naming the archive build.
+
+6. NIT - line ranges. spec.md section 3: the SKIP_CMP block is machine :4967-4973 (7 lines, closing brace :4973) and Ref :4894-4900, not :4967-4972 and
+   :4894-4898. Also `storage` is `const struct am_memory *` (spec says `am_memory *`).
+7. NIT - residue (a)'s "about four colour clocks": with Copper slots denied by bitplane DMA (bpl_claimed, :4950) the interval is longer; say "the two
+   next eligible Copper slots (4 CCK when none is denied)". The same in adr_amendments.txt A2.3(a) and ratification Q2.
+8. NIT - sitting_plan.txt failure mode 2 says a mutant diverges "near field 1770" on the board row; row 2 has one click at an arbitrary time >= 15 s, and
+   evidence/rainbow_click_times.txt shows the first hit at field ~765 (click 15 s), ~1266 (25 s), ~1767 (35 s), ~2268 (45 s). The Gate 4 proof must
+   use the click time of the real sitting, not 1770.
+9. NIT - "Q1-Q5" is used for Gate 0's answers in spec.md, adr_amendments.txt A2.8 and the Release Document, while ratification_questions.txt has its
+   own Q1-Q4. Cite "Gate 0 Q1" / "ratification Q1" every time to avoid a reader taking his "a" for the wrong question.
+10. NIT - T-S5 says "slot count equals T-S2's": true (the SKIP's fetch count does not depend on the compare), but state it as "the same claims
+    from the arm to the halt as T-S2, because a not-taken SKIP spends the same SKIP_IDLE/CMP cycles".
+
+=====================================================================================================
+OTHER CHECKS (no finding)
+=====================================================================================================
+ - Mutants. M1 killed by T-S1 (and T-S3). M2 by T-S1. M3 by T-S3 (the allowed MOVE would execute and write X). M4 (IR2 peeked): T-S1's IR2 is $FFFF,
+   bit 0 set, so it advances: killed by T-S1; T-S8 likewise. M5 (mask dropped): T-S1 and T-S7 cannot kill it (their words have bits 15-9 clear); only
+   T-S1b ($F000) does, as the spec says. M6 killed by T-S1 (offset $000). M7 killed by T-S2, and by T-S1's pc (the pc would stay at +8). M8 by T-S8.
+   M9 by T-S5. M10 by T-S12 and the twin check. I found no hunk mutant that survives (dropping the blitter gate is not in the hunk).
+ - Fail-first on base: T-S1, T-S1b, T-S2, the clear-CDANG half of T-S6, T-S7's refused halves and T-S10's first half do fail on the base; T-S3, T-S4,
+   T-S5, T-S8, T-S9 and T-S12 are correctly declared guards that pass on the base (a not-taken SKIP and a CPU strobe are the old path). The CDANG
+   arithmetic of T-S7 follows cop_move_allowed ($03E refused always; $040/$07E refused unless CDANG; $080 allowed).
+ - The one flipping assertion (test_copper.c :955-972) is the only one; evidence copper_tests_flip.txt (4 test programs, 1 failure) is consistent with
+   my grep. The amend-in-place plan matches the repository rule.
+ - Reference plan: procedurally right against README steps 1-6 and ADR-0023 A1 (one new patch, strict git apply --check/apply on a clean extract,
+   tree equal to the result, MANIFEST regenerated with one line per patch, README row with sha/release/tag, regenerate-and-compare of the goldens,
+   tag, older guards' counts raised). It states the dependency on R0584's unfrozen tenth patch (section 0) in three steps, including the re-cut as the
+   tenth if R0584 does not freeze first, and the name order (R0585 > R0584) holds. I confirmed R0584's patch touches no am_chipset.c.
+ - Gate 1 writes no code: the worktree carries no change in src/ or reference/ for R0585 (the hunk is only in spec text).
+ - No Magic / No Fabricated Knowledge: A2.2 labels the rule a convention, marks R2 and "protection applies at IR2 time" as INFERRED, records the node002A
+   "unless" tension and refuses to rely on it, and says WinUAE was read but not run and independence of the two emulators is not established. Good.
+   The only gap is finding 1.
+ - Smallest Correct Change: one hunk, no new state, no refactor; the `storage == NULL` arm is superfluous but harmless.
+
+VERDICT: PASS WITH CHANGES - the hunk, its timing, the readers of cop_pc/state, the one flipping assertion and the Reference plan check out against the code; the text needs the Manifest 2.3.1 reading stated and ratified (finding 1) and T-S2's slot count corrected (finding 2) before Gate 3 starts.

@@ -1,0 +1,96 @@
+R0585 Gate 1 - independent check of docs/gate1/ratification_questions.txt (fresh checker, read-only, 2026-12-10)
+Checked against: specs/spec.md, reference_correction_plan.md, goldens_plan.md; docs/gate1/{adr_amendments,register_row,citation_check}.txt; docs/gate2/{review,applied}.txt;
+docs/gate0/{risposte,t2_proof,t3_regression}.txt and evidence/*; src/machine/am_chipset.c (SKIP_CMP :4967-4973); tests/machine/test_copper.c :955-972;
+Manifest v2.2 section 2.3.1 (:435-436); ADR-0023 A1.D5; origin/r0584-gate0 (diff stat, plan, A4.4).
+Nothing was run or edited besides this file. Marks: CONFIRMED / WRONG / UNCLEAR.
+
+RESULT: no WRONG figure. Five UNCLEAR items that should be reworded before he sees them (U1-U5), plus structure notes (S1-S3).
+
+=========================================================================================================
+1. FIGURES
+=========================================================================================================
+CONFIRMED  9,401 = 7,888 + 1,513. rainbow_skiphalt_hist.txt: 7,887 (v255 h136, $F000) + 1 (h146, $F000) + 1,513 (h158, $9A46) = 9,401; skip_stats.txt halt_events=9401.
+           The ADR's "7,888 at the entry-code MOVE $F000" = 7,887 + 1. Matches.
+CONFIRMED  13,500 fields; Oracle frames exact 13500 / failed 0 / PASS; audio PASS (rainbow_summary.txt, t2_proof.txt).
+CONFIRMED  "34 titoli su 34 non scatta mai e nessuna riga cambia": t3 section 0 and regression_table.txt (34 rows: fired 0, F base-vs-rule 0, Oracle PASS/PASS).
+CONFIRMED  35 titles = the 34 plus Rainbow Islands (skip_stats.txt has 35 title lines).
+CONFIRMED  Q4's counts: Giana Sisters 1,100, Desert Strike 2, Rainbow Islands' earlier lists 1,513 (skip_stats.txt over_non_move; t3 section 4). "Tre titoli" correct.
+CONFIRMED  Q1: "oggi la macchina la salta senza leggerla": SKIP_CMP adds 4 to cop_pc with no read. "(due slot)": both emulators read IR2 before the protection test (spec section 2).
+CONFIRMED  Q3's window: "circa 4 colour clock, di piu' con i bitplane attivi": spec section 2 and Gate 2 NIT 7 (the two next eligible Copper slots; 4 CCK when none is denied).
+CONFIRMED  Q3 (b) needs new Copper state: adr_amendments A2.5(c) "a new Copper state and field"; the hunk has none because it peeks at the compare slot. A skip flag carried
+           to IR2 is the only way to remove the window, so (b) really does add state. Q3(b)'s "il modello del Gate 2 va ridiscusso" is the form Gate 2 finding 4 asked for
+           (no claim of Opus escalation). Gate 0 Q3 chose Sonnet because "no new state", so it does depend on that premise.
+CONFIRMED  Q5: exactly ONE assertion flips. It lives in tests/machine/test_copper.c, group 3, last case :955-972 (the CHECK at :964-968, "a satisfied SKIP over a refused MOVE does
+           NOT halt"). evidence/copper_tests_flip.txt: base ALL PASSED, rule "1 TEST(S) FAILED", the other three programs (test_copper_skip_instant, test_agnus_skeleton,
+           test_denise_collisions) unchanged: "quattro test del Copper (1 fallita)" = four test programs, one failing check. Gate 2 grep found no other copy of the old text.
+           (The quoted Italian sentence is a paraphrase of the English message, not a literal quote. Harmless.)
+CONFIRMED  Q6's premise: R0584 is not frozen (CLAUDE.md item 1: Gate 3 done, bench being recovered); R0584 claims the tenth patch and CC-49; R0585 takes CC-50 and the eleventh.
+           origin/r0584-gate0's diff against main touches am_drive.c, am_memory.[ch], am_pointing_model.[ch], ADR-0016/0022/0034/0061, README, MANIFEST and its patch: NO
+           am_chipset.c and no ADR-0027 change, so R0585's hunk and amendment letter A2 do not collide. "diventa la decima" if R0585 lands first: plan section 0 item 3.
+CONFIRMED  Q4: "i nodi 0059 e 002A (che dicono due cose diverse)": node0059 "skip the next instruction", node002A "skips following MOVE instruction unless beam position has
+           been reached" (adr_amendments A2.2, register_row.txt). Trigger text matches register_row.txt.
+CONFIRMED  Gate 0 answers are quoted correctly in spirit: Q1 a two slots, Q2 a register row, Q3 a Sonnet, Q4 a Spooky + Rainbow, Q5 a undicesima patch (risposte.txt, all "a").
+
+=========================================================================================================
+2. THE MANIFEST 2.3.1 PREMISE (Q2)
+=========================================================================================================
+CONFIRMED  The quotation is faithful: Manifest :435-436 "only to correct a behaviour shown wrong against the Authorized Technical Ground Truth (4.3.1) - never to follow the
+           new machine". Q2's "mostrato sbagliato rispetto alla verita' tecnica (HRM, ecc.), mai per seguire la macchina nuova" is a fair paraphrase. "L'HRM tace": A2.2.
+CONFIRMED  "Senza patch l'Oracolo non puo' confrontare Rainbow Islands": reference_correction_plan.md intro and section 0 (no patch = machine halts, Reference does not).
+CONFIRMED  Option (b) "la macchina cambia lo stesso ... solo test sul PC": plan says the machine's hunk lands and Rainbow is host-test-only.
+
+U1 UNCLEAR  (fairness of the reading) Q2 gives, as the practical reason for the patch, "senza patch l'Oracolo non puo' confrontare": that is exactly the reason 2.3.1 forbids
+           ("never to follow the new machine"), and Gate 2 finding 1 called it that. The question states the reading as "dichiarata come lettura", which is honest, but it
+           does not say that the shortcut reason and the Manifest's prohibition point the same way, and that the reading rests on "a game that runs on a real A500" counting
+           as Technical Ground Truth, which 4.3.1 does not list (AHRM, RKRM, MC68000 PRM). He should see the tension, not only the conclusion.
+           Suggested text, after the reading: "Attenzione: il Manifesto non elenca 'un gioco che funziona' tra le fonti di verita' (4.3.1), e il vantaggio pratico (far confrontare
+           Rainbow Islands all'Oracolo) e' proprio quello che il 2.3.1 esclude come motivo. La lettura regge solo se il gioco che funziona vale come prova; e' una tua scelta,
+           non un fatto."
+U2 UNCLEAR  (precedent claim) Q2 says the class "software originale che funziona" is the one "di CC-18' e delle correzioni di R0584". CC-18' (R0458) is right
+           (adr_amendments A2.2/A2.6). R0584's own 2.3.1 argument (its adr_amendments A4.4, on origin/r0584-gate0) is a different one: "the instrument must model every device the
+           machine models". Naming R0584 as the same class is not supported by that record. Suggested: drop "e delle correzioni di R0584", or write "come CC-18' (R0458);
+           R0584 usa un'altra ragione (lo strumento deve avere gli stessi dispositivi della macchina)".
+U3 UNCLEAR  (re-asking Gate 0) Gate 0 Q5 "a: undicesima patch" already decided to cut the patch. Q2(b) "nessuna patch" offers the option he declined, without saying so. It IS a
+           legitimate new question (Gate 2 MUST finding: the text he ratifies must carry the 2.3.1 reading), but the question should say so, or he may think the patch is
+           reopened for no reason. Suggested opening line: "Al Gate 0 hai scelto l'undicesima patch (Q5 a). Il Gate 2 ha trovato che per il Manifesto serve una lettura esplicita; la
+           chiedo qui."
+
+=========================================================================================================
+3. WORDING AND PREMISE ITEMS
+=========================================================================================================
+U4 UNCLEAR  Q3: "Nessun titolo provato (35) lo fa." No record measures this. The residue (CPU/blitter write to the skipped word, or CPU write to COPCON.CDANG, inside the window)
+           was never instrumented; the regression compares the machine with and without the rule and the Oracle compares two trees that carry the same hunk, so none of them can see a
+           difference from the emulators. The only source is the unsupported sentence "No measured title does it" (adr_amendments A2.3, spec section 2). What the records DO show: 34
+           titles never reach the rule, and in Rainbow Islands the refused word is read-only code ($F000 inside the game's entry code) that no one rewrites in a measured window
+           (not itself measured either). Suggested: "Non l'abbiamo mai osservata in nessuno dei 35 titoli, ma non e' stata misurata apposta: e' un'ipotesi ragionevole, non una prova."
+           Also fix the adr_amendments A2.3 / spec section 2 sentence "No measured title does" to "Not observed; not measured" before Gate 3.
+U5 UNCLEAR  Q3 "la CPU o il blitter riscrive proprio quella parola o cambia CDANG": CDANG is in COPCON, written only by the CPU (the Copper cannot write $02E; the blitter writes chip
+           RAM, not registers: spec section 2 says "a CPU write to COPCON"). Read literally "il blitter ... cambia CDANG" is impossible. Suggested: "la CPU o il blitter riscrive
+           proprio quella parola, oppure la CPU cambia CDANG".
+           Also Q3's test promise "un test la fissa se il banco di prova riesce a costruirla" matches T-S11 (spec section 4); fine.
+U6 UNCLEAR  Q1: "come CC-18' (la tua deroga al 6.4, 'b: regola da WinUAE/vAmiga')" reads as if the quoted answer were CC-18''s. The records: CC-18' is R0458's convention; "b: regola da
+           WinUAE/vAmiga" is his answer of this campaign (2026-12-10), the SAME CLASS as CC-18' (A2.2). Suggested: "una convenzione dichiarata, come CC-18' (R0458), sotto la tua deroga
+           al 6.4 di oggi ('b: regola da WinUAE/vAmiga')". Also "Il manuale AHRM non dice nulla": precise form is "non dice se la protezione vale per una MOVE saltata" (node002A does say
+           'skips following MOVE'); suggest that.
+U7 UNCLEAR  Q6: option (b) "la release si ferma finche' non lo e'" is not a clean alternative to (a): the plan (section 0 item 1) ALREADY says Gate 3 is built on R0584's tip and R0585
+           waits if R0584's patch is still changing. The real difference is only what happens if R0584 is refused or reordered. Also "cambiano solo i numeri di riga e il conteggio nei
+           controlli": the plan also lists README/MANIFEST conflict resolution and raising nine older guards (plan section 2 item 10, section 4), still mechanical, but more than
+           "numeri di riga". And Gate 0 Q5 a already took "dopo R0584, undicesima". Suggested (a): "Costruisco la patch sopra la punta di R0584 e aspetto che sia stabile; se R0584 non congela per
+           prima la ricalcolo (diventa la decima: cambiano numeri di riga, conteggi nei controlli, righe README/MANIFEST, tutto meccanico)". Suggested (b): "Non costruire nulla finche' R0584 non e'
+           congelata".
+
+=========================================================================================================
+4. STRUCTURE
+=========================================================================================================
+CONFIRMED  Recommended option first in every question. Options mutually exclusive in Q1-Q6, with the notes above on Q6 (U7). Q5(b) "la lascio fallire" is not a real option (verify fails; it is
+           flagged "non raccomandato"); it is the project's own standing rule that an old assertion is amended where it lives, so Q5 is a notification more than a decision.
+CONFIRMED  No question presupposes an undecided matter. Q2 and Q6 touch Gate 0 Q5 (U3, U7); Q4(c) "nessuna riga" is Gate 0 Q2's rejected option "c: nessuna riga" re-offered:
+           S1 below. Gate 0 Q1 (two slots) is not re-asked: Q1 mentions it only as a consequence.
+S1  Q4 re-asks a Gate 0 decision. Gate 0 Q2 already gave "a: riga di registro". What Q4 asks is the ROW TEXT, which is new. Option (c) "Nessuna riga" contradicts his earlier answer; suggest
+    removing it (Q4 becomes a/b: approve as written / approve with my changes), or say "(avevi gia' scelto la riga)".
+S2  Standalone: Q2 uses CC-50, "Oracolo", "Riferimento", "undicesima", never defined in the question (CC-50 only in Q1's title). Q3 uses colour clock, bitplane, CDANG, A2.3 without gloss.
+    A non-developer can follow the idea from the Italian, but Q2 should say "CC-50 (la regola della Q1)" and "undicesima = la numero 11 delle correzioni al Riferimento", Q3 "CDANG (il bit
+    che permette al Copper di scrivere registri $40-$7E)". The rest of the Italian is clear.
+S3  Grouping (limit 4 per call): two calls work: [Q1, Q2, Q3, Q4] then [Q5, Q6]. Merge candidates: Q5 into Q1 (it is the mechanical consequence of the rule he ratifies, and its option (b) is
+    not viable), and Q6 into Q2 (both are about the Reference patch; Q6 is only its order). With both merges the set is four questions in one call: Q1(+Q5), Q2(+Q6), Q3, Q4. Q3 and Q4
+    are independent and stay separate. Q2 depends on Q1(a) (if he refuses Q1, Q2/Q3/Q5/Q6 fall away); put Q1 first as now.

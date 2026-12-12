@@ -1,0 +1,41 @@
+R0585 - PIANO MINIMO DELLA SEDUTA SULLA SCHEDA (proposta di Gate 0; le immagini si costruiscono al Gate 4)
+
+Regola permanente (sua, 2026-11-21): "dobbiamo ridurre al minimo e all'essenziale i run sulla board". Restano solo le righe che il PC non
+puo' decidere. La validazione sulla scheda e' sua soltanto. Kernel e sha256 si scrivono al Gate 4; qui la forma.
+Perche' c'e' una seduta: check_cck_structure.sh --verify, eseguito sul PC su una build con la regola, legge DIFFERS a SC1
+(enter_one_cck.part.0, 3612 -> 3644 istruzioni, 500 in regioni cambiate; SC2 tutte uguali; docs/gate0/evidence/cck_verify.txt). La sua regola
+(D-A3.8, "b: avviso + riga Spooky"): una release che legge DIFFERS mette nel piano la riga Spooky Town, regola L.
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0585-f-spooky.img (l'immagine F, Spooky Town nel drive) | r0585_f_spooky.log | Regola L: lead_min_us >= -5000 in OGNI finestra (rule_l_reader.py sulla cattura); throttled 0; immagine e suono come al solito. Obbligatoria: la funzione per colour clock cambia forma (SC1). Se tiene, la base di check_cck_structure.sh si sposta all'immagine F di R0585 al freeze. |
+| kernel8-r0585-hash-rainbow.img (immagine con l'hash dei barrier, Rainbow Islands nel drive; UN solo clic del pulsante sinistro sul cracktro, a un istante qualunque dopo i 15 s, che la cattura registra come riga [BI]) | r0585_hash_rainbow.log | Oracolo sulla scheda: PASS (tools/board_compare.sh), nessuna differenza per i campi fino a 600 campi (12 s) dopo il clic. La regola scatta subito dopo il clic (misurato sul PC: clic a 15, 25, 35, 45 s -> primo scatto a circa 15 s, 25 s, 35 s, 45 s piu' 15 campi). E' l'unica riga che esegue sulla scheda il ramo nuovo (Workbench e Spooky Town non lo eseguono mai: la regola non scatta: t3). |
+
+Non sono righe (si possono decidere sul PC):
+- Rainbow Islands che "arriva a giocare": e' deciso sul PC (Oracolo PASS fra macchina e Riferimento corretti, 13500 campi, livello 1 con
+  input; docs/gate0/t2_proof.txt). La riga 2 sulla scheda NON guarda il gioco: guarda che la scheda faccia come il PC nel punto in cui
+  la regola scatta; basta un clic (senza clic la regola NON scatta: misurato sul PC, 0 scatti in 3000 campi: il cracktro aspetta).
+- Workbench 1.3 sulla scheda: la regola non vi scatta mai (0 volte, t3); sarebbe una riga uguale a quelle gia' sat; non proposta
+  (proposta in alternativa alla riga 2 come "b" della domanda Q4 in domande.txt).
+- Gli altri titoli: la regola non scatta o non cambia nessuna riga F (t3).
+
+GUASTI PREVISTI IN SEDUTA E COME SI DISTINGUONO SUL PC (regola sua: ogni guasto previsto, iniettato sul PC e mostrato distinguibile prima
+che l'immagine sia consegnata; la prova con le immagini vere si fa al Gate 4; qui la lista e il metodo):
+1. Regola L non tenuta (lead_min_us < -5000 in una finestra, ratio != 100, throttled != 0) per il costo del ramo nuovo o del layout
+   cambiato. Sul PC: il benchmark host A/B (t3 sezione 5; al Gate 3 quello di R0563 C-10, soglia +3 %); rule_l_reader.py --selftest (finestra
+   a -5200 = FAIL, a -4900 = ok) e, al Gate 4, una cattura alterata a mano. Firma: "FAIL: lead_min_us -5200 < -5000".
+2. Oracolo sulla scheda: differenza al campo N, per un errore del compilatore AArch64 sul ramo nuovo. Sul PC: un mutante della macchina
+   (la condizione di rifiuto negata, oppure il PC avanzato sempre) fa divergere l'Oracolo di Rainbow Islands dal campo 1770 (la regola scatta
+   li' per la prima volta; macchina e Riferimento corretti, il mutante solo nella macchina); senza mutante nessuna divergenza. Il lettore
+   della scheda riporta il primo [BH] che non passa: l'indice n. Firma distinguibile: n vicino a 1770 (con il mutante) contro nessuno.
+3. Immagine o log sbagliato: board_compare.sh RIFIUTA (REFUSED con la ragione) quando l'identita' di build del banner (board-hash=on id=...)
+   non e' quella di refexport_new --version, quando la build e' sporca, o quando medium_id della riga [BM] non e' l'oracle fnv dell'ADF dato.
+   Provato sul PC con un log di un'altra immagine (deve dare REFUSED), al Gate 4.
+4. Cattura troncata (scheda spenta presto): rule_l_reader.py stampa il numero di finestre e l'intervallo di t; al Gate 4 si fissa la soglia
+   minima (la durata minima di Spooky Town; per la riga 2 i 2600 campi) e si prova su una cattura tagliata a meta' (deve dare FAIL "troppo corta").
+5. Il disco sbagliato nel drive (un altro ADF al posto di Rainbow Islands): coperto dal punto 3 (medium_id) per la riga 2; per Spooky Town
+   il banner del demo.
+6. La riga 2 passa ma non esercita il ramo (il clic non e' dato, o dato troppo presto: senza clic la regola non scatta mai; misurato: 0 scatti
+   in 3000 campi senza input; con un clic a 15 s o dopo scatta). Sul PC: la macchina instrumentata conta gli scatti (evidence/rainbow_skiphalt_hist.txt;
+   evidence/rainbow_click_times.txt); il lettore deve trovare nella cattura la riga [BI] del clic e almeno 600 righe [BH] valide dopo di essa;
+   una cattura senza clic, o con meno di 600 campi dopo, si rifiuta (provato sul PC con una cattura tagliata, Gate 4).

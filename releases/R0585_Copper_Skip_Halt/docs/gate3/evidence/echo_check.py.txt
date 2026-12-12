@@ -1,0 +1,28 @@
+import subprocess,re,os
+wt="/home/francesco/aminds-build/r0585-gate0-wt"
+bm=open("/home/francesco/aminds-build/r0585-g3/host/CMakeFiles/verify.dir/build.make").read().split("\n")
+cm=open(wt+"/CMakeLists.txt").read().split("\n")
+d=subprocess.run(["git","diff","a76504cb~1","--","CMakeLists.txt"],cwd=wt,capture_output=True,text=True).stdout
+added=[l[1:] for l in d.split("\n") if l.startswith("+") and not l.startswith("+++") and "-E echo" in l]
+def sh_n(cmd):
+    r=subprocess.run(["sh","-n","-c",cmd],capture_output=True,text=True)
+    return "OK" if r.returncode==0 else "FAIL: "+r.stderr.strip().splitlines()[-1][:70]
+def esc(t): return t.replace(" ","\\ ")
+out=[];nf=0;nfa=0
+for a in added:
+    txt=re.search(r'-E echo "(.*)"\s*$',a).group(1)
+    ln=cm.index(a)+1
+    key=esc(txt)[:90]
+    mk=[l for l in bm if key in l]
+    if not mk: out.append("%d\t%s\tNOT FOUND IN build.make"%(ln,txt)); continue
+    line=mk[0].lstrip("\t")
+    now=sh_n(line)
+    fixed=re.sub(r"[;'()]","",line.split("echo ",1)[1]); fixed=line.split("echo ",1)[0]+"echo "+fixed
+    # also the unescaped-char removal changes escapes "\(" -> "\" ; strip backslash before removed chars first
+    f2=re.sub(r"\\?[;'()]","",line.split("echo ",1)[1]); fixed=line.split("echo ",1)[0]+"echo "+f2
+    aft=sh_n(fixed)
+    nf+= now!="OK"; nfa+= aft!="OK"
+    out.append("%d\t%s\tnow: %s\tafter: %s"%(ln,txt[:150],now,aft))
+hdr="R0585 echo lines (added or changed vs base of a76504cb): %d; fail now: %d; fail after removing ' ; ( ): %d\nline\ttext\tresult\n"%(len(added),nf,nfa)
+open("/home/francesco/aminds-build/r0585-g3/echo_check.txt","w").write(hdr+"\n".join(out)+"\n")
+print(hdr); print("\n".join(out))

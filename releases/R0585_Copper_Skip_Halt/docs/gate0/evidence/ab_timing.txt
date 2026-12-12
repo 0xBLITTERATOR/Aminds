@@ -1,0 +1,10 @@
+b_base run1 user 21.83 sys 0.00 wall 26.19
+b_fix3 run1 user 21.95 sys 0.00 wall 26.77
+b_base run2 user 21.96 sys 0.00 wall 26.86
+b_fix3 run2 user 21.93 sys 0.00 wall 25.19
+b_base run3 user 21.70 sys 0.00 wall 21.75
+b_fix3 run3 user 21.92 sys 0.00 wall 27.04
+b_base run4 user 21.94 sys 0.00 wall 27.01
+b_fix3 run4 user 21.91 sys 0.00 wall 26.20
+b_base run5 user 21.93 sys 0.00 wall 26.59
+b_fix3 run5 user 21.90 sys 0.01 wall 23.41

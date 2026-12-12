@@ -1,0 +1,106 @@
+R0585 GATE 0 - TASK 1: THE EXACT RULE, THE EMULATOR LINES, THE MODEL SITES, THE TIMING, THE SEPARATE OBSERVATION
+2026-12-10. Host only. Sonnet 5.5 (the session's model; see the release document, "Model"). Nothing here is ratified.
+
+=====================================================================================================
+1. THE RULE (his decisions, as received: "b: regola da WinUAE/vAmiga"; "a: fuori, ricerca breve"; "a: piccola release dopo R0584 (Recommended)")
+=====================================================================================================
+RULE S (convention, proposed name CC-18'' : CC-18' extended to the skipped MOVE; Gate 1 may take the next free CC- id instead):
+  "When a SKIP's condition holds and the instruction it would skip is a MOVE whose destination `cop_move_allowed` refuses, the
+   Copper does not step over it: that MOVE is fetched (its two slots are spent) and refused, and the Copper halts (COP_HALTED,
+   CC-18', R0458), as for any refused MOVE."
+Nothing else changes: a taken SKIP over an ALLOWED MOVE, over a WAIT or over a SKIP is stepped over exactly as today (four bytes,
+no slot spent: R0505's choice, board-confirmed for the SKIP's own timing); a SKIP not taken changes nothing.
+
+=====================================================================================================
+2. THE EMULATOR LINES (hypothesis grade; GATE0_RESEARCH_PROTOCOL.md: the two-family discipline; never code donors)
+=====================================================================================================
+vAmiga, pinned 7ae9531039c54669eb821e748220652a3854d34b (the owner's pin, memory aminds_winuae_vamiga_reference_policy):
+  Core/Components/Agnus/Copper/CopperEvents.cpp, case COP_MOVE (file read in /home/francesco/aminds-build/rainbow-research/vsrc):
+    :135-136 "cop2ins = agnus.doCopperDmaRead(coppc); advancePC();" - the second word is READ first (one slot), the PC advanced;
+    :145  "if (isIllegalAddress(reg)) { agnus.cancel<SLOT_COP>(); break; }"      <- the protection test, FIRST
+    :148  "schedule(COP_FETCH);"
+    :151  "if (skip) { skip = false; break; }"                                   <- the skip is honoured AFTER it
+  COP_FETCH :96-102: for a SKIP, "skip = runComparator(); if (!getBFD()) skip &= !agnus.blitter.isActive();" - the flag is set at
+    the fetch of the instruction AFTER the SKIP and cleared in that MOVE (:151) or, for a WAIT, at COP_WAIT2 (:208): only a MOVE is skipped.
+  Copper.cpp:395-402 isIllegalAddress: "if (cdang) return agnus.isOCS() ? addr < 0x40 : false; else return addr < 0x80;"  (= cop_move_allowed on OCS).
+  THE PIN, by content: the two files read are byte-identical to the blobs that the pin's tree lists. `git hash-object` of
+    CopperEvents.cpp = 29b51949ef02d5bb3995f4dce1f719ac2fffe17e, Copper.cpp = 4089ccc7f93cbffa9b2591cc0bea1300b6d0620a; and
+    /home/francesco/aminds-build/r0584-scratch/emusrc/vtree.json (the GitHub tree listing of commit 7ae95310...) gives
+    Core/Components/Agnus/Copper/CopperEvents.cpp sha 29b51949..., Copper/Copper.cpp sha 4089ccc7...: EQUAL. (The pin rests on that
+    listing; the vAmiga source directory under rainbow-research/vsrc has no .git, as the research's check said. A git blob hash is a
+    content hash: the lines read ARE the pinned blobs' lines, whatever the directory.)
+WinUAE, pinned 975a167c7636d563db1c8b3292f690b6f30e71d2 (5.0.0), custom.cpp (the copy read: /home/francesco/aminds-build/r0584-scratch/
+  emusrc/winuae_custom.cpp, sha256 9385a46bb06ce5112311a981a236811f480c150bdc2e0dfef311ed9ab9abff47; the pin is the R0584 Gate 0's):
+    :10617 case COP_read2 (the IR2 cycle): :10669 the IR2 word is read, :10678-10679 "alloc_cycle(hpos, CYCLE_COPPER); cop_state.ip += 2;" - the slot is charged first;
+    :10687  "test_copper_dangerous(reg);"  then  "if (!copper_enabled_thisline) return;"                     <- the stop, FIRST
+    :10693  "if (cop_state.ignore_next > 0) { reg = 0x1fe; }"                       <- the skip turns the write into a NOOP only AFTER it
+    :8204-8213 test_copper_dangerous: addr < ((copcon & 2) ? (ecs_agnus ? 0 : 0x40) : 0x80) -> cop_state.state = COP_stop.
+    :11005-11010 COP_skip: "if (!coppercomp(hpos, false)) ignore_next = 1; else ignore_next = -1;". POLARITY (the fresh check's reservation,
+      closed here): coppercomp returns nonzero while a WAIT must keep waiting (:10941-10950: "if (comp) goto next;" in COP_wait1), so
+      "!coppercomp" is "the beam has reached the position" = the skip holds. ignore_next = 1 is "skip".
+    :10643 (WAIT/SKIP branch of COP_read2: "cop_state.ignore_next = 0;") and :10732 (end of the MOVE branch): ignore_next is only ever
+      READ in the MOVE branch (:10693): only a MOVE is skipped; a WAIT or SKIP after a taken SKIP is executed.
+  Two emulators, two code bases, the SAME ORDER: protection first, skip second. (One lineage is possible; hypothesis grade, as A1.2 says.)
+vAmiga was RUN by the research (rainbow_copper.txt section 2; the fresh check re-ran bp $2166 / $216A / $216E): Copper breakpoints show the
+  SKIP at v=255 h=140, the MOVE after it fetched at h=148 with the Copper already inactive, the next instruction never reached; DMACONR has
+  DMAEN set at 400 of 400 samples over 200 s. WinUAE was NOT run (no build): read from source only.
+
+=====================================================================================================
+3. THE MODEL SITES (main aff42c6a; the Reference twin)
+=====================================================================================================
+Machine, src/machine/am_chipset.c:
+  :4736  cop_move_allowed(chipset, offset): offset >= $80 allowed; $40-$7E allowed iff COPCON.CDANG; below $40 refused.
+  :4787-4789  cop_execute, a fetched MOVE: "if (!cop_move_allowed(chipset, offset)) { cop_state = HALTED; return; }"  (CC-18', R0458)
+  :4967-4972  cop_tick, state SKIP_CMP: "if (cop_condition_met(...) && cop_blitter_gate(...)) cop_pc = (cop_pc + 4) & BPL_PT_MASK;
+              cop_state = FETCH1;"  - THE SITE. The skipped word is never read, so its destination is never tested.
+  :4929-4931 HALTED returns at the top of cop_tick (after the VB reload); :8341-8343 am_ep_cop_class: HALTED = class 0. No other site
+  names SKIP_CMP or SKIP_IDLE (grep over src, reference, include: only the enum and cop_execute/cop_tick).
+Reference twin, reference/src/machine/am_chipset.c: cop_move_allowed :4663; halt :4714-4716; SKIP_CMP :4894-4898 (identical text);
+  HALTED :4856, :10513. The Reference carries the SAME gap (C2 section 3; the Oracle cannot see a shared gap: R0584's t3 note).
+
+THE CHANGE (scratch and draft; diffs in tools/rule_machine.diff.txt and tools/rule_reference.diff.txt, the same hunk in both trees):
+  in SKIP_CMP, when the condition holds: read the word at cop_pc (no bus cycle, no side effect: the same call the fetch makes); if bit 0
+  is 0 (a MOVE) and cop_move_allowed(word & $1FE) is false, DO NOT advance cop_pc; otherwise advance by 4 as today. cop_state = FETCH1 as
+  today. The next fetch then reads that MOVE as IR1/IR2 (two slots), cop_execute refuses it and sets HALTED: the existing CC-18' path.
+  NO new state, no new field, no new enum value; cop_move_allowed unchanged; the machine's and the Reference's hunks are one text.
+  (The research's scratch AM_SKIPCHK set HALTED in the SKIP_CMP state itself: it spent NO slots. The form above spends them; see 4.)
+
+=====================================================================================================
+4. THE TIMING: DOES THE HALT HERE SPEND THE REFUSED MOVE'S TWO FETCH SLOTS?
+=====================================================================================================
+CC-18' (ADR-0027 A1.3): a refused MOVE "Consumes its two fetch slots (4 CCK)", node002A's cycle shape (RD at IR2 time).
+WHAT THE EMULATORS DO WITH A SKIPPED PROTECTED MOVE: both spend BOTH slots and stop at IR2 time.
+  vAmiga: COP_FETCH (:114) reads IR1 (a free-bus slot), COP_MOVE (:135) reads IR2 (a second slot) and only then tests :145.
+  WinUAE: COP_read1 (:10595) fetches IR1, COP_read2 (:10617) reads and charges IR2 (:10669-10679), then :10687.
+  The two slots are charged whether or not a skip is pending: the skip decides only whether the WRITE happens, and the protection test is
+  before it. (vAmiga's run: the SKIP at $2166 at h=140, the MOVE at $216A fetched at h=148 with the Copper already inactive, nothing after it.)
+DECISION PROPOSED: the halt here spends the two slots, as CC-18' does and as both emulators do. The form (leave the PC on the MOVE) gets it
+  for free and without state: the MOVE is fetched in its ordinary way and refused by the code that already exists. The alternative (halt in
+  SKIP_CMP, the research's scratch) spends none: it halts 4 CCK earlier than the emulators and than CC-18'; after a halt this is invisible
+  to the Copper but not to the CPU/blitter, which would get two slots that the emulators' machines give to the Copper once per halt.
+  Which slots the Copper takes at that point is exactly what the Oracle cannot arbitrate (both trees carry the rule); the choice follows
+  CC-18' so that "a refused MOVE" costs the same wherever it comes from.
+Declared residues of the form (one line each, in the ADR draft A2.3):
+  (a) the refusal is decided at IR2 time against COPCON as it is then (the emulators decide at IR2 time too); the SKIP_CMP read of the
+      word only decides WHETHER to step over, using COPCON as of the compare. A COPCON write between the compare and the IR2 slot (about
+      four colour clocks) or a write by the CPU/blitter to the skipped word in the same window could make the two disagree: if the peek says
+      "refused" and IR2 time says "allowed" the MOVE is EXECUTED (not skipped, not halted) - a difference from the emulators that only a
+      list that rewrites its own skipped word or COPCON in a four-clock window can show. Not exercised by any title below; stated, not tuned.
+  (b) the PC a halted Copper holds is past both words of the MOVE (as after CC-18'); in the emulators too (advancePC at :136 before :145).
+
+=====================================================================================================
+5. THE SEPARATE OBSERVATION (NOT FIXED HERE: out of scope, his one rule): the model skips ANY instruction after a taken SKIP
+=====================================================================================================
+The model's SKIP_CMP adds four to the PC whatever the next instruction is (MOVE, WAIT or SKIP). Both emulators skip ONLY a MOVE (2 above:
+vAmiga clears the flag at COP_WAIT2 :208 ("skip = false"); WinUAE reads ignore_next only in the MOVE branch). The HRM is in two voices: node0059 "causes the Copper to
+skip the next instruction", node002A (the instruction table) "SKIP ... (skips following MOVE instruction unless beam position has been
+reached)". The ADR-0027 D4 text and the model follow the first reading. R0585 does not touch it (the rule above is about a MOVE: it
+changes nothing for a WAIT or SKIP after a taken SKIP).
+Measured for the register row (t3_regression.txt section 4, a counting build over the 35 titles): the any-instruction skip is exercised by three titles: Giana
+Sisters (1,100 taken SKIPs followed by a WAIT/SKIP word), Desert Strike (2, followed by $FFFF, the terminating WAIT: the model steps over the list's end), Rainbow
+Islands' earlier lists (1,513, followed by $4843,$7C0B; vAmiga FETCHES that instruction, evidence/vamiga_earlier_chain.txt).
+PROPOSED REGISTER ROW (placed in SIMD_PATHS_MILESTONE_STATE.md's register at Gate 5, if he accepts it; id by the register's style):
+  R-COP-SKIP-MOVEONLY | open | owner: SIMD Paths (R-DM-GAMES family) | "A taken SKIP in the model skips whatever instruction follows;
+  vAmiga 7ae95310 (CopperEvents.cpp :99-102, :151, :208) and WinUAE 975a167c (custom.cpp :10693, :10643) skip only a MOVE, and node002A says
+  'skips following MOVE instruction'; node0059 says 'the next instruction'." | trigger: a title or a Copper bus trace in which a WAIT or a
+  SKIP follows a taken SKIP (t3 section 4 counts the model's occurrences in the 35 titles run: three titles, 2,615 events) | not in R0585.

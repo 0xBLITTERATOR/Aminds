@@ -1,0 +1,55 @@
+R0585 GATE 0 - TASK 2: THE PROOF, REBUILT AND KEPT (Rainbow Islands on the machine and the Frozen Reference with the rule)
+2026-12-10. Host only. Sonnet 5.5. Scratch under /home/francesco/aminds-build/r0585-scratch/ (not in the repository); the ROM and the ADF read in place;
+no frame is kept in the repository (frames were looked at in the scratch directory and are not reproduced here).
+
+=====================================================================================================
+1. WHAT WAS BUILT (a scratch machine and a scratch Reference, the rule in both; a base for comparison)
+=====================================================================================================
+  base: git archive of main aff42c6a, unmodified.          cmake Release, targets refexport, refexport_new, oracle.
+  fix : the same plus the rule in src/machine/am_chipset.c AND reference/src/machine/am_chipset.c (tools/rule_machine.diff.txt,
+        tools/rule_reference.diff.txt: the same hunk), plus, in the machine only, a stderr trace under -DAM_R0585_TRACE
+        (tools/trace_machine.diff.txt: one line per refused skip; compiled out of the board build and of any file proposed).
+  Builds: TMPDIR=/home/francesco/aminds-build/tmp, nice 19. Three emulator binaries per tree. Every run: taskset -c 0,1 nice -n 19, at most two at once.
+
+=====================================================================================================
+2. THE RUN (tools/rainbow.sh.txt)
+=====================================================================================================
+  Title: /home/francesco/Amiga_Floppy/Rainbow Islands.adf (sha256 7f015c65...). ROM Kickstart 1.3 rev 34.005 A500.
+  Script: the campaign's own scripts/C2/rainbow_islands.txt (spec form, sha256 ca32628d...; mk.py turns it into the exporter's script):
+  fire at 25 s, click 35, key space 45, return 55 ... fire/click/space/return every 10 s ..., "play 60" from 205 s. 13,500 fields (270 s of machine time).
+  Three runs of the same script: base machine (manifest only); fixed machine (frames every 250 fields, rows, audio, manifest, stderr);
+  fixed Reference (rows, audio, manifest).
+
+RESULT.
+  Oracle frames (fixed machine against fixed Reference, epsilon = 0):  SUMMARY fields 13500 exact 13500 admitted 0 failed 0 ... VERDICT PASS
+  Oracle audio (same pair, tol 1 dB, floor -60 dBFS, spectral on):      SUMMARY fields 13500 exact 13500 admitted 0 failed_exact 0 failed_spectral 0
+                                                                       samples 14986947 differing 0 ... VERDICT PASS
+  F lines, fixed machine against fixed Reference: 0 differ; the F-line sha256 of the two is identical (d51c6657...), evidence/rainbow_fdigests.txt.
+  F lines, base machine against fixed machine: 10,170 of 13,500 differ, the first at field 1851.
+  The base machine's picture after field 3400: ONE distinct frame hash for all 10,100 fields (a frozen black screen) and 2 distinct audio hashes;
+  the fixed machine's: 3,045 distinct frame hashes and 7,264 distinct audio hashes.
+  The rule fires 9,401 times in the run (evidence/rainbow_skiphalt_hist.txt): 7,887 at line 255 cck 136 on the word $F000 (the entry code's
+  "lea $dff000,a0", the chain of the research), 1 at cck 146 on $F000, 1,513 at cck 158 on $9A46 (the game's earlier lists); the first at about field
+  1770. The Reference (no trace code) logs none; the pair's F lines are equal, so it halts at the same moments.
+
+WHAT THE PICTURE SHOWS (looked at privately in the scratch directory, a contact sheet of 12 frames from field 3500 to 13250; none is kept):
+  the high-score page with "CREDIT 0"; "PUSH ONLY 1 PLAYER BUTTON / TAITO"; level 1 (a castle level) with the player character, enemies, rainbows and a
+  round counter; the score going 00 -> 100 -> 1200 -> 2050 -> 2150 across the frames; the title logo; "ROUND 1 READY !" twice (the round restarts);
+  a scrolled screen with the counter at 2. That is gameplay driven by the script's input (the score changes between frames, rainbows are on the
+  screen), not the attract loop; the exact course of the play is the script's and is not claimed beyond that. How far the game can be played beyond
+  level 1 is not a goal of this release (his request: "fino alla schermata di gioco vero e proprio").
+
+  The earlier frames (fields 1500-3250, where the rule already fires in the game's own lists, 1,513 times at cck 158 on $9A46): the cracktro
+  ("Vision Factory presents Rainbow Islands", the sine scroller) and a "Rainbow Project" logo screen, as expected, nothing garbled. The research
+  had not examined whether the earlier halts change what the cracktro draws; they do change F lines from field 1851 on; the pictures look right.
+
+=====================================================================================================
+3. HOW IT COMPARES WITH THE RESEARCH'S CLAIMS
+=====================================================================================================
+  - The research said "the Taito title/high-score page is on screen at field 5000" on the scratch machine with AM_SKIPCHK (a form that spends no slots).
+    Here: the form that SPENDS the two slots (the proposed rule) reaches level 1 and plays (above). The F lines were not compared between the two forms
+    (not needed: the form is a question to him, Q1; the difference is 4 CCK once per halt).
+  - The research's note that "no file holds the run": now kept: the digests, the histogram and the Oracle lines in evidence/.
+  - What this run does NOT show: that the rule is the hardware's. It shows that, with the rule, the game that works on a real A500 works here
+    (the admitted class), and that the machine and the Reference agree (they carry the same hunk). The Oracle cannot arbitrate the rule itself
+    (R0584's Gate 2 NIT 9, the same limit).

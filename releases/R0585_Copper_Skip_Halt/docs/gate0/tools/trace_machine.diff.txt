@@ -1,0 +1,41 @@
+--- fix_clean_machine.c	2026-12-10 20:11:12.205950768 +0100
++++ fix/src/machine/am_chipset.c	2026-12-10 22:42:51.939801145 +0100
+@@ -1,3 +1,13 @@
++#ifdef AM_R0585_TRACE
++#include <stdio.h>
++#include <stdlib.h>
++static unsigned long long r585_taken, r585_move_ok, r585_nonmove, r585_refused;
++static void r585_report(void)
++{
++    fprintf(stderr, "SKIPSTATS taken %llu over_allowed_move %llu over_non_move %llu over_refused_move %llu\n",
++            r585_taken, r585_move_ok, r585_nonmove, r585_refused);
++}
++#endif
+ #include "aminds/am_chipset.h"
+ /* R0406: the tick now READS the clock, so this TU needs the type the
+  * header only forward-declares. The HEADER still does not include
+@@ -4975,10 +4985,24 @@
+             if (storage != NULL) {
+                 (void)am_memory_storage_read16(storage, chipset->cop_pc, &next);
+             }
++#ifdef AM_R0585_TRACE
++            if (r585_taken == 0u) { (void)atexit(r585_report); }
++            r585_taken++;
++            if ((next & 0x0001u) != 0u) {
++                r585_nonmove++;
++                if (r585_nonmove <= 3u) { fprintf(stderr, "SKIPNONMOVE cck %llu v %u h %u next %04x pc %06x\n", (unsigned long long)timing->cck, (unsigned)timing->vpos, (unsigned)timing->hpos, (unsigned)next, (unsigned)chipset->cop_pc); }
++            } else if (cop_move_allowed(chipset, (uint16_t)(next & 0x01FEu))) { r585_move_ok++; } else { r585_refused++; }
++#endif
+             if (storage == NULL || (next & 0x0001u) != 0u
+                     || cop_move_allowed(chipset, (uint16_t)(next & 0x01FEu))) {
+                 chipset->cop_pc = (uint32_t)(chipset->cop_pc + 4u) & AM_CHIPSET_BPL_PT_MASK;
+             }
++#ifdef AM_R0585_TRACE
++            else {
++                static unsigned n;
++                if (n < 4000000u) { n++; fprintf(stderr, "SKIPHALT cck %llu v %u h %u next %04x pc %06x\n", (unsigned long long)timing->cck, (unsigned)timing->vpos, (unsigned)timing->hpos, (unsigned)next, (unsigned)chipset->cop_pc); }
++            }
++#endif
+         }
+         chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+         return;

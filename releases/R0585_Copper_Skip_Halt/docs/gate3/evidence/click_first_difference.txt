@@ -1,0 +1,47 @@
+R0585 Gate 3 - WHERE THE RULE-ABSENT MACHINE FIRST DIFFERS, in a board-like scenario (2026-12-11). Rainbow Islands, ONE left click ("T.0 click", mouse btn 1 then 0 ten fields later) and no other input,
+the machine WITHOUT the rule (R0585_BASE refexport_new, a git archive of 89ae7f9e built) against the corrected machine / the corrected Reference. Scratch scripts clk/run1.sh and clk/fold1.sh (not committed).
+
+(1) The Oracle frames verdict and the F lines (the corrected Reference vs the rule-absent machine, the rows of N = click + 2000 fields):
+click 10s (field 500), 2500 fields
+  F lines base!=ref: 420, first F field: 571
+  F lines new!=ref: 0
+  oracle base vs ref: first FAIL line: F 2142 FAIL; verdict: VERDICT FAIL
+  oracle new vs ref : VERDICT PASS
+click 15s (field 750), 2750 fields
+  F lines base!=ref: 407, first F field: 938
+  F lines new!=ref: 0
+  oracle base vs ref: first FAIL line: F 2392 FAIL; verdict: VERDICT FAIL
+  oracle new vs ref : VERDICT PASS
+click 20s (field 1000), 3000 fields
+  F lines base!=ref: 416, first F field: 1066
+  F lines new!=ref: 0
+  oracle base vs ref: first FAIL line: F 2642 FAIL; verdict: VERDICT FAIL
+  oracle new vs ref : VERDICT PASS
+click 30s (field 1500), 3500 fields
+  F lines base!=ref: 430, first F field: 1566
+  F lines new!=ref: 0
+  oracle base vs ref: first FAIL line: F 3142 FAIL; verdict: VERDICT FAIL
+  oracle new vs ref : VERDICT PASS
+
+    reading: the F lines (frame hash, AUDIO hash, ...) first differ 71 / 188 / 66 / 66 fields after the click (10 / 15 / 20 / 30 s); the Oracle's FRAMES verdict (the picture) first FAILs 1642 fields after the
+    click at all four click times (F 2142 = 500 + 1642; 2392 = 750 + 1642; 2642 = 1000 + 1642; 3142 = 1500 + 1642). The corrected machine equals the corrected Reference (0 F lines differ, VERDICT PASS) in all four.
+    The regression's click time when it got field 1851: the campaign script (rainbow_islands.txt) clicks at 35.0 s = field 1750 (after a fire at 25.0 s that does not start the rule); 1851 = 1750 + 101,
+    inside the 66..188 range above: the F lines' first difference, not the picture's.
+
+(2) What THE BOARD ROW COMPARES (tools/board_compare.sh step 5: per field the frame hash, the first serial, the barriers count and the FOLD of `oracle barriers --fold-fields` of the replay; with the cores image also
+    the [BF] frame hash and line count; NOT the audio hash of the F line, NOT the Oracle's frames verdict): the first differing field of that quantity between the rule-absent and the corrected machine:
+click 10s (field 500): folds base 2500 new 2500
+first differing line index 514 (field = the first number (line index = field), click+14): base [514 514 160779 313 2545bb3b93d4e425] new [514 514 160779 313 57f18e02c3d11111]
+click 15s (field 750): folds base 2750 new 2750
+first differing line index 764 (field = the first number (line index = field), click+14): base [764 764 239029 313 6ded1291a0ad0e5f] new [764 764 239029 313 1ba61b9a8cf3e053]
+click 20s (field 1000): folds base 3000 new 3000
+first differing line index 1014 (field = the first number (line index = field), click+14): base [1014 1014 317279 313 4f677809a30c6a44] new [1014 1014 317279 313 7200f1544a2bd707]
+click 30s (field 1500): folds base 3500 new 3500
+first differing line index 1514 (field = the first number (line index = field), click+14): base [1514 1514 473779 313 2528eb762e2014ac] new [1514 1514 473779 313 6227d82975e6003b]
+
+    reading: the fold first differs 14 fields after the click, for a click at 10, 15, 20 and 30 s alike (the tool prints "field ~N, click+13": its label is off by one; the line index N is the field, and
+    N - click = 14). It does NOT depend on the click time; it depends on the click only: the rule fires about 15 fields after it (Gate 0: first firing at click + about 15). Nothing but the click is needed.
+    The frame hash column is equal at that field; the fold (column 5) differs.
+(3) The reader's minimum after the click: largest first difference of the board's quantity 14 + 50 % margin = 21 fields; the run sheet's 600 (12 s) is 42 times 14, so it STAYS 600 (no change to the image, no new
+    sha256). If one wished the row to catch the rule-absent machine through the PICTURE alone (the frames verdict, 1642 after the click, + 50 % = 2463 fields, about 49 s), the minimum would be 2463: that is not
+    what the board row compares and it is not asked.

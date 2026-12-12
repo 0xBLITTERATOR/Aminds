@@ -1,0 +1,8 @@
+# tests/machine/test_copper.c on the scratch builds: base (unmodified) vs the rule; the one flipped assertion
+base: ALL TESTS PASSED
+rule: 1 TEST(S) FAILED
+  [FAIL] *** a satisfied SKIP over a refused MOVE does NOT halt: the model never fetches the skipped pair (D4's SKIP shape). WinUAE and vAmiga halt here - the recorded divergence of ADR-0027 A1.3, with the same trigger
+1 TEST(S) FAILED
+test_copper_skip_instant base: 5 checks, 0 failures | rule: 5 checks, 0 failures
+test_agnus_skeleton base: ALL TESTS PASSED | rule: ALL TESTS PASSED
+test_denise_collisions base: PASS: 0 failure(s) | rule: PASS: 0 failure(s)
