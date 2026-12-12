@@ -1,0 +1,80 @@
+R0586 GATE 0 - TASK 3: THE TITLES (what the campaign attributed to the prefetch queue, on what evidence, and what a PC probe adds)
+2026-12-12. Host only. Sonnet 5.5. Raw numbers: evidence/pf_exposure.tsv, evidence/pf_hit_sites.txt. Probe: tools/pfprobe.diff.txt (scratch, never in src/).
+
+=====================================================================================================
+1. WHAT THE CAMPAIGN ATTRIBUTED (docs/research/games_campaign/, branch research-games-campaign)
+=====================================================================================================
+ kings_quest_1  KO-MODEL, prefetch (pass2_B2.txt "SECTION kings_quest_1"; sommario M3): Sierra's decryptor at $C07C78 decrypts itself with NOT.W (A0)+ /
+                DBF and rewrites the displacement word of a DBcc; on a real 68000 the instruction after the write executes the OLD word (already in the queue);
+                the model reads the new one -> garbage -> Address Error, Guru 00000003.00C05128. Evidence: a scratch trial (AM_STALEPF, replays the old word for a
+                DBcc displacement the previous instruction wrote) -> no Guru, Oracle PASS 4,500 fields on both exporters. The research calls the trial "a narrow
+                scratch stand-in for the queue, NOT a proposal". Reach: past the decryptor; "game reached" is NOT claimed in the record (a Sierra title: the
+                first screens). The Guru number 3 is the CLI task address, not the fault.
+ robocop_3      KO-MODEL, prefetch (pass2_C2.txt section 4; sommario M3): a 68010/020 detection, a key built arithmetically, an 8-byte trace handler built at $80
+                (eor.w d0,(a0) / rte), a chain of 16 self-mutating instructions at $8D6A..$8D8A where EACH modifies the opcode word of the NEXT, then SR <- $A700
+                (T on) and trace-decrypt of every following instruction. The chain only means what it means if the next opcode is already in the queue: the model
+                executes the modified word, d0 ends $499A not $A91A (a 20-line simulation in the record), every later word is wrong, first line-F at $8DA2 ->
+                Guru 0000000B.00C01570. Trial: a generic "remember the word at PC+2 before each instruction, use it as the next opcode if sequential": no Guru,
+                language and game-options screens; the record says plainly "NOT claimed to reach play" (a later text screen garbled; waits at $011822).
+ master_axe     first read as an A1200 title (pass2_B), then "candidate for the stale-prefetch trial" (B2), then pass2_D: "Guru 00000003 persists with stale-prefetch
+                trial. Address error at $1F0B58 (lea a5@(-1,d0.l),a1) after 12 s decrunch, A5 = $00070B57 odd ... NOT classed as prefetch fault".
+ Toki           the C2 record says "Toki's Guru almost surely the same" and "predicts the same for Toki; NOT re-run". STALE: Toki is not in the campaign's directory,
+                and the 2026-11-22 R0565 (CC-46, ADR-0016 A1: chip RAM repeated through $1FFFFF) fixed the survey's Toki Guru; r565_toki runs 9,000 fields PASS/PASS.
+                Not a prefetch title.
+ harley_davidson, road_rash: the research ran AM_STALEPF; "changed nothing" in both. Not prefetch on that evidence.
+ The Guru-3 / Guru-0B titles listed under "ancora da capire" (crazy_cars_3, f1_domark, dogs_of_war, blade_warrior, f18_interceptor, golden_axe,
+ formula_one_grand_prix, paperboy, panza, sinbad): no prefetch evidence of any kind in the record.
+So: TWO titles with a mechanism and a trial (KQ1, RoboCop 3), ONE refuted (master_axe), ONE stale (Toki), the rest unexamined or refuted.
+
+=====================================================================================================
+2. THE PC PROBE: WHAT WAS DONE AND WHAT IT CAN AND CANNOT PROVE
+=====================================================================================================
+A SCRATCH build (/home/francesco/aminds-build/r0586-g0/tree = git archive of main 9ebca7a5 + tools/pfprobe.diff.txt; target refexport_new only; the repo's src/ is
+untouched) records, for every executed instruction, the CPU's value-changing writes to RAM and classifies them after the instruction against the words a
+hardware queue would already hold at the new PC: [A] the next instruction's opcode word, [B] the word after it, [C] the 3rd-4th word ahead; "self" is a write
+inside the instruction's own words. It is an EXPOSURE count: an upper bound on where a level-2 queue could change a value, NOT a count of changes, because
+whether a write is stale depends on whether that instruction's refill precedes its write (instruction-specific, t1 section 5: read-modify-write: refill first; a
+MOVE to memory: refill after the write on the emulators, so the NEW word is read). DMA writes are not counted. Runs: refexport_new, the research's own scripts, the
+35-title list of R0585's regression (tools/jobs_r0586.txt) plus the four open titles; run under the timing lock one at a time while R0585's freeze verify ran
+(wall times in the .tsv are lock waits); 3 of the 38 jobs (c_wings_of_fury, c_turbo_outrun, c_impossible_mission_2) did not finish (stopped for time); the table has the 35 that did plus the 9,000-field RoboCop 3 rerun.
+Honest limits: scripts reach what they reach; the exposure is per script; no run here applies any fix.
+
+=====================================================================================================
+3. WHAT THE PROBE SHOWS
+=====================================================================================================
+ KINGS QUEST I (4,500 fields): EXACTLY ONE value-changing write lands on [B], at the decryptor: pc0 $C07C8A (one word), pc1 $C07C8C (the DBcc), addr $C07C8E (its
+   displacement); plus three [C] writes at $C07C90/92/94 (the same loop's later words). The baseline frame at field 4,000 is the System Request "Software error - task
+   held" the campaign described (frames kept in scratch only). This is the prediction of the hypothesis to the byte: the write hits the displacement of the DBcc that
+   follows, in a read-modify-write (NOT.W) whose refill precedes the write on every emulator source. The probe independently CONFIRMS the research's mechanism
+   (it does not test the fix).
+ ROBOCOP 3 (9,000 fields; the first 5,000-field run never reached the script's first key at field 5,050 and is recorded as such): EXACTLY ONE write on [A]: pc0 $8D6A,
+   pc1 $8D6C, addr $8D6C - the first link of the chain modifies the very next opcode, as the record says. 15 further hits fall in the "self" class (the chain's
+   later links and the trace handler's work; the post-instruction classification is not designed for an instruction that is entered through a trace exception,
+   so these are listed, not interpreted). The frame at field 8,500 is black with the pointer: no game on the unmodified machine.
+ MASTER AXE (2,100 fields, to the Address Error at field ~2,046): 0 hits of any class. HARLEY DAVIDSON (2,400 fields): 0. So on the PC the queue is NOT the cause of
+   either (no value-changing write near the PC at all): this is the probe doing the job the question asked for - it excludes. (The research had excluded both by trial.)
+ THE ACCEPTANCE SET AND THE OTHERS (evidence/pf_exposure.tsv; hit = value-changing write on [A] or [B]):
+   Workbench 1.3 0; Capricorn One [B] 56, [C] 2,458; State of the Art [B] 817, [C] 1,226. Self-patching code: State of the Art pc0 $50A9A (3-word instruction)
+   writes $50AA2 and $50AA4, the operand words of the instruction that follows (24+16 of the first 40 hits, one loop); Capricorn One pc0 $7DE writes $7E6.
+   Other games with [B] hits: Xenon 2,689, Last Ninja 3 1,733, Bubble Bobble 1,855, Pang 853, First Samurai 265, Live and Let Die 92, Shinobi 42, Altered Beast 22,
+   Double Dragon 21, Bomb Jack 16 ([C] 3.3 million: a clear loop), Desert Strike 10, R-Type II 2, Dan Dare III 1, Giana 1. ZERO on [A]/[B] in: After Burner II, Arkanoid,
+   Batman, Blood Money, Crazy Cars II, Die Hard II, Overlander, Samurai, Speedball II, Strider, Super Hang-On, Lionheart, Toki, Turrican, Workbench, Master Axe, Harley.
+   Reading, and it is the load-bearing finding: self-patching of the NEXT instruction's operand is COMMON (about half of the 36 runs, including two of the three
+   acceptance titles). Whether these are stale on a real 68000 depends on the writer's refill order (not checked per case here: the instruction forms were not decoded). Where the
+   writer is a move whose refill follows its write (the emulators' order for MOVE to Dn and, by their code, most MOVE forms), the new word is read and a correct queue leaves the
+   behaviour unchanged. A queue with a wrong order rule would put a stale operand into State of the Art and Capricorn One and break
+   goldens that are exactly right today. The order of refill versus write is therefore NOT a detail; it is the risk of the whole release, and it is the datum no
+   authorized source supplies (t1 section 4).
+ NOT PROBED: wings_of_fury, turbo_outrun, impossible_mission_2 (stopped), road_rash, sinbad, golden_axe, paperboy, formula_one_grand_prix, panza, crazy_cars_3, f1_domark,
+   dogs_of_war, blade_warrior, f18_interceptor (no script runs here; the research's evidence for them says nothing about prefetch). Any of them can be probed cheaply
+   at Gate 3 with this instrument if he wants the open list swept.
+
+=====================================================================================================
+4. CAN A PC PROBE CONFIRM PREFETCH AS THE CAUSE? WHAT CONFIRMS AND WHAT DOES NOT
+=====================================================================================================
+ CONFIRMS the mechanism, for KQ1 and RoboCop 3: the exposure probe (above) plus the research's two trials (Guru gone, Oracle PASS on both sides). EXCLUDES it for
+ master_axe and harley_davidson. Does NOT prove the rule: a trial that makes the title run shows the stale word is SUFFICIENT, not that the hardware's rule is that one
+ (RoboCop 3 still does not reach play under the trial, which may be this rule being incomplete, a second defect behind it, or the title; not decidable at Gate 0).
+ The decisive instrument for the order rule is NOT a title. It is (a) SingleStepTests/m68000 (MAME-derived; each case carries the initial and final IR/IRC and the
+ bus sequence, per R0367; not on this machine; ~138 MB fetched on demand, hypothesis grade by R0367's own rule), run by the existing am68k_vectors harness extended to
+ compare IR/IRC; and (b) the two emulators' tables. Neither is an authorized source; both can be the "admitted instrument" Q1 of domande.txt asks him to admit.

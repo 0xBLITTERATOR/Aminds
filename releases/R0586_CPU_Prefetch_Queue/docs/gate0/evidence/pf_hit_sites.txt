@@ -1,0 +1,35 @@
+## kings_quest_1
+      1 cls=3 pc0=C07C8A pc1=C07C8C addr=C07C94
+      1 cls=3 pc0=C07C8A pc1=C07C8C addr=C07C92
+      1 cls=3 pc0=C07C8A pc1=C07C8C addr=C07C90
+      1 cls=2 pc0=C07C8A pc1=C07C8C addr=C07C8E
+## robocop_3b
+      1 cls=1 pc0=008D6A pc1=008D6C addr=008D6C
+## state_of_the_art
+     24 cls=3 pc0=050A9A pc1=050AA0 addr=050AA4
+     16 cls=2 pc0=050A9A pc1=050AA0 addr=050AA2
+## capricorn_one
+     22 cls=2 pc0=0007DE pc1=0007E4 addr=0007E6
+     16 cls=3 pc0=0591D8 pc1=0591DE addr=0591E6
+      1 cls=3 pc0=000400 pc1=000402 addr=00040A
+      1 cls=3 pc0=000400 pc1=000402 addr=000408
+## r565_xenon
+     20 cls=3 pc0=063DD2 pc1=063DD6 addr=063DDE
+     20 cls=2 pc0=063DD6 pc1=063DDA addr=063DDC
+## r565_pang
+     38 cls=2 pc0=065794 pc1=06579A addr=06579C
+      1 cls=3 pc0=06504C pc1=065056 addr=06505A
+      1 cls=2 pc0=06504C pc1=065056 addr=065058
+## c_bubble_bobble
+     20 cls=3 pc0=0073E4 pc1=0073E8 addr=0073F0
+     19 cls=2 pc0=0073E8 pc1=0073EC addr=0073EE
+      1 cls=3 pc0=0060B4 pc1=0060BA addr=0060C2
+## r565_last_ninja_3
+     18 cls=2 pc0=008F5C pc1=008F62 addr=008F64
+     17 cls=3 pc0=008F5C pc1=008F62 addr=008F66
+      4 cls=3 pc0=007836 pc1=00783C addr=007840
+      1 cls=3 pc0=006500 pc1=006508 addr=00650E
+## c_bomb_jack
+     40 cls=3 pc0=C0B64C pc1=C0B656 addr=C0B65C
+## c_first_samurai
+     40 cls=2 pc0=00B4B6 pc1=00B4BE addr=00B4C0

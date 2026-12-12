@@ -1,0 +1,95 @@
+--- a/src/machine/am_memory.c
++++ b/src/machine/am_memory.c
+@@ -1186,6 +1186,13 @@
+     return AM_OK;
+ }
+ 
++
++/* R0586 GATE 0 SCRATCH PROBE (never committed to src/): record CPU writes that change a RAM word, per instruction. */
++#include <stdlib.h>
++#define PFP_MAX 32
++uint32_t pfp_addr[PFP_MAX]; uint8_t pfp_chg[PFP_MAX]; int pfp_n = 0; int pfp_on = -1;
++static int pfp_enabled(void) { if (pfp_on < 0) { pfp_on = getenv("AM_PFPROBE") ? 1 : 0; } return pfp_on; }
++static int pfp_ram(uint32_t a) { a &= 0x00FFFFFFu; return a < 0x00200000u || (a >= 0x00C00000u && a < 0x00D80000u); }
+ am_status_t am_memory_write32(am_memory_t *memory, uint32_t address,
+                                uint32_t value)
+ {
+@@ -1203,7 +1210,9 @@
+     if (status != AM_OK) {
+         return status;
+     }
++    { int on = pfp_enabled() && pfp_ram(address) && pfp_n < PFP_MAX; uint16_t ow = on ? path_word_read(memory, address & ~1u, 1) : 0;
+     path_word_write(memory, address, (uint16_t)((value >> 16) & 0xFFFFu), 1);
++    if (on) { pfp_addr[pfp_n] = address & ~1u; pfp_chg[pfp_n++] = (ow != (uint16_t)((value >> 16) & 0xFFFFu)); } }
+ 
+     status = bus_cycle(memory, (address + 2u) & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD,
+                        resolve_timed_cycle(memory, address + 2u).cls);
+@@ -1212,7 +1221,9 @@
+                         * the per-cycle model's honest partial-write case,
+                         * exactly as R0352 documented it */
+     }
++    { int on = pfp_enabled() && pfp_ram(address + 2u) && pfp_n < PFP_MAX; uint16_t ow = on ? path_word_read(memory, (address + 2u) & ~1u, 1) : 0;
+     path_word_write(memory, address + 2u, (uint16_t)(value & 0xFFFFu), 1);
++    if (on) { pfp_addr[pfp_n] = (address + 2u) & ~1u; pfp_chg[pfp_n++] = (ow != (uint16_t)(value & 0xFFFFu)); } }
+     return AM_OK;
+ }
+ 
+@@ -1257,7 +1268,9 @@
+     if (status != AM_OK) {
+         return status;
+     }
++    { int on = pfp_enabled() && pfp_ram(address) && pfp_n < PFP_MAX; uint16_t ow = on ? path_word_read(memory, address & ~1u, 1) : 0;
+     path_word_write(memory, address, value, 1);
++    if (on) { pfp_addr[pfp_n] = address & ~1u; pfp_chg[pfp_n++] = (ow != value); } }
+     return AM_OK;
+ }
+ 
+@@ -1309,7 +1322,9 @@
+     }
+     /* R0406: and the write half, which is also where the OVL wire is
+      * re-derived after a CIA-A PRA/DDRA write (ADR-0022 D6). */
++    { int on = pfp_enabled() && pfp_ram(address) && pfp_n < PFP_MAX; uint16_t ow = on ? path_word_read(memory, address & ~1u, 1) : 0;
+     timed_byte_write(memory, address, value);
++    if (on) { uint16_t nw = path_word_read(memory, address & ~1u, 1); pfp_addr[pfp_n] = address & ~1u; pfp_chg[pfp_n++] = (ow != nw); } }
+     return AM_OK;
+ }
+ 
+--- a/src/machine/am_machine.c
++++ b/src/machine/am_machine.c
+@@ -8,6 +8,13 @@
+  * translation unit byte-identical. See that header. */
+ #include "aminds/am_engine_profile.h"
+ 
++/* R0586 GATE 0 SCRATCH PROBE: stale-queue exposure. Classifies value-changing CPU RAM writes against the NEXT instruction's words. */
++#include <stdlib.h>
++#include <stdio.h>
++extern uint32_t pfp_addr[]; extern uint8_t pfp_chg[]; extern int pfp_n, pfp_on;
++static unsigned long pfp_instr, pfp_hitA, pfp_hitB, pfp_hitC, pfp_hitSelf, pfp_hitBranch, pfp_logged; static int pfp_reg;
++static void pfp_dump(void) { fprintf(stderr, "PFP instr=%lu nextword0=%lu nextword1=%lu ahead=%lu self=%lu nonseq_next=%lu\n", pfp_instr, pfp_hitA, pfp_hitB, pfp_hitC, pfp_hitSelf, pfp_hitBranch); }
++
+ /*
+  * The M68000 User's Manual Table 8-14, row RESET: 40(6/0). The machine
+  * charges it as an instruction-boundary remainder at the end of
+@@ -732,9 +739,22 @@
+     /* (5) CLAUSE (iii), exactly as R0352 built it, with R0406's
+      *     read-only consumption of the RESET pulse appended to its
+      *     success path. */
++    uint32_t pfp_pc0 = machine->cpu.pc; uint16_t pfp_op0 = 0; pfp_n = 0;
+     AM_ENGINE_PROF_BEGIN(CPU, 0u)
+     status = am_cpu_execute_instruction(&machine->cpu, &machine->memory);
+     AM_ENGINE_PROF_END(CPU)
++    if (pfp_on != 0 && status == AM_OK) {
++        if (!pfp_reg) { pfp_reg = 1; atexit(pfp_dump); }
++        pfp_instr++;
++        { uint32_t pc1 = machine->cpu.pc & 0x00FFFFFFu, pc0 = pfp_pc0 & 0x00FFFFFFu; int seq = (pc1 > pc0 && pc1 - pc0 <= 14u);
++          for (int i = 0; i < pfp_n; i++) { if (!pfp_chg[i]) continue; uint32_t a = pfp_addr[i] & 0x00FFFFFFu;
++            int cls = 0;
++            if (a >= pc0 && a < pc1 && seq) { pfp_hitSelf++; cls = 4; }
++            else if (a == pc1) { if (seq) { pfp_hitA++; cls = 1; } else { pfp_hitBranch++; cls = 5; } }
++            else if (a == pc1 + 2u) { if (seq) { pfp_hitB++; cls = 2; } else { pfp_hitBranch++; cls = 5; } }
++            else if (seq && a > pc1 + 2u && a < pc1 + 10u) { pfp_hitC++; cls = 3; }
++            if (cls && cls != 4 && pfp_logged < 40) { pfp_logged++; (void)pfp_op0; fprintf(stderr, "PFPHIT cls=%d pc0=%06X pc1=%06X addr=%06X instr#%lu\n", cls, pc0, pc1, a, pfp_instr); } } }
++    }
+     if (status != AM_OK) {
+         /*
+          * ADR-0015 Decision 6: the step returns THAT status, charges no
