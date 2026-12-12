@@ -1,0 +1,16 @@
+# R0586 Gate 3: do any non-row cases write data memory on a sequential (non-exception) path? (data only)
+import sys, os, collections
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vec_order import cases, row_of
+root = sys.argv[1]; c = collections.Counter(); ex = {}
+for f in sorted(os.listdir(os.path.join(root, 'v1'))):
+    for name, ini, fin, tx in cases(os.path.join(root, 'v1', f)):
+        op = ini['prefetch'][0] & 0xFFFF
+        if row_of(op) is not None: continue
+        if any(t[0] in ('re', 'we') for t in tx): continue
+        w = [t for t in tx if t[0] == 'w']
+        if w:
+            c[(f, 'writes', len(w))] += 1
+            ex.setdefault(f, name)
+for k, v in sorted(c.items()): print(k, v)
+for k, v in sorted(ex.items()): print('example', k, v)

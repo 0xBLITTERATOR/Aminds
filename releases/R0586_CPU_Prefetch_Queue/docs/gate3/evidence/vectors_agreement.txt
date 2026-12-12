@@ -1,0 +1,58 @@
+R0586 Gate 3 - THE SingleStepTests/m68000 VECTORS AGAINST THE RATIFIED ORDER TABLE (specs/order_table.md), his Q7 "a: scarica le forme che scrivono (Recommended)".
+2026-12-12. Opus 5.5 (gate-new-mechanism-implementation). Nothing of the corpus is in the repository: counts only.
+
+WHERE THE DATA IS AND HOW IT WAS READ
+  Fetched into a new empty directory outside the repository, /home/francesco/aminds-build/r0586-vectors/ (80 MB): 73 files of v1/ (the order table's writing forms, D1 JSR, D2 the SR family,
+  W23 BSR, W24 TRAP/CHK/line A/line F), the README and decode.py as TEXT. Provenance (URL, size, git blob sha1 from the GitHub listing, sha256) per file: vectors_provenance.txt;
+  73 of 73 sizes and blob sha1s equal to the listing. No personal data in any request (user agent "generic-client").
+  NOTHING from that directory was executed: tools/fetch_vectors.sh (R0367) runs the downloaded decode.py, so it was NOT used. The .json.bin files were parsed by this Gate's own
+  parser (docs/gate3/tools/vec_order.py.txt, written from decode.py's text read as data), run as `python3 -I` from /home/francesco/aminds-build/r0586-g3/vecscripts/.
+  The opcode-to-row decoder in vec_order.py is written for the script from the PRM encodings; it does not read Aminds' code.
+
+THE METHOD
+  Each case: P = initial pc - 4 (the README: pc is MAME's m_au, "+4 from where the test starts executing"); L = final pc - initial pc on a sequential case; [A] = P+L, [B] = P+L+2.
+  In the transaction list, the program-space reads (fc 2/6) of [A] and [B] are placed against the data writes: before the first write = HELD, after the last = NEW, between = BETWEEN.
+  For L = 2 the word [A] is the initial IRC (read by the previous instruction): HELD unless re-read. Cases with an address-error cycle ("re"/"we") are skipped and counted.
+  182,500 cases read.
+
+THE TABLE (every case of each row; "cases" = sequential cases with a write; the skipped address-error cases are in vectors_order_raw.txt)
+  row  form                                             table [A]/[B]     vectors [A]/[B]   cases   verdict
+  W01  ADD Dn,<ea>; ADDI; ADDQ (B/W/L)                  held / held       held / held        2903   AGREES (ADDI and ADDQ are inside the ADD.* files: 255 and 1949 cases of all kinds, vec_cover)
+  W02  SUB Dn,<ea>; SUBI; SUBQ                          held / held       held / held        2912   AGREES
+  W03  AND/OR/EOR Dn,<ea>; ANDI/ORI/EORI #,<ea>         held / held       held / held        9249   AGREES
+  W04  ADDX/SUBX -(Ay),-(Ax) B/W                        held / held       held / held        3333   AGREES
+  W05  ADDX/SUBX -(Ay),-(Ax) L                          held / between    held / between      834   AGREES (834 of 834: the low word, ea+2, is written first)
+  W06  ABCD/SBCD -(Ay),-(Ax)                            held / held       held / held        2514   AGREES
+  W07  NEG/NEGX/NOT <ea>                                held / held       held / held       13104   AGREES
+  W08  NBCD <ea>                                        held / held       held / held        2097   AGREES
+  W09  CLR <ea>                                         held / held       held / held        4327   AGREES
+  W10  Scc <ea>                                         held / held       held / held        2096   AGREES
+  W11  shifts/rotates <ea> (word)                       held / held       held / held        2613   AGREES
+  W12  BSET/BCLR/BCHG Dn and #,<ea>                     held / held       held / held        6288   AGREES
+  W13  MOVE from SR <ea>                                held / held       held / held        1118   AGREES
+  W14  TAS <ea>                                         held / new        held / new         2108   AGREES (README: TAS's 5-cycle timing not modelled; the order is read only)
+  W15  MOVE <ea>,(An)/(An)+/d16/d8/abs.W; reg,(xxx).L   held / new        held / new         2808   AGREES
+  W16  MOVE <ea>,-(An)                                  held / held       held / held         727   AGREES
+  W17  MOVE memory,(xxx).L                              new / new         new / new            66   AGREES
+  W18  MOVEM regs,<ea>                                  held / new        held / new         1260   AGREES
+  W19  MOVEP Dx,d(Ay)                                   held / new        held / new         2479   AGREES
+  W20  PEA (An), d16(An), d8(An,Xn), d16(PC), d8(PC,Xn) held / held       held / held        2318   AGREES
+  W21  PEA abs.W, abs.L                                 held / new        held / new          182   AGREES
+  W22  LINK                                             held / new        held / new         2500   AGREES
+  W23  BSR                                              flow after        target read after the push              1229   AGREES
+  W24  exception entry (TRAP)                           flow after        handler read after the frame            2500   AGREES
+       (CHK, line A, line F, the non-row cases: every non-row case that writes data memory writes exactly three words, the exception frame: 1326 + 2500 + 2500)
+  D2   the SR family (his "SR come WinUAE":             L = 2 (MOVE <ea>,SR/CCR, no extension word): [A] RE-READ after the update in all 1470 cases (WinUAE's form);
+       both words re-read after the update)             L = 4 and 6: [A] read twice (inside, and again after the update), [B] after: 12036 + 34 cases (WinUAE's form)     AGREES WITH HIS CHOICE
+  D1   JSR <ea> (his "JSR come vAmiga":                 ALL SEVEN MODES, 1341 of 1341 cases: the target's FIRST word is read BEFORE the two push writes, the second word AFTER them
+       both target words after the push)                ((An) 406, d16(An) 375, d8(An,Xn) 386, abs.W 44, abs.L 40, d16(PC) 44, d8(PC,Xn) 46; vectors_jsr.txt). That is WinUAE's order
+                                                        (order_table.md section 2 D1: fill_prefetch_1(0) G:7545 before the stores G:7568-7574), NOT vAmiga's.
+                                                        No case pushes onto its own target word (the value-distinguishing case is absent; the ORDER is what the vectors show).
+                                                        **DISAGREES WITH THE RATIFIED CHOICE.**
+
+THE STOP (the brief, step 2: "Where the vectors disagree with the ratified order table on any form, STOP and report it: that is a question for him, not a correction.")
+  The only disagreement is D1, JSR. Nothing was changed: no test, no code, no row. The question is his (Recommended options are the coordinator's to write).
+  What the answer moves, stated for the coordinator: (a) JSR stays as vAmiga = today's machine, no new code path, the register row R-PQ-DISAGREE gains "the MAME vectors side with
+  WinUAE on JSR"; (b) JSR as WinUAE and MAME = a peek of the target's first word BEFORE the push, which the dispatch can only take after the JSR's effective address is known (a
+  handler-side snapshot in the seven JSR handlers of both trees, a new test case T-P5 JSR-under-the-stack, a mutant). Neither changes any other row of the table.
+  Where the choice can matter: only when the return-address push overwrites the target's first word (a stack on top of the code it jumps to); no title in hand does it (order_table D1).

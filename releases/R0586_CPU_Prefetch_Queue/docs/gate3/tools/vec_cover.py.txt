@@ -1,0 +1,28 @@
+# R0586 Gate 3: sub-form coverage of the fetched files, and ADDX.L/SUBX.L word-write order (data only).
+import sys, os, collections
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vec_order import cases, row_of
+root = sys.argv[1]
+fam = collections.Counter(); nonrow = collections.Counter(); xorder = collections.Counter()
+def family(op):
+    line = op >> 12
+    if line == 0 and (op & 0x0100) == 0 and (op & 0x0F00) != 0x0800: return 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)'
+    if line == 5: return 'ADDQ/SUBQ/Scc/DBcc'
+    if line in (8, 9, 0xB, 0xC, 0xD) and ((op >> 6) & 7) in (4, 5, 6): return 'reg-to-mem Dn,<ea> or X/BCD/CMPM'
+    return 'line %X' % line
+for f in sorted(os.listdir(os.path.join(root, 'v1'))):
+    for name, ini, fin, tx in cases(os.path.join(root, 'v1', f)):
+        op = ini['prefetch'][0] & 0xFFFF
+        r = row_of(op)
+        if r is None:
+            nonrow[(f, 'mode %d' % ((op >> 3) & 7))] += 1
+            continue
+        fam[(f, r[0], family(op))] += 1
+        if r[0] == 'W05' and not any(t[0] in ('re', 'we') for t in tx):
+            ws = [t for t in tx if t[0] == 'w']
+            P = (ini['pc'] - 4) & 0xFFFFFF
+            if len(ws) == 2:
+                xorder['first write at ea+2 (low word)' if ws[0][3] == ws[1][3] + 2 else 'first write at ea (high word)'] += 1
+for k, v in sorted(fam.items()): print('ROW', k, v)
+for k, v in sorted(nonrow.items()): print('NONROW', k, v)
+for k, v in sorted(xorder.items()): print('ADDX/SUBX.L', k, v)

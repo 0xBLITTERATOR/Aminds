@@ -1,0 +1,291 @@
+ROW ('ABCD.json.bin', 'W06', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1244
+ROW ('ADD.b.json.bin', 'W01', 'ADDQ/SUBQ/Scc/DBcc') 682
+ROW ('ADD.b.json.bin', 'W01', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 96
+ROW ('ADD.b.json.bin', 'W01', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 698
+ROW ('ADD.l.json.bin', 'W01', 'ADDQ/SUBQ/Scc/DBcc') 627
+ROW ('ADD.l.json.bin', 'W01', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 80
+ROW ('ADD.l.json.bin', 'W01', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 622
+ROW ('ADD.w.json.bin', 'W01', 'ADDQ/SUBQ/Scc/DBcc') 640
+ROW ('ADD.w.json.bin', 'W01', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 79
+ROW ('ADD.w.json.bin', 'W01', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 630
+ROW ('ADDX.b.json.bin', 'W04', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1223
+ROW ('ADDX.l.json.bin', 'W05', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1255
+ROW ('ADDX.w.json.bin', 'W04', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1238
+ROW ('AND.b.json.bin', 'W03', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 157
+ROW ('AND.b.json.bin', 'W03', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1007
+ROW ('AND.l.json.bin', 'W03', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 110
+ROW ('AND.l.json.bin', 'W03', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1056
+ROW ('AND.w.json.bin', 'W03', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 127
+ROW ('AND.w.json.bin', 'W03', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1009
+ROW ('ANDItoCCR.json.bin', 'D2', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 2500
+ROW ('ANDItoSR.json.bin', 'D2', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 2500
+ROW ('ASL.w.json.bin', 'W11', 'line E') 610
+ROW ('ASR.w.json.bin', 'W11', 'line E') 597
+ROW ('BCHG.json.bin', 'W12', 'line 0') 2090
+ROW ('BCLR.json.bin', 'W12', 'line 0') 2087
+ROW ('BSET.json.bin', 'W12', 'line 0') 2111
+ROW ('BSR.json.bin', 'W23', 'line 6') 2500
+ROW ('CLR.b.json.bin', 'W09', 'line 4') 2099
+ROW ('CLR.l.json.bin', 'W09', 'line 4') 2101
+ROW ('CLR.w.json.bin', 'W09', 'line 4') 2117
+ROW ('EOR.b.json.bin', 'W03', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 240
+ROW ('EOR.b.json.bin', 'W03', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1852
+ROW ('EOR.l.json.bin', 'W03', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 219
+ROW ('EOR.l.json.bin', 'W03', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1873
+ROW ('EOR.w.json.bin', 'W03', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 222
+ROW ('EOR.w.json.bin', 'W03', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1907
+ROW ('EORItoCCR.json.bin', 'D2', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 2500
+ROW ('EORItoSR.json.bin', 'D2', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 2500
+ROW ('JSR.json.bin', 'D1', 'line 4') 2500
+ROW ('LINK.json.bin', 'W22', 'line 4') 2500
+ROW ('LSL.w.json.bin', 'W11', 'line E') 612
+ROW ('LSR.w.json.bin', 'W11', 'line E') 625
+ROW ('MOVE.b.json.bin', 'W15', 'line 1') 1652
+ROW ('MOVE.b.json.bin', 'W16', 'line 1') 418
+ROW ('MOVE.b.json.bin', 'W17', 'line 1') 46
+ROW ('MOVE.l.json.bin', 'W15', 'line 2') 1639
+ROW ('MOVE.l.json.bin', 'W16', 'line 2') 400
+ROW ('MOVE.l.json.bin', 'W17', 'line 2') 33
+ROW ('MOVE.w.json.bin', 'W15', 'line 3') 1667
+ROW ('MOVE.w.json.bin', 'W16', 'line 3') 407
+ROW ('MOVE.w.json.bin', 'W17', 'line 3') 36
+ROW ('MOVEM.l.json.bin', 'W18', 'line 4') 1225
+ROW ('MOVEM.w.json.bin', 'W18', 'line 4') 1215
+ROW ('MOVEP.l.json.bin', 'W19', 'line 0') 1236
+ROW ('MOVEP.w.json.bin', 'W19', 'line 0') 1243
+ROW ('MOVEfromSR.json.bin', 'W13', 'line 4') 2096
+ROW ('MOVEtoCCR.json.bin', 'D2', 'line 4') 2500
+ROW ('MOVEtoSR.json.bin', 'D2', 'line 4') 2500
+ROW ('NBCD.json.bin', 'W08', 'line 4') 2097
+ROW ('NEG.b.json.bin', 'W07', 'line 4') 2107
+ROW ('NEG.l.json.bin', 'W07', 'line 4') 2092
+ROW ('NEG.w.json.bin', 'W07', 'line 4') 2100
+ROW ('NEGX.b.json.bin', 'W07', 'line 4') 2119
+ROW ('NEGX.l.json.bin', 'W07', 'line 4') 2109
+ROW ('NEGX.w.json.bin', 'W07', 'line 4') 2107
+ROW ('NOT.b.json.bin', 'W07', 'line 4') 2112
+ROW ('NOT.l.json.bin', 'W07', 'line 4') 2095
+ROW ('NOT.w.json.bin', 'W07', 'line 4') 2111
+ROW ('OR.b.json.bin', 'W03', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 133
+ROW ('OR.b.json.bin', 'W03', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1084
+ROW ('OR.l.json.bin', 'W03', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 143
+ROW ('OR.l.json.bin', 'W03', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1049
+ROW ('OR.w.json.bin', 'W03', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 128
+ROW ('OR.w.json.bin', 'W03', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1040
+ROW ('ORItoCCR.json.bin', 'D2', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 2500
+ROW ('ORItoSR.json.bin', 'D2', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 2500
+ROW ('PEA.json.bin', 'W20', 'line 4') 2318
+ROW ('PEA.json.bin', 'W21', 'line 4') 182
+ROW ('ROL.w.json.bin', 'W11', 'line E') 598
+ROW ('ROR.w.json.bin', 'W11', 'line E') 634
+ROW ('ROXL.w.json.bin', 'W11', 'line E') 601
+ROW ('ROXR.w.json.bin', 'W11', 'line E') 584
+ROW ('SBCD.json.bin', 'W06', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1270
+ROW ('SUB.b.json.bin', 'W02', 'ADDQ/SUBQ/Scc/DBcc') 684
+ROW ('SUB.b.json.bin', 'W02', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 101
+ROW ('SUB.b.json.bin', 'W02', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 709
+ROW ('SUB.l.json.bin', 'W02', 'ADDQ/SUBQ/Scc/DBcc') 615
+ROW ('SUB.l.json.bin', 'W02', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 95
+ROW ('SUB.l.json.bin', 'W02', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 642
+ROW ('SUB.w.json.bin', 'W02', 'ADDQ/SUBQ/Scc/DBcc') 621
+ROW ('SUB.w.json.bin', 'W02', 'imm-op #,<ea> (ORI/ANDI/SUBI/ADDI/EORI)') 85
+ROW ('SUB.w.json.bin', 'W02', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 607
+ROW ('SUBX.b.json.bin', 'W04', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1245
+ROW ('SUBX.l.json.bin', 'W05', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1235
+ROW ('SUBX.w.json.bin', 'W04', 'reg-to-mem Dn,<ea> or X/BCD/CMPM') 1298
+ROW ('Scc.json.bin', 'W10', 'ADDQ/SUBQ/Scc/DBcc') 2096
+ROW ('TAS.json.bin', 'W14', 'line 4') 2108
+ROW ('TRAP.json.bin', 'W24', 'line 4') 2500
+NONROW ('ABCD.json.bin', 'mode 0') 1256
+NONROW ('ADD.b.json.bin', 'mode 0') 287
+NONROW ('ADD.b.json.bin', 'mode 2') 135
+NONROW ('ADD.b.json.bin', 'mode 3') 146
+NONROW ('ADD.b.json.bin', 'mode 4') 120
+NONROW ('ADD.b.json.bin', 'mode 5') 125
+NONROW ('ADD.b.json.bin', 'mode 6') 137
+NONROW ('ADD.b.json.bin', 'mode 7') 74
+NONROW ('ADD.l.json.bin', 'mode 0') 271
+NONROW ('ADD.l.json.bin', 'mode 1') 226
+NONROW ('ADD.l.json.bin', 'mode 2') 132
+NONROW ('ADD.l.json.bin', 'mode 3') 125
+NONROW ('ADD.l.json.bin', 'mode 4') 125
+NONROW ('ADD.l.json.bin', 'mode 5') 111
+NONROW ('ADD.l.json.bin', 'mode 6') 107
+NONROW ('ADD.l.json.bin', 'mode 7') 74
+NONROW ('ADD.w.json.bin', 'mode 0') 245
+NONROW ('ADD.w.json.bin', 'mode 1') 239
+NONROW ('ADD.w.json.bin', 'mode 2') 104
+NONROW ('ADD.w.json.bin', 'mode 3') 105
+NONROW ('ADD.w.json.bin', 'mode 4') 135
+NONROW ('ADD.w.json.bin', 'mode 5') 118
+NONROW ('ADD.w.json.bin', 'mode 6') 127
+NONROW ('ADD.w.json.bin', 'mode 7') 78
+NONROW ('ADDX.b.json.bin', 'mode 0') 1277
+NONROW ('ADDX.l.json.bin', 'mode 0') 1245
+NONROW ('ADDX.w.json.bin', 'mode 0') 1262
+NONROW ('AND.b.json.bin', 'mode 0') 198
+NONROW ('AND.b.json.bin', 'mode 2') 193
+NONROW ('AND.b.json.bin', 'mode 3') 212
+NONROW ('AND.b.json.bin', 'mode 4') 185
+NONROW ('AND.b.json.bin', 'mode 5') 203
+NONROW ('AND.b.json.bin', 'mode 6') 201
+NONROW ('AND.b.json.bin', 'mode 7') 144
+NONROW ('AND.l.json.bin', 'mode 0') 225
+NONROW ('AND.l.json.bin', 'mode 2') 218
+NONROW ('AND.l.json.bin', 'mode 3') 203
+NONROW ('AND.l.json.bin', 'mode 4') 179
+NONROW ('AND.l.json.bin', 'mode 5') 176
+NONROW ('AND.l.json.bin', 'mode 6') 199
+NONROW ('AND.l.json.bin', 'mode 7') 134
+NONROW ('AND.w.json.bin', 'mode 0') 257
+NONROW ('AND.w.json.bin', 'mode 2') 202
+NONROW ('AND.w.json.bin', 'mode 3') 195
+NONROW ('AND.w.json.bin', 'mode 4') 192
+NONROW ('AND.w.json.bin', 'mode 5') 205
+NONROW ('AND.w.json.bin', 'mode 6') 189
+NONROW ('AND.w.json.bin', 'mode 7') 124
+NONROW ('ASL.w.json.bin', 'mode 0') 953
+NONROW ('ASL.w.json.bin', 'mode 4') 937
+NONROW ('ASR.w.json.bin', 'mode 0') 930
+NONROW ('ASR.w.json.bin', 'mode 4') 973
+NONROW ('BCHG.json.bin', 'mode 0') 410
+NONROW ('BCLR.json.bin', 'mode 0') 413
+NONROW ('BSET.json.bin', 'mode 0') 389
+NONROW ('CHK.json.bin', 'mode 0') 376
+NONROW ('CHK.json.bin', 'mode 2') 356
+NONROW ('CHK.json.bin', 'mode 3') 381
+NONROW ('CHK.json.bin', 'mode 4') 369
+NONROW ('CHK.json.bin', 'mode 5') 371
+NONROW ('CHK.json.bin', 'mode 6') 409
+NONROW ('CHK.json.bin', 'mode 7') 238
+NONROW ('CLR.b.json.bin', 'mode 0') 401
+NONROW ('CLR.l.json.bin', 'mode 0') 399
+NONROW ('CLR.w.json.bin', 'mode 0') 383
+NONROW ('EOR.b.json.bin', 'mode 0') 408
+NONROW ('EOR.l.json.bin', 'mode 0') 408
+NONROW ('EOR.w.json.bin', 'mode 0') 371
+NONROW ('ILLEGAL_LINEA.json.bin', 'mode 0') 304
+NONROW ('ILLEGAL_LINEA.json.bin', 'mode 1') 310
+NONROW ('ILLEGAL_LINEA.json.bin', 'mode 2') 307
+NONROW ('ILLEGAL_LINEA.json.bin', 'mode 3') 323
+NONROW ('ILLEGAL_LINEA.json.bin', 'mode 4') 321
+NONROW ('ILLEGAL_LINEA.json.bin', 'mode 5') 314
+NONROW ('ILLEGAL_LINEA.json.bin', 'mode 6') 304
+NONROW ('ILLEGAL_LINEA.json.bin', 'mode 7') 317
+NONROW ('ILLEGAL_LINEF.json.bin', 'mode 0') 317
+NONROW ('ILLEGAL_LINEF.json.bin', 'mode 1') 320
+NONROW ('ILLEGAL_LINEF.json.bin', 'mode 2') 276
+NONROW ('ILLEGAL_LINEF.json.bin', 'mode 3') 316
+NONROW ('ILLEGAL_LINEF.json.bin', 'mode 4') 324
+NONROW ('ILLEGAL_LINEF.json.bin', 'mode 5') 324
+NONROW ('ILLEGAL_LINEF.json.bin', 'mode 6') 310
+NONROW ('ILLEGAL_LINEF.json.bin', 'mode 7') 313
+NONROW ('LSL.w.json.bin', 'mode 1') 971
+NONROW ('LSL.w.json.bin', 'mode 5') 917
+NONROW ('LSR.w.json.bin', 'mode 1') 946
+NONROW ('LSR.w.json.bin', 'mode 5') 929
+NONROW ('MOVE.b.json.bin', 'mode 0') 52
+NONROW ('MOVE.b.json.bin', 'mode 2') 62
+NONROW ('MOVE.b.json.bin', 'mode 3') 55
+NONROW ('MOVE.b.json.bin', 'mode 4') 48
+NONROW ('MOVE.b.json.bin', 'mode 5') 63
+NONROW ('MOVE.b.json.bin', 'mode 6') 62
+NONROW ('MOVE.b.json.bin', 'mode 7') 42
+NONROW ('MOVE.l.json.bin', 'mode 0') 56
+NONROW ('MOVE.l.json.bin', 'mode 1') 62
+NONROW ('MOVE.l.json.bin', 'mode 2') 56
+NONROW ('MOVE.l.json.bin', 'mode 3') 51
+NONROW ('MOVE.l.json.bin', 'mode 4') 55
+NONROW ('MOVE.l.json.bin', 'mode 5') 54
+NONROW ('MOVE.l.json.bin', 'mode 6') 58
+NONROW ('MOVE.l.json.bin', 'mode 7') 36
+NONROW ('MOVE.w.json.bin', 'mode 0') 53
+NONROW ('MOVE.w.json.bin', 'mode 1') 48
+NONROW ('MOVE.w.json.bin', 'mode 2') 59
+NONROW ('MOVE.w.json.bin', 'mode 3') 39
+NONROW ('MOVE.w.json.bin', 'mode 4') 58
+NONROW ('MOVE.w.json.bin', 'mode 5') 50
+NONROW ('MOVE.w.json.bin', 'mode 6') 64
+NONROW ('MOVE.w.json.bin', 'mode 7') 19
+NONROW ('MOVEM.l.json.bin', 'mode 2') 277
+NONROW ('MOVEM.l.json.bin', 'mode 3') 288
+NONROW ('MOVEM.l.json.bin', 'mode 5') 282
+NONROW ('MOVEM.l.json.bin', 'mode 6') 278
+NONROW ('MOVEM.l.json.bin', 'mode 7') 150
+NONROW ('MOVEM.w.json.bin', 'mode 2') 310
+NONROW ('MOVEM.w.json.bin', 'mode 3') 280
+NONROW ('MOVEM.w.json.bin', 'mode 5') 276
+NONROW ('MOVEM.w.json.bin', 'mode 6') 263
+NONROW ('MOVEM.w.json.bin', 'mode 7') 156
+NONROW ('MOVEP.l.json.bin', 'mode 1') 1264
+NONROW ('MOVEP.w.json.bin', 'mode 1') 1257
+NONROW ('MOVEfromSR.json.bin', 'mode 0') 404
+NONROW ('NBCD.json.bin', 'mode 0') 403
+NONROW ('NEG.b.json.bin', 'mode 0') 393
+NONROW ('NEG.l.json.bin', 'mode 0') 408
+NONROW ('NEG.w.json.bin', 'mode 0') 400
+NONROW ('NEGX.b.json.bin', 'mode 0') 381
+NONROW ('NEGX.l.json.bin', 'mode 0') 391
+NONROW ('NEGX.w.json.bin', 'mode 0') 393
+NONROW ('NOT.b.json.bin', 'mode 0') 388
+NONROW ('NOT.l.json.bin', 'mode 0') 405
+NONROW ('NOT.w.json.bin', 'mode 0') 389
+NONROW ('OR.b.json.bin', 'mode 0') 231
+NONROW ('OR.b.json.bin', 'mode 2') 189
+NONROW ('OR.b.json.bin', 'mode 3') 180
+NONROW ('OR.b.json.bin', 'mode 4') 191
+NONROW ('OR.b.json.bin', 'mode 5') 192
+NONROW ('OR.b.json.bin', 'mode 6') 183
+NONROW ('OR.b.json.bin', 'mode 7') 117
+NONROW ('OR.l.json.bin', 'mode 0') 199
+NONROW ('OR.l.json.bin', 'mode 2') 196
+NONROW ('OR.l.json.bin', 'mode 3') 207
+NONROW ('OR.l.json.bin', 'mode 4') 202
+NONROW ('OR.l.json.bin', 'mode 5') 202
+NONROW ('OR.l.json.bin', 'mode 6') 171
+NONROW ('OR.l.json.bin', 'mode 7') 131
+NONROW ('OR.w.json.bin', 'mode 0') 213
+NONROW ('OR.w.json.bin', 'mode 2') 194
+NONROW ('OR.w.json.bin', 'mode 3') 206
+NONROW ('OR.w.json.bin', 'mode 4') 203
+NONROW ('OR.w.json.bin', 'mode 5') 212
+NONROW ('OR.w.json.bin', 'mode 6') 184
+NONROW ('OR.w.json.bin', 'mode 7') 120
+NONROW ('ROL.w.json.bin', 'mode 3') 964
+NONROW ('ROL.w.json.bin', 'mode 7') 938
+NONROW ('ROR.w.json.bin', 'mode 3') 908
+NONROW ('ROR.w.json.bin', 'mode 7') 958
+NONROW ('ROXL.w.json.bin', 'mode 2') 902
+NONROW ('ROXL.w.json.bin', 'mode 6') 997
+NONROW ('ROXR.w.json.bin', 'mode 2') 921
+NONROW ('ROXR.w.json.bin', 'mode 6') 995
+NONROW ('SBCD.json.bin', 'mode 0') 1230
+NONROW ('SUB.b.json.bin', 'mode 0') 281
+NONROW ('SUB.b.json.bin', 'mode 2') 122
+NONROW ('SUB.b.json.bin', 'mode 3') 122
+NONROW ('SUB.b.json.bin', 'mode 4') 138
+NONROW ('SUB.b.json.bin', 'mode 5') 115
+NONROW ('SUB.b.json.bin', 'mode 6') 142
+NONROW ('SUB.b.json.bin', 'mode 7') 86
+NONROW ('SUB.l.json.bin', 'mode 0') 269
+NONROW ('SUB.l.json.bin', 'mode 1') 231
+NONROW ('SUB.l.json.bin', 'mode 2') 128
+NONROW ('SUB.l.json.bin', 'mode 3') 118
+NONROW ('SUB.l.json.bin', 'mode 4') 113
+NONROW ('SUB.l.json.bin', 'mode 5') 120
+NONROW ('SUB.l.json.bin', 'mode 6') 111
+NONROW ('SUB.l.json.bin', 'mode 7') 58
+NONROW ('SUB.w.json.bin', 'mode 0') 266
+NONROW ('SUB.w.json.bin', 'mode 1') 235
+NONROW ('SUB.w.json.bin', 'mode 2') 136
+NONROW ('SUB.w.json.bin', 'mode 3') 143
+NONROW ('SUB.w.json.bin', 'mode 4') 121
+NONROW ('SUB.w.json.bin', 'mode 5') 119
+NONROW ('SUB.w.json.bin', 'mode 6') 111
+NONROW ('SUB.w.json.bin', 'mode 7') 56
+NONROW ('SUBX.b.json.bin', 'mode 0') 1255
+NONROW ('SUBX.l.json.bin', 'mode 0') 1265
+NONROW ('SUBX.w.json.bin', 'mode 0') 1202
+NONROW ('Scc.json.bin', 'mode 0') 404
+NONROW ('TAS.json.bin', 'mode 0') 392
+ADDX/SUBX.L first write at ea+2 (low word) 834

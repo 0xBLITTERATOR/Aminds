@@ -1,0 +1,15 @@
+# R0586 Gate 3: print a few cases of one file (data only). Usage: python3 -I vec_show.py <file> <opmask-hex> <opmatch-hex> <count>
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vec_order import cases, row_of
+f, mask, match, cnt = sys.argv[1], int(sys.argv[2], 16), int(sys.argv[3], 16), int(sys.argv[4])
+n = 0
+for name, ini, fin, tx in cases(f):
+    op = ini['prefetch'][0] & 0xFFFF
+    if (op & mask) != match or any(t[0] in ('re', 'we') for t in tx): continue
+    print(name, 'row', row_of(op), 'P=%06X' % ((ini['pc'] - 4) & 0xFFFFFF), 'init pf %04X %04X' % ini['prefetch'], 'final pc %06X pf %04X %04X' % (fin['pc'], fin['prefetch'][0], fin['prefetch'][1]),
+          'a7 %08X ssp %08X sr %04X' % (ini['a7'] if 'a7' in ini else 0, ini['ssp'], ini['sr']))
+    for t in tx:
+        print('   ', t)
+    n += 1
+    if n >= cnt: break

@@ -1,0 +1,22 @@
+# R0586 Gate 3: JSR (D1) per addressing mode - when the target's first and second words are read against the two push writes (data only).
+import sys, os, collections
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from vec_order import cases
+f = sys.argv[1]; c = collections.Counter(); ae = collections.Counter(); ov = collections.Counter()
+MODES = {2: '(An)', 5: 'd16(An)', 6: 'd8(An,Xn)', 70: 'abs.W', 71: 'abs.L', 72: 'd16(PC)', 73: 'd8(PC,Xn)'}
+for name, ini, fin, tx in cases(f):
+    op = ini['prefetch'][0] & 0xFFFF
+    m = (op >> 3) & 7; r = op & 7; key = MODES.get(m if m != 7 else 70 + r, 'mode%d.%d' % (m, r))
+    if any(t[0] in ('re', 'we') for t in tx): ae[key] += 1; continue
+    tgt = (fin['pc'] - 4) & 0xFFFFFF
+    prog = [i for i, t in enumerate(tx) if t[0] == 'r' and t[2] in (2, 6)]
+    w = [i for i, t in enumerate(tx) if t[0] == 'w']
+    r1 = [i for i in prog if tx[i][3] == tgt]; r2 = [i for i in prog if tx[i][3] == ((tgt + 2) & 0xFFFFFF)]
+    pos = lambda i: 'before' if i < w[0] else ('after' if i > w[-1] else 'between')
+    c[(key, 'word1 ' + pos(r1[0]), 'word2 ' + pos(r2[0]))] += 1
+    # does any case push onto its own target word? (the value-distinguishing case)
+    pushed = set(tx[i][3] for i in w)
+    if tgt in pushed: ov[key] += 1
+for k, v in sorted(c.items()): print('JSR', *k, v)
+for k, v in sorted(ae.items()): print('JSR address-error cases (skipped)', k, v)
+print('JSR cases whose push overwrites the target first word:', dict(ov))

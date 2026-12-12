@@ -1,0 +1,45 @@
+R0586 Gate 3 record - the 68000's held-word queue (ADR-0035 A1, CC-51). STOPPED AT STEP 2 (the vectors disagree with the ratified JSR row).
+2026-12-12. Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent (rule 13, decided once at Gate 0). Worktree /home/francesco/aminds-build/r0586-gate0-wt,
+branch r0586-gate0. Bare-Metal Target Validation is Francesco's alone: nothing here was sat, nothing was copied to /home/francesco/aminds-target-images.
+
+1. THE MERGE OF origin/main (step 1)
+  Plain merge, no rebase, no force push: 0a8c220d merges fd5339a3 (main: R0585's freeze record releases/R0585_Copper_Skip_Halt/docs/gate5_freeze.txt, SIMD_PATHS_MILESTONE_STATE.md, CLAUDE.md
+  item 1, ADR-0027's placed line, check_cck_structure.sh's base moved to R0585's F image) into f065e458. `git diff 9ebca7a5 fd5339a3` touches 5 files, none under src/, reference/ or include/:
+  the base the release builds on is unchanged in code. Not touched and not committed: releases/R0586_CPU_Prefetch_Queue/docs/gate1/ratification_check.txt carried an uncommitted 45-line
+  addition ("SECONDA STESURA", the fresh check at 1830b8c7) when this Gate started; it is not this Gate's file and was left as found, for the coordinator.
+
+2. THE VECTORS (step 2; his Q7 "a: scarica le forme che scrivono (Recommended)") - docs/gate3/evidence/vectors_agreement.txt
+  73 writing-form files of SingleStepTests/m68000 v1 (80 MB) in the new empty directory /home/francesco/aminds-build/r0586-vectors/, outside the repository, never committed; provenance per
+  file (URL, size, git blob sha1, sha256): evidence/vectors_provenance.txt, 73 of 73 equal to the GitHub listing. Treated as untrusted data: R0367's tools/fetch_vectors.sh was NOT used because
+  it executes the downloaded decode.py; this Gate's own parser (docs/gate3/tools/vec_order.py.txt and four helpers, kept in /home/francesco/aminds-build/r0586-g3/vecscripts/) read the files
+  with `python3 -I`. 182,500 cases.
+  RESULT: W01-W22 AGREE in every sequential case (22 rows, 67,836 cases, no counter-case); W05's low-word-first write order confirmed (834 of 834); W23 BSR and W24 TRAP agree (flow after);
+  the SR family D2 agrees with his "SR come WinUAE" (MOVE <ea>,SR/CCR without an extension word re-reads [A] after the update in 1470 of 1470 cases). No non-row case writes data memory
+  except an exception frame (the decoder misses no writing form).
+  **D1 JSR DISAGREES with the ratified "JSR come vAmiga"**: in 1341 of 1341 cases, all seven modes, MAME reads the target's FIRST word BEFORE the return-address push and the second after it
+  (WinUAE's order). No case pushes onto its own target word, so the vectors show the ORDER, not a value difference.
+
+3. THE STOP
+  The brief: "Where the vectors disagree with the ratified order table on any form, STOP and report it: that is a question for him, not a correction." Gate 3 stops here. NOT DONE: tests,
+  fail-first, mutants, the code in either tree, the Reference patch, the goldens, the verify, the Oracle, the 37 titles, the bench, check_cck_structure.sh, the images, the injections, the run sheet,
+  the ADR placement. No file under src/, reference/, include/, tests/ or CMakeLists.txt was changed.
+
+4. READINGS PREPARED FOR THE RESUMPTION (not applied; recorded so the resumption and the coordinator can check them against the spec)
+  4.1 The census. Besides spec section 5's 774 sites, FOUR inline extension-word-1 reads go through a local `base = cpu->pc + 2u`: BRA (two), BSR, resolve_conditional_branch (Bcc.W) and
+      resolve_dbcc, src/machine/am_cpu.c:51190, :51241, :51421, :53876 at 9ebca7a5 (the grep counted `am_memory_read16(memory, base,` = 4). resolve_dbcc's is the read King's Quest I depends on
+      (the DBF displacement is [B] of the NOT.W, the DBF's own extension word 1). Spec section 5 requires the run-time test "at every inline extension read ... not a literal-grep subset", so
+      these are inside the requirement; the count is 778, not 774. T-P10's sweep is the guard.
+  4.2 DBcc. Spec section 4 names "DBcc taken" as a flow change; order_table.md section 3 says "DBcc in all three outcomes" (both emulators refill fully in all three: vAmiga Dbcc
+      MoiraExec_cpp.h, read at Gate 3 in the cached copy: fullPrefetch in the taken, expired and condition-true branches). The two differ only in WHEN the fall-through words are peeked
+      (at the DBcc's tail or at the next dispatch), never in which words; the resumption would follow the order table (all three outcomes invalidate) and say so.
+  4.3 Flow detection. The unconditional flow forms (BRA, BSR, JMP, JSR, RTS, RTR, RTE, DBcc, the eight SR/CCR forms) by a per-opcode class derived once with the {pq_row, L} data; Bcc by its
+      resolver on the taken branch only; the four primitives on their success path. Never by comparing pc with P+L (spec section 4).
+  4.4 W05 (ADDX/SUBX.L -(Ay),-(Ax)): [B] is the fresh word iff the low-word write address (final Ax + 2) is P+L+2, else the dispatch snapshot: the same value as a snapshot taken between the two
+      writes, without a handler hook. To be stated as an implementation choice if used.
+  4.5 The storage-class test (spec section 2): am_memory_storage_read16's own acceptance (chip, slow, ROM; the existing public accessor, so the map keeps one spelling), the value from
+      am_memory_prefetch_read16 as spec section 1 says. The host bench decides whether that costs over +3 %; if so, STOP (spec T-P14).
+  4.6 The per-step indicator (spec section 4, "a per-step flag ... hashed or excluded by name"): one transient am_cpu_t member, 0 between calls, hashed in group 2 with the three.
+
+5. RULES
+  No rule broken in this part: one `git add` per path; no pkill, no pgrep loops, no rm; no emulator run; nothing ADF- or ROM-derived; no vector bytes in the repository (counts and case
+  names only); disk 9.4 GB free throughout.
