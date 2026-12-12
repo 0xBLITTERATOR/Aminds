@@ -1,0 +1,47 @@
+R0586 Gate 1 - HIS RATIFICATION ANSWERS (2026-12-12)
+
+Put as two AskUserQuestion dialogs of four, after the Gate 2 review (PASS WITH CHANGES, applied), the Opus confirmation read
+(docs/gate2/confirmation.txt, R1-R3 applied) and two fresh checks (ratification_check.txt, first and second drafts, fixes applied).
+The source text is ratification_questions.txt at f251d132; the dialog texts were shortened from it as below (accented letters, the
+section and epsilon signs as put). Each question, as put, then his answer verbatim.
+
+DIALOG 1
+
+"La regola" - "R0586, la regola. Un 68000 vero ha già letto in anticipo due parole del programma: se un'istruzione riscrive proprio quelle, la CPU esegue le vecchie. Oggi la macchina rilegge sempre la memoria ed esegue le nuove, e per questo King's Quest I e RoboCop 3 si fermano. La regola: la CPU tiene le due parole già lette, con l'ordine "leggi/scrivi" di ogni istruzione preso da vAmiga e WinUAE; nessun accesso alla memoria cambia. Né il manuale Motorola né l'HRM danno l'ordine: è una convenzione dichiarata, sotto la tua deroga §6.4. Toglie l'errore ai due giochi; che arrivino a giocare non è promesso. Il testo comprende cinque note a documenti di decisione esistenti (ADR-0013 D5, ADR-0015 D13(i), ADR-0035 D1 con la vecchia divergenza MCL68 ricostruita come difetto del banco di prova, ADR-0065, tabella REFERENCE_SCOPE). Ratifichi?"
+  options: "a: ratifico (Recommended)" (Ratifico la regola e le cinque note come scritte.) / "b: non ratifico" (King's Quest I e RoboCop 3 restano fermi.) / "c: ratifico con modifica" (Ratifico con una modifica che indico io.)
+  HIS ANSWER: "a: ratifico (Recommended)"
+
+"La ROM a $0" - "R0586, la ROM a $0. All'avvio l'Amiga mostra la ROM all'indirizzo 0 (overlay) e poi la toglie. Se una parola era già letta prima che la ROM sparisca, resta quella vecchia, come in WinUAE e vAmiga. Il codice del Kickstart 1.3 che toglie la ROM sta a $FC0100, fuori da quella zona: all'avvio non cambia nulla. La vecchia divergenza con la suite di prova MCL68 sembra un difetto del banco di prova: è una ricostruzione del Gate 2, non scritta in nessun documento; MCL68 viene rilanciata come conferma. Cosa faccio?"
+  options: "a: nessun caso speciale (Recommended)" (La parola già letta resta, come nei due emulatori.) / "b: svuoto la coda" (Svuoto la coda quando la ROM sparisce. Né WinUAE né vAmiga lo fanno; un titolo che la toglie da codice sotto $80000 eseguirebbe la parola nuova.)
+  HIS ANSWER: "a: nessun caso speciale (Recommended)"
+
+"TAS e MOVE" - "R0586, TAS e MOVE. Per le istruzioni che scrivono in memoria e proseguono in sequenza, TAS e MOVE comprese, gli emulatori tengono anche la parola subito dopo l'istruzione, letta prima della scrittura. La mia opzione al Gate 0 diceva "TAS e le altre MOVE restano come oggi" (parola nuova); tu hai scelto l'etichetta "tutte le forme come negli emulatori". Nei titoli esaminati (31 dei 35 della regressione, più i 4 titoli aperti) la CPU non scrive mai su quella parola, tranne un caso in RoboCop 3: oggi non cambia nulla, è una scelta di principio."
+  options: "a: come gli emulatori (Recommended)" (La parola dopo TAS e MOVE resta la vecchia.) / "b: come la mia opzione di Gate 0" (La parola dopo TAS e MOVE è la nuova (nessun emulatore lo fa).) / "c: altro" (Indico io.)
+  HIS ANSWER: "a: come gli emulatori (Recommended)"
+
+"JSR e SR" - "R0586, JSR e SR: su due punti i due emulatori non sono d'accordo. JSR (salto a sottoprogramma): WinUAE legge la prima parola del bersaglio prima di salvare l'indirizzo di ritorno, vAmiga dopo; conta solo se la pila è sopra il codice a cui si salta, nessun titolo noto lo fa. Le otto istruzioni che cambiano il registro di stato (SR o CCR): WinUAE rilegge le due parole dopo l'aggiornamento, vAmiga tiene la prima; il valore cambia solo per MOVE a SR/CCR da registro o da memoria via (An). Il manuale dice "dopo l'aggiornamento" solo per tre di queste. L'istruzione SR di RoboCop 3 non è nota: la scelta potrebbe contare solo se è MOVE da registro."
+  options: "a: JSR vAmiga, SR WinUAE (Recommended)" (JSR: tutte e due le parole dopo (come oggi, nessun codice nuovo). SR: rilettura di tutte e due le parole (un po' più di lavoro).) / "b: tutte e due WinUAE" (JSR come WinUAE (codice nuovo); SR come WinUAE.) / "c: tutte e due vAmiga" (JSR come vAmiga (come oggi); SR come vAmiga (tengo la prima parola).) / "d: JSR WinUAE, SR vAmiga" (JSR come WinUAE (codice nuovo); SR come vAmiga.)
+  HIS ANSWER: "a: JSR vAmiga, SR WinUAE (Recommended)"
+
+DIALOG 2
+
+"Riferimento" - "R0586, la correzione del Riferimento. Il Manifesto §2.3.1 dice: il Riferimento Congelato si corregge solo se è "mostrato sbagliato" rispetto alle fonti tecniche, mai per seguire la macchina nuova. Qui le fonti tacciono. Lettura proposta (dodicesima correzione): il Riferimento fa eseguire a due giochi parole che, secondo gli emulatori, un 68000 vero non esegue; nessuno dei due è mostrato arrivare al gioco. Attenzione, come in R0585: il vantaggio pratico (far confrontare i due titoli all'Oracolo) è proprio il motivo che il §2.3.1 esclude; è una tua scelta, non un fatto. Senza la correzione la macchina non può cambiare da sola (l'Oracolo fallirebbe dove la regola scatta) e la release non passa al Gate 3."
+  options: "a: accetto, dodicesima patch (Recommended)" (Accetto la lettura: dodicesima correzione, tag frozen-reference-r0586.) / "b: non accetto" (La release si ferma; i due titoli restano nel registro.)
+  HIS ANSWER: "a: accetto, dodicesima patch (Recommended)"
+
+"Vettori MAME" - "R0586, vettori di prova MAME. SingleStepTests/m68000 (GitHub, licenza MIT) sono casi di prova generati dal 68000 di MAME, modellato sul microcodice: una terza voce, probabilmente indipendente dal documento della comunità che i due emulatori seguono. Tutto l'insieme è circa 138 MB; scaricherei solo i file delle istruzioni che scrivono (dimensione non misurata), fuori dal repository. Limiti: sono ipotesi anch'essi (MAME ha i suoi difetti) e serve aggiungere un confronto al banco di prova. Un disaccordo diventa una domanda per te, non una correzione. Senza di loro la tabella poggia sui due emulatori e sul loro documento comune."
+  options: "a: scarica le forme che scrivono (Recommended)" (Per il Gate 3, solo i file delle istruzioni che scrivono, fuori dal repository.) / "b: non scaricare" (La tabella resta sui due emulatori.)
+  HIS ANSWER: "a: scarica le forme che scrivono (Recommended)"
+
+"Registro" - "R0586, righe di registro. Righe nuove nel registro dei residui: la convenzione, il disaccordo su JSR e SR, e le scritture del DMA sulle parole già lette, nei due sensi (la macchina legge troppo presto o troppo tardi rispetto a un 68000 vero). Resta aperto, con il suo nome, il resto: la posizione esatta dei cicli, la coppia di parole dopo un interrupt, gli errori di bus. In particolare R-AE-PREFETCH: la sua condizione di riapertura scatta con questo lavoro, ma resta aperta perché gli errori di bus stanno fuori da "solo il valore" e nessun titolo la richiede."
+  options: "a: approvo, R-AE-PREFETCH aperta (Recommended)" (Approvo le righe; R-AE-PREFETCH resta aperta.) / "b: approvo con parole mie" (Approvo, ma cambio le parole che indico io.) / "c: chiudo anche R-AE-PREFETCH" (Chiudo anche R-AE-PREFETCH in questa release (cambia la dimensione: va ridiscusso).)
+  HIS ANSWER: "a: approvo, R-AE-PREFETCH aperta (Recommended)"
+
+"Criterio" - "R0586, criterio di riuscita. Il tuo, scelto al Gate 0: niente più errore su King's Quest I e RoboCop 3 (sul copione della ricerca; non si promette che arrivino al gioco); Oracolo a ε=0 sull'insieme di accettazione, sui 35 titoli della regressione di R0585 e sui due titoli; golden invariate (se una cambia mi fermo e ti chiedo); se un titolo poi si ferma per un altro motivo è un difetto nuovo fuori da R0586. La seduta, tua scelta: Spooky Town (regola L) e Oracolo sulla scheda su King's Quest I, senza input. Aggiungo io, dal Gate 2: se cambia il riassunto per campo di uno qualsiasi dei 37 titoli fuori dai due dove la regola deve scattare, mi fermo e ti chiedo."
+  options: "a: confermo con l'aggiunta (Recommended)" (Confermo il criterio e l'aggiunta.) / "b: lo cambio" (Lo cambio come indico io.)
+  HIS ANSWER: "a: confermo con l'aggiunta (Recommended)"
+
+RESULT: R0586 RATIFIED 2026-12-12 as written in specs/ and docs/gate1/ at f251d132 (ADR-0035 amendment CC-51 and the five annotations;
+the overlay with no special case; TAS/MOVE as the emulators; JSR as vAmiga, the SR family as WinUAE; the twelfth Reference correction,
+tag frozen-reference-r0586; the SingleStepTests/m68000 writing-forms files fetched for Gate 3, outside the repository; the register rows
+with R-AE-PREFETCH open; the success criterion with the Gate 2 stop on any of the 37 titles' F lines). Gate 3 runs on Opus (rule 13).
