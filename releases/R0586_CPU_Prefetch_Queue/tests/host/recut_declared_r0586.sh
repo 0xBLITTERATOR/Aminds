@@ -7,12 +7,37 @@
 # in the identity script's order, by applying R0586's own edit (git diff against the base B) to that sequence's copy of each file and taking git diff
 # --no-index - so every other byte of the OFF preprocessing is still held (R0583's method).
 # Writes releases/R0586_CPU_Prefetch_Queue/tests/host/declared/<rel with / as __>.patch. It must be RE-CUT in any commit that edits one of the three files.
-# Usage: bash recut_declared_r0586.sh [<base commit, default 0a8c220d: the merge of main into r0586-gate0, before any R0586 code>]
+# ALSO (R0583's recut_declared_r0583.sh section (1), read, not edited) THE FROZEN VIEW (tests/r0542_frozen_view.py's R0586_DECLARED, the TWENTY-SIXTH layer,
+# the first to come off): src/hal/rpi4/main.c and src/hal/rpi4/mmu.h, the two files R0586 edits that a frozen-view reader reads (the OFF size assertion
+# re-stated at the measured 1,486,112 with its history line, mmu.h's annotation; ADR-0054 D5's measured figure, not under an option) - "git diff
+# --abbrev=7 against the base B". With --pin it also rewrites the frozen-view pins in tests/r0542_frozen_view.py. It must be RE-CUT in any commit
+# that edits either file.
+# Usage: bash recut_declared_r0586.sh [--pin] [<base commit, default 0a8c220d: the merge of main into r0586-gate0, before any R0586 code>]
 set -eu
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(git -C "${HERE}" rev-parse --show-toplevel)"
+PIN=0; [ "${1:-}" = "--pin" ] && { PIN=1; shift; }
 B="${1:-0a8c220d}"
 D="${HERE}/declared"
 mkdir -p "${D}"
+# ---- (1) the frozen view
+for REL in src/hal/rpi4/main.c src/hal/rpi4/mmu.h; do
+    P="${D}/${REL//\//__}.patch"
+    git -C "${ROOT}" diff --abbrev=7 "${B}" -- "${REL}" > "${P}"
+    [ -s "${P}" ] || { echo "${REL}: the patch is EMPTY (no R0586 edit against ${B})"; exit 1; }
+    S="$(sha256sum "${P}" | cut -d' ' -f1)"
+    echo "${P}: $(grep -c '^@@' "${P}") hunks, sha256 ${S}"
+    if [ "${PIN}" = 1 ]; then
+        python3 -I -B - "${ROOT}/tests/r0542_frozen_view.py" "${REL}" "${S}" <<'PY'
+import re, sys
+p, rel, s = sys.argv[1], sys.argv[2], sys.argv[3]
+t = open(p, encoding="utf-8").read()
+n = re.subn(r'(R0586_DECLARED\s*=\s*\{[^}]*"%s":\s*")[0-9a-f]{64}(")' % re.escape(rel), r"\g<1>%s\g<2>" % s, t)
+if n[1] != 1: sys.exit("R0586_DECLARED's pin for %s is not in %s" % (rel, p))
+open(p, "w", encoding="utf-8").write(n[0]); print("pin written for " + rel)
+PY
+    fi
+done
+# ---- (2) the OFF preprocessed identity
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0586_recut.XXXXXX")"
 trap 'python3 -I -c "import shutil,sys; p=sys.argv[1]; assert \"/r0586_recut.\" in p; shutil.rmtree(p)" "${X}"' EXIT
 mkdir -p "${X}/seq"

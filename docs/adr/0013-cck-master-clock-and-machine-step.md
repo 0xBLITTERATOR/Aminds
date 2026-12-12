@@ -309,6 +309,7 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
    prefetch queue is ever modelled, if any bus-originated exception (Bus
    Error) is ever modelled, or if ADR-0011's Group 0 pushed-PC convention
    is ever changed.
+   [Amended by ADR-0035 A1 (R0586), RATIFIED 2026-12-12 ("a: ratifico (Recommended)"); placed 2026-12-12: the reopen trigger is met for the VALUE half of the queue. Re-read: the held words are CPU-owned state, written and read only inside the bus process in program order; the sentence 'no participant can observe the CPU between two accesses of the same instruction' stands, because no held word is read or written by any other participant and no bus cycle is added or moved (ADR-0035 A1 D7). DMA writes into the words a held queue covers are not tracked (A1, named).]
 6. **ADR-0012's composed interrupt entry is re-examined at design level
    and stands; structural confirmation is owed at R0327.** The bus path
    carries no CPU state — participants see bus cycles (time, address,
@@ -349,7 +350,9 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
   modelled two-word prefetch queue as CPU execution state (the reopen
   trigger Decision 5 names) — not a change to this ADR's machine-level
   contract: every CPU bus cycle, prefetch included, would still be a
-  timed access through the same path. The 68000's fetch-ahead is
+  timed access through the same path. (R0586: realized as ADR-0035 A1, value
+  half; every CPU bus cycle, prefetch included, is still a timed access through
+  the same path.) The 68000's fetch-ahead is
   documented to exist (Section 8's totals "include instruction fetch";
   Table 8-9's taken `Bcc.B` = 10(2/0) for an instruction with no extension
   word); its omission is a disclosed simplification under Sec 17.6 (S-1

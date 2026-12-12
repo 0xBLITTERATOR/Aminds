@@ -60,7 +60,7 @@ Classes:
 | 0032 | Serial UART | S | |
 | 0033 | Controller ports, potentiometers | S | |
 | 0034 | Keyboard serial input, offload | P | |
-| 0035 | The prefetch queue | S | queue state carries; its bus timing is Reference-only |
+| 0035 | The prefetch queue | S | queue state carries; its bus timing is Reference-only [Annotated by ADR-0035 A1 (R0586), RATIFIED 2026-12-12; placed 2026-12-12: "queue state carries" is now literal - the three members are in both trees; the barrier hash of them is machine-side only (ADR-0069 D2 unchanged: the members are hashed in group 2)] |
 | 0036 | The Blitter | S | block-image semantics carry; slot stream, nasty rule are Reference-only; start position is §17.3's provisional choice |
 | 0037 | Denise, playfield serializer | S | |
 | 0038 | Denise, sprites | S | |

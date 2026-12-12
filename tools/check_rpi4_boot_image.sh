@@ -290,6 +290,8 @@ else
     # ipl_poll_cck goes, -16, the measured figure), and the constant below moves with it; the cores machine did not move.]
     # [R0565 / ADR-0011 A1 and ADR-0087, RATIFIED 2026-11-22: the OFF machine is 1,486,096 since R0565 (am_cpu_t's cur_opcode and
     # trace_pending, +16 with alignment, the measured figure), and the constant below moves with it; the cores machine did not move.]
+    # [R0586 / ADR-0035 A1, RATIFIED 2026-12-12: the OFF machine is 1,486,112 since R0586 (am_cpu_t's pq_pc, pq_w[2] and pq_valid, +16 with
+    # alignment, the measured figure), and the constant below moves with it; the cores and XD machines did not move.]
     # old 1,400,000 and g_machine's size (g_machine is in .bss, so a .bss smaller than it is a linking surprise).
     GM_SIZE=$("${NM}" -S "${ELF}" 2>/dev/null | awk '$4 ~ /^g_machine(\.|$)/ { print $2; exit }')
     if [ -z "${GM_SIZE}" ]; then
@@ -307,7 +309,7 @@ else
         XD_SIZE=0
         for XH in $("${NM}" -S "${ELF}" 2>/dev/null | awk '$4 ~ /^(g_xd_medium|g_xd_io)(\.|$)/ { print $2 }'); do XD_SIZE=$(( XD_SIZE + 0x${XH} )); done
         [ "${XD_SIZE}" -gt 0 ] && XD_SIZE=$(( XD_SIZE + XD_REC ))
-        BSS_MAX=$(( 8388608 + GM_SIZE - 1486096 + XD_SIZE ))
+        BSS_MAX=$(( 8388608 + GM_SIZE - 1486112 + XD_SIZE ))
         if [ "${BSS_SIZE}" -ge "${BSS_MIN}" ] && [ "${BSS_SIZE}" -lt "${BSS_MAX}" ]; then
             echo "  [PASS] .bss is ${BSS_SIZE} bytes (g_machine ${GM_SIZE}; bound [${BSS_MIN}, ${BSS_MAX}) ) - the machine instance and the dispatch index are linked"
             [ "${XD_SIZE}" -gt 0 ] && echo "  [PASS] [R0571] the bound includes the external drives' statics and records, ${XD_SIZE} bytes (ADR-0092 D9.1)"

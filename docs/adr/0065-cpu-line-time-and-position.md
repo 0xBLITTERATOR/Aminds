@@ -8,6 +8,7 @@ budget and the debt are withdrawn in Manifest v2.1; the file name
 - **Status:** **RATIFIED by Francesco 2026-10-02** (revision 11, with Manifest v2.1 and Roadmap v2.1) — Scanline Skeleton milestone, R0516 Gate 0, decision 3 of 7. Ten blind Gate 2 reviews preceded ratification; their history is in `releases/R0516_Skeleton_Gate0/docs/adr_history.md`, not here. Implements Manifest v2.1 §17.3 (the 68000 inside the bus process), §17.8 (ε), §20.3 and §20.4.
 - **Scope:** the new machine's 68000, which is the Reference's
   `am_cpu.c` with its 619 bus-coupled sites **untouched**.
+  [Annotated by ADR-0035 A1 (R0586), RATIFIED 2026-12-12 ("a: ratifico (Recommended)"); placed 2026-12-12: the sites' TIMING is untouched; the held-word value change is the same text in both trees, so D1's identity (the machine's CPU IS the Reference's) holds.]
 
 ## Decisions
 

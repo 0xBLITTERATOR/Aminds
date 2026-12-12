@@ -163,3 +163,26 @@ THE SECOND RESUMPTION (2026-12-12, after his answers to the D13(i) stop, docs/ga
        src__machine__am_cpu.c.patch 691 hunks (sha256 5ee0e670...), src__machine__am_machine.c.patch 1 hunk (1ce7898d...), include__aminds__am_cpu.h.patch 1 hunk (6ed2ace8...);
        the identity script gains R0586's layer, applied last. CS7 PASS (14 units, 26 headers). They must be re-cut in any commit that edits one of the three files.
   14.5 Rebuilt (Release flags as before), ctest prefetch_queue|pq_sweep|cpu_|dispatch: 123 of 123 PASS.
+
+15. THE VERIFY, RUN 1, AND THE SIZE MOVE (ADR-0054 D5: the compiler's figure, measured at each Gate 3 and asserted)
+  Before the run every generated verify command line that names R0586 passed `sh -n` (the R0585 lesson). Run 1 (under flock -x .timing.lock, nice -n 19, -j3,
+  TMPDIR=/home/francesco/aminds-build/tmp): rc 2 after 55 s, 27,643 [PASS] lines, at R0462's suite (tests/machine/test_disk_drive.c): "sizeof(am_machine_t) is
+  1,486,096" and its companion check FAILED. Not a flake and not a code defect: a ratified change moved a measured figure, as R0565's did.
+  MEASURED (host gcc 14.2.0, aarch64, the same method reproducing the base's four pinned figures exactly): am_cpu_t 100 -> 112 (pq_pc at 100, pq_w at 104, pq_valid at
+  108, alignment 4: 9 bytes plus 3 of tail padding). A1.7's "am_cpu_t grows by 8 bytes" was a PREDICTION and is wrong by the padding; the compiler's figure governs (ADR-0054
+  D5); recorded, not a decision. am_machine_t: plain 1,486,096 -> 1,486,112 (+16; Denise at 1,324,576, was 1,324,560); AM_EXT_DRIVES 1,524,720, AM_CORES 5,060,736 (Denise at
+  1,324,928, cores at 3,217,920, den_rec at 3,218,176) and AM_CORES + AM_EXT_DRIVES 5,099,392 UNCHANGED (the bytes fall in padding).
+  AMENDED WHERE THEY LIVE, each with an R0586 note (R0565 Gate 3's set, df21fe79): src/hal/rpi4/main.c (the OFF _Static_assert 1486112u and its history line), mmu.h (the
+  annotation), tools/check_rpi4_boot_image.sh (the bound's constant 1486112 and its comment), tests/check_cores_default.sh CD4, tests/machine/test_disk_drive.c (two checks),
+  releases/R0580_Right_Edge/tests/host/test_right_edge_layout.c (mach_size and den_at, plain layout only), and the mutation anchors of R0543 (mutate_default_flip.sh CD4-script,
+  CD6-growth-dropped), R0532 (mutate_tier_check.sh) and R0571 (mutate_r0571.sh X20). The frozen view (tests/r0542_frozen_view.py) gains a TWENTY-SIXTH LAYER, R0586's declared
+  patches of main.c and mmu.h (cut by recut_declared_r0586.sh --pin against 0a8c220d: main.c 2 hunks 0a9654eb..., mmu.h 1 hunk 15dcea88...), taken off first.
+  check_smp_release.sh, check_input_boundary.sh, check_cores_default.sh, check_smp_barrier.sh and check_smp_flip.sh: rc 0.
+  The HAL edits are size statements only (no behaviour); the board images' own _Static_asserts will confirm the board compiler's figure at the image build.
+  Not amended: releases/R0563_Eon_Interrupt_Sampling/docs/gate1_rev3/verify_citations_rev3.sh cites the old assert text (a Gate 1 citation record, not in verify).
+
+16. THE ADR TEXTS PLACED (Manifest 6.3: ratified texts; frozen text annotated, never rewritten; R0585's form for ADR-0027 A2)
+  docs/adr/0035-cpu-prefetch-queue.md: the status-list bullet, the section "Amendment A1" at the end (Text 1 verbatim, its PROPOSED line replaced by the status with his words),
+  annotations at Decision 1's Level-1 realization (Text 3), at the Consequences bullet "No new am_cpu_t state" (A1 D10) and at the D13(i) bullet (Text 4 with its 2026-12-12
+  extension). docs/adr/0013: Decision 5 and the Consequences bullet (Text 2). docs/adr/0015: Decision 13(i) (Text 4 and the extension). docs/adr/0065: the scope line (Text 5).
+  docs/adr/REFERENCE_SCOPE.md row 0035 (Text 6).

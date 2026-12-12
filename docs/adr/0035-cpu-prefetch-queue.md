@@ -13,6 +13,7 @@
 - **Date:** 2026-09-02
 - **Release:** R0425 (DS-1 prefetch), before the Blitter (Francesco's
   standing decision, 2026-08-26). Gate 3 on Opus (new mechanism).
+- **Amendment A1** (R0586: the value half of level 2, the two held words and the per-form order of refill and write, CC-51): **RATIFIED by Francesco 2026-12-12** ("a: ratifico (Recommended)"; the Reference's twelfth correction, "a: accetto, dodicesima patch (Recommended)"); placed by R0586 Gate 3, 2026-12-12; see the section "Amendment A1" at the end.
 - **Amends (declared, corrected at Gate 2 after a full-repo re-sweep —
   the first draft under-enumerated the family, Condition B1):** the
   disclosed simplification **S-1** is RETIRED and replaced by this
@@ -108,6 +109,7 @@ execution.
    The queue's DEPTH and its stale-prefetch/self-modifying behaviour are
    the Visual68000 level-2 residual; level-1 shifts PLACEMENT and keeps
    the opcode VALUE current.
+   [Annotated by ADR-0035 A1 (R0586), RATIFIED 2026-12-12 ("a: ratifico (Recommended)"); placed 2026-12-12: the MCL68 divergence was an accessor and harness artefact (the stored lookahead read the cold opcode through am_memory_storage_read16, which does not honour the overlay; MCL68 runs on a flat array where the overlay cannot change; R0457 found the PASSes vacuous). It is not evidence against held words; A1.5. From R0586 the opcode and extension word 1 are taken from the held words when the queue holds them (A1 D3); the placement above is unchanged (A1 D7).]
 
 2. **Fetch-ahead placement (the level-1 model).** The refill bus cycle
    that reloads the queue is issued during / at the tail of the current
@@ -290,6 +292,7 @@ execution.
   fresh at consume and the tail fetch-ahead's value is discarded (see the
   Decision 1 annotation). The first realization added a stored lookahead;
   it was removed when the fresh-consume model replaced it.
+  [Amended by ADR-0035 A1 (R0586), RATIFIED 2026-12-12 ("a: ratifico (Recommended)"); placed 2026-12-12: the level-2 value half adds the state A1 D1 names (pq_pc, pq_w[2], pq_valid, appended to am_cpu_t in both trees); level-1's stateless realization is kept as the behaviour when pq_valid is 0 (A1 D10).]
 - **Amends ADR-0015 Decision 13(i)** (the timed-path guarantee) for the
   OPCODE fetch, and only for it: the opcode VALUE is read through the
   untimed-but-overlay-aware `am_memory_prefetch_read16`, with the opcode's
@@ -300,6 +303,7 @@ execution.
   forbidden in `am_cpu.c`; `am_memory_prefetch_read16` is permitted as
   the sanctioned opcode-consume path. This amendment is an unavoidable
   consequence of the ratified prefetch model, not a separate decision.
+  [Amended by ADR-0035 A1 (R0586), RATIFIED 2026-12-12 ("a: ratifico (Recommended)"); placed 2026-12-12: the untimed value path also serves extension word 1 and the held-word snapshots; every operand access remains a timed accessor. Extended 2026-12-12 at R0586 Gate 3 by his "a: permetto quella sola chiamata (Recommended)" (releases/R0586_CPU_Prefetch_Queue/docs/gate3/risposte_stop.txt): one untimed storage call is allowed in am_cpu.c, in both trees: pq_peek's class probe, am_memory_storage_read16, of which only the STATUS is used (its value never is), so no operand access becomes untimed; check (1) of tests/check_bus_discipline.sh allows that one line only inside pq_peek's pinned text and still fails on any other.]
 - The order of CPU bus accesses on the slot grid changes for essentially
   every instruction (fetch-ahead moves one word earlier). This is the
   intended effect; existing bus/timing suites that asserted the OLD
@@ -319,3 +323,79 @@ execution.
 - Loop mode is explicitly NOT introduced — it is an MC68010 feature the
   A500's 68000 does not have (Gate 0 F2); the queue here is the plain
   68000's, and this ADR must not be read as licensing 68010 behaviour.
+
+## Amendment A1 (R0586, RATIFIED 2026-12-12) — the value half of level 2: the held words, and the per-form order of refill and write (CC-51)
+
+**Status:** **RATIFIED by Francesco 2026-12-12** (ratification questions `releases/R0586_CPU_Prefetch_Queue/docs/gate1/risposte_ratifica.txt`: *"a: ratifico (Recommended)"* (the rule and the five annotations, a declared convention under his Section 6.4 waiver, Gate 0's *"b: parte con la deroga §6.4"*); *"a: nessun caso speciale (Recommended)"* (the overlay); *"a: come gli emulatori (Recommended)"* (TAS and MOVE); *"a: JSR vAmiga, SR WinUAE (Recommended)"*, then at Gate 3 *"a: passo a WinUAE (Recommended)"* (JSR as WinUAE, `docs/gate3/risposta_jsr.txt`); *"a: accetto, dodicesima patch (Recommended)"* (the Manifest 2.3.1 reading for the Reference patch); *"a: scarica le forme che scrivono (Recommended)"* (the vectors); *"a: approvo, R-AE-PREFETCH aperta (Recommended)"* (the register rows); *"a: confermo con l'aggiunta (Recommended)"* (the success criterion); and, for the D13(i) annotation, *"a: permetto quella sola chiamata (Recommended)"* (`docs/gate3/risposte_stop.txt`)); placed by R0586 Gate 3, 2026-12-12; IMPLEMENTED on the host at Gate 3; not frozen. Amends Decision 1's "Level-1 realization" annotation, the Consequences bullet "No new am_cpu_t state", and Decision 7's residual (the VALUE half only). Decision 7's placement half (cycle-exact placement) is NOT discharged. The text below is the ratified `docs/gate1/adr_amendments.txt`, Text 1, verbatim (its "PROPOSED" status line replaced by this one). Frozen text elsewhere in this file is only annotated, never rewritten.
+
+```
+A1.1 Context.
+  Decision 7 deferred level 2 "until a source is in hand" and the Alternatives refused a cycle-exact pipe built "on community lore" (6.4). The games campaign (2026-12-09/10)
+  found two titles that execute words a real 68000 already holds: King's Quest I (Sierra's decryptor rewrites a DBcc displacement with NOT.W (A0)+; the next instruction
+  runs the OLD word; the model reads the new one and ends "Software error - task held") and RoboCop 3 (a chain of 16 self-mutating instructions each rewriting the opcode of
+  the NEXT; the model ends Guru 0000000B). R0586's Gate 0 (docs/gate0/) re-measured the mechanism by a PC probe: KQ1 has exactly one value-changing write on the word after
+  the next opcode ([B]) at pc0 $C07C8A; RoboCop 3 exactly one on the next opcode ([A]) at pc0 $8D6A.
+  His decision, as received (Gate 0): "b: parte con la deroga §6.4" (a declared convention under his Manifest 6.4 waiver; if a golden changes the work stops), "b: tutte le
+  forme come negli emulatori" (every writing form takes the emulators' order), "a: niente piu' errore (Recommended)", "a: Spooky + King's Quest I (Recommended)".
+
+A1.2 What the sources establish, and what they do not.
+  PRIMARY (the authorized sources, 4.3.1): the MC68000 UM and PRM say nothing of the plain 68000's queue (only the 68010's loop mode); the AHRM (node000C) says only that
+  the 68000 prefetches and that "if your code modifies or decrypts itself just ahead of the program counter, the pre-fetched instructions may not match the modified
+  instructions". node02E3 (ColdReboot) relies on a word held across a reset pulse. UM p.6-3: for MOVE to SR, ANDI to SR, EORI to SR "fetch the next instruction ... after the update"
+  (the one primary statement of an order, for those forms only). No primary source gives the depth beyond "pre-fetched instructions", the order of a refill against an operand
+  write, or the overlay case.
+  SECONDARY (HYPOTHESIS GRADE: admitted by ADR-0027 A1.6 item 2 and GATE0_RESEARCH_PROTOCOL.md; cited, never copied, never code donors; the weighting is theirs): vAmiga (Moira) at
+  7ae9531039c54669eb821e748220652a3854d34b and WinUAE (the generator gencpu.cpp, 5.0.0) at 975a167c7636d563db1c8b3292f690b6f30e71d2, read in full for every writing form in
+  specs/order_table.md (file:line at both pins, section 1). **Independence (Family B, GATE0_RESEARCH_PROTOCOL; their independence is not presumed):** Moira quotes the community document pasti.fxatari.com/68kdocs/68kPrefetch.html at Move4 (E:2849-2857) and Move8 (E:3065-3075) and WinUAE's i_MOVE header (G:6426-6434) states the same three special classes: the MOVE special-case rows (W15-W17) are one lineage seen through two emulators. That document is not admitted as a source and was not read; the read-modify-write rows are coded independently in each emulator. The AHRM sweep (grep over the whole corpus: 'prefetch' in node000C and node02E3 only) is in citation_check.txt. They AGREE on every row except two groups (specs/order_table.md section 2): JSR (D1) and the status-register
+  forms (D2); both groups are put to him as questions and neither is decided silently. [Gate 3, 2026-12-12: the third voice his Q7 admitted, the SingleStepTests/m68000 vectors (MAME's microcoded core; probably independent of the community document, not proven), agree with W01-W22, BSR, TRAP and the SR family, and gave WinUAE's order on JSR in 1341 of 1341 cases; his answer "a: passo a WinUAE (Recommended)" (docs/gate3/risposta_jsr.txt) made JSR WinUAE's.]
+
+A1.3 The decision (the convention CC-51).
+  D1. The 68000 holds two words ahead, as ADR-0035 D1 already names them (IR and IRC): CPU state, the triple (pq_pc, pq_w[2], pq_valid) appended to am_cpu_t.
+  D2. A held word is a value read once, at the moment the chain reads it, through the untimed overlay-aware accessor; a later write to its address does not change it.
+  D3. The values consumed come from the held words: the opcode (when the queue is valid for the pc) and extension word 1, at EVERY inline extension read of the 778 in am_cpu.c (515 read16 and 142 read32 at pc+2, 66+18 read16 and 20+6 read32 at pc+4/+6, 7 via ext_pc, 4 via a local base = pc+2 [Gate 3 correction: was 774]; the HIGH half of a read32 is the held word; STOP's immediate included), by a run-time address test. Extension words 2..n are read at consume as today. A held word is peeked only where the address is a storage class (chip, slow, ROM); elsewhere nothing is held. The queue is stored in full at every sequential tail (no 'only if it differs' form).
+  D4. The order of refill against a write is per form, specs/order_table.md section 1 (np before: [A] and [B] held; np after, TAS, MOVEM, MOVEP, PEA abs, LINK, the plain MOVE
+      forms: [A] held, [B] new; MOVE to -(An): both held; MOVE memory,(xxx).L and every flow change and exception entry: both new, except JSR, whose target's first word is read before its push and held; ADDX/SUBX.L: between the two writes).
+      [A], the word right after the instruction, is held for every writing form: it was read when the last extension word was consumed, before any write. This refines the
+      Gate 0 framing ("read-modify-write forms hold the next word"): it is every memory-writing form, with the two exceptions above.
+  D5. A flow change (JSR excepted: D4), an exception entry (including interrupt entry and the Group 0 errors), a status-register change, and reset, discard the queue and read fresh; the RESET
+      instruction does not; an overlay change does not (A1.5).
+  D6. The queue changes only in the commit of a successful instruction; a failed instruction leaves it untouched (the CPU's "untouched on failure" contract).
+  D7. NO bus cycle is added, moved or removed: the tail fetch-ahead of Decision 1's annotation stays, its value still discarded; every (n, r, w) row is unchanged.
+  D8. Decision 7 is NOT discharged: the exact micro-cycle of each refill, the handler-prefetch pair after an interrupt entry (X-P16), the faulting-refill composition (X-P5, X-P6,
+      R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR), the 68010's loop mode and DMA writes into the queue stay open and named (docs/gate1/register_row.txt).
+  D9. The status: a DECLARED CONVENTION, CC-51, hypothesis-grade, under his explicit 6.4 waiver. Its trigger to revisit: a bus trace of a real 68000 (the Visual68000 track of D7)
+      or a primary statement of the order.
+  D10. "No new am_cpu_t state" (the Consequences bullet) is amended: the level-2 value half adds the state D1 names. Level-1's stateless realization is kept as the behaviour
+      when pq_valid is 0 (every consume fresh).
+
+A1.4 The Manifest 2.3.1 reading for the Reference patch (the twelfth correction, specs/reference_correction_plan.md).
+  2.3.1 allows a Reference correction "only to correct a behaviour shown wrong against the Authorized Technical Ground Truth - never to follow the new machine". The ground truth is
+  silent on the order; the Reference is NOT shown wrong against a primary source. The reading offered (ratification question Q6): the Reference executes words a real 68000 does not,
+  in two titles that neither is shown to reach play (hypothesis grade; the same ground as R0458's CC-18' only: R0585's own check rejected citing R0584 as the same class), under the declared convention CC-51. It is a reading at the grade of the convention, not a
+  finding; the Oracle at epsilon = 0 cannot test the rule (both trees carry it). If he refuses, no patch is cut and the machine's change does not land (a one-sided change fails the Oracle).
+
+A1.5 The overlay case (decision proposed in spec section 7; ratification question Q2).
+  Both emulators keep the held words across an overlay change (WinUAE map_overlay memory.cpp:2653-2722 ends with m68k_setpc_normal, which recomputes the host pointer and reads no word,
+  newcpu.h:584-592, :397-401; vAmiga Memory.cpp:834-946 has no queue access). The AHRM's ColdReboot recipe needs it. Rule: no special case; the held words survive; the overlay window is
+  $0-$7FFFF only. Alternative (b): invalidate on an OVL change (no source does it).
+  The MCL68 history, resolved from the record (Gate 2 change 9): ADR-0035 D1's "MCL68 exposed a divergence across an overlay dismissal" was an accessor and harness artefact: R0425's stored
+  lookahead (commit 950a892a) read the cold opcode through am_memory_storage_read16, which does not honour the overlay (R0357/U10); MCL68 runs on vecmem's flat array and am_memory_set_overlay is
+  exempt from the wrap (check_vecmem_wraps.sh EXEMPT), so no overlay dismissal can occur inside it; R0457 found every MCL68 PASS from R0425 to R0457 vacuous. R0586's cold path is
+  am_memory_prefetch_read16 (overlay-aware, wrapped since R0457). Kickstart 1.3's OVL-clear code executes at $FC0100 (AM_MEMORY_ROM_BASE = 0xFC0000), outside the window.
+
+A1.6 Alternatives considered.
+  (a) Do not start (his Gate 0 option a): KQ1 and RoboCop 3 stay KO in the register. Rejected by his answer.
+  (b) S1a, the read-modify-write forms only: rejected by his "b: tutte le forme come negli emulatori".
+  (c) S2, the full cycle-exact pipe: no source in hand, not needed by any title; a milestone, not a release.
+  (d) A one-sided change (machine only): fails the Oracle on any firing title; not an option.
+  (e) A stored queue read through the bus (a timed read value used): moves bus cycles; refused by D7.
+
+A1.7 Consequences.
+  - am_cpu_t grows by 8 bytes (the triple), the Reference's too; the same text in both trees; the twelfth Reference correction.
+  - New expected flips (spec section 8, which binds; also check_hash_coverage.sh, the barrier pins and the per-case Q reset of the harnesses): test_cpu_instruction_cycle.c, test_cpu_dispatch_index.c, vecmem.c's guard re-read, the MCL68 suite if a program runs across an overlay
+    dismissal, R0425's X-P/X-C1 cells and R0565's CC-47 rows - each amended only with the note "R0586: was <old>, CC-51".
+  - Host cost: one predictable branch at dispatch and at the tail (the +3 % bench rule, measured at Gate 3). Board: check_cck_structure.sh is expected DIFFERS; Spooky Town rule L is
+    in the sitting (spec section 9).
+  - Goldens expected unchanged (specs/goldens_plan.md); a change STOPS the Gate.
+  - The register: R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR, X-P16's remainder, X-P5/X-P6 remainders and ADR-0035 D7 stay open; CC-51 is a new convention row.
+```
