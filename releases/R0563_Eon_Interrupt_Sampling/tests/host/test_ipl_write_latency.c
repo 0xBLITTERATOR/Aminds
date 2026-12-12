@@ -977,6 +977,9 @@ static void t13_not_retired_by_clock(void)
         }
         movepc = g_m.cpu.pc;
         put_move_imm_abs(&g_m, movepc, 0x8004u, REG_INTREQ);
+        /* R0586: was no queue reset here, CC-51 - the sled's last step left the 68000's two held words at movepc (NOPs); the test writes the move over
+         * them through memory, so the held NOP would execute (harness contamination, R0586 spec section 8, Gate 2 change 20). Emptied test-side. */
+        g_m.cpu.pq_valid = 0u;
         trace_clear();
         (void)step(&g_m);   /* the move */
         tw = trace_last_write_to(REG_INTREQ);
