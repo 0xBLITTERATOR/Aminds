@@ -214,3 +214,13 @@ THE SECOND RESUMPTION (2026-12-12, after his answers to the D13(i) stop, docs/ga
   (D) TIMING UNDER -j3 LOAD, PASSED ALONE (the known-flake rule): smp_barrier_unit (R0536; alone PASS 7.9 s), cores_wake_lat (R0541 T-WAKE-LAT: real p90 583 ns against
       550 under load; alone FAILED once more at 583 ns, then PASSED alone in the next run - a timing cause, not a non-timing one), cores_mutants (R0541; alone PASS, 793 s),
       r0542_bf_e2e (the named flake; rerun in the verify).
+
+19. THE ORACLE AT EPSILON = 0, SERIAL (tests/host/oracle_r0586.sh, R0585's driver re-titled with a path-confined unlink in place of its rm; evidence/oracle_serial.txt):
+  R0586 ORACLE: PASS, 21 PASS, 0 FAIL. State of the Art 12,800 fields, Capricorn One 12,000, Workbench 1.3 6,000 (each: the corrected Reference's F lines equal
+  golden/ line by line, END equal; frames and audio exact; the machine's F lines equal the Reference's), Spooky Town 18,500 and Eon 5,700 (frames, audio, F lines
+  exact). END totals equal R0585's on all five (45ab3a3c..., 77d72ec8..., 9df3d966..., c60bf732..., 4694d41b...): the rule changes no acceptance-set F line.
+
+20. THE BARRIER PINS, AFTER THE SERIAL ORACLE (evidence/barrier_pins.txt): R0522 T7(b) AMBAR2 040e5669... -> fc8deabd... (only the hash and group 2 move, in all
+  18,720 records; the manifest unchanged); R0559's Copper golden and R0561's CIA golden (the hash and group 2 columns only); R0526's new ref/reentry_r0586.txt and its
+  sha256 pin (bars= of A, B, Z; R0565's pin kept and checked); R0562's chain golden (every barrier count and F-line digest unchanged, the chains moved). Each amended
+  where it lives with an R0586 note; the eight tests PASS.

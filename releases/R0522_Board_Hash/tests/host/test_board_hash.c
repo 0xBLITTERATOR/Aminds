@@ -273,7 +273,11 @@ int main(void)
          * cur_opcode and trace_pending and group 4 the CIAs' sdr_out_left and sdr_out_pending, so every barrier record's hash, group 2 and group 4
          * move; groups 0, 1, 3, 5, 6 and 7 are equal to A3's in all 18,720 records (measured at Gate 3); the manifest below is unchanged.
          * Re-pinned after the Oracle at epsilon = 0 passed on the five titles. Amended where it lives. Was: 227aa4b7... (R0563 A3's).] */
-        CHECK(!strncmp(out, "040e5669b6f4ca165160e5aa8ef0d851df1ac7e7c22d4034239ab74ead0a59cf", 64), "*** AMBAR2 sha256 040e5669... - the R0565 machine's (ADR-0011 A1, ADR-0087, ADR-0022 A2; R0563 A3's 227aa4b7..., A2's 04f939eb..., R0555's v2.2 f3708bed... and R0521's v2.1 3797d441... before it, docs/t7b_reference.txt)");
+        /* [R0586 (ADR-0035 Amendment A1, CC-51; RATIFIED by Francesco 2026-12-12, "a: ratifico (Recommended)"): group 2 hashes the 68000's held
+         * words pq_pc, pq_w[2] and pq_valid (spec section 8, change 3), so every barrier record's hash and group 2 move; the other nine slots are
+         * equal to R0565's in all 18,720 records (measured at Gate 3); the manifest below is unchanged. Re-pinned after the serial Oracle at
+         * epsilon = 0 passed on the five titles. Amended where it lives. Was: 040e5669... (R0565's).] */
+        CHECK(!strncmp(out, "fc8deabd85d8e87830dc0454790cf8ef1886b4964dfc6143c37747ef9adb3513", 64), "*** AMBAR2 sha256 fc8deabd... - the R0586 machine's (ADR-0035 A1; R0565's 040e5669..., R0563 A3's 227aa4b7..., A2's 04f939eb..., R0555's v2.2 f3708bed... and R0521's v2.1 3797d441... before it, docs/t7b_reference.txt)");
         CHECK(strlen(out) > 65 && !strncmp(out + 65, "ef63c0d64f8599bb10dee375ed24fdceaca54c0b0071d3cdad2f1cc167aa99ab", 64), "and the manifest's, ef63c0d6...");
         {   /* the Reference build's parser changed too (Decision (e)): same manifest */
             snprintf(cmd, sizeof cmd, "'%s' --rom '%s' --adf '%s/State of the Art (Spaceballs).adf' --fields 60 --script '%s/releases/R0522_Board_Hash/tests/host/t7b_script.txt' --out '%s' 2>/dev/null && sha256sum '%s' | cut -c1-64",
