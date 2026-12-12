@@ -3925,6 +3925,7 @@ add_test(NAME pq_sweep COMMAND test_pq_sweep)
 add_test(NAME pq_sweep_ref COMMAND test_pq_sweep_ref)
 add_test(NAME prefetch_queue_twins COMMAND bash ${R0586_TESTS}/check_r0586_twins.sh)
 add_test(NAME prefetch_queue_refguard COMMAND bash ${R0586_TESTS}/check_reference_correction_r0586.sh)
+add_test(NAME prefetch_queue_busdisc COMMAND bash ${R0586_TESTS}/check_bus_discipline_r0586.sh ${CMAKE_SOURCE_DIR})
 # DISABLED, run by name at Gate 3 (it builds two trees, as R0578's does)
 add_test(NAME camp_exporter_identity COMMAND bash ${R0584_TESTS}/exporter_identity_r0584.sh)
 set_tests_properties(camp_exporter_identity PROPERTIES DISABLED TRUE)
@@ -5900,6 +5901,8 @@ add_custom_target(verify
     COMMAND bash ${R0586_TESTS}/check_r0586_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-REFGUARD - check_reference_frozen.sh passes on the tree with twelve patches and fails on each tampered copy of the twelfth, the held words, ADR-0035 A1..."
     COMMAND bash ${R0586_TESTS}/check_reference_correction_r0586.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-BUSDISC - check_bus_discipline.sh check 1 allows only pq_peek status-only storage probe, fail-first on the base guard and mutants G1-G8, ADR-0035 A1 Text 4 extended..."
+    COMMAND bash ${R0586_TESTS}/check_bus_discipline_r0586.sh ${CMAKE_SOURCE_DIR}
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."

@@ -100,6 +100,12 @@ TEXT 4. ADR-0015 Decision 13(i) (the timed-path guarantee). ADR-0035 amended it 
   extension word 1 and to the dispatch and tail snapshots of [A] and [B] (the timed read stays; its returned value is replaced; bus cost unchanged). Annotate D13(i): "[Amended by ADR-0035 A1
   (R0586), RATIFIED <date>: the untimed value path also serves extension word 1 and the held-word snapshots; every operand access remains a timed accessor.]" and update the comment and the
   echo of tests/check_bus_discipline.sh (:67-88) to say so (a test-side text change, at Gate 3).
+  [EXTENDED 2026-12-12 at Gate 3, ratified by his answer "a: permetto quella sola chiamata (Recommended)" (docs/gate3/risposte_stop.txt): Text 4 as written did not
+  cover check (1) of tests/check_bus_discipline.sh, which forbids any am_memory_storage_* in am_cpu.c, while spec section 2 requires a storage-class test before a word
+  is held and am_memory.h offers no other way to ask. The annotation to D13(i) gains a sentence: "One untimed storage call is allowed in am_cpu.c, in both trees:
+  pq_peek's class probe, am_memory_storage_read16, of which only the STATUS is used (its value never is), so no operand access becomes untimed; check (1) allows that
+  one line only inside pq_peek's pinned text and still fails on any other." Check (1) is amended to that rule (not only its comment and echo), with fail-first and
+  mutants G1-G8 in releases/R0586_CPU_Prefetch_Queue/tests/host/check_bus_discipline_r0586.sh.]
 TEXT 5. ADR-0065's scope line ("am_cpu.c with its 619 bus-coupled sites untouched"). Proposed annotation: "[Annotated by ADR-0035 A1 (R0586), RATIFIED <date> (<his words>); placed <date>: the sites' TIMING is untouched; the held-word value change is the same text in both trees, so D1's identity (the machine's CPU IS the Reference's) holds.]"
 TEXT 6. docs/adr/REFERENCE_SCOPE.md row 0035 ("queue state carries; its bus timing is Reference-only"): re-read at Gate 3; "queue state carries" is now literal (the three members are in both
   trees; the barrier hash of them is machine-side only). ADR-0069 D2: no amendment (the members are hashed in group 2, the rule applied; spec section 3).

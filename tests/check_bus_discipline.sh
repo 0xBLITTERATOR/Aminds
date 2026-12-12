@@ -79,14 +79,70 @@ echo "=== Checking bus-path structural discipline (ADR-0015 Decision 13) ==="
 # as the tail fetch-ahead (a timed am_memory_read16). So the opcode's bus
 # time IS charged - just at the tail, not at consume. am_memory_prefetch_
 # read16 is therefore PERMITTED in am_cpu.c; am_memory_storage_* is not.
-if grep -n 'am_memory_storage_' src/machine/am_cpu.c; then
+# [R0586 / ADR-0035 Amendment A1, Text 4 as EXTENDED 2026-12-12 by his
+# answer "a: permetto quella sola chiamata (Recommended)"
+# (releases/R0586_CPU_Prefetch_Queue/docs/gate3/risposte_stop.txt).
+# R0586: was "grep -n 'am_memory_storage_' src/machine/am_cpu.c" with no
+# exception, CC-51. The prefetch queue's pq_peek asks the untimed storage
+# word read whether an address is storage (chip RAM, slow RAM, ROM) before
+# it holds the word there; only the STATUS is used, never the value, so
+# no operand access becomes untimed. That ONE call is allowed, and only
+# while pq_peek is, byte for byte, the ratified function pinned below: its
+# signature, its body and its closing brace. Any other line naming
+# am_memory_storage_ in am_cpu.c - another call, another accessor of the
+# sextet, the same line anywhere else, a second copy inside pq_peek, a
+# mention in a comment, or the allowed line in a pq_peek whose body has
+# changed (for instance to use the value) - still FAILS. Both trees are
+# checked: the Reference's am_cpu.c carries the same text (the twelfth
+# correction). releases/R0586_CPU_Prefetch_Queue/tests/host/
+# check_bus_discipline_r0586.sh proves the allowance by fail-first and
+# mutation.]
+R0586_PQ_PEEK='static int pq_peek(const am_memory_t *memory, uint32_t address, uint16_t *out_word)
+{
+    uint16_t unused;
+
+    if ((address & 1u) != 0u || am_memory_storage_read16(memory, address, &unused) != AM_OK) {
+        return 0;
+    }
+    return am_memory_prefetch_read16(memory, address, out_word) == AM_OK;
+}'
+CHECK1_BAD=0
+for f in src/machine/am_cpu.c reference/src/machine/am_cpu.c; do
+    [ -f "$f" ] || continue
+    BADLINES=$(PQ="${R0586_PQ_PEEK}" awk '
+        BEGIN { n = split(ENVIRON["PQ"], want, "\n"); sig = want[1] }
+        $0 == sig && k == 0 { k = 1; start = NR; body[1] = $0; next }
+        k >= 1 && k < n { k++; body[k] = $0; if ($0 ~ /am_memory_storage_/) { cand[NR] = $0 } ; if (k == n) { done = 1 } ; next }
+        /am_memory_storage_/ { print NR ": " $0 }
+        END {
+            same = done
+            for (i = 1; i <= n && same; i++) { if (body[i] != want[i]) { same = 0 } }
+            for (r in cand) {
+                if (!same) { print r ": " cand[r] "   (pq_peek is not the pinned text)" }
+            }
+        }' "$f")
+    ALLOWED=$(grep -c 'am_memory_storage_' "$f")
+    if [ -n "${BADLINES}" ]; then
+        printf '%s\n' "${BADLINES}" | sed "s|^|$f:|"
+        CHECK1_BAD=1
+    elif [ "${ALLOWED}" -gt 1 ]; then
+        grep -n 'am_memory_storage_' "$f" | sed "s|^|$f:|"
+        CHECK1_BAD=1
+    fi
+done
+if [ "${CHECK1_BAD}" -ne 0 ]; then
     echo "  [FAIL] am_cpu.c calls the UNTIMED storage path (see matches above) - every CPU"
-    echo "         operand access must go through the timed accessors (ADR-0015 Decision 13(i))"
+    echo "         operand access must go through the timed accessors (ADR-0015 Decision 13(i));"
+    echo "         the one allowed call is pq_peek's status-only class probe, in the pinned"
+    echo "         pq_peek text only (ADR-0035 A1, Text 4 as extended 2026-12-12)"
     FAIL=1
 else
-    echo "  [PASS] am_cpu.c contains zero calls to am_memory_storage_* - operand accesses are"
-    echo "         timed bus cycles; the opcode consume uses am_memory_prefetch_read16, whose"
-    echo "         bus cost is the tail fetch-ahead (ADR-0035's amendment to D13(i))"
+    echo "  [PASS] am_cpu.c, in both trees, names am_memory_storage_* only in pq_peek's"
+    echo "         status-only class probe, pq_peek byte-identical to its pinned text"
+    echo "         (ADR-0035 A1, Text 4 as extended 2026-12-12); every operand access is a"
+    echo "         timed bus cycle; the opcode consume, extension word 1 and the held-word"
+    echo "         snapshots read their VALUE with am_memory_prefetch_read16, whose bus cost"
+    echo "         is the tail fetch-ahead and the unchanged timed reads (ADR-0035 and its A1)"
 fi
 
 # (2) ADR-0013 Decision 5's structural confirmation, traced in code.

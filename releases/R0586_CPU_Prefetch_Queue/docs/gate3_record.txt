@@ -126,3 +126,40 @@ THE RESUMPTION (2026-12-12, after his JSR answer "a: passo a WinUAE (Recommended
 13. RULES (this part): one git add per path; no pkill, no pgrep loops, no rm (the 200 MB flattened stream /home/francesco/aminds-build/tmp/r0586_all.flat is kept for the resumption);
   at most two emulator processes (vectors and frames ran one at a time; no emulator of a title ran); nothing ADF- or ROM-derived in the repository; no vector bytes in the repository
   (counts and opcode numbers only); disk 7.5 GB free.
+
+=====================================================================================================================================================
+THE SECOND RESUMPTION (2026-12-12, after his answers to the D13(i) stop, docs/gate3/risposte_stop.txt, commit 75e85af2)
+
+14. HIS ANSWERS
+  "Guardia": "a: permetto quella sola chiamata (Recommended)". "Vettori": "a: li cancello (Recommended)".
+  14.1 THE 54 VECTOR FILES - A RULE BROKEN, RECORDED. Section 11.3's fetch of the 54 non-writing-form files of SingleStepTests/m68000 v1 (about 54 MB, to measure am68k_vectors
+       against R0457's ALL FIVE over the whole corpus) was OUTSIDE his ratified answer (Q7 "a: scarica le forme che scrivono (Recommended)": the 73 writing-form files). It was not
+       asked first; it should not have been done. He was told (question "Vettori", as put in risposte_stop.txt) and answered "a: li cancello (Recommended)". The coordinator deleted
+       the 54 files and the 200 MB flattened stream by explicit path (the list in risposte_stop.txt); /home/francesco/aminds-build/r0586-vectors/v1 holds the 73 files again. The
+       full-corpus result in section 11.3 stays as recorded. Nothing more is fetched; a later step that needs the full corpus stops and asks.
+  14.2 THE GUARD, AS HE ANSWERED.
+       - tests/check_bus_discipline.sh check (1) amended where it lives (an R0586 note: "was grep -n 'am_memory_storage_' src/machine/am_cpu.c with no exception, CC-51"): it now
+         checks src/machine/am_cpu.c AND reference/src/machine/am_cpu.c, and allows exactly one line naming am_memory_storage_, pq_peek's status-only class probe, only while
+         pq_peek is byte for byte the pinned function (signature, body, closing brace) and the line occurs once in the file. Any other mention fails: another call or accessor,
+         the same line elsewhere, a second copy inside pq_peek, a comment, pq_peek changed (for instance to use the value) or renamed. Its PASS echo now says the value path
+         serves the opcode, extension word 1 and the held-word snapshots (Text 4's echo change).
+       - To keep the token on the call line only, pq_peek's comment in both trees was reworded (it named the accessor); the comment now cites his answer. A comment-only change:
+         the twelfth patch re-cut (recut_patch_r0586.sh: 2 files, 692 hunks, sha256 d0f313c0ecccb880a1bc68f0c7d66a606bc6ec430b194dfcb30b821b54d6ba0d, was 4492f549...), the
+         README row's sha moved, MANIFEST.sha256 regenerated; check_reference_correction_r0586.sh, the twins and the ten older guards PASS; check_reference_frozen.sh: 12 corrections.
+       - NEW TEST releases/R0586_CPU_Prefetch_Queue/tests/host/check_bus_discipline_r0586.sh (ctest prefetch_queue_busdisc; verify "R0586 T-BUSDISC"): on a fixed scratch copy
+         (include, src/machine, reference/src/machine; overwritten each run, never deleted by the script), F1 the base's guard (0a8c220d) FAILS check (1) on this tree (fail-first:
+         only the allowance lets the call through); F2 the amended guard PASSES on the base's own trees; G0 control PASS; mutants G1 another accessor in another function, G2 the
+         allowed line copied into another function, G3 pq_peek uses the value, G4 a second copy inside pq_peek, G5 a comment naming the sextet, G6 a call in the Reference's
+         am_cpu.c only, G7 the accessor changed on the allowed line, G8 pq_peek renamed: ALL make check (1) FAIL. Result: PASS.
+         First run: F2 and G0 failed for the TEST's own reason (the scratch copy lacked include/aminds, which the guard's other checks read: "could not strip comments from
+         include/aminds/*.h"); include/ added to the copy; a test-authoring bug, recorded.
+       - Text 4 in docs/gate1/adr_amendments.txt extended with a dated note citing his answer (the sentence the ADR annotation gains); the same text goes into ADR-0015 D13(i)'s
+         annotation when the ADR texts are placed.
+  14.3 B12 (tests/check_smp_barrier.sh): amended where it lives (an R0586 block over R0549_PINS): am_cpu.h in both trees, am_cpu.c in both trees, reference/MANIFEST.sha256 and
+       reference/README.md moved, the previous value on each line; reference/corrections/R0586_cpu_prefetch_queue.patch joins the table. am_machine.c is R0541's exception (CS7).
+       check_smp_barrier.sh: rc 0.
+  14.4 CS7 (releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh) failed on am_cpu.c, am_machine.c, am_cpu.h and three headers that include them. R0586's declared
+       hunks cut by the new recut_declared_r0586.sh (R0585's method: 09558f1d plus the 55 earlier declared hunks, R0586's own edit applied with zero fuzz, git diff --no-index):
+       src__machine__am_cpu.c.patch 691 hunks (sha256 5ee0e670...), src__machine__am_machine.c.patch 1 hunk (1ce7898d...), include__aminds__am_cpu.h.patch 1 hunk (6ed2ace8...);
+       the identity script gains R0586's layer, applied last. CS7 PASS (14 units, 26 headers). They must be re-cut in any commit that edits one of the three files.
+  14.5 Rebuilt (Release flags as before), ctest prefetch_queue|pq_sweep|cpu_|dispatch: 123 of 123 PASS.

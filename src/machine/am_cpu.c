@@ -38,9 +38,11 @@ static void dispatch_index_build(void);
 #define AM_CPU_PQ_STEP  0x80u   /* inside a step, nothing has invalidated the queue yet */
 
 /* A held word is read only where the address resolves to a storage class (chip RAM, slow RAM, ROM): the untimed accessor is not free of
- * side effects for a custom register or a CIA (spec section 2, Gate 2 change 7). The class is am_memory_storage_read16's own acceptance
- * (the map's one spelling, am_memory.c's window table; the overlay maps storage to storage, so the class does not depend on it); the
- * VALUE is am_memory_prefetch_read16's, overlay-aware, the accessor the opcode consume used before R0586. Odd: nothing held. */
+ * side effects for a custom register or a CIA (spec section 2, Gate 2 change 7). The class is the untimed storage word read's own
+ * acceptance, its STATUS only, its value never used (the map's one spelling, am_memory.c's window table; the overlay maps storage to
+ * storage, so the class does not depend on it): the one storage call ADR-0015 D13(i) allows in this file, by ADR-0035 A1's Text 4 as
+ * extended 2026-12-12 (his "a: permetto quella sola chiamata (Recommended)"; tests/check_bus_discipline.sh check (1) pins this function
+ * whole). The VALUE is am_memory_prefetch_read16's, overlay-aware, the accessor the opcode consume used before R0586. Odd: nothing held. */
 static int pq_peek(const am_memory_t *memory, uint32_t address, uint16_t *out_word)
 {
     uint16_t unused;
