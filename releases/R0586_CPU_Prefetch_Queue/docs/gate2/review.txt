@@ -1,0 +1,263 @@
+R0586 GATE 2 - ARCHITECTURE REVIEW (blind, escalated). 2026-12-12.
+
+MODEL AND EFFORT (Gate Model Policy, rule 14; stated from the settings files, not assumed)
+  Model actually in force for this review: Opus 5.5 (claude-opus-5-5), through the gate-architecture-review subagent (frontmatter model: opus).
+  Effort configured: HIGH, not Max. ~/.claude/settings.json carries modelSettings."claude-opus-5-5".effortLevel = "high"; the repository's
+  .claude/settings.json carries no model pin and no effort key. The Machine Timing design-phase override (Fable, Max) is CLOSED (CLAUDE.md) and
+  does not apply. No fallback was observed in this invocation. The escalation itself (rule 13: new CPU state IRD/IRC) was decided once at
+  Gate 0 (docs/gate0/t4_dependency_cost.txt section 4) and is not re-litigated here.
+
+SCOPE OF WHAT WAS READ
+  Release Document; specs/spec.md, order_table.md, reference_correction_plan.md, goldens_plan.md; docs/gate1/ (adr_amendments, citation_check,
+  register_row, ratification_questions); docs/gate0/ (t1-t4, risposta.txt, risposte_seguito.txt, the domande and checks, evidence/pf_exposure.tsv,
+  pf_hit_sites.txt). Manifest v2.2 2.3.1, 4.1, 4.4, 6.3-6.5, 7.2, 7.3 (v2.x order: Historical Fidelity, Architectural Correctness, Performance,
+  Maintainability, Reproducibility, Convenience; scanline determinism above all). ADR-0035, ADR-0013 D5 and Consequences, ADR-0023 A1 (via the plan),
+  ADR-0065 D1/D2 and scope line, ADR-0011 A1 (R-AE-PREFETCH), ADR-0015 D13(i) as encoded in tests/check_bus_discipline.sh, ADR-0069 D2 as encoded in
+  tests/check_hash_coverage.sh, REFERENCE_SCOPE row 0035. GATE0_RESEARCH_PROTOCOL.md. R0425's design note and its git history (commits 480185e6,
+  950a892a, 7984624d); R0457's record; tests/mcl68/mcl68_run.c; tests/check_vecmem_wraps.sh; R0585's gate3_record.txt section 11b; the games
+  campaign record pass2_C2.txt section 4 (branch research-games-campaign). The code at the worktree tip (base main 9ebca7a5): am_cpu.c dispatch and
+  tail (:56056-56266), handle_reset/handle_stop (:51657-51735), am_memory.c am_memory_prefetch_read16 / path_word_read / timed_byte_read, am_machine.c
+  line_barrier (:1576-1640) and the step (:470-560, :905-932), tools/board_compare.sh step 5.
+  Emulator sources re-read by me at both pins (hashes re-taken and equal to order_table.md section 0: MoiraExec bdb4a70c..., MoiraDataflow 7189fe7a...,
+  gencpu.cpp 4f225c7f...). No emulator was run; no ROM or ADF was read.
+
+=====================================================================================================================================================
+1. WHAT IS GENUINELY NEW
+=====================================================================================================================================================
+  (a) CPU state that persists between instructions: two held words and their address (pq_pc, pq_w[2], pq_valid) in am_cpu_t, in BOTH trees.
+      Level 1 (ADR-0035 D1 annotation, Consequences "No new am_cpu_t state") was deliberately stateless; this reverses that decision for the VALUE half.
+  (b) A second, untimed VALUE path beside the timed bus path: the opcode already took its value from am_memory_prefetch_read16 (ADR-0035's one
+      amendment to ADR-0015 D13(i)); R0586 extends that to extension word 1 (the timed read stays, its returned value is replaced) and to the dispatch
+      and tail snapshots of [A] and [B].
+  (c) A per-opcode classification (the {pq_row, L} data) derived in the dispatch index and coupled to every handler's own pc advance.
+  (d) A Frozen Reference correction (the twelfth) whose ground is a declared convention, not a primary statement (Manifest 2.3.1 reading, his call).
+  Not new: bus placement (ADR-0035 level 1 stays, see section 3), the scanline process structure, the HAL.
+
+=====================================================================================================================================================
+2. THE ORDER TABLE (checklist item 1) - re-read at both pins
+=====================================================================================================================================================
+  Every row sampled is RIGHT at both pins:
+  - NOT.W to memory (W07): WinUAE case i_NOT gencpu.cpp:6193-6227: fill_prefetch_next_after (:6214 long, :6220 B/W) precedes genastore_rev (:6226).
+    Moira execNegEa :4724-4740: prefetch<C,POLL>() then writeOp<...,REVERSE>. np before: [A] and [B] held. Confirmed.
+  - MOVE to -(An) (W16): gencpu.cpp the Apdi branch, fill_prefetch_next_after (:6625/:6632/:6637) BEFORE genastore_2 (:6707/:6709); Moira execMove4
+    :2841-2905, prefetch :2872 before writeM :2887. Confirmed.
+  - CLR (W09): gencpu.cpp:6116-6146 cpu_level 0: fill_prefetch_next_after before genastore_rev; Moira execClr :1746-1771 prefetch then writeOp. Confirmed.
+  - TAS (W14): gencpu.cpp:9152-9172 store then fill_prefetch_next; Moira execTasEa :5429-5450 writeOp then prefetch. np after: [A] held, [B] new. Confirmed.
+  - MOVE.L Dn,(xxx).L (W15): dualprefetch (:6515) is false for a Dreg source; gen_nextilong2's non-NOREFILL path consumes both address words with a
+    refill each, so [A] enters IRC before the store; fill_prefetch_next_t after the store. Moira execMove8's register branch: writeOp (two readExt) then
+    prefetch. [A] held, [B] new. Confirmed. W17 (memory source): GF_NOREFILL (:6571) leaves IRC = the low address word, fill_prefetch_full_000 after the
+    store; Moira's isMemMode branch writeM then readExt then prefetch. Both new. Confirmed.
+  - ADDX.L to memory (W05): genastore_2 store_dir 2 (:4134 write a+2, :4140-4143 fill_prefetch_next_after, :4148 write a); Moira execAddxEa :628-630.
+    np between. Confirmed.
+  - JSR (D1): WinUAE :7545 fill_prefetch_1(0) (target word) before the stores :7568-7574; Moira execJsr push :2481 then read(ea) :2486, prefetch :2487.
+    The disagreement is real and correctly stated.
+  - MOVE to SR (D2): WinUAE fill_prefetch_full_ntx (both re-read); Moira execMoveToSr :3841-3856 setSR, dummy read pc+2, prefetch (IRD := held IRC).
+    The disagreement is real, BUT its stated effect is wrong (required change 14).
+  - Also spot-checked: LINK (W22: displacement consumed by readI before the push, [A] held), PEA (W20/W21), MOVE from SR (W13), Dbcc (uses queue.irc for
+    the displacement: the KQ1 mechanism).
+  Completeness: I enumerated the 68000's memory-writing forms (arithmetic/logic to <ea>, ADDX/SUBX/ABCD/SBCD, NEG/NEGX/NOT/NBCD/CLR/Scc, memory shifts,
+  bit ops, MOVE from SR, TAS, MOVE all destinations, MOVEM, MOVEP, PEA, LINK, BSR, JSR, every exception frame). No writing form is missing.
+  Two defects in the table's TEXT (not its data): section 0 says the [A] exception is "the dual-refill MOVE (row W22)" - it is W17 (W22 is LINK);
+  and the table's emulators are presented as two agreeing voices without the independence evaluation the protocol requires (change 16).
+
+=====================================================================================================================================================
+3. ARCHITECTURAL BOUNDARIES, PRIORITY ORDER, DETERMINISM
+=====================================================================================================================================================
+  Priority order (Manifest v2.2 7.3; scanline determinism above it): Historical Fidelity is served (AHRM node000C and node02E3 establish the kind; the
+  order is declared convention CC-51 under his 6.4 waiver - honestly graded). Architectural Correctness: sound in shape, with the defects listed below.
+  Performance: bounded if the hot path stays one branch; the +3 % bench rule stands (T-P14) but the spec names no action on a breach (change 19).
+  Scanline determinism (4.4): the queue is CPU state written and read only inside the bus process in program order; deterministic. It is NOT yet covered
+  by the barrier hash, which the project's own determinism instrument requires (change 3).
+  - Layer Responsibility / No Leakage / HAL: untouched. Nothing reaches src/hal.
+  - State Ownership (15.6): Q is written only in am_cpu.c. The invalidating events live in four CPU primitives (am_cpu_raise_exception,
+    am_cpu_raise_address_error, am_cpu_request_autovector_interrupt, am_cpu_take_trace) plus handlers; the spec does not say where (change 5).
+  - Component Isolation: F1 keeps am_memory.c untouched; F2 is rightly rejected (shared multi-master path). Agree with F1.
+  - No Hidden Coupling: the derived L per opcode must equal each handler's own pc advance; nothing checks it (change 15).
+  - Bus placement stays at ADR-0035 level 1: confirmed in principle - the tail read (am_cpu.c:56245-56247) is unchanged, snapshots are untimed, the
+    extension-word-1 bus read still happens. But extending the untimed VALUE path is a further amendment of ADR-0015 D13(i), which ADR-0035 amended
+    "for ONE access, the OPCODE fetch" (check_bus_discipline.sh:76); it must be named (change 13).
+  - Oracle epsilon = 0: catches a one-sided error (both trees must carry the patch; T-P13 and check_r0586_twins.sh). It cannot catch a shared error;
+    the rule itself is covered only by T-P1..T-P12 against the table and by 3 goldens. The 32 non-golden titles of the 35-title set are NOT covered
+    against behaviour change (change 10).
+
+=====================================================================================================================================================
+4. FINDINGS (each is referenced by a required change in section 7)
+=====================================================================================================================================================
+  F1 [semantic] The "optimization permitted" (spec section 3, store a word only if it differs from a fresh peek; T-P12 "observationally equal") is FALSE.
+     (i) The AHRM ColdReboot shape the spec itself cites (node02E3: subq.l #2,a0 / reset / jmp (a0)): at subq's tail the JMP word equals memory and is
+     not stored; the machine then consumes RESET's pulse between instructions (handle_reset sets reset_line; the machine resets the CIAs and re-derives
+     OVL), and the JMP's dispatch peeks the NEW map. The full form holds it. T-P7 would fail under the optimized form.
+     (ii) DMA: the machine charges the instruction's cell at the boundary AFTER am_cpu_execute_instruction returns (am_machine.c:928,
+     am_bus_instruction_boundary), so colour clocks - and DMA writes - can elapse between the tail peek and the next dispatch. The two forms then differ.
+     The same flaw is in spec section 4's flow row: "read fresh NOW ... or on demand: the same value" is not the same value under DMA or a reset pulse.
+  F2 [semantic] The tail formula (spec section 4) sets pq_w[0] = A_s for every "writing form"; W17 (MOVE memory,(xxx).L, "dual after") must take [A]
+     NEW. The formula as written implements W17 wrongly; only mutant M9 would notice.
+  F3 [blocking for Gate 3] Hash coverage: tests/check_hash_coverage.sh (ADR-0069 D2) requires every am_cpu_t member to be hashed in line_barrier or
+     excluded by name with a reason. The spec adds three members and never says which. R0565's precedent hashed its new CPU fields in group 2
+     (am_machine.c:1619). Consequences unstated: the barrier stream and the board's fold (board_compare.sh step 5 folds the barrier hashes) change for
+     every title; the R0585-lesson measurement and the "rule absent" injection must then use a build with the SAME hash layout and the rule disabled,
+     otherwise the separation at field 0 is the hash layout, not the rule.
+  F4 T-P9 conflates two things. An Address Error on an operand is an architectural exception entry (status AM_OK) and must INVALIDATE Q (spec event
+     table); "failure" in the untouched-on-failure contract is status != AM_OK (ADR-0015 D6's retried step). T-P9 as written asserts the wrong outcome.
+  F5 The mechanism by which the tail learns that a flow change or an exception happened is unspecified. The address check makes most cases harmless,
+     but not a TRAP or an implicit exception whose vector equals P+L (the "trap into the next instruction for supervisor mode" idiom), nor the success-
+     only condition when a primitive returns != AM_OK after invalidating.
+  F6 F1's coverage is under-stated. The code has 515 read16 sites at cpu->pc + 2u, 142 read32 sites at cpu->pc + 2u (extension word 1 is the HIGH half),
+     66+18 read16 and 20+6 read32 at pc+4/+6, and 7 reads through ext_pc (which equals P+2 when a MOVE source has no extension word). The "601 sites"
+     figure is stale (774 inline extension reads). The helper's signature (a 16-bit value) does not cover the read32 class. STOP's immediate
+     (am_cpu.c:51713, am_memory_prefetch_read16 at pc+2) is extension word 1 too and is excluded without a reason, contrary to "every form as the
+     emulators".
+  F7 "Peek: no side effect" (spec section 2) is not true of am_memory_prefetch_read16 for every address: path_word_read with timed=1 dispatches to
+     custom_read_word (a byte read of $088/$089 strobes COPJMP, R0411) and to the CIA path (timed_byte_read refreshes sense lines before a PRA read;
+     R0561's lazy CIA), and am_memory.c differs between the two trees. The new peeks at P+L and P+L+2 extend this beyond the opcode address.
+  F8 Spec section 4, Trace row: "RoboCop 3's chain runs under it" is wrong. pass2_C2.txt section 4: the 16-link chain at $8D6A..$8D8A runs BEFORE
+     SR <- $A700 sets T; the trace-decrypt phase follows, and it NEEDS the invalidation at trace entry (the handler EORs the word at the stacked PC and
+     RTE must refetch it). As written, the sentence implies the fix could not work.
+  F9 The overlay history (checklist item 3) can and must be resolved from the record at Gate 1, not left as an open risk to him:
+     - R0425's stored lookahead (commit 950a892a) read the cold opcode through am_memory_storage_read16, the storage sextet that does NOT honour the
+       overlay (R0357/U10) and that the flat-memory harness did not wrap;
+     - MCL68 runs on vecmem's flat 24-bit array (mcl68_run.c header, "WHY FLAT MEMORY"); am_memory_set_overlay is exempt from the wrap
+       (check_vecmem_wraps.sh EXEMPT): a real overlay dismissal cannot exist inside MCL68;
+     - R0457 found that MCL68 read opcodes from the A500 map instead of the image from R0425 on, and that every MCL68 PASS from R0425 to R0457 was
+       vacuous.
+     So ADR-0035 D1's "MCL68 exposed a divergence across an overlay dismissal" was an accessor/harness artefact, not evidence about held words. R0586's
+     cold path is am_memory_prefetch_read16 (overlay-aware, wrapped since R0457): the R0425 failure cannot recur by construction. Gate 3's MCL68 run
+     remains a confirmation, not an open question. Q2 currently presents an explained artefact as an unexplained risk.
+     Also: Kickstart 1.3's OVL-clear code at ROM offset $100 executes at $FC0100 (AM_MEMORY_ROM_BASE = 0xFC0000, am_memory.h:156), not "$F80100";
+     the conclusion (outside $0-$7FFFF) stands.
+  F10 The full-form queue changes DMA visibility for EVERY instruction, not only the CPU's own write: a DMA write into P+L/P+L+2 after the tail peek
+     (and, for writing forms, after the dispatch snapshot) is no longer seen. Gate 0's probe explicitly did not count DMA writes (t3 section 2), so the
+     goldens prediction ("unchanged") does not cover this class. R-PQ-DMA names only one direction (snapshot earlier than the hardware's np); the other
+     direction (tail peek later than the hardware's np, for non-writing forms) is unnamed.
+  F11 The 35-title regression with the Oracle cannot see a shared behaviour change; goldens exist for 3 titles. Gate 1 decoded writers for 6 of the 14
+     titles with [B] exposure (Bubble Bobble 1,855, First Samurai 265, Live and Let Die 92, Desert Strike, R-Type II, Dan Dare III, Giana, Bomb Jack not
+     decoded). A behaviour change on those would pass every planned check.
+  F12 Sitting (checklist item 7): the R0585 lesson is carried correctly in method (first difference in the board-compared fold, then a margin). But
+     section 9.5 lists "the overlay row" and "a wrong Q on reset" among failures to be shown distinguishable on the PC before delivery: by the spec's
+     own section 7 (Kickstart's OVL clear is in ROM-high) neither can show on a Spooky or KQ1 row. The margin is unnamed (R0585 used +50 %).
+  F13 R-AE-PREFETCH's own trigger (ADR-0011 A1: "the prefetch queue's level-2 work (ADR-0035), or an admitted source") fires with R0586; the register
+     draft says only "stays open". The decision to keep it open is his to see, with a reason.
+  F14 D2's stated effect is wrong. For ANDI/ORI/EORI to SR/CCR (always an immediate) and MOVE <ea>,SR/CCR with an extension word, the word after the
+     instruction is read into IRC INSIDE the SR instruction (when its last extension word is consumed), after any write by the previous instruction and
+     with no write of its own between: WinUAE's re-read and Moira's held IRC return the SAME value. The two options differ only for MOVE <ea>,SR/CCR with
+     no extension word (Dn, (An), (An)+, -(An)), whose following word was fetched by the previous instruction. RoboCop 3's "SR <- $A700" is, on the record,
+     an immediate; if it is MOVE #$A700,SR the choice is moot for that title. order_table D2 ("not academic for that title") and Q5 ("La catena di
+     RoboCop 3 finisce con SR <- $A700") mislead.
+  F15 Family B (GATE0_RESEARCH_PROTOCOL, the admission's own term "their independence is not presumed"): Moira's Move4 (:2849-2857) and Move8
+     (:3065-3075) quote pasti.fxatari.com/68kdocs/68kPrefetch.html verbatim, and WinUAE's i_MOVE header (:6426-6434) states the same three special
+     classes. The two "agreeing" emulators share an upstream community document; the record never evaluates this and never dispositions that document
+     (Family A-ii). Meanwhile Gate 0 itself called SingleStepTests/m68000 "the decisive instrument for the order rule" (t3 section 4); R0367 records it
+     as generated from MAME's MICROCODED core - the decapped-microcode lineage t1 says is "not in hand" - and the project already has
+     tools/fetch_vectors.sh and the am68k_vectors harness. Q7 recommends not fetching it, with a reason that does not engage either fact.
+  F16 Q3 attributes to him words he did not write ("Hai messo...", "Hai scritto..."): they were the text of OUR option b (domande_seguito_v2.txt). It also
+     says the TAS/MOVE [A] case is "non misurato": Gate 0's probe measured [A] exposure on all 35 titles plus the acceptance set and found 0 everywhere
+     except RoboCop 3 (pf_exposure.tsv, column next_opcode_word). And its point (2) says "TUTTE le forme che scrivono, ... MOVE comprese", which
+     contradicts point (1) (W17 takes [A] new).
+  F17 Q6 omits the caveat R0585's own 2.3.1 question carried (risposte_ratifica.txt Q2: "il vantaggio pratico (far confrontare ... all'Oracle) e'
+     proprio il motivo che il 2.3.1 esclude"), while presenting the Oracle failing without a patch as the consequence of refusal.
+  F18 Harness contamination: with the full form every instruction leaves Q valid. Any harness that reuses one am_cpu_t across independent programs
+     (am68k_vectors' 300,000 cases, am68k_frames, host suites that reseed memory and set cpu->pc between steps) can dispatch a held word from the PREVIOUS
+     case whenever the new pc equals the old pq_pc. The spec lists am68k_vectors as "expected NOT to flip" without this; R0457's vacuous-pass history is
+     the warning.
+  F19 Cross-references wrong: order_table section 1 "(Q3 and Q4)" -> Q3 only; section 2 D1 "Q3" -> Q4, D2 "His Q4" -> Q5; reference_correction_plan
+     "Q5", "Q5 b" and adr_amendments A1.4 "Q5" -> Q6; order_table preamble "the table-driven test (spec section 8, T-P10)" -> T-P3; order_table
+     section 0 "row W22" -> W17.
+  F20 The AHRM full-corpus sweep is not shown in the record (A-i/A-ii). I ran it (LC_ALL=C /bin/grep -a -l -i over /home/francesco/ahrm_adcd21/txt):
+     "prefetch" -> node000C, node02E3; "pre-fetch", "self-modif", "decrypt" -> node000C only. The record's two nodes are complete; the sweep must be in it.
+
+  What is RIGHT and should not change: the value-only scope; two words; the L == 2 propagation (it is the chain); exception, trace, interrupt and reset
+  invalidation (and the trace-decrypt phase depends on it); the RESET instruction keeping the held word (node02E3); "no special case" for the overlay;
+  F1 over F2; the base-plus-patch plan; goldens as Gate 3's first measurement of the changed machine with STOP (goldens_plan section 2 and 3: a changed
+  line stops, nothing is regenerated without his word - checklist item 5 satisfied); fail-first on a scratch base; the amendment-with-note rule for other
+  releases' assertions; the two corrections reported to him in Q3 are substantively CORRECT (checklist item 2).
+
+=====================================================================================================================================================
+5. ADR DETERMINATION (Manifest 7.5)
+=====================================================================================================================================================
+  No new ADR. ADR-0035 is "the prefetch queue"; its Decision 7 and Alternatives name level 2 as the deferred work and its Future Implications say level 2
+  "plugs into the same seam". An amendment (A1) in the amended document is this project's convention (R0585 amended ADR-0027 the same way). A new ADR
+  would split one mechanism's decisions across two records. But the amendment set is incomplete; besides ADR-0035 A1 and the ADR-0013 D5 annotation:
+  - ADR-0015 D13(i): annotate (F-path for extension word 1 and the snapshots; bus cost unchanged) and update check_bus_discipline.sh's comment/echo;
+  - ADR-0035 D1's annotation: the overlay/MCL68 rationale corrected by the record (F9), annotated not rewritten;
+  - ADR-0065 scope line ("its 619 bus-coupled sites untouched"): annotate that the sites' timing is untouched and the value change is identical in both
+    trees (D1's identity holds);
+  - ADR-0069 D2: no amendment if the members are hashed (it is the rule applied); an exclusion would need its reason in the HASH-EXCLUSIONS table;
+  - REFERENCE_SCOPE row 0035: re-read ("queue state carries" is now literal).
+
+=====================================================================================================================================================
+6. SCOPE AND SMALLEST CORRECT CHANGE (checklist item 10)
+=====================================================================================================================================================
+  "Every form as the emulators" is kept to exactly that, with one extra and one gap: the extra is the pq_pc address check (a safety net, harmless,
+  keep); the gap is STOP's immediate (F6). The full form's DMA-visibility change (F10) is "as the emulators" in kind (they hold words read at np), but it
+  is a behaviour change outside the order table and must be measured, not assumed. Nothing sends the release back to Gate 0: his four answers hold.
+
+=====================================================================================================================================================
+7. VERDICT: PASS WITH CHANGES (a recommendation for Francesco's approval; Gate 2 does not approve the release forward)
+=====================================================================================================================================================
+  Changes marked [S] alter the specification's semantics; after they are applied, the revised spec sections and the revised questions go to a short
+  Gate 2 confirmation read (on Opus) and then to the fresh question check (his standing rule) BEFORE he ratifies. The others are corrections.
+
+  1. [S] specs/spec.md section 3 and T-P12: DELETE the "optimization permitted" and T-P12. Fix the store-everything form normatively. State, in
+     section 4's flow row, that the target's words are read at ONE named point (recommended: on demand at the target's dispatch, pq_valid = 0), and
+     delete "the same value". Reason: F1 (ColdReboot shape, the boundary charge at am_machine.c:928).
+  2. [S] specs/spec.md section 4, the sequential-tail row: add the explicit "dual after" branch: for W17, pq_w[0] = fresh peek at P+L taken after the
+     write. Keep M9.
+  3. [S] specs/spec.md section 3 (new paragraph) and section 9: decide the three members' place in line_barrier (recommended: hashed in group 2 after
+     trace_pending, R0565's precedent, so check_hash_coverage.sh passes and the determinism instrument covers the queue). State the consequences: the
+     barrier stream and board fold change for every title; barrier pins regenerated only after the Oracle passes (R0563 G2 C-5); the "rule absent"
+     injection and the first-difference measurement of section 9.1 use a build of THIS release with the rule disabled (same struct, same hash), never the
+     base. Add check_hash_coverage.sh and the barrier pins to section 8's flip list. reference_correction_plan.md section 4 already keeps the hash out of
+     the Reference; say so explicitly.
+  4. specs/spec.md section 8, T-P9: split into T-P9a (a step returning status != AM_OK, ADR-0015 D6: Q byte-identical) and T-P9b (an Address Error on an
+     operand: exception entry, Q invalidated, the handler's first word read fresh). Mutant M7 targets T-P9a; add a mutant for T-P9b.
+  5. [S] specs/spec.md section 4: specify where invalidation happens: in am_cpu_raise_exception, am_cpu_raise_address_error,
+     am_cpu_request_autovector_interrupt and am_cpu_take_trace on their success path only, and in the flow handlers; the dispatcher's tail applies the
+     sequential rule only when no invalidation happened in this step (a per-step flag or equivalent), never by comparing the new pc with P+L. Add a T-P6
+     case: TRAP whose vector points to P+L.
+  6. specs/spec.md section 5 and adr_amendments A1.3 D3: correct the site census (515 read16 and 142 read32 at pc+2, 66/18 read16 and 20/6 read32 at
+     pc+4/+6, 7 via ext_pc: 774); specify the read32 variant (the HIGH half is pq_w[1]); require the helper at every inline extension read with a run-time
+     address test (addr == P+2 and pq_pc == P), not a literal-grep subset; T-P10 covers read32 and ext_pc sites. Apply the same value rule to STOP's
+     immediate (am_cpu.c:51713) or state a reason for the exception; correct spec section 4's STOP row accordingly.
+  7. specs/spec.md section 2 ("Peek") and section 4: withdraw "no side effect" as a general claim; require the snapshot and tail peeks only where the
+     address resolves to a storage class (chip, slow, ROM), and for any other class fall back to today's behaviour (not held). Gate 3 shows the classes.
+  8. specs/spec.md section 4, Trace row: replace "RoboCop 3's chain runs under it" with the record (pass2_C2.txt section 4): the chain precedes
+     SR <- $A700; the trace-decrypt phase after it relies on the invalidation at trace entry. Make T-P6's trace case this shape.
+  9. specs/spec.md section 7, adr_amendments A1.5, ratification Q2: replace the "unexplained MCL68 divergence" with the record (F9: 950a892a's cold path
+     through am_memory_storage_read16; MCL68's flat memory and the set_overlay wrap exemption; R0457's vacuous-pass finding). Gate 3's MCL68 run stays as
+     a confirmation. Correct "$F80100" to "$FC0100" (and "codice di spegnimento" to "il codice che toglie l'overlay") in spec section 7 and Q2.
+  10. [S] specs/goldens_plan.md section 2 and spec section 12 step 5: extend the base comparison (goldens_plan 2.3) to ALL 35 titles plus KQ1 and
+     RoboCop 3: the corrected machine against the base's machine, F lines; and the held-differs-from-memory counter (goldens_plan section 4) on all of
+     them, with the first field. Any title other than KQ1 and RoboCop 3 whose F lines change is reported to him before Gate 4, decomposed as section 3
+     says. Add a DMA counter: the times a word held in Q was written by DMA before its consume (the class Gate 0's probe excluded).
+  11. specs/spec.md section 9: name the margin (+50 %, R0585's); in 9.5 state for each foreseen failure whether the sitting rows can distinguish it; the
+     overlay alternative and a wrong Q at reset are host-only (T-P7, T-P8, M5) and must be listed as NOT sitting-detectable.
+  12. docs/gate1/register_row.txt: R-PQ-DMA names both directions (the dispatch snapshot earlier than the hardware's np; the tail peek later than it);
+     R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR: state that R-AE-PREFETCH's trigger names this work and why it stays open (fault composition is outside the value
+     half he chose; no title needs it), and put that decision to him in Q8's text.
+  13. docs/gate1/adr_amendments.txt: add the annotations of section 5 (ADR-0015 D13(i) with the check_bus_discipline.sh comment change; ADR-0035 D1's
+     annotation per change 9; ADR-0065's scope line; REFERENCE_SCOPE row 0035). Name them in Q1.
+  14. specs/order_table.md section 2 D2 and ratification Q5: state the effect correctly (F14): identical value for every ANDI/ORI/EORI to SR/CCR and for
+     MOVE to SR/CCR with an extension word; a difference only for MOVE <ea>,SR/CCR from Dn/(An)/(An)+/-(An). Give RoboCop 3's SR instruction's encoding
+     from the record (or say it is not known); if it is an immediate, Q5 says the choice does not touch RoboCop 3. Keep (a) Recommended (UM p.6-3).
+  15. specs/spec.md section 8: add T-P15, the derived L equals each handler's own pc advance for every opcode with a pq_row (the sweep over the dispatch
+     index); and mutants M12 (exception/interrupt/trace entry keeps Q), M13 (the RESET instruction clears Q), M14 ([A] taken after the write on np-after
+     rows: the Q3 (b) reading), M15 (L off by two on one row).
+  16. specs/order_table.md section 0, adr_amendments A1.2, ratification Q1: add the independence evaluation (F15): Moira cites the 68kPrefetch document
+     at Move4/Move8, WinUAE's MOVE header states the same classes; the agreement is not two independent voices. Disposition that document (not admitted,
+     not read, the common upstream). Record the AHRM sweep of F20 in docs/gate1/citation_check.txt.
+  17. ratification Q7: change the Recommended to (b) "Scaricale per il Gate 3" (only the files of the writing forms, through tools/fetch_vectors.sh;
+     never committed; a disagreement is a question for him, R0367's rule), and give the reason: Gate 0 called this corpus the decisive instrument; it
+     comes from MAME's microcoded core, a lineage independent of the document both emulators follow. If Gate 1 keeps (a), the question must state those
+     two facts and why they do not weigh.
+  18. ratification Q3: rewrite (F16): "La descrizione dell'opzione b che ti ho dato diceva ..." (our wording, not his); state that Gate 0's probe found
+     ZERO writes to the next opcode in all 35 titles and the acceptance set (RoboCop 3 alone has one); point (2) says "tutte tranne MOVE da memoria verso
+     (xxx).L, punto 1". Same correction in the Release Document's "Findings that change his Gate 0 framing" and order_table section 1 ("against his Gate
+     0 wording" -> "against the option text he was given").
+  19. ratification Q6: add R0585's caveat sentence (the Oracle convenience is the motive 2.3.1 excludes). spec section 8 T-P14: state the action if the
+     bench exceeds +3 % (stop and report, as R0584 did).
+  20. specs/spec.md section 8 flip list: add harness contamination (F18): am68k_vectors, am68k_frames and any host suite that reseeds memory or sets
+     cpu->pc between steps reset Q per case (test-side only; am_cpu_reset or pq_valid = 0 through the harness, never a src/ change for a test). The
+     vectors' "expected NOT to flip" becomes a measurement against R0457's ALL FIVE figures when the corpus is fetched.
+  21. Fix every cross-reference listed in F19.
+
+  Nothing above sends the release back to Gate 0. Final approval rests with Francesco; this verdict is a recommendation for his approval.
