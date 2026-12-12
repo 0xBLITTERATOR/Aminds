@@ -1,0 +1,10 @@
+R0586 Gate 3 - the verify target (cmake --build <cand> --target verify -j3; under flock -x /home/francesco/aminds-build/.timing.lock, nice -n 19,
+TMPDIR=/home/francesco/aminds-build/tmp; every generated verify command line naming R0586 passed sh -n first). Logs in /home/francesco/aminds-build/r0586-g3/ (scratch).
+run 1 (be2d7186's predecessor): rc 2 after 55 s, 27,643 [PASS] lines; stopped at R0462's suite: "sizeof(am_machine_t) is 1,486,096 ..." FAILED - a measured figure
+       moved by the ratified change (am_cpu_t 100 -> 112, am_machine_t 1,486,096 -> 1,486,112); amended where it lives (record section 15). Cause A.
+run 2 (be2d7186): rc 2 after 57 s, 28,711 [PASS] lines; stopped at R0563's T13 ("the machine-form sweep reached 0 offsets ..."): harness contamination
+       (spec section 8 change 20), fixed test-side (record section 17). Cause B, different from A (the two-failures rule: different causes fixed in turn).
+then the full host ctest once (record section 18): the frozen-view layer in four readers, RB5's identity file, the barrier pins (after the serial Oracle), and
+       timing-under-load failures that passed alone.
+run 3 (2f6ad477): rc 0 after 5,787 s, 39,491 [PASS] lines, 0 [FAIL] lines. R0586's own steps: T-P1..T-P9b and T-P5j in both trees, T-P10/T-P15 in both trees,
+       T-TWINS, T-REFGUARD, T-BUSDISC ("R0586 BUS DISCIPLINE ALLOWANCE: PASS (F1, F2, G0, G1-G8 as expected)"); R0541 T-WAKE-LAT real p90 500 ns (threshold 550).

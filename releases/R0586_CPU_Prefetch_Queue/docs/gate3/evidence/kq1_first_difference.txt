@@ -1,0 +1,26 @@
+R0586 Gate 3 - WHERE THE RULE-ABSENT MACHINE FIRST DIFFERS ON KING'S QUEST I (spec section 9 step 1; R0585's lesson carried), 2026-12-12.
+King's Quest I (/home/francesco/Amiga_Floppy/Kq.adf, read in place), NO input (the board row's scenario), 2000 fields. Three machines, all refexport_new:
+  absent = THIS release with the rule disabled (patch_count_r0586.py absent: the queue FILLED exactly as in the corrected machine, NEVER CONSUMED), build absent2-build;
+  new    = the corrected machine (cand, be2d7186's machine source);   base = R0585's machine (9ebca7a5), for the F lines only (its barrier hash lacks the three members).
+Scratch script /home/francesco/aminds-build/r0586-g3/kq1/measure.sh (not committed); the fold is `oracle barriers --fold-fields` of each run's --barriers file, compared
+per field on the five quantities tools/board_compare.sh step 5 compares (line index = field, frame, serial, barriers count, fold).
+
+(1) no script (no input at all):
+folds: absent 2000 new 2000
+first differing fold line: absent [869 869 271894 313 ec873e5dfccc9d8d] new [869 869 271894 313 4545737c4eaf71b0]
+fold lines differing: 1131
+F lines absent!=new: 1129, first: < F 871 da094571b9e35cb9 956ec86cbdba41a3 1110 313 0
+F lines base!=new:   1129, first: < F 871 da094571b9e35cb9 956ec86cbdba41a3 1110 313 0
+    absent vs base, F lines differing: 0 (the rule-absent build equals R0585's machine in every F line over 2000 fields)
+    the folds around the first difference (field frame serial barriers fold):
+      new    867 867 271268 313 b2116a78a3a60a3e | 868 868 271581 313 b909da3da4f44faa | 869 869 271894 313 4545737c4eaf71b0
+      absent 867 867 271268 313 b2116a78a3a60a3e | 868 868 271581 313 b909da3da4f44faa | 869 869 271894 313 ec873e5dfccc9d8d
+(2) the board's own idle records as the replay's script (the [BI] lines of R0558's committed H capture before field 1400: 3,828 records, "mouse btn 0" and "pad status 1",
+    what a USB mouse left plugged in posts), 1400 fields:
+    first differing fold line: absent [869 869 271894 313 683b38e7aee1a6bd] new [869 869 271894 313 783bcca61377ef6b]
+
+READING: the rule-absent machine first differs from the corrected one in the board's compared quantities at FIELD 869 (the fold only; frame, serial and barriers count
+equal), with or without the idle records; the F lines first differ at field 871 (the same field against R0585's machine). The base's System Request ("Software error - task
+held"), seen on frames every 20 fields (refexport_new --frames, scratch): field 860 the AmigaDOS window, field 880 the requester drawn (its buttons by 900); the
+corrected machine at 900 the AmigaDOS window, at 1000 a black screen with the pointer (the game loading). His note said about 883. FIRST_DIFF_FIELD = 869; MIN_FIELDS = ceil(869 x 1.5) = 1304 (read_h_kq1_r0586.py). The injection run (inject_sitting.txt, X1) shows the rule-absent
+machine differs first at exactly 869 when the comparison is made at exactly 1304 fields.

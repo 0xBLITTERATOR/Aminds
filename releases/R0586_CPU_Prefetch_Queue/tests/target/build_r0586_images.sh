@@ -109,7 +109,7 @@ if [ -f "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" ] && [ "$(sha256sum "${CCK_BASE_D
     S="${B}/build-r0586-shipped"
     bash "${T}/releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh" --img "${S}/kernel8.img" "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" "${S}/aminds_rpi4_boot.elf" > "${OUT}/cck_shipped_vs_r0585base.txt" 2>&1
     echo "  [INFO] check_cck_structure.sh strict, the shipped image against R0585's F ELF: rc $?$(tail -1 "${OUT}/cck_shipped_vs_r0585base.txt")"
-R85ELF="${CCK_R0585_ELF:-/home/francesco/aminds-build/r0585-g3/images/out.build/build-r0586-shipped/aminds_rpi4_boot.elf}"
+R85ELF="${CCK_R0585_ELF:-/home/francesco/aminds-build/r0585-g3/images/out.build/build-r0585-shipped/aminds_rpi4_boot.elf}"   # R0586 Gate 3: was build-r0586-shipped (a test-authoring slip, found on reading before the run)
 if [ -f "${R85ELF}" ] && [ -f "${B}/build-r0586-shipped/kernel8.img" ]; then
     bash "${T}/releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh" --img "${B}/build-r0586-shipped/kernel8.img" "${R85ELF}" "${B}/build-r0586-shipped/aminds_rpi4_boot.elf" > "${OUT}/cck_shipped_vs_r0585.txt" 2>&1
     echo "  [INFO] check_cck_structure.sh strict, the shipped image against R0585's shipped ELF ($(sha256sum "${R85ELF}" | cut -c1-12)...), information only: rc $?$(tail -1 "${OUT}/cck_shipped_vs_r0585.txt")"

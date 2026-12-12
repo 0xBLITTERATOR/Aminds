@@ -1,0 +1,11 @@
+wb13 (Wb13_1.adf, 2000 fields, 7 runs each, median of total ms): base 5522.7  candidate 5664.5  ratio 1,0257  (+2,57 %)  digests: [steps 106225936 samples 2219971 state b64a95efc256d35e stream 14650fb0739d0383] [steps 106225936 samples 2219971 state b64a95efc256d35e stream 14650fb0739d0383]
+spooky (spooky_town_fixed.adf, 6000 fields, 7 runs each, median of total ms): base 21940.6  candidate 22580.7  ratio 1,0292  (+2,92 %)  digests: [steps 191122746 samples 6660659 state a23f2269365a76fe stream 14650fb0739d0383] [steps 191122746 samples 6660659 state a23f2269365a76fe stream 14650fb0739d0383]
+sota (State of the Art (Spaceballs).adf, 2500 fields, 7 runs each, median of total ms): base 7805.9  candidate 7998.9  ratio 1,0247  (+2,47 %)  digests: [steps 24052153 samples 2775209 state bfb03e72f37ae024 stream 14650fb0739d0383] [steps 24052153 samples 2775209 state bfb03e72f37ae024 stream 14650fb0739d0383]
+rc=0
+# per-run totals (ms, sorted), 7 runs each, interleaved base/cand, taskset -c 3, flock -x:
+#   wb13 base: 5517.0 5520.1 5520.8 5522.7 5524.5 5527.3 5528.9 
+#   wb13 cand: 5655.9 5658.4 5661.8 5664.5 5666.7 5674.3 5734.5 
+#   spooky base: 21914.3 21918.9 21929.7 21940.6 21949.3 21950.1 22186.3 
+#   spooky cand: 22564.9 22567.8 22572.3 22580.7 22583.8 22588.9 23208.4 
+#   sota base: 7801.5 7803.3 7805.2 7805.9 7807.8 7810.7 7815.1 
+#   sota cand: 7988.3 7990.0 7996.1 7998.9 8004.5 8007.7 8008.3 

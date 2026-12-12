@@ -16,8 +16,13 @@ THE RULES (each its own name; the first that applies wins, in this order):
   FAIL ORACLE-FAIL       the comparison says "FAIL at field k" (EXIT 1): the first field where the board and the host differ is k (a k at or near FIRST_DIFF_FIELD
                          is the new rule's: the failure the plan foresaw);
   INVALID NO-EXIT        the comparison output has no EXIT line (a hand-made file is never trusted);
-  INVALID INPUT          the capture holds an input record other than an idle mouse button ("mouse btn 0") or an idle pad ("pad status 0"), or any [BK] line:
-                         the row is defined with NO input (a key, a click, a mouse move or a pad direction changes what King's Quest I does);
+  INVALID INPUT          before the capture's last [BH] line (the span board_compare.sh compares), an input record other than an idle mouse button
+                         ("mouse btn 0"), an idle switch ("joy sw 0") or a device status ("pad status N": attached/detached, pointing/switch, ADR-0069 D9;
+                         a USB mouse or pad left plugged in posts it, with no user action), or any [BK] line: the row is defined with NO input (a key, a click,
+                         a mouse move or a pad direction changes what King's Quest I does). [Gate 3, 2026-12-12: the first text admitted only "pad status 0"
+                         and read the whole file; the selftest on R0558's committed H capture (periodic "pad status 1", a truncated record after the last
+                         [BH]) failed - a test-authoring bug, recorded (docs/gate3_record.txt section 23). With those records as the replay's script the
+                         rule-absent machine still first differs at field 869 (evidence/kq1_first_difference.txt).]
   INVALID SHORT          the comparison passed over n fields with n < MIN_FIELDS (see FIRST_DIFF_FIELD);
   PASS                   EXIT 0, "PASS over n fields", no input, n >= MIN_FIELDS.
 Exit: 0 PASS, 1 FAIL, 3 INVALID, 2 unreadable, 4 usage.
@@ -27,18 +32,22 @@ import math, re, sys
 # WHY MIN_FIELDS (measured on the PC, docs/gate3/evidence/kq1_first_difference.txt): with NO input, THIS release with the rule disabled (filled, never consumed:
 # patch_count_r0586.py absent) differs from the corrected machine in what tools/board_compare.sh step 5 compares per field (frame, serial, barriers, fold) first at
 # field FIRST_DIFF_FIELD. The minimum is that plus at least 50 %, rounded up; the injection run shows the rule-absent machine's capture FAILs at exactly MIN_FIELDS.
-FIRST_DIFF_FIELD = None    # set from the measurement
+FIRST_DIFF_FIELD = 869     # measured 2026-12-12 (Gate 3): the fold's first differing field, rule-absent build vs the corrected build, Kq.adf, no input, 2000 fields
 MARGIN = 1.5
-MIN_FIELDS = None          # math.ceil(FIRST_DIFF_FIELD * MARGIN), set with it
+MIN_FIELDS = 1304          # math.ceil(869 * 1.5) = ceil(1303.5)
 
-IDLE = re.compile(r"^\S+ (mouse btn 0|pad status 0)\s*$")
+IDLE = re.compile(r"^\S+ (mouse btn 0|joy sw (0|0x0+)|pad status \d+)\s*$")
 
 
 def read_capture(path):
-    L = open(path, "rb").read().replace(b"\0", b"").replace(b"\r", b"").decode("latin-1").split("\n")
+    return read_capture_text(open(path, "rb").read().replace(b"\0", b"").replace(b"\r", b"").decode("latin-1").split("\n"))
+
+
+def read_capture_text(L):
     n_bh = 0
     inputs = []
-    for ln in L:
+    last_bh = max([i for i, ln in enumerate(L) if ln.startswith("[BH] ")] or [-1])
+    for ln in L[:last_bh + 1]:
         if ln.startswith("[BH] "):
             n_bh += 1
         elif ln.startswith("[BK]"):
@@ -100,8 +109,10 @@ def selftest(real):
     check("boundary: PASS over exactly MIN", judge([], c(pass_n=m), m)[1], "PASS")
     check("PASS over MIN - 1 -> SHORT", judge([], c(pass_n=m - 1), m)[1], "INVALID SHORT")
     check("a key -> INPUT", judge(["[BI] 3:1 key make 69"], c(), m)[1], "INVALID INPUT")
-    check("idle records are not input", IDLE.match("0:1 mouse btn 0") is not None and IDLE.match("1:14 pad status 0") is not None
-          and IDLE.match("0:1 mouse btn 1") is None and IDLE.match("0:1 pad status 4") is None, True)
+    check("idle records and device statuses are not input", IDLE.match("0:1 mouse btn 0") is not None and IDLE.match("1:14 pad status 0") is not None
+          and IDLE.match("30:285 pad status 1") is not None and IDLE.match("5:0 joy sw 0") is not None, True)
+    check("a click, a move, a direction, a key are input", [IDLE.match(x) is None for x in ("0:1 mouse btn 1", "0:1 mouse dx 3", "0:1 joy sw 0x10", "0:1 key make 40")], [True] * 4)
+    check("a record after the last [BH] line (a truncated tail) is outside the compared span", read_capture_text(["[BH] 0 x", "[BI] 0:1 mouse btn 0", "[BH] 1 x", "[BI] 1:5 mouse"]), ([], 2))
     check("no EXIT line -> NO-EXIT", judge([], c(exit=None), m)[1], "INVALID NO-EXIT")
     check("FAIL at field k -> ORACLE-FAIL", judge([], c(exit=1, fail=re.search(r"FAIL at field (\d+)", "FAIL at field %d" % (FIRST_DIFF_FIELD or 1))), m)[1], "FAIL ORACLE-FAIL")
     check("REFUSED -> INVALID REFUSED", judge([], c(exit=2, refused=re.search(r"REFUSED.*", "REFUSED: build id")), m)[1], "INVALID REFUSED")

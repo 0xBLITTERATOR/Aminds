@@ -224,3 +224,34 @@ THE SECOND RESUMPTION (2026-12-12, after his answers to the D13(i) stop, docs/ga
   18,720 records; the manifest unchanged); R0559's Copper golden and R0561's CIA golden (the hash and group 2 columns only); R0526's new ref/reentry_r0586.txt and its
   sha256 pin (bars= of A, B, Z; R0565's pin kept and checked); R0562's chain golden (every barrier count and F-line digest unchanged, the chains moved). Each amended
   where it lives with an R0586 note; the eight tests PASS.
+
+21. THE VERIFY, RUN 3 (2f6ad477): rc 0 after 5,787 s, 39,491 [PASS] lines, 0 [FAIL] lines (evidence/verify_summary.txt; runs 1 and 2 stopped on two different
+  causes, each fixed in turn, sections 15 and 17). No flake needed a rerun inside it (T-WAKE-LAT real p90 500 ns against 550).
+
+22. THE ORACLE AT EPSILON = 0, CORES (ORACLE_MACHINE=refexport_cores oracle_r0586.sh, R0585's form; evidence/oracle_cores.txt): R0586 ORACLE: PASS, 21 PASS,
+  0 FAIL, the same five titles and field counts; the cores machine's F lines equal the corrected Reference's on all five, frames and audio exact. (The build's
+  refexport id reads 2f6ad477: the verify reconfigured it at that commit; the machine source is be2d7186's, unchanged since.)
+
+23. THE HOST BENCH, THE +3 % RULE (tests/host/bench_host_r0586.sh, R0585's method re-titled: R0584's bench_bus_r0584.c against the base library (9ebca7a5's source,
+  /home/francesco/aminds-build/r0586-g3/base-build) and the candidate's, 7 runs each, interleaved, taskset -c 3, alone under flock -x; evidence/bench_host.txt):
+    wb13   2,000 fields: base 5,522.7 ms, candidate 5,664.5 ms, +2.57 %
+    spooky 6,000 fields: base 21,940.6 ms, candidate 22,580.7 ms, +2.92 %
+    sota   2,500 fields: base 7,805.9 ms, candidate 7,998.9 ms, +2.47 %
+  Digests equal in every pair (the same simulation). ALL THREE UNDER +3 %: no STOP. The margin is THIN (spooky 0.08 points under the line) and the runs are tight
+  (spooky's seven candidate totals 22,565-22,589 ms but one 23,208; base 21,914-21,950 but one 22,186): the cost is real, about +2.5 to +2.9 % on the host, the
+  price of the snapshot, the tail rules and the three hashed members on every instruction. Stated plainly so that nobody reads it as noise; rule L on the board
+  (row 1) is the arbiter of the cost there.
+
+24. THE KING'S QUEST I FIRST DIFFERENCE AND THE READER'S MINIMUM (spec section 9 step 1; evidence/kq1_first_difference.txt):
+  The rule-absent build (this release, the queue filled and never consumed; absent2-build) against the corrected build, Kq.adf, NO input, 2,000 fields: board_compare.sh
+  step 5's quantities first differ at FIELD 869 (the fold only); with the board's own idle records (3,828 "mouse btn 0" / "pad status 1" from R0558's H capture) as the
+  script, still field 869. The rule-absent build's F lines equal R0585's machine's over all 2,000 fields; both first differ from the corrected machine at field 871. The
+  base's System Request is on the frame at field 880 (not at 860); the corrected machine shows the AmigaDOS window at 900 and the game's black loading screen at 1000.
+  FIRST_DIFF_FIELD = 869, MIN_FIELDS = ceil(869 x 1.5) = 1,304, set in read_h_kq1_r0586.py.
+  TEST-AUTHORING BUG (recorded, not silently corrected): the reader's INPUT rule first admitted only "pad status 0" and read the whole capture; its selftest on R0558's
+  committed H capture failed (periodic "pad status 1", the device status a plugged USB mouse posts, and a truncated "[BI] 7349:12 mouse" after the last [BH]). The rule
+  now admits any "pad status N" (a device status, ADR-0069 D9), "mouse btn 0" and "joy sw 0", and reads only up to the last [BH] line (the span board_compare.sh
+  compares); a click, a move, a direction or a key is still INPUT (three new selftest checks). Selftest PASS.
+  A SLIP OF MINE, HARMLESS, RECORDED: writing inject_sitting_r0586.sh, a nested here-document closed early, and the shell ran the rest of the text as commands: the
+  reader on files that did not exist, echo lines, an `if` whose condition was false; nothing was written, deleted or run against the tree (git status clean after it).
+  The script was then written from files in the session's scratchpad.
