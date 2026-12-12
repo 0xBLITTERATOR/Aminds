@@ -1,0 +1,29 @@
+R0586 Gate 3 - controllo indipendente di docs/gate3/domanda_jsr.txt (lettore nuovo, sola lettura, 2026-12-12)
+Metodo: i vettori JSR.json.bin riletti con uno script mio (python3 -I, /home/francesco/aminds-build/tmp/chk_jsr.py, parser a parte, non quello del Gate 3); il resto sui file della release.
+
+CONFIRMED  "1.341 casi su 1.341": JSR.json.bin ha 2.500 casi, 1.159 con errore di indirizzo (saltati), 1.341 sequenziali. In tutti e 1.341: due scritture (la spinta), prima parola del bersaglio letta prima della prima scrittura, seconda dopo l'ultima. Ricalcolo identico al Gate 3.
+CONFIRMED  "tutti i sette modi": (An) 406, d16(An) 375, d8(An,Xn) 386, abs.W 44, abs.L 40, d16(PC) 44, d8(PC,Xn) 46 = 1.341 (vectors_jsr.txt; la somma torna). La ripartizione per modo non l'ho rifatta (lo script mio non decodifica il modo).
+CONFIRMED  Ordine "prima parola PRIMA della spinta, seconda dopo" = WinUAE (order_table.md D1: fill_prefetch_1(0) G:7545 prima delle scritture G:7568-7574; vAmiga E:2481 spinge per prima, entrambe dopo).
+CONFIRMED  "22 righe, BSR, TRAP, le otto istruzioni sul registro di stato": W01-W22 (22 righe, 67.836 casi), W23 BSR, W24 TRAP, D2 = MOVE to SR/CCR, ANDI/ORI/EORI to SR/CCR = otto, tutte presenti nei vettori (vectors_cover.txt) e tutte AGREE (vectors_agreement.txt). Nota: per le otto "d'accordo" vuol dire con la sua scelta ratificata (SR come WinUAE), non con vAmiga; la frase va bene cosi' ma e' meglio dirlo (vedi sotto).
+CONFIRMED  "nessun caso dei vettori [spinge sulla propria parola]": nei 1.341 casi nessuna scrittura cade sulla prima ne' sulla seconda parola del bersaglio (ricalcolato: 0; vectors_jsr.txt "{}"). Limite: vale per i 1.341 casi senza errore di indirizzo; i 1.159 casi con errore sono esclusi dalla misura (non cambia la conclusione, ma "nessun caso" e' "nessuno dei 1.341").
+CONFIRMED (come affermazione del registro), UNVERIFIABLE oltre il registro  "nessun titolo noto lo fa": e' la frase di order_table.md D1 ("no title in hand") e della sua stessa domanda di ratifica; non esiste una prova negativa piu' forte (nessuna ricerca sui byte dei titoli, e non se ne puo' fare qui). Va bene "noto".
+WRONG (formulazione, non cifra)  "MAME, che non segue il documento comune degli emulatori": detto come fatto. Il Gate 2 (review.txt :250) dice "un lignaggio indipendente", ma la ratifica e il controllo del Gate 1 (ratification_check.txt :128) lo tengono "probabilmente indipendente"; la fonte non e' stata letta. Va scritto "probabilmente indipendente", come gli ha detto alla ratifica. Stesso difetto in "Due voci su tre": e' vero solo con questa riserva.
+CONFIRMED  Costo dell'opzione a: sette gestori JSR in due alberi (Riferimento e macchina; il record dice "seven JSR handlers of both trees"), un test (T-P5, JSR sotto la pila) e un mutante (vectors_agreement.txt). "Nessun titolo cambia": coerente con D1. Mancano due cose vere: (1) il lavoro resta dentro la dodicesima correzione gia' ratificata, quindi nessuna release in piu'; (2) cambia il testo dell'ADR/delle specifiche gia' ratificate (JSR "come vAmiga"): serve dirlo, perche' la ratifica cita quella riga.
+CONFIRMED  Sua scelta citata: "a: JSR vAmiga, SR WinUAE (Recommended)", con "JSR: tutte e due le parole dopo (come oggi, nessun codice nuovo)". La bozza scrive 'JSR come vAmiga' (come oggi, nessun codice nuovo): parafrasi fedele, non una citazione letterale; va bene tra apici singoli ma non e' il testo esatto della risposta.
+CONFIRMED  Opzione b: "la riga di registro sul disaccordo" = R-PQ-DISAGREE (register_row.txt, ROW 2); "annota che i vettori MAME stanno con WinUAE" e' quanto previsto dal Gate 3 (vectors_agreement.txt, "(a) JSR stays as vAmiga...").
+
+EQUITA' E AUTONOMIA
+- Autonoma: quasi. Mancano tre cose per un lettore a freddo: (1) cosa sono i vettori ("casi di prova generati dal 68000 di MAME", gia' spiegati alla ratifica); (2) che "la prima parola del punto di arrivo" e' la prima parola del codice a cui salta; (3) che l'opzione a e' l'opposto della sua scelta di ratifica e quindi la domanda rimette in discussione una risposta sua. Il testo dice la 3 in parte; aggiungerla esplicita.
+- Equa: leggermente sbilanciata verso a. In b manca l'argomento a suo favore (la tabella resta com'e', nessun codice, il caso che distingue non esiste nei vettori ne' nei titoli, MAME ha i suoi difetti ed e' pur sempre un'ipotesi); in a "due voci su tre" suona come maggioranza. Gli esiti sono identici oggi: dirlo in una riga neutra.
+
+CORREZIONI DI TESTO PROPOSTE
+1. "che non segue il documento comune degli emulatori" -> "che probabilmente non segue il documento comune degli emulatori (non verificato)".
+2. "Due voci su tre" -> "Due voci su tre, se MAME e' davvero indipendente".
+3. "i vettori di prova MAME che hai fatto scaricare danno ragione a WinUAE" -> "i vettori di prova MAME (casi generati dal 68000 di MAME, che hai fatto scaricare) hanno lo stesso ordine di WinUAE; MAME ha i suoi difetti".
+4. "nessun caso dei vettori" -> "nessuno dei 1.341 casi".
+5. "le otto istruzioni sul registro di stato" -> "le otto istruzioni sul registro di stato (come da tua scelta, WinUAE)".
+6. Opzione a, costo: aggiungere "cambia la riga gia' ratificata (ADR-0035 A1); resta dentro la dodicesima correzione, nessuna release in piu'".
+7. Opzione b: aggiungere "la tabella resta quella che hai ratificato; il Riferimento e la macchina leggono diversamente da MAME e da WinUAE in un caso che nessun test ne' titolo mostra".
+8. "(Recommended)" su a: se la raccomandazione e' del coordinatore, motivarla in una riga (due fonti su tre, costo piccolo, nessun effetto oggi) senza dire che b sia sbagliata.
+9. 'JSR come vAmiga' va bene come parafrasi; per la citazione esatta: "a: JSR vAmiga, SR WinUAE (Recommended)".
+Nessun'altra cifra errata trovata. Non e' stato modificato altro e nulla e' stato committato.

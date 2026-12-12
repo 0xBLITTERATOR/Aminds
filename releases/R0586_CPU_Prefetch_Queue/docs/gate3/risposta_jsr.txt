@@ -1,0 +1,16 @@
+R0586 Gate 3 - HIS ANSWER ON JSR (2026-12-12)
+
+Gate 3 stopped at step 2: the SingleStepTests/m68000 vectors disagree with his ratified "JSR as vAmiga" (gate3_record.txt,
+evidence/vectors_agreement.txt, vectors_jsr.txt). Question drafted in domanda_jsr.txt, checked in domanda_jsr_check.txt (fixes applied:
+his exact label quoted, "nessuno dei 1.341 casi", MAME's independence hedged, option b given its own argument, the reopening named).
+
+The question, as put (AskUserQuestion, header "JSR"):
+"R0586, JSR: riapro una tua risposta. Alla ratifica hai scelto "a: JSR vAmiga, SR WinUAE (Recommended)". I vettori di prova MAME che hai fatto scaricare, su JSR, danno l'ordine di WinUAE: in tutti i 1.341 casi utili (i 7 modi di indirizzamento; esclusi i casi con errore d'indirizzo) la CPU legge la prima parola del punto di arrivo PRIMA di salvare l'indirizzo di ritorno sulla pila, la seconda dopo. Sul resto della tabella i vettori concordano con quanto hai ratificato (22 righe, BSR, TRAP, le otto istruzioni sul registro di stato). Conta solo se la pila sta proprio sopra il codice a cui si salta: nessuno dei 1.341 casi lo fa e nessun titolo noto lo fa, quindi oggi nessun risultato cambia. MAME è probabilmente indipendente dal documento della comunità che i due emulatori seguono (probabile, non provato). Cosa faccio?"
+  options:
+  "a: passo a WinUAE (Recommended)" - Segue i vettori, la voce probabilmente indipendente. Costo: le sette varianti di JSR nei due alberi leggono la prima parola prima del salvataggio, più un test e un mutante; resta dentro la dodicesima correzione già ratificata. Nessun titolo cambia.
+  "b: resto con vAmiga" - La tua scelta di ratifica: come oggi, nessun codice nuovo, e oggi non cambia nessun risultato. La riga di registro sul disaccordo annota che i vettori MAME stanno con WinUAE.
+
+His answer, verbatim: "a: passo a WinUAE (Recommended)"
+
+Effect: order-table row D1 (JSR) becomes WinUAE's order (the target's first word read before the push, the second after); the SR family
+stays as WinUAE (ratified); R-PQ-DISAGREE records the JSR row as resolved by the vectors and his answer.
