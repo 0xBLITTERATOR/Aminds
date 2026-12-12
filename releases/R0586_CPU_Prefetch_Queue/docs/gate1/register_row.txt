@@ -23,5 +23,5 @@ ROWS THAT STAY OPEN, NAMED (annotations, no new text):
 - X-P16 (ADR-0024 A1): the handler-prefetch pair after an interrupt entry: the value is fresh (spec section 4); the placement stays open.
 - X-P5, X-P6 remainders (ADR-0035 D8): the faulting-refill composition.
 - ADR-0035 D7: cycle-exact placement; R0586 discharges the VALUE half only.
-- X-P family, X-C1: STOP's immediate stays fresh.
+- X-C1: STOP still fetches nothing ahead; its immediate's value follows the extension-word-1 rule (spec section 4).
 - R-DM-GAMES: annotation "R0586: King's Quest I and RoboCop 3 (Software error / Guru 0000000B removed; reach to gameplay is NOT claimed)" at Gate 5, with the result.

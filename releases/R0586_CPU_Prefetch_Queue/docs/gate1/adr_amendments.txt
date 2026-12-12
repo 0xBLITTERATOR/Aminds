@@ -52,7 +52,7 @@ A1.3 The decision (the convention CC-51).
 A1.4 The Manifest 2.3.1 reading for the Reference patch (the twelfth correction, specs/reference_correction_plan.md).
   2.3.1 allows a Reference correction "only to correct a behaviour shown wrong against the Authorized Technical Ground Truth - never to follow the new machine". The ground truth is
   silent on the order; the Reference is NOT shown wrong against a primary source. The reading offered (ratification question Q6): the Reference executes words a real 68000 does not,
-  in two originals that run on a real A500 (the class of R0458's CC-18', R0584 and R0585), under the declared convention CC-51. It is a reading at the grade of the convention, not a
+  in two titles that neither is shown to reach play (hypothesis grade; the same ground as R0458's CC-18' only: R0585's own check rejected citing R0584 as the same class), under the declared convention CC-51. It is a reading at the grade of the convention, not a
   finding; the Oracle at epsilon = 0 cannot test the rule (both trees carry it). If he refuses, no patch is cut and the machine's change does not land (a one-sided change fails the Oracle).
 
 A1.5 The overlay case (decision proposed in spec section 7; ratification question Q2).
@@ -73,7 +73,7 @@ A1.6 Alternatives considered.
 
 A1.7 Consequences.
   - am_cpu_t grows by 8 bytes (the triple), the Reference's too; the same text in both trees; the twelfth Reference correction.
-  - New expected flips (spec section 8): test_cpu_instruction_cycle.c, test_cpu_dispatch_index.c, vecmem.c's guard re-read, the MCL68 suite if a program runs across an overlay
+  - New expected flips (spec section 8, which binds; also check_hash_coverage.sh, the barrier pins and the per-case Q reset of the harnesses): test_cpu_instruction_cycle.c, test_cpu_dispatch_index.c, vecmem.c's guard re-read, the MCL68 suite if a program runs across an overlay
     dismissal, R0425's X-P/X-C1 cells and R0565's CC-47 rows - each amended only with the note "R0586: was <old>, CC-51".
   - Host cost: one predictable branch at dispatch and at the tail (the +3 % bench rule, measured at Gate 3). Board: check_cck_structure.sh is expected DIFFERS; Spooky Town rule L is
     in the sitting (spec section 9).
@@ -100,7 +100,6 @@ TEXT 4. ADR-0015 Decision 13(i) (the timed-path guarantee). ADR-0035 amended it 
   extension word 1 and to the dispatch and tail snapshots of [A] and [B] (the timed read stays; its returned value is replaced; bus cost unchanged). Annotate D13(i): "[Amended by ADR-0035 A1
   (R0586), RATIFIED <date>: the untimed value path also serves extension word 1 and the held-word snapshots; every operand access remains a timed accessor.]" and update the comment and the
   echo of tests/check_bus_discipline.sh (:67-88) to say so (a test-side text change, at Gate 3).
-TEXT 5. ADR-0065's scope line ("am_cpu.c with its 619 bus-coupled sites untouched"): annotate that the sites' TIMING is untouched and the value change is identical in both trees, so D1's identity
-  (the machine's CPU IS the Reference's) holds.
+TEXT 5. ADR-0065's scope line ("am_cpu.c with its 619 bus-coupled sites untouched"). Proposed annotation: "[Annotated by ADR-0035 A1 (R0586), RATIFIED <date> (<his words>); placed <date>: the sites' TIMING is untouched; the held-word value change is the same text in both trees, so D1's identity (the machine's CPU IS the Reference's) holds.]"
 TEXT 6. docs/adr/REFERENCE_SCOPE.md row 0035 ("queue state carries; its bus timing is Reference-only"): re-read at Gate 3; "queue state carries" is now literal (the three members are in both
   trees; the barrier hash of them is machine-side only). ADR-0069 D2: no amendment (the members are hashed in group 2, the rule applied; spec section 3).

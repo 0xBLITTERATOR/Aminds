@@ -1,0 +1,9 @@
+R0586 - THE GATE 2 CONFIRMATION (docs/gate2/confirmation.txt) AS APPLIED. 2026-12-12.
+R1 [change 1]  spec.md sec. 4 Status-register row and order_table.md sec. 3 branches bullet: "fresh at the tail" replaced by "pq_valid = 0, read on demand at the next dispatch and extension-word-1 consume (flow row)".
+R2 [change 6]  register_row.txt: the line "STOP's immediate stays fresh" replaced by "X-C1: STOP still fetches nothing ahead; its immediate's value follows the extension-word-1 rule (spec sec. 4)";
+               "~600" -> 774 in the Release Document's Gate 1 table and in order_table.md sec. 0 Terms.
+R3 [change 13] ratification Q1 names all FIVE annotations (ADR-0013 D5, ADR-0015 D13(i), ADR-0035 D1, ADR-0065 scope line, REFERENCE_SCOPE row 0035); adr_amendments.txt Text 5 now has its quoted annotation.
+Optional, all applied: Q3 "che scrivono e proseguono in sequenza"; Q6 "vettori" typo gone (the question is rewritten); the Release Document's adr_amendments row lists the five annotations; A1.7 refers to the binding
+flip list of spec sec. 8 (hash coverage, barrier pins, harness reset); spec sec. 3 "(for a storage-class address, sec. 2)".
+Consistency edit made with the question check (item Q8): spec.md sec. 12 step 5 and goldens_plan.md sec. 2 item 3 now say a change in the F lines of any of the 37 titles outside KQ1 and RoboCop 3 STOPS the Gate and he is asked
+(his own goldens rule, "se cambiano mi fermo e ti chiedo"), not "reported before Gate 4".

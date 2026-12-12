@@ -37,11 +37,11 @@ Manifest v2.2 → this document → the ratified ADR text → the specifications
 
 | document | content |
 |---|---|
-| `specs/spec.md` | the rule (two held words), the state in `am_cpu_t`, every event that fills, consumes or discards the queue, how the ~600 inline reads take their value (one of them: extension word 1), bus placement unchanged (ADR-0035 level 1), the overlay case, the test plan with mutants and fail-first, the sitting plan, determinism, Smallest Correct Change |
+| `specs/spec.md` | the rule (two held words), the state in `am_cpu_t`, every event that fills, consumes or discards the queue, how the 774 inline extension reads take their value (one of them: extension word 1), bus placement unchanged (ADR-0035 level 1), the overlay case, the test plan with mutants and fail-first, the sitting plan, determinism, Smallest Correct Change |
 | `specs/order_table.md` | the per-form order of refill and write, with file:line at both pins (vAmiga 7ae95310, WinUAE 975a167c); where the emulators disagree (JSR, the SR family); where the result differs from today; the SingleStepTests vectors (not used); what the table predicts on the titles in hand |
 | `specs/reference_correction_plan.md` | the twelfth correction, tag `frozen-reference-r0586`, one patch on both trees (ADR-0023 A1), the 2.3.1 reading as a question |
 | `specs/goldens_plan.md` | goldens expected unchanged; a changed line stops the Gate |
-| `docs/gate1/adr_amendments.txt` | ADR-0035 A1 (CC-51, declared convention under 6.4) and the ADR-0013 D5 annotation: PROPOSED, not placed (6.3) |
+| `docs/gate1/adr_amendments.txt` | ADR-0035 A1 (CC-51, declared convention under 6.4) and five annotations (ADR-0013 D5, ADR-0015 D13(i), ADR-0035 D1, ADR-0065 scope line, REFERENCE_SCOPE row 0035): PROPOSED, not placed (6.3) |
 | `docs/gate1/register_row.txt` | CC-51, R-PQ-DISAGREE, R-PQ-DMA; what stays open, named |
 | `docs/gate1/citation_check.txt` | what was re-read, how, and what was not |
 | `docs/gate1/ratification_questions.txt` | eight questions, Italian, Recommended first |
