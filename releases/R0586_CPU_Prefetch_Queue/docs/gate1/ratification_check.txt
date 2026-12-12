@@ -178,3 +178,48 @@ Suggested replacement sentences (Italian)
 
 Unverified items (honest list): (i) I did not re-read the 105-line probe set of citation_check.txt beyond the JSR, MOVE to SR/CCR, ANDI to SR/CCR, map_overlay/setpc and vAmiga Memory samples; (ii) the 66/18/20/6/7 site counts; (iii) the contents of the SingleStepTests
 README beyond the one fetch (licence MIT, m_au four bytes ahead); (iv) KQ1's dump name (not found by grep in the research inputs list).
+
+
+====================================================================================================
+SECONDA STESURA (fresh check of ratification_questions.txt at commit 1830b8c7; 2026-12-12)
+====================================================================================================
+Checked against: ratification_check_applied.txt; docs/gate0/risposte_seguito.txt (his verbatim "a: niente piu' errore (Recommended)" option text); evidence/pf_exposure.tsv; tools/jobs_r0586.txt; R0585's
+evidence/regression_table.txt; order_table.md; goldens_plan.md. Nothing else changed.
+
+RESULT: PASS WITH THREE SMALL FIXES (no WRONG figure; one misattribution, two wording points).
+
+EVERY EARLIER WRONG ITEM: FIXED
+  Q3 figure         "31 dei 35 della regressione (mancano Rainbow Islands e tre corse non finite) + 4 titoli aperti": CONFIRMED. R0585's regression_table.txt has 34 rows (no Rainbow Islands) = exactly the 34 non-open
+                    jobs of jobs_r0586.txt; 3 of them (c_wings_of_fury, c_turbo_outrun, c_impossible_mission_2) did not finish -> 31; the four open titles are kings_quest_1, robocop_3, master_axe, harley_davidson;
+                    the [A] column of pf_exposure.tsv is 0 for all but robocop_3b (1). "la CPU non scrive mai ... tranne un caso in RoboCop 3" is right (value-changing CPU writes only).
+  Q1 annotations    five, all five named (ADR-0013 D5, ADR-0015 D13(i), ADR-0035 D1, ADR-0065, REFERENCE_SCOPE row 0035): CONFIRMED against adr_amendments Texts 2-6.
+  Q6 (vectors)      GitHub / MIT / ~138 MB whole corpus / subset not measured / "probabilmente indipendente" / "insieme alle tabelle degli emulatori" / MAME bugs / harness extension: all CONFIRMED against R0367, t3 sec. 4, the
+                    GitHub page. Reason for (a) is given (third voice, with limits). Fine.
+  Q2, Q5, Q7        "ricostruzione ... non scritta in nessun documento", "ne' WinUAE ne' vAmiga", "originali" dropped, "Al Gate 0 hai scelto ...", R0584 citation removed: CONFIRMED present.
+
+NEW CHECKS
+  Q8 against his option text  His "a: niente piu' errore" (risposte_seguito.txt) says: no more error on both titles ("sul copione della ricerca"); Oracle epsilon 0 on acceptance, the 35 of R0585 (Rainbow Islands included) and the
+                    two titles; golden unchanged "se una cambia mi fermo e ti chiedo"; "se un titolo poi si ferma per un altro motivo e' un difetto nuovo fuori da R0586". Q8 reproduces the first three and the seduta.
+  FIX 1 (misattribution)  Q8 opens "Il criterio e' il tuo, scelto al Gate 0" and its LAST sentence ("Se le righe F di uno qualsiasi dei 37 titoli cambiano fuori dai due ..., mi fermo e ti chiedo") reads as part of it.
+                    It is NOT his: he said "mi fermo" for GOLDENS (three titles). Extending the stop to the F lines of 37 titles is Gate 2's addition (goldens_plan.md sec. 2 item 3, sec. 3), stricter than he asked.
+                    Fix: "Il criterio e' il tuo, scelto al Gate 0: [...] golden invariate (se una cambia mi fermo e ti chiedo). Aggiungo io, per prudenza: lo stesso stop se le righe F di uno dei 37 titoli cambiano fuori
+                    dai due dove la regola deve scattare." Also add his "(sul copione della ricerca)" after "RoboCop 3" and, if room, his last sentence ("se un titolo poi si ferma per un altro motivo e' un difetto nuovo,
+                    fuori da R0586"), which tells him what the criterion does NOT promise.
+  Q4 combined options  The four options are the full 2x2 (JSR after/before x SR reread/hold), mutually exclusive and complete: CONFIRMED. The premises (JSR order, SR value rule, manual names three of eight, UM) match the earlier
+                    check. Wording points: (i) "se e' MOVE D0,SR la scelta lo tocca" is too strong: it matters only if the instruction BEFORE it wrote the word after the SR instruction; the record shows the instruction before
+                    is the one reading $8D8A, not a writer. Fix: "se e' MOVE D0,SR, la scelta potrebbe contare". (ii) Option labels: (c) "JSR come sopra. SR come vAmiga" and (d) "Tutte e due come l'altro emulatore" refer to
+                    other options ("sopra", "l'altro") and are hard to read alone. Fix: (a) "JSR come vAmiga, SR come WinUAE (Recommended)"; (b) "JSR come WinUAE, SR come WinUAE"; (c) "JSR come vAmiga, SR come vAmiga";
+                    (d) "JSR come WinUAE, SR come vAmiga", the explanation of cost (nuovo codice / piu' lavoro) moved into the body. (iii) "SR/CCR" is never explained: "registro di stato (SR) e flag (CCR)".
+  Q1 inconsistency   Q1 states "ADR-0035 D1 (la divergenza con MCL68 era un artefatto)" as a fact; Q2 says it is only a reconstruction. Fix Q1: "(la divergenza con MCL68, che sembra un difetto del banco di prova: vedi la domanda sulla ROM)"
+                    or simply "(nota sulla divergenza con MCL68)". Also "ADR-0015 D13(i) (... vale anche per la prima parola dopo l'istruzione)": the word is extension word 1 (the first word after the opcode), not "after the
+                    instruction" (which in Q3 means the NEXT instruction's opcode). Fix: "vale anche per la prima parola che segue il codice dell'istruzione".
+  Other premises    Q1 "King's Quest I e RoboCop 3 si fermano per questo": probe + scratch trial support it for the error; fine (the next sentence limits it). Q2 facts ($FC0100, nobody rereads, "sotto $80000") CONFIRMED.
+                    Q5 CONFIRMED (Manifest :435 quote, R0585 caveat, "nessuno dei due e' mostrato arrivare al gioco"; the Q5 does not ask again the Gate 0 choice without saying so). Q7 CONFIRMED (R-AE-PREFETCH trigger text in
+                    ADR-0011 :235/:285; option c is a real third choice, offered because the trigger fires). "37 titoli" = 35 + 2: CONFIRMED (goldens_plan sec. 4).
+
+SELF-CONTAINED AND SHORT
+  Self-contained: yes (no cross-references to other questions; the one "vedi" fix above is a suggestion only). Cross-references to files are gone from the dialog text (the header mentions adr_amendments.txt once: fine).
+  Length: Q2, Q3, Q5, Q6, Q7, Q8 are 5-8 lines: acceptable. Q1 (about 190 words, the five-note list) and Q4 (about 170 words, two topics) are the long ones. If he reads one thing slowly it will be these; trim Q1 to the rule
+  plus "cinque note ai documenti gia' esistenti (elencate nel testo, docs/gate1/adr_amendments.txt)" to cut ~60 words, and keep the list in the file. Not blocking.
+  Jargon left: "pila" (Q4: add "la zona dove si salva l'indirizzo di ritorno"), "SR/CCR" (above), "overlay" (explained in Q2), "ADR-... D13(i)" (his project words), "MCL68" (Q2 explains it as "la suite"), "banco di prova" ok.
+  Options: exclusive in all eight; Recommended first and with accurate reason; each one line except Q4(a)/(b)/(d) (long, see fix) and Q2(b) (long but informative).
