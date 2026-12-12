@@ -1,0 +1,20 @@
+R0585 Gate 5 - LA DOMANDA DI CONGELAMENTO (bozza, 2026-12-12; da ricontrollare da un agente nuovo prima di porla)
+
+Premesse (ognuna con la sua fonte):
+P1. Seduta riga 1, Spooky Town, regola L: 181 finestre su 181 ok, nessuna finestra negativa, la peggiore +7 us a t=325 (docs/gate4/rule_l_r0585_f_spooky.txt).
+P2. Seduta riga 2, Rainbow Islands: Oracolo sulla scheda PASS su 10.011 campi; clic al campo 1678, 8333 campi dopo il clic (docs/gate4/board_compare_r0585_h_rainbow.txt, read_h_rainbow_r0585.txt).
+P3. Sul PC: verify rc=0 alla quarta corsa (38.725 PASS); golden invariate; Oracolo epsilon 0 sui cinque titoli, seriale e core; 35 titoli PASS, la regola scatta solo su Rainbow Islands (9.401 volte); bench -0,16 / +0,29 / +0,27 % (docs/gate3_record.txt).
+P4. Il congelamento porta: unione nel main, l'undicesima correzione del Riferimento con il tag frozen-reference-r0585, la riga di registro R-COP-SKIP-MOVEONLY, la base di check_cck_structure.sh spostata all'immagine F di R0585, la nuova immagine consegnata kernel8-r0585-shipped (sha256 685a583b...a2) con kernel8-r0584-shipped primo ritorno indietro.
+
+Domanda: R0585 (lo SKIP preso su una MOVE rifiutata ferma il Copper; Rainbow Islands): congelo e unisco?
+  a: congela e unisci (Recommended) - entrambe le righe PASS e tutti i controlli sul PC passano.
+  b: non ancora - dimmi cosa manca o cosa vuoi rivedere.
+
+AGGIUNTE DOPO IL CONTROLLO (domanda_freeze_check.txt; le premesse P1-P4 confermate):
+P4 porta anche ADR-0027 A2 (CC-50).
+Avvertenze da dire nella domanda:
+ - la regola e' una convenzione dichiarata da WinUAE/vAmiga (l'HRM tace), accettata con la tua deroga 6.4; l'Oracolo epsilon 0 non la prova (macchina e Riferimento la portano entrambi): la provano T-S1..T-S12 e la riga sulla scheda;
+ - residuo dichiarato A2.3(a): circa 4 clock fra il confronto dello SKIP e l'istruzione dopo, non misurato (ratificato al Gate 1);
+ - kernel8-r0585-shipped (Workbench 1.3) non e' stato fatto girare sulla scheda;
+ - il comparatore audio si ferma a 20.000 campi (Overlander 20.000 su 21.500): limite gia' esistente, non di R0585.
+Opzione a riformulata: "entrambe le righe PASS; i controlli sul PC passano, con le avvertenze sopra".
