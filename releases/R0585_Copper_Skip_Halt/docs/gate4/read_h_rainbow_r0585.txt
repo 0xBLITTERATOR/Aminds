@@ -1,0 +1,2 @@
+capture r0585_h_rainbow.log: 10012 [BH] lines, click field 1678; comparison EXIT 0
+PASS: PASS over 10011 fields, click at field 1678, 8333 fields after it (>= 600)
