@@ -1,0 +1,179 @@
+R0586 Gate 0 - CONTROLLO DI domande_seguito.txt (Q1, Q2, Q3), lettore nuovo, 2026-12-12
+Fonti rilette: t3, t4 (sez. 3-4), evidence/pf_hit_sites.txt, pf_exposure.tsv, tools/jobs_r0586.txt, i run scratch in /home/francesco/aminds-build/r0586-g0/runs/ (err, script.txt, done),
+ADR-0035 (righe 85-110), R0585 jobs_r0585.txt e gate3_record.txt, ricerca games_campaign (pass1, pass2_B, pass2_B2, pass2_C2, scripts/B2, scripts/C2),
+sorgenti vAmiga pinnati in r0586-g0/emusrc (MoiraExec_cpp.h). Nessun ADF/ROM letto, nessun emulatore eseguito, nessun altro file toccato.
+
+RIEPILOGO: 3 WRONG/da correggere in modo sostanziale (item 1: elenco aperto/chiuso e forme mancanti; item 4: "i 35 titoli" ambiguo; item 6: campo 5.050 non e' il campo in cui la regola scatta),
+2 imprecisioni (item 5 "una sola scrittura"; item 3 overlay in contraddizione con "ogni altra forma come oggi"), il resto CONFERMATO.
+
+------------------------------------------------------------------------------------------------
+1. Q1a - elenco read-modify-write e direzione
+------------------------------------------------------------------------------------------------
+DIREZIONE: CONFERMATA (non invertita). t4 sez. 3 S1a: le forme RMW "take their refill BEFORE the write; every other writing form keeps today's order (the new word is read)".
+  La bozza dice "ricaricano PRIMA di scrivere (eseguono la parola vecchia); ogni altra forma resta come oggi (legge la parola nuova)": identico a S1a.
+  Verificata anche sul sorgente: vAmiga execBitImEa/execBitDxEa/execShiftEa/execAddiEa: prefetch poi write. KQ1: NOT.W (A0)+ a $C07C8A (1 parola), DBcc a $C07C8C,
+  scrittura a $C07C8E = spostamento del DBcc, gia' in IRC quando si scrive: l'istruzione dopo esegue la parola vecchia. Coerente con pf_hit_sites.
+
+ELENCO: WRONG come elenco chiuso. t4 sez. 3 termina con "BSET/BCLR/BCHG..." (aperto); la bozza lo chiude ("ogni altra forma resta come oggi"). Cosi' restano fuori forme che,
+  secondo il sorgente vAmiga pinnato, ricaricano PRIMA di scrivere (cioe' sono del gruppo "parola vecchia"):
+   - CLR <ea> (execClr: readOp, prefetch, writeOp), Scc <ea> (execSccEa: readOp, prefetch, writeOp), NBCD <ea> (prefetch poi writeM), MOVE from SR <ea> (execMoveSrEa: prefetch poi write),
+   - ADDI/SUBI/ANDI/ORI/EORI #imm,<ea> (execAddiEa: prefetch poi write; e' un RMW vero, non nominato), NEGX, ADDX/SUBX in memoria (non controllati qui uno per uno: da mettere in tabella).
+  ECCEZIONE NEL SENSO OPPOSTO: TAS <ea> e' read-modify-write ma in vAmiga scrive PRIMA di ricaricare (execTasEa: write poi prefetch). Quindi "ogni RMW ricarica prima" NON e' vero per TAS:
+  la categoria "leggi-modifica-scrivi" non coincide con la regola dell'ordine. (WinUAE non riletto per queste forme: UNVERIFIABLE qui.) MOVE a -(An) e' un'altra forma con ordine particolare
+  sulle emulazioni: non verificata qui.
+  Conseguenza: la frase "ogni altra forma resta come oggi" e' piu' forte di quanto Gate 0 sappia; la tabella per istruzione e' proprio il lavoro del Gate 1. Parole suggerite:
+  "a: solo le forme che leggono la parola in memoria, ricaricano e poi scrivono (Recommended): NOT, NEG, ADD/SUB/AND/OR/EOR e ADDI/SUBI/ANDI/ORI/EORI verso la memoria, ADDQ/SUBQ,
+   scorrimenti, BSET/BCLR/BCHG, e probabilmente CLR e Scc (l'elenco esatto e' la tabella del Gate 1, presa da vAmiga/WinUAE). Queste ricaricano PRIMA di scrivere e quindi eseguono la parola vecchia;
+   le altre forme leggono la parola nuova come oggi."   (togliere "ogni altra forma resta come oggi" come promessa; TAS e' un caso a parte.)
+
+KING'S QUEST I (NOT.W): CONFERMATO. NOT.W e' nell'elenco, e' RMW, 1 parola; la scrittura finisce su [B] (pf_hit_sites: cls=2, pc0 C07C8A, pc1 C07C8C, addr C07C8E).
+
+ROBOCOP 3 "solo se tutti gli anelli sono di queste forme": formulazione CORRETTA ma non verificabile oltre.
+  Evidenza unica: pass2_C2.txt sez. 4: "chain of 16 'self-mutating' instructions at $8d6a..$8d8a (eor/rol/or/ror/subq/add/sub/addq/eor/add d0,(a0)+)": dieci mnemonici per 16 istruzioni,
+  tutti RMW verso memoria se la forma e' <Dn>,(a0)+ come scritto; NESSUN MOVE nell'elenco. Ma il disassemblaggio delle 16 istruzioni non e' tra le evidenze (solo l'elenco per mnemonico, e la
+  prima, a $8D6A, e' di 1 parola: pc1-pc0 = 2). Quindi "non c'e' nessun MOVE" e' CONFERMATO come lettura dell'elenco, UNVERIFIABLE come fatto sulle 16 istruzioni.
+  Inoltre pf_hit_sites mostra un solo colpo [A] e 15 "self": la classificazione per le istruzioni successive non e' interpretata (t3 lo dice). "Copre ... RoboCop 3 solo se..." resta la dicitura giusta;
+  aggiungere "(l'elenco della ricerca dice eor/rol/or/ror/subq/add/sub/addq; non ho il disassemblaggio completo)".
+
+------------------------------------------------------------------------------------------------
+2. Q1b - "tocca anche le forme che oggi leggono la parola nuova ... piu' rischio sulle golden"
+------------------------------------------------------------------------------------------------
+Una tabella per istruzione da vAmiga/WinUAE cambia, rispetto a S1a, SOLO le forme che S1a lascia come oggi e per cui le emulazioni hanno un ordine diverso (cioe' ricarica prima di scrivere):
+  secondo il sorgente: CLR, Scc, NBCD, MOVE from SR, ADDI.. (sopra); per MOVE <ea>,(An) e MOVE a Dn le emulazioni scrivono poi ricaricano (execMove2: write, poi prefetch), quindi quelle
+  forme restano "parola nuova" anche con la tabella completa: NON cambiano. Quindi "tocca anche le forme che oggi leggono la parola nuova" e' VERO solo per un sottoinsieme (CLR/Scc/NBCD/
+  MOVE from SR/ADDI.., e forse MOVE a -(An), non verificato), non per tutte le forme che scrivono.
+"Piu' rischio sulle golden": SOSTENUTO in logica (b e' un insieme piu' grande di forme) ma non misurato; pf_exposure.tsv: State of the Art [B] 817, Capricorn One [B] 56. Il caveat piu' importante
+  e' un altro: il rischio dipende da QUALE forma e' lo scrittore in State of the Art ($50A9A, 3 parole) e in Capricorn One ($7DE); non decodificato (t3 lo dice). Se lo scrittore e' una forma RMW,
+  il rischio c'e' gia' in Q1a; se e' CLR/Scc/..., c'e' solo in Q1b. Parole suggerite:
+  "b: tutte le forme che scrivono: una tabella per istruzione da vAmiga/WinUAE. Piu' completa, ma aggiunge anche forme che S1a non tocca (per esempio CLR, Scc): ogni forma in piu' e' un posto
+   dove una golden puo' cambiare, e oggi non so quali forme usano gli scrittori di State of the Art e Capricorn One."
+(Se si accetta la correzione dell'item 1, la differenza tra a e b si restringe: a e' "RMW + CLR/Scc scelte da Gate 1", b e' "tutte". Verificare che le due opzioni restino distinte.)
+
+------------------------------------------------------------------------------------------------
+3. Il caso overlay
+------------------------------------------------------------------------------------------------
+Fatti: ADR-0035 righe 91-100: una ricerca "una parola avanti, memorizzata" e' diventata stale "across an overlay dismissal - the tail fetch-ahead reads with the overlay up, the next consume with it down",
+  e la suite MCL68 l'ha esposta come divergenza (R0425, tre tentativi). t4 riga 60-62: "the OVERLAY case needs an explicit decision: on hardware the word fetched before the CIA write stays".
+Problema nella bozza: Q1a dice "ogni altra forma resta come oggi" e poi "il caso dell'overlay lo decido al Gate 1". Sono in contraddizione se la scrittura che toglie l'overlay e' una forma NON-RMW
+  (di solito un MOVE.B/CLR.B verso il CIA): sull'hardware la parola gia' letta resta (vecchia), quindi proprio il caso overlay chiede una parola VECCHIA da una forma che la a-regola dichiara "nuova".
+  Se invece la scrittura e' una forma RMW (BCLR/BSET sul CIA) il caso overlay e' DENTRO S1a e non e' un caso a parte. Quale delle due sia la scrittura nel Kickstart 1.3 non e' verificabile qui
+  (ROM non letta); la bozza non lo dice.
+  Inoltre il caso tocca OGNI avvio di OGNI titolo (il riavvio con l'overlay), non solo i due titoli in gioco: e' la cosa che ha fatto fallire R0425 tre volte.
+GIUDIZIO: rimandarlo al Gate 1 con la sua ratifica E' accettabile (l'ADR e la sua ratifica vengono comunque prima del codice, t4 sez. 2), purche' l'opzione lo dica come eccezione esplicita alla
+  regola di a, non come dettaglio. NON serve una domanda a parte ora, ma serve la frase giusta. Parole suggerite (sostituire l'ultima frase di Q1a):
+  "Resta da decidere un caso a parte, che puo' fare eccezione a questa regola e vale per ogni avvio: la parola gia' letta quando una scrittura sul CIA toglie l'overlay della ROM (sul vero 68000
+   resta quella letta prima). Lo decido al Gate 1 e te lo faccio ratificare insieme all'ADR, prima di scrivere codice."
+Alternativa piu' sicura: farne la Q4 (a: la parola gia' letta resta quella vecchia, come sul 68000; b: resta come oggi, memoria corrente al consumo; con la nota che MCL68 oggi si aspetta b).
+  Non la raccomando come domanda separata solo se si accetta la frase sopra.
+
+------------------------------------------------------------------------------------------------
+4. Q2a - baseline e "sui 35 titoli"
+------------------------------------------------------------------------------------------------
+"King's Quest I 'Software error - task held'": CONFERMATO come baseline (pass1.txt riga 69; pass2_B.txt: a 17,6 s, campo ~883, "no input changes it"; il Guru 00000003.00C05128 compare solo dopo
+  Cancel e il numero e' l'indirizzo del task CLI). La bozza dice giustamente "task held", non Guru.
+"RoboCop 3 Guru 0000000B": CONFERMATO come valore storico (pass2_C2.txt sez. 4: Guru #0000000B.00C01570, line-F a $8DA2, campo 1819), MA con un'avvertenza: la baseline della ricerca e' di UN ALTRO
+  copione (il "g2 script", primo line-F al campo 1819 = 36,4 s). Il copione che ha usato la sonda del Gate 0 (scripts/C2/robocop_3.txt, primo tasto F1 al campo 5.050) NON ha raggiunto la catena
+  nei primi 5.000 campi (colpi [A] = 0, done: fields=5000) e nel run da 9.000 campi (robocop_3b) t3 riporta al campo 8.500 "un fotogramma nero col puntatore", non un Guru. Quindi "RoboCop 3 non da' piu'
+  il Guru 0000000B" e' verificabile solo col copione g2; con il copione della sonda il confronto prima/dopo non e' lo stesso. UNVERIFIABLE per il copione della sonda (non so cosa mostri il Guru li').
+  Suggerito: "RoboCop 3 non da' piu' il Guru 0000000B (sul copione della ricerca)".
+"sui 35 titoli": WRONG per ambiguita'. Sono DUE insiemi diversi.
+   - R0585: tests/host/inputs/jobs_r0585.txt, 35 titoli (la regressione di gate3_record.txt sez. 6), include Rainbow Islands e i tre lavori che la sonda R0586 non ha finito (wings_of_fury, turbo_outrun,
+     impossible_mission_2), include i tre dell'insieme di accettazione; NON include king's quest 1, robocop_3, master_axe, harley_davidson.
+   - R0586: tools/jobs_r0586.txt, 38 lavori = i 35 di R0585 meno Rainbow Islands (34 in comune) + master_axe, harley_davidson, kings_quest_1, robocop_3; tre non finiti; 35 titoli sondati
+     (36 righe nel .tsv, robocop_3 e robocop_3b sono lo stesso titolo). E' questo l'insieme dei "18 su 35" della domanda precedente.
+   "Oracolo a epsilon 0 sull'insieme di accettazione e sui 35 titoli" come scritto: i 35 saranno intesi come quelli della domanda precedente (sondati), ma un Gate 3 userebbe naturalmente la
+   regressione di R0585. Parole suggerite: "... sui tre titoli di accettazione e sui 35 della regressione di R0585 (la stessa lista, che contiene i tre di accettazione e Rainbow Islands), piu'
+   i due titoli in gioco." Cosi' si evita anche il conto doppio con l'insieme di accettazione.
+"Se un titolo poi si ferma per un altro motivo, e' un difetto nuovo fuori da R0586": e' un'affermazione di giudizio, non un fatto; accettabile ma meglio "lo registro come un difetto nuovo,
+  non come un fallimento di R0586" (resta una scelta sua tra a e b).
+
+------------------------------------------------------------------------------------------------
+5. Q3a - King's Quest I
+------------------------------------------------------------------------------------------------
+Senza input? CONFERMATO: pass2_B.txt (riga 6): "at 17.6 s (field ~883) the CLI task gets 'Software error - task held'; no input changes it", pass1.txt era una corsa da 9.000 campi senza input.
+  Il run di sonda e' stato fatto con lo script scripts/B2/kings_quest_1.txt, che comincia a 1000 (dopo); il colpo e' all'istruzione #5.072.612 di 7.060.933 in 4.500 campi (nessun campo registrato:
+  stima proporzionale ~3.200 al ritmo medio, MA l'avvio e' piu' in fretta del ritmo medio perche' dopo il campo 884 il 68000 va in un ciclo d'attesa a bassa densita', quindi ~883 e' coerente).
+  Quindi la riga sulla scheda NON richiede alcun input (nessun tasto, nessun clic). La bozza non lo dice; aggiungerlo: "senza input".
+"Una sola scrittura": IMPRECISO. pf_hit_sites/err: una scrittura sulla parola [B] (C07C8E, quella che conta per una coda a due parole) + tre sulla fascia [C] ($C07C90/92/94, che una coda a due
+  parole non tocca). La regola scatta una sola volta SE la scrittura e' RMW con ricarica prima (NOT.W lo e'). Meglio: "una sola scrittura esposta, quella sul DBcc a $C07C8E, nei primi 900 campi circa
+  (la sonda ne ha girati 4.500)". Attenzione: e' esposizione, non misura di cambiamento (t3 sez. 2).
+"nei primi 4.500 campi": vero ma fuorviante: 4.500 e' la lunghezza della corsa, non il campo in cui scatta (~883).
+Riga Oracolo sulla scheda fattibile? SI per precedente: R0585 ha avuto "kernel8-r0585-h-rainbow.img, H+U, Rainbow Islands.adf" con Oracolo a bordo (gate3_record riga 86, gate4/reading.txt riga 22-23).
+  Per KQ1 serve un'immagine H con Kq.adf (880 KB, stesso meccanismo) e, a differenza di Rainbow, nessun clic: la corsa sulla scheda deve durare almeno ~900 campi (meglio il margine di R0585, 600
+  campi dopo l'evento). UNVERIFIABLE qui: se il tool di costruzione H accetta questo ADF (non provato, non eseguo emulatori); t4 sez. 4 lo da' per fattibile ("an Oracle on the board over KQ1's decryptor").
+  Avvertenza che la bozza non da': l'Oracolo e' cieco a un difetto condiviso (stessa CPU nella Riferimento): prova che le due copie concordano, non che la regola sia giusta (t4 sez. 4).
+
+------------------------------------------------------------------------------------------------
+6. Q3b - RoboCop 3, primo tasto al campo ~5.050
+------------------------------------------------------------------------------------------------
+Primo tasto: CONFERMATO come campo e tasto: scripts/C2/robocop_3.txt "101 key f1" (secondi, x50 = 5050); r0586-g0/runs/robocop_3b/script.txt: "5050 key make 50" (0x50 = F1), break a 5056.
+  Seguono F1 a 5600, F2 a 6250 e 6600, fuoco a 7000/7500, clic a 8000 (tasti di lingua e opzioni di gioco: "Select Language F1/F2/F3" e "Game Options F1/F2", pass2_C2 sez. 4).
+WRONG la lettura "la regola scatta dopo il primo tasto del copione (campo 5.050 circa)": 5.050 e' il campo del primo tasto, NON quello in cui la regola scatta. La sonda: nessun colpo nei primi 5.000 campi;
+  colpo [A] a $8D6A all'istruzione #60.405.450 di 68.507.118 nei 9.000 campi (38,3 milioni a 5.000): stima proporzionale ~7.900, tra 5.000 e 9.000, campo non registrato. Non so quale dei tasti sia
+  quello necessario ne' se la catena richieda input prima: la ricerca la raggiungeva al campo 1819 con un altro copione. Quindi "serve un input sulla scheda" e' giusto, ma
+  "campo 5.050 circa" va tolto o sostituito. Parole suggerite: "RoboCop 3 al posto di King's Quest I: la regola scatta piu' tardi, dopo i tasti di scelta della lingua e delle opzioni (il copione
+   della ricerca ne preme F1 al campo 5.050 e poi altri), quindi la corsa sulla scheda dura almeno ~9.000 campi e richiede la tastiera; il campo esatto non e' registrato."
+(Se il copione della ricerca "g2" ha input diverso, la tastiera potrebbe non servire: non verificato.)
+
+------------------------------------------------------------------------------------------------
+7. Equita'
+------------------------------------------------------------------------------------------------
+- Opzioni mutuamente esclusive: Q1 a/b: si' (a sottoinsieme, b insieme), ma la sovrapposizione (CLR/Scc ecc.) va chiarita (item 1-2). Q2 a/b: si' (a: errore sparito; b: arrivano al gioco).
+  Q3 a/b: si' (KQ1 senza input / RoboCop 3 con tastiera); manca pero' "a+b" implicita (due righe): Q3 dice "Spooky + uno". Il costo di una terza riga e' sua scelta: dirlo.
+- Autosufficienza: Q1a rimanda al "caso overlay" senza spiegarlo (e'  ADR-0035, non nelle domande): vedi item 3. Q2a usa "35 titoli" non definiti (item 4). Q3b usa "copione" senza dire che e' quello
+  della ricerca. Q1 usa "la CPU tiene due parole": ok (t4 S1).
+- Raccomandazioni: Q1a "e' il cambiamento piu' piccolo": vero in numero di forme ma non per l'overlay (che resta comune ad a e b) ne' per lo STATO nuovo (identico in a e b, t4 sez. 1): non e' piu' piccolo
+  nello stato, solo nell'insieme di forme. Q2a "niente piu' errore (Recommended)": accurata come criterio verificabile; ricordare che ne' l'una ne' l'altra prova e' mostrata arrivare al gioco (la
+  premessa lo dice). Q3a "dove la regola scatta (una sola scrittura...)": vedi item 5; ragione migliore: "senza input, corre dentro i primi 900 campi, nessuna tastiera".
+- Manca (lui deve saperlo): (i) le cifre di costo (banco +3%, stima cck, Opus) erano nella domanda precedente: accettabile, ma Q3a/3b nominano la stima cck ("probabilmente DIFFERS: e' una stima"): ok;
+  (ii) nella Q1 manca un'informazione che lui puo' voler pesare: S1a non copre State of the Art/Capricorn One con certezza; la domanda precedente lo diceva, ripeterlo in una riga in Q1b;
+  (iii) in Q2 manca che Gate 3 potrebbe dover fermarsi se una golden cambia (c'e': "se una cambia mi fermo e ti chiedo"); (iv) manca che la tabella per forma viene da vAmiga/WinUAE (ipotesi) e dai vettori
+  MAME come strumento, non autorita': detto in Q1b come "presa da vAmiga/WinUAE", ok; (v) il numero "Opus" e' nella domanda precedente: ok.
+
+
+==================================================================================================
+SECONDA STESURA (controllo di domande_seguito_v2.txt, 2026-12-12)
+==================================================================================================
+RIEPILOGO: 1 WRONG sostanziale (Q1b "le MOVE restano come oggi"), 1 incoerenza di definizione (Q1a "leggi-modifica-scrivi" contro l'elenco), 1 imprecisione (Q3b "servono dei tasti"). Il resto CONFERMATO.
+
+WRONG
+1. Q1b: "le MOVE restano come oggi". WRONG per MOVE <ea>,-(An). vAmiga execMove4 (destinazione predecremento): readOp, prefetch<POLL>, POI writeM (il commento del sorgente cita
+   68kPrefetch: "steps 4 and 5 inverted ... behaves like a read modify instruction"). Quindi questa forma ricarica PRIMA di scrivere e con la tabella completa CAMBIA (parola vecchia).
+   Anche MOVE verso (xxx).L con sorgente in memoria (execMove8): un prefetch prima delle scritture e uno dopo (forma mista). Le altre MOVE (a (An), (An)+, d(An), d(An,Xn), (xxx).W,
+   e le sorgenti registro/immediato di (xxx).L): scrivono e poi ricaricano (execMove2/3/5/6/7), cioe' come oggi: questo era giusto.
+   Parola suggerita (Q1b): "Anche CLR, Scc, NBCD, MOVE da SR, ADDI/SUBI/ANDI/ORI/EORI, e MOVE verso -(An) ricaricano prima; TAS scrive prima di ricaricare; le altre MOVE restano come oggi."
+   (WinUAE non riletto: l'ordine di MOVE a -(An) li' e' UNVERIFIABLE.)
+2. Q1a: "Le forme leggi-modifica-scrivi verso la memoria (NOT, NEG, ADD/..., BSET/BCLR/BCHG) ... tutte le altre restano come oggi". Il nome della categoria contraddice l'elenco: ADDI/SUBI/ANDI/ORI/EORI,
+   NBCD, NEGX, TAS, ADDX/SUBX sono anch'essi leggi-modifica-scrivi e Q1b li mette fuori da a. Un lettore capira' che a li include.
+   Parola suggerita: "a: solo queste forme verso la memoria: NOT, NEG, ADD/SUB/AND/OR/EOR, ADDQ/SUBQ, scorrimenti, BSET/BCLR/BCHG, con l'ordine che hanno negli emulatori (ricaricano prima di scrivere);
+   tutte le altre restano come oggi." (togliere "leggi-modifica-scrivi" o dire "le forme dei due titoli".)
+
+CONFERMATO
+- Elenco di Q1a rispetto a vAmiga: NOT/NEG (execNegEa), ADD/SUB/AND/OR/EOR a memoria (execAddRgEa non riletto riga per riga: stessa famiglia di execAddiEa, prefetch poi write), ADDQ a memoria,
+  scorrimenti (execShiftEa: prefetch poi writeM), BSET/BCLR/BCHG (execBitDxEa/ImEa: prefetch poi writeM): tutti ricaricano prima di scrivere. Direzione corretta.
+- Elenco di Q1b: CLR, Scc, NBCD, MOVE da SR, ADDI.. ricaricano prima (execClr, execSccEa, execNbcdEa, execMoveSrEa, execAddiEa): CONFERMATO. (Mancano NEGX e ADDX/SUBX in memoria, non letti qui; TAS e' detto sopra.)
+- Frase overlay (Q1a): "la parola letta prima della scrittura sul CIA che toglie la ROM da $0, in ogni avvio; lo decido al Gate 1 e te lo faccio ratificare" e' ora presentata come "Eccezione possibile": CONFERMATA
+  come premessa (ADR-0035 righe 91-100; t4 righe 60-62) e coerente con "tutte le altre restano come oggi". E' ora sufficiente per un'opzione; non serve una domanda a parte. Non verificato quale istruzione
+  tolga l'overlay nel Kickstart 1.3 (ROM non letta): la frase non lo afferma, bene.
+- "35 titoli della regressione di R0585 (Rainbow Islands compreso)": CONFERMATO. tests/host/inputs/jobs_r0585.txt ha 35 righe e contiene c_rainbow_islands (assente da jobs_r0586); contiene anche i tre di accettazione
+  (workbench_13, capricorn_one, state_of_the_art), quindi "insieme di accettazione, 35 titoli e i due titoli" ha una sovrapposizione: aggiungere "(che contengono i tre di accettazione)". KQ1 e RoboCop 3 non sono nei 35: la
+  frase "e sui due titoli" e' corretta.
+- Campo 883 = 18 s: CONFERMATO (883/50 = 17,66 s; pass2_B: "17.6 s (field ~883)"). "circa 18 s" ok. "Nessun input": CONFERMATO (pass2_B: "no input changes it"; pass1 senza input). "Oggi l'errore arriva verso il campo 883"
+  e' corretto; "la regola scatta all'avvio" e' un po' largo: scatta nel decryptor poco prima dell'errore (~campo 883), non all'avvio dell'Amiga: suggerito "poco prima dell'errore".
+- F1 verso il campo 5.050: CONFERMATO (scripts/C2/robocop_3.txt "101 key f1", 101 s x 50 = 5050; run robocop_3b/script.txt "5050 key make 50", 0x50 = F1).
+- Campo 7.900 come stima: CONFERMATO come stima, e correttamente etichettato "stima, non registrata". Ricalcolo: colpo all'istruzione #60.405.450 su 68.507.118 in 9.000 campi -> 7.936; con il ritmo del run da 5.000 campi
+  (38.296.332 istruzioni, 7.659 per campo) -> 5.000 + (60.405.450-38.296.332)/7.659 = ~7.887. Due metodi, 7.890-7.940: "verso 7.900" e' giusto, con l'avvertenza che il ritmo non e' uniforme (+-qualche centinaio di campi).
+- Q2a baseline (task held / Guru 0000000B "sul copione della ricerca"): CONFERMATO come corretto al giro precedente.
+
+IMPRECISO
+3. Q3b "servono dei tasti (il primo e' F1 ...)": il copione della sonda li preme (F1 a 5050 e 5600, F2 a 6250 e 6600, poi fuoco/clic); non e' provato che servano tutti ne' che la catena richieda input
+   (la ricerca la raggiungeva al campo 1819 con un altro copione). Suggerito: "il copione della ricerca preme dei tasti (il primo F1 verso il campo 5.050); la regola scatta piu' tardi, verso il campo 7.900
+   (stima, non registrata); la corsa sulla scheda dura quindi almeno ~8.500 campi e vuole la tastiera." (la durata manca nella v2; senza essa Q3b sembra costare quanto Q3a.)
+
+EQUITA' E AUTOSUFFICIENZA
+- Esclusive: Q1 a/b ora distinte (a: sei famiglie; b: a + CLR/Scc/NBCD/MOVE da SR/xxxI/MOVE -(An), con le correzioni sopra). Q2 e Q3 esclusive. OK.
+- Autosufficienti: Q1a sì (overlay spiegato in una riga). Q1b: dopo la correzione 1, si'. Q2: sì ("35 titoli" ora definiti). Q3: Q3b deve dire durata e tastiera (punto 3). In Q3 non e' detto che si possono scegliere
+  anche entrambe (due righe oltre Spooky): se le vuole entrambe, e' il costo di una seduta piu' lunga: una riga basta.
+- Raccomandazioni: Q1a "solo le forme dei due titoli (Recommended)": ragione accurata (e' l'insieme minimo che copre KQ1 e, forse, RoboCop 3); resta vero che lo STATO nuovo e' lo stesso in a e b e che l'overlay vale per
+  entrambi. Q2a e Q3a: ragioni accurate dopo i fix; Q3a e' piu' economica (senza tastiera, ~900 campi contro ~8.500): dirlo come ragione.
+- Manca: nulla di essenziale; la nota "Oracolo cieco a un difetto condiviso" resta fuori ma e' nella domanda precedente.

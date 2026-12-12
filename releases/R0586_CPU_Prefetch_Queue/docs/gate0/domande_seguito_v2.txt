@@ -1,0 +1,38 @@
+R0586 - LE DOMANDE DOPO LA SUA "b: parte con la deroga §6.4", SECONDA STESURA (2026-12-12), dopo domande_seguito_check.txt.
+Correzioni: la lista delle forme non e' "leggi-modifica-scrivi = ricarica prima" (TAS scrive prima; CLR, Scc, NBCD, MOVE da SR, ADDI... ricaricano
+prima negli emulatori); l'overlay e' un'eccezione possibile a "tutto il resto come oggi"; "i 35 titoli" nominati; il Guru di RoboCop 3 e' quello
+del copione della ricerca; King's Quest I non chiede input (errore al campo 883 circa); RoboCop 3 chiede tasti e la regola scatta verso il
+campo 7.900 (stima per proporzione); "una sola scrittura" tolto.
+
+Q1 "Grandezza" - "R0586: quanto grande la regola? La CPU tiene due parole (quella in esecuzione e una avanti) e una scrittura in memoria non le
+cambia; il punto senza fonte e' l'ordine fra il ricaricamento della coda e la scrittura, forma per forma, che prendo da vAmiga/WinUAE."
+  a: solo le forme dei due titoli (Recommended)
+     Solo queste forme verso la memoria: NOT, NEG, ADD/SUB/AND/OR/EOR, ADDQ/SUBQ, scorrimenti, BSET/BCLR/BCHG, con l'ordine che hanno
+     negli emulatori (ricaricano prima di scrivere); tutte le altre forme restano come oggi. Copre King's Quest I (NOT.W); RoboCop 3 solo se tutti gli anelli della sua catena
+     sono di queste forme (la ricerca non ne nomina di altre, ma il disassemblato completo non c'e'). Eccezione possibile: l'overlay (la parola
+     letta prima della scrittura sul CIA che toglie la ROM da $0, in ogni avvio): lo decido al Gate 1 e te lo faccio ratificare.
+  b: tutte le forme come negli emulatori
+     Ogni forma che scrive prende l'ordine degli emulatori: in piu' di a cambiano anche CLR, Scc, NBCD, MOVE da SR, ADDI/SUBI/ANDI/ORI/EORI
+     e alcune MOVE (verso -(An); verso (xxx).L da memoria); TAS e le altre MOVE restano come oggi. Piu' completa, ma cambia piu' forme di
+     quelle che i due titoli chiedono; l'effetto su State of the Art e Capricorn One non e' misurato in nessuno dei due casi.
+
+Q2 "Riuscita" - "R0586: cosa conta come riuscita? Con la prova della ricerca nessuno dei due titoli e' mostrato arrivare al gioco."
+  a: niente piu' errore (Recommended)
+     King's Quest I non da' piu' 'Software error - task held' e RoboCop 3 non da' piu' il Guru 0000000B (sul copione della ricerca);
+     Oracolo a epsilon 0 sull'insieme di accettazione, sui 35 titoli della regressione di R0585 (Rainbow Islands compreso; contengono i tre di accettazione) e sui due titoli;
+     golden invariate (se una cambia mi fermo e ti chiedo). Se un titolo poi si ferma per un altro motivo, e' un difetto nuovo fuori da R0586.
+  b: arrivano al gioco
+     Riuscita solo se tutti e due arrivano al gioco vero: puo' servire un secondo difetto che oggi non conosciamo.
+
+Q3 "Seduta" - "R0586: quali righe sulla scheda?"
+  a: Spooky + King's Quest I (Recommended)
+     Spooky Town con la regola L (il percorso della CPU cambia; il controllo di struttura probabilmente dira' DIFFERS, ma e' una stima) e
+     l'Oracolo sulla scheda su King's Quest I: nessun input, la regola scatta poco prima del punto dove oggi arriva l'errore (campo 883
+     circa, 18 s); corsa breve, senza tastiera.
+  b: Spooky + RoboCop 3
+     RoboCop 3 al posto di King's Quest I: serve la tastiera (il copione preme F1 verso il campo 5.050 e 5.600, F2 a 6.250 e 6.600, poi fire
+     e un clic; quali servano davvero non e' mostrato); la regola scatta verso il campo 7.900 (stima), quindi una corsa di almeno 8.500
+     campi, quasi 3 minuti.
+
+TERZA REVISIONE dopo domande_seguito_check.txt SECONDA STESURA: lista di a senza la categoria; b con CLR/Scc/NBCD/MOVE da SR/ADDI e le MOVE
+verso -(An) e (xxx).L da memoria, TAS come oggi; i tre di accettazione dentro i 35; Q3 con durata e tastiera.
