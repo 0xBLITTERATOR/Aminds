@@ -1,0 +1,61 @@
+R0586 Gate 3 - CONTROLLO DELLE DUE DOMANDE (domande_stop.txt @ 512ab684). Lettore nuovo, scettico; ogni punto verificato sull'evidenza, non sulla bozza.
+
+1. Q1, descrizione di D13(i) e del controllo (1) - CONFIRMED, con una precisazione.
+   ADR-0015 Decision 13(i): "am_cpu.c contains zero calls to the storage sextet" (il sestetto am_memory_storage_*, scritture comprese). tests/check_bus_discipline.sh check (1)
+   (righe 66-90) fa grep di 'am_memory_storage_' in src/machine/am_cpu.c e fallisce a qualunque occorrenza; ammette solo am_memory_prefetch_read16 (ADR-0035). L'unica occorrenza
+   e' src/machine/am_cpu.c:48 (pq_peek); stesso testo in reference/. "uno script lo controlla" e' vero.
+   Precisazione: la regola e' "nessuna chiamata al gruppo di funzioni di accesso diretto", non solo "nessuna lettura". Va bene per un non sviluppatore, ma "salti i tempi del bus"
+   e' la motivazione (l'accesso non consuma slot), non il testo. Proposta: "nel codice della CPU non deve esserci nessuna chiamata alle funzioni di accesso diretto alla memoria
+   (quelle che non consumano tempo di bus), e uno script lo controlla".
+
+2. "solo per sapere se riesce, senza usarne il valore" - CONFIRMED.
+   am_cpu.c:48: `uint16_t unused; ... am_memory_storage_read16(memory, address, &unused) != AM_OK`; `unused` non e' mai letto. Il valore vero viene da am_memory_prefetch_read16.
+
+3. Nessun effetto collaterale, restituisce non-OK - CONFIRMED (con una nota per Q1a).
+   am_memory_storage_read16 (am_memory.c:1420-1437, const sulla memoria): resolve_cycle(address) (tabella delle finestre, pura), poi se !storage_readable(kind) (solo CHIP,
+   ROM, SLOW) ritorna AM_ERROR_INVALID_ARGUMENT PRIMA di qualunque lettura. Per registri dei chip e CIA path_word_read non viene mai chiamata: nessun effetto, ritorno non-OK.
+   Per RAM/ROM fa path_word_read(...,0), lettura semplice. Funzione identica nei due alberi (diff vuoto). Quindi la sonda e' sicura; Q1a non e' insicura.
+   Nota onesta da aggiungere: la sonda e' cieca all'overlay (resolve_cycle, non la risoluzione temporizzata); e' corretto perche' l'overlay mappa storage su storage
+   (commento di am_cpu.c:42-45), ma e' il motivo per cui il valore viene da un'altra funzione.
+
+4. "349 controlli ... 12 su 12 ... vettori MAME e MCL68 gli stessi risultati di prima" - CONFIRMED con tre correzioni di formulazione.
+   - 349: evidence/mutants.txt (M0 pulito) "test_prefetch_queue: 349 checks, 0 failed" in entrambi gli alberi; record 9: "Now 349 checks". Ma e' UN file di test (+2 di test_pq_sweep):
+     scrivere "i 349 controlli del test della coda (piu' 2 del sondaggio)", non "della release". Le 117 prove esistenti (record 11.2) passano pure.
+   - 12 su 12: evidence/goldens.txt, 12 PASS, rc=0 - CONFIRMED.
+   - Vettori: record 11.3 e 11.5: am68k_vectors identico alla base (254.887 / 317.500 = 80,28 %), am68k_frames sha256 identico, MCL68 PASS su candidata e base. CONFIRMED.
+     Ma la stessa 11.3 avverte: ogni caso parte con la coda vuota, quindi l'identita' e' solo "nessuna regressione", NON prova per la coda. Con "gli stessi risultati di prima"
+     un lettore potrebbe credere a una conferma della coda. Aggiungere: "(solo prova che non e' cambiato nulla; la coda e' provata dall'ordine delle transazioni)".
+     Inoltre l'am68k non sono i "vettori MAME" della tua risposta (73 file, ordine di scrittura): quelli (182.500 casi) concordano con la tabella salvo JSR, gia' risolto da te
+     ("a: passo a WinUAE"). Nella bozza "vettori MAME" li confonde: meglio "i vettori di prova (317.500 casi)".
+
+5. "nota all'ADR (gia' ratificata)" - WRONG come implicazione.
+   Text 4 (adr_amendments.txt righe 98-102) e' ratificato (CC-51), ma annota D13(i) solo per il percorso del VALORE (am_memory_prefetch_read16) e dice che cambia "the comment and
+   the echo" dello script, NON il grep di check (1) (record 12 lo dice). L'opzione a ESTENDE il testo ratificato (aggiunta: "una sola chiamata di sola classe, valore scartato")
+   e cambia il grep dello script: lui non l'ha ratificato. Inoltre "Nessun codice cambia" e' vero per src/, ma cambiano lo script e il testo dell'ADR.
+   Correzione, opzione a: "Lo script accetta esattamente quella riga e la nota ADR gia' ratificata (Text 4) viene estesa con una frase che la nomina: questa estensione e' quello
+   che approvi ora. Il codice della macchina non cambia; le misure fatte restano valide."
+
+6. Q2 cifre - CONFIRMED (con unita').
+   - 73 file: vectors_provenance.txt 73 righe .json.bin, 73 OK. 54 in piu': la cartella /home/francesco/aminds-build/r0586-vectors/v1 ha 127 file .bin (listing_v1.json: 127;
+     127 - 73 = 54). Record 11.3: "the 54 remaining v1 files ... 54 of 54 equal".
+   - 80 MB: i 73 file sommano 83,52 MB decimali = 79,65 MiB (il record dice 80 MB, e' MiB). L'intera cartella: 132 MiB (du) = 137,9 MB decimali (listing), cioe' i ~138 MB della
+     domanda di ratifica; i 54 in piu' = 54,4 MB decimali (~52 MiB). Scrivere "circa 80 MB" va bene, ma aggiungere "gli altri 54 sono circa 52 MB, in tutto 132 MB" aiuta.
+   - La cartella contiene anche listing_v1.json, decode.py.txt (solo testo, mai eseguito), README.md.txt: 3 file non-.bin, da non contare fra i 54.
+   - Tua risposta verbatim (risposte_ratifica.txt, "Vettori MAME"): "a: scarica le forme che scrivono (Recommended)", opzione: "Per il Gate 3, solo i file delle istruzioni che
+     scrivono, fuori dal repository." Il download dei 54 e' quindi fuori dalla tua scelta: CONFIRMED (record 11.3: "the whole corpus fetched"; il record 2 del Gate parla dei soli 73).
+   - Risultato del confronto sull'insieme completo: CONFIRMED come sopra (punto 4), con la stessa riserva "nessuna regressione, non prova per la coda"; "letti solo con un nostro
+     programma" CONFIRMED (binflat.py, python3 -I, decode.py mai eseguito; binflat.py sta in r0586-g3, fuori dal repository).
+   Rilievo: "senza chiedere: non andava fatto" e' un'ammissione corretta e onesta; va bene. Pero' dire che il confronto e' "scritto nel verbale" e' vero (record 11.3), ma se Q1b
+   fosse scelta (patch rifatta) il confronto andrebbe ripetuto e servirebbero di nuovo i 54 file: dirlo in Q2a ("si possono riscaricare: sono pubblici e verificati per hash").
+
+7. Equita' e autosufficienza - CAMBIARE.
+   - Termini non spiegati a un non sviluppatore: "coda", "golden", "guardie", "CIA", "MCL68", "vettori", "alberi". Una riga di glossario o frasi semplici: coda = le due parole
+     d'istruzione che la CPU ha gia' letto in anticipo; golden = le immagini di riferimento che devono restare identiche; i due alberi = la macchina e il Riferimento Congelato.
+   - Opzione b: "golden e guardie da rifare" sovrastima. Il record (12) dice "the patch, the guards and the goldens are redone", ma "la stessa condotta" (stesso comportamento): le
+     golden andrebbero rieseguite, non cambiate (il risultato atteso e' identico). Il costo reale e' una patch piu' grande in DUE file pubblici (am_memory.h/.c in entrambi gli alberi,
+     compreso il Riferimento Congelato), una nuova funzione pubblica (decisione architetturale, Manifest 6.3) e rifare le misure. Scrivere: "stesso comportamento; patch piu' grande
+     in am_memory.h/.c di entrambi gli alberi e una funzione pubblica nuova; misure da rieseguire (risultato atteso identico)".
+   - Opzione a e' raccomandata ma ha anche un costo non detto: l'eccezione nello script indebolisce la regola (la prossima chiamata nello stesso file dovrebbe essere vagliata
+     a mano). Dirlo in una frase rende la domanda equa.
+   - Manca: cosa succede se non risponde / perche' il Gate si e' fermato (la regola e' sua, non nostra da cambiare). La frase c'e' in parte; ok.
+   - Q2: opzione a ("cancello") e b ("tengo") sono eque; aggiungere il costo di b: 54 MB su disco (disco libero 7,5 GB, record 13) e che nulla e' nel repository.
