@@ -1,0 +1,45 @@
+R0586 GATE 1 - CITATION CHECK. 2026-12-12. Sonnet 5.5. Every citation in specs/order_table.md, specs/spec.md and docs/gate1/adr_amendments.txt was re-read in the file named, at the pin named.
+
+1. THE PINNED FILES (never copied into the repository; read in scratch, re-fetchable by raw URL at the pin; cited, never copied: no code donor)
+   vAmiga 7ae9531039c54669eb821e748220652a3854d34b: MoiraExec_cpp.h bdb4a70c30076853 (E), MoiraDataflow_cpp.h 7189fe7a04534798 (D), Moira.cpp 4937c4eebbf2419f,
+     MoiraInit_cpp.h 5749a4d0bd59f5db (I), MoiraExceptions_cpp.h a28a5c34f28a4989 (X), Memory.cpp 4fbef254dd3b780e   (sha256 prefixes, 16 hex)
+   WinUAE 975a167c7636d563db1c8b3292f690b6f30e71d2 (5.0.0): gencpu.cpp 4f225c7f92167347 (G), table68k c7d2df938a4c824e (T), newcpu.cpp 14907385c1a9d2a7 (N),
+     cpu_prefetch.h e91feed6c22c5be8, memory.cpp a80cb173988beb73, cia.cpp a3c0dd052785a945
+   Kickstart 1.3 ROM (read in place): sha256 prefix ee05862d8102a084; the OVL-clear code 13FC 0002 00BF E001 at offset $100.
+   One correction made by this re-read: the WinUAE file is gencpu.cpp (the first fetch tried gencpu.c, 404).
+
+2. WHAT WAS RE-READ MECHANICALLY (this Gate): a script of (file, line, pattern) probes over the two emulators (about 105 lines probed); every one matched at first run except three, which were
+   probes with a too narrow pattern, re-read by eye and correct (gencpu.cpp:4134 is `dstwx(a + 2, ...)`, :4148 is `dstwx(a, from >> 16)`, :6726 is `if (dualprefetch) {`
+   whose body :6727 holds the fill). Two citations in the table were corrected by the re-read: genastore_rev is :4281-4284 (not :4282 alone); the ADDX.L comment is :4140 (the
+   cell now says :4140-4143).
+   Probes cover: Moira E :198/:199, :276/:278, :346/:348, :467/:469, :542/:544, :628-:630, :639/:640, :705, :763, :965/:966, :1024/:1025, :1372, :1376, :1757, :2481, :2486/:2487,
+   :2608, :2614, :2872, :2887, :3035/:3036, :3101-:3116, :3413, :3454, :3788/:3790, :4683/:4685, :4734, :4882-:4909, :5327/:5329, :5448/:5450; D :866, :881, :933, :976, :978;
+   WinUAE G :4134-4148, :5524-:5574, :5617-:6143 (the writer cases), :6383, :6515, :6571, :6625, :6726-6731, :6815, :7282, :7545, :7593, :7597, :7891, :7906-7912, :8114/:8116, :9172.
+   The case labels were located by grep (G:6078 NBCD, :6116 CLR, :6749 MVSR2, :6793 MV2SR, :7240 LINK, :7487 JSR, :7657 BSR, :7872 PEA, :8650 ASRW, :9152 TAS).
+   NOT re-read line by line (stated, not hidden): the ranges that only bracket a case (G:5437-5443; :5550-5578 ORSR/ANDSR/EORSR; :7758-7840 Bcc; :7915-8090 DBcc; E:1342-1400
+   Bsr, E:2458-2540 Jsr, E:864/:901/:913/:2165-2187/:2442/:5252/:5283 flow cites, X:9-170/:354-420): read at the earlier Gate 1 session; the single statements that rest on them are in
+   specs/order_table.md section 3 and carry no row of the table. Gate 2 should re-read these first.
+
+3. THE REPOSITORY (main 9ebca7a5)
+   src/machine/am_cpu.c:56108-56135 (the opcode peek, "R0425 (ADR-0035) level-1"), :56229-56247 (the tail fetch-ahead, value discarded), :51706-51731 (STOP's immediate, X-C1), :20
+   (am_cpu_init), :1833 (am_cpu_reset); src/machine/am_memory.c:1439 (am_memory_prefetch_read16); include/aminds/am_cpu.h :19378 (cur_opcode) and :19383 (trace_pending), grep-verified in the header itself (19,979 lines).
+   ADR-0035: Decision 1 and its annotation (docs/adr/0035-cpu-prefetch-queue.md:72-102), Decision 7 (:230-243), Consequences (:286-312); no amendment exists. ADR-0013 D5 text
+   (:300-310 of docs/adr/0013-*.md) and the Consequences bullet (:344-351).
+   docs/adr/0010, 0011, 0024, 0065, 0087 exist (ls). Manifest v2.2 2.3.1 at line 435.
+   tests/check_vecmem_wraps.sh:8-13, tests/mcl68/PROVENANCE.md, tests/mcl68/mcl68_run.c (no overlay/OVL/BFE001 string: grep), tests/machine/test_cpu_instruction_cycle.c,
+   test_cpu_dispatch_index.c (exist).
+   releases/R0425_CPU_Prefetch_Queue/specs/prefetch_implementation_design.md:143-149 (the overlay divergence).
+
+4. THE AHRM AND THE MANUALS: /home/francesco/ahrm_adcd21/txt/node000C.txt (the self-modifying-code sentence, quoted in docs/gate0/t1_source.txt section 3), node02E3.txt:67-75 (ColdReboot,
+   quoted), UM p.6-3 (the SR forms, docs/gate0/t1_source.txt 2.2). Quoted from Gate 0's source record, not re-opened in this Gate.
+
+5. THE OVERLAY CITATIONS: WinUAE memory.cpp:2700-2722 (the tail of map_overlay: map_banks, overlay_state = chip, fill_ce_banks, the m68k_setpc_normal call) read at this Gate; newcpu.h:584-592
+   (m68k_setpc_normal) and :397-401 (m68k_setpc: sets regs.pc_p, pc_oldp, instruction_pc, pc; no word read) read; cia.cpp:1322-1336 (bfe001_change) read; vAmiga Memory.cpp: 0 occurrences of
+   queue/ird/irc (grep -c); `ovl` at :855 and the blend at :936 seen. The head of map_overlay (:2653-2700) was not re-read at this Gate.
+
+6. FIGURES: every figure comes from Gate 0's records (601 inline sites, 515 of the (pc+2) form, 1,123 handlers: docs/gate0/t2_current_model.txt) or from this Gate's probe (section 7).
+
+7. THE PROBE RE-RUN (instrument, scratch, never committed): the Gate 0 probe (docs/gate0/tools/pfprobe.diff.txt) plus a log of op/w1/w2/old/new/next opcode at each hit, in a scratch tree under
+   /home/francesco/aminds-build/r0586-g0/tree (rebuilt for this Gate), run one title at a time under flock -x /home/francesco/aminds-build/.timing.lock. Outputs: r0586-g1/state_of_the_art.err,
+   capricorn_one.err, hits/*.err. Decoded in specs/order_table.md section 5. At the time of writing the background run had finished 5 of 14 jobs (Shinobi, Double Dragon, Pang, Xenon,
+   Last Ninja 3; Altered Beast's log is complete to the 40-hit cap) and was still running the others; the table lists only what was read. The log is capped at 40 hits per title.

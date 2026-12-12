@@ -1,0 +1,64 @@
+R0586 - DOMANDE DI RATIFICA DEL GATE 1 (2026-12-12). Per Francesco. Bozza: il controllo fresco prima di mandarle a lui lo fa l'orchestratore.
+Testo esatto: docs/gate1/adr_amendments.txt (ADR-0035 A1, convenzione CC-51; annotazione ADR-0013 D5); specifiche in specs/ (spec.md, order_table.md).
+Le cifre vengono dal Gate 0 (docs/gate0/) e dalla rilettura del Gate 1 (docs/gate1/citation_check.txt). Nessuna prova su scheda e' stata fatta.
+
+Q1  Il testo dell'ADR (ADR-0035, emendamento A1; CC-51 e' il suo nome; riapre ADR-0013 D5)
+    La CPU tiene due parole davanti al PC e usa quelle (non la memoria di adesso) per l'opcode e per la prima parola di estensione; per ogni istruzione che scrive,
+    l'ordine tra rilettura e scrittura e' quello di vAmiga e WinUAE (tabella in specs/order_table.md; i due emulatori sono d'accordo su tutte le righe tranne JSR e le
+    istruzioni su SR: Q4, Q5). Nessun ciclo di bus cambia. Il manuale Motorola tace, l'HRM dice solo che la coda esiste: e' una convenzione dichiarata, ipotesi, sotto la tua
+    deroga al 6.4 ("b: parte con la deroga 6.4"). Residui nominati e restano aperti: il posizionamento esatto dei cicli, la coppia di rilettura dopo un interrupt, gli errori di
+    bus, le scritture del DMA dentro la coda. La macchina e il Riferimento hanno lo stesso testo.
+      a) Ratifico A1 come scritto (Recommended)
+      b) Non ratifico: King's Quest I e RoboCop 3 restano fermi
+      c) Ratifico con una modifica che indico io
+
+Q2  Il caso dell'overlay (CIA, $0-$7FFFF)
+    Se una parola e' gia' nella coda quando l'overlay della ROM viene tolto, WinUAE e vAmiga la tengono (non rileggono): e' anche quello che serve al codice ColdReboot
+    dell'HRM (reset + jmp nella stessa longword). Il Kickstart 1.3 non cambia (il suo codice di spegnimento e' in $F80100, fuori dalla finestra). Il rischio: ADR-0035 D1 scrisse
+    che una parola tenuta divergeva sul MCL68 attraverso un overlay; non ho trovato dove (nessun "overlay" in mcl68_run.c). Il Gate 3 lo misura; se un'asserzione salta, te lo dico
+    prima di cambiarla.
+      a) Nessun caso speciale: la parola tenuta sopravvive all'overlay (Recommended)
+      b) Svuoto la coda a ogni cambio di overlay (nessuna fonte lo fa)
+
+Q3  Due punti in cui "come gli emulatori" non coincide con le parole della tua risposta di Gate 0
+    (1) Hai messo "MOVE verso (xxx).L da memoria" tra le forme che cambiano. Per gli emulatori fa due riletture DOPO la scrittura: e' identico a oggi, la regola non lo cambia.
+    (2) Hai scritto "TAS e le altre MOVE restano come oggi". Gli emulatori tengono anche la parola subito dopo l'istruzione (quella gia' letta prima della scrittura) per TUTTE le forme
+    che scrivono, TAS e MOVE comprese; "come oggi" la darebbe nuova. Cambia solo se un titolo scrive con un TAS o un MOVE proprio la parola che segue e poi la esegue: non l'ho misurato (la sonda del Gate 1 ha decodificato i writer di otto
+    righe, nessuno e' un TAS; i MOVE decodificati scrivono la parola dopo la successiva); il Gate 3 lo conta.
+      a) Seguo gli emulatori in entrambi i casi: (1) invariata, (2) la parola dopo l'istruzione resta quella vecchia anche per TAS e MOVE (Recommended)
+      b) Seguo le tue parole alla lettera per TAS e MOVE (la parola subito dopo = nuova): nessun emulatore lo fa
+      c) Altro, che indichi tu
+
+Q4  JSR: i due emulatori sono in disaccordo
+    WinUAE legge la prima parola del bersaglio PRIMA di impilare l'indirizzo di ritorno, vAmiga tutte e due DOPO. Conta solo se la pila e' sopra il codice a cui si salta: nessun titolo in mano lo mostra. "Tutte e due dopo" e' anche il comportamento di oggi, senza codice nuovo.
+      a) Tutte e due dopo l'impilamento, come vAmiga e come oggi (Recommended)
+      b) La prima parola prima dell'impilamento, come WinUAE (costa una lettura anticipata nel dispatch)
+
+Q5  Le istruzioni che cambiano SR (MOVE a SR, ANDI/ORI/EORI a SR, e le gemelle su CCR): i due emulatori sono in disaccordo
+    WinUAE rilegge tutte e due le parole dopo l'aggiornamento; vAmiga tiene la prima e rilegge solo la seconda. Il manuale Motorola dice che, per MOVE/ANDI/EORI a SR, l'istruzione
+    successiva viene letta DOPO l'aggiornamento (UM p.6-3): e' la sola frase primaria sull'ordine, e sta con WinUAE. Per ORI a SR e le gemelle CCR il manuale tace. La catena di
+    RoboCop 3 finisce con SR <- $A700.
+      a) Rilettura di tutte e due le parole dopo l'aggiornamento, tutte e otto le forme (Recommended)
+      b) Tengo la prima parola, come vAmiga
+
+Q6  La patch del Riferimento Congelato (la dodicesima correzione) e il Manifesto 2.3.1
+    Il 2.3.1 dice: il Riferimento si corregge solo se "mostrato sbagliato" rispetto alle fonti tecniche, mai per seguire la macchina nuova. Qui le fonti tacciono. La lettura proposta:
+    il Riferimento fa eseguire a King's Quest I e RoboCop 3 parole che un 68000 vero non esegue, due originali che girano su un A500; la lettura regge solo se "l'originale che gira"
+    vale come prova (e' una tua scelta, non un fatto; e' la stessa di R0458, R0584, R0585). Senza patch la macchina non puo' cambiare da sola: l'Oracolo (epsilon 0) fallirebbe dove la
+    regola scatta; quindi la release non va al Gate 3.
+      a) Accetto la lettura; dodicesima patch, tag frozen-reference-r0586 (Recommended)
+      b) Non la accetto: la release si ferma, i due titoli restano in registro
+
+Q7  Le vettorie SingleStepTests/m68000 come terza voce (R0367)
+    Sono ~138 MB, non sono sulla macchina, non servono per scrivere la tabella (due emulatori e una frase dell'HRM). Se le scarichi/autorizzi, il Gate 3 puo' leggere da ogni caso
+    l'ordine tra lettura e scrittura e dirti dove la tabella sbaglia; un disaccordo e' una domanda per te, non una correzione.
+      a) Non scaricarle: la tabella resta sui due emulatori (Recommended)
+      b) Scaricale per il Gate 3
+
+Q8  Le righe di registro (docs/gate1/register_row.txt) e la lettura del 2.3.1 nel Gate 5
+    CC-51 (la convenzione), R-PQ-DISAGREE (JSR e SR: cosa fanno i due emulatori e quando riaprire), R-PQ-DMA (le scritture del DMA nella coda non sono seguite); restano aperte per nome
+    R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR, X-P16 (coppia dopo interrupt), X-P5/X-P6 e ADR-0035 D7. Il criterio di riuscita e' il tuo: nessun errore su King's Quest I e RoboCop 3
+    (non si promette che arrivino al gioco), Oracolo a epsilon 0 su accettazione, 35 titoli e i due titoli, golden invariate (se cambiano: mi fermo e ti chiedo), una seduta
+    (Spooky Town regola L + Oracolo da scheda su King's Quest I, nessun input), Gate 2 e 3 su Opus.
+      a) Approvo i testi come scritti (Recommended)
+      b) Approvo, ma cambio le parole che indico io
