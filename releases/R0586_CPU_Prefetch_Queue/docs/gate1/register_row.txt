@@ -9,7 +9,7 @@ a flow change, exception entry, status-register change and reset discard the que
 
 ROW 2 (new): R-PQ-DISAGREE (the two open disagreements, if he chooses one side)
 | R-PQ-DISAGREE | open | JSR <ea>: WinUAE reads the target's first word BEFORE the return-address push, vAmiga both words after (order_table.md D1); the SR family: WinUAE re-reads
-both words after the update, vAmiga holds IRD (D2). R0586 takes the side of his answer. | hypothesis-grade | trigger: a title whose stack overlaps the code it jumps to, or whose SR change
+both words after the update, vAmiga holds IRD (D2). R0586 takes the side of his answer. [Gate 3, 2026-12-12: the JSR part is RESOLVED, not open: the MAME vectors gave WinUAE's order in 1341 of 1341 cases and he answered "a: passo a WinUAE (Recommended)" (docs/gate3/risposta_jsr.txt); R0586 implements WinUAE's JSR. The SR part stays as ratified (WinUAE), and the vectors agree with it (1470 of 1470 MOVE <ea>,SR/CCR cases without an extension word). What stays open in this row: both choices rest on two emulators and MAME, none of them primary.] | hypothesis-grade | trigger: a title whose stack overlaps the code it jumps to, or whose SR change
 is preceded by a write of the word after it, that runs differently | owner: SIMD Paths (R-DM-GAMES family) |
 
 ROW 3 (new): R-PQ-DMA

@@ -25,8 +25,8 @@ branch r0586-gate0. Bare-Metal Target Validation is Francesco's alone: nothing h
   the ADR placement. No file under src/, reference/, include/, tests/ or CMakeLists.txt was changed.
 
 4. READINGS PREPARED FOR THE RESUMPTION (not applied; recorded so the resumption and the coordinator can check them against the spec)
-  4.1 The census. Besides spec section 5's 774 sites, FOUR inline extension-word-1 reads go through a local `base = cpu->pc + 2u`: BRA (two), BSR, resolve_conditional_branch (Bcc.W) and
-      resolve_dbcc, src/machine/am_cpu.c:51190, :51241, :51421, :53876 at 9ebca7a5 (the grep counted `am_memory_read16(memory, base,` = 4). resolve_dbcc's is the read King's Quest I depends on
+  4.1 The census. Besides spec section 5's 774 sites, FOUR inline extension-word-1 reads go through a local `base = cpu->pc + 2u`: handle_bra (:51190), resolve_conditional_branch (Bcc.W,
+      :51241), handle_bsr (:51421) and resolve_dbcc (:53876), src/machine/am_cpu.c at 9ebca7a5 [corrected at the resumption: the first report said "BRA (two)"; :51241 is Bcc.W's] (the grep counted `am_memory_read16(memory, base,` = 4). resolve_dbcc's is the read King's Quest I depends on
       (the DBF displacement is [B] of the NOT.W, the DBF's own extension word 1). Spec section 5 requires the run-time test "at every inline extension read ... not a literal-grep subset", so
       these are inside the requirement; the count is 778, not 774. T-P10's sweep is the guard.
   4.2 DBcc. Spec section 4 names "DBcc taken" as a flow change; order_table.md section 3 says "DBcc in all three outcomes" (both emulators refill fully in all three: vAmiga Dbcc
