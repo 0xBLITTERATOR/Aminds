@@ -1,0 +1,17 @@
+LEAD-20MS - reading of the arm_boost sitting (2026-12-13), after his "ok avvio boost completato".
+Capture logs/r0585_f_spooky_boost.log, sha256 7fc125b2f7020f07152b6bc6f05e07b96e26da94a7800c05ce42a24cf7823f09, 77 windows (t=5..385).
+Banner IMAGE: r0585-f, disk spooky_town_fixed.adf (the folder kernel8-r0585-f-spooky-boost, image bytes = R0585's sat F image).
+
+BOOST ACTIVE: pmu cyc 8,962,846,143 - 9,009,278,730 a window, all 77 (R0585's sat capture: 7,473,620,313 - 7,507,148,319, n=181).
+throttled=0x00000000 on all 77 status lines; temp_mC 34,525 - 48,650 (R0585's sat sitting: up to about 42.8 C per the research's check).
+No FATAL/WARNING/panic line. Last status line: dsk_overflows 0, dsk_underruns 0, fmis 0, hfail 0, usb err 0 lost 0, uart_rx_overruns 0.
+
+RULE L (rule_l_reader.py): HOLDS, 77/77, 0 late fields; full table evidence/rule_l_boost.txt.
+Against R0585's sat capture (r0585_f_spooky.log, the same image bytes without the line), over the 77 common windows:
+  lead_min higher in 77 of 77; median +2,401 us (demo t<=370: 74 windows, median +2,428, from +1,972 to +3,098).
+  Worst window: t=325, R0585 +7 -> boost +3,105 us (the boost run's minimum). t=350 +82 -> +3,179; t=120 +710 -> +3,692; t=10 +809 -> +3,739.
+  Idle (t>370, 3 windows): median +7,998 -> +9,693.
+  The research's upper bound was "up to about +3.3 ms in the worst windows": observed +2.9..+3.1 ms there.
+Not read by me: picture and sound (his eye and ear).
+[inference] Applied to R0586's failed run, a gain of this size (about +3 ms in the worst windows) would not have rescued t=120
+(-12,739 us); the Gate 3 cost reduction remains needed.
