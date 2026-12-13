@@ -43,6 +43,6 @@ A machine or HAL change (the harness) is Architectural Authority (Manifest 6.3) 
 ## Dependencies
 
 - **Base:** main `e884ae3e`. The games research runs beside this release under its own register and holds the PC's emulator lock (`/home/francesco/aminds-build/.timing.lock`): the whole-demo host replay time
-  was queued behind it and is recorded in the research (section 2) if it returned before this record was closed.
+  was queued behind it for 11 minutes and cancelled: it is NOT measured (research section 2, 8).
 - **Later releases:** R0589 (the harness) only after his answers to Q3 and Q4 and the ADR's ratification; R0590 (the acceptance sitting) on the image in force then. Games corrections that move the machine
   after the sitting make F and C read again on the final image (the closure's M5).

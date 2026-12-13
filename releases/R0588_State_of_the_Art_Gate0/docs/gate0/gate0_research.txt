@@ -83,8 +83,8 @@ R0563's sitting notes and freeze; R0543's, R0555's and R0557's board records; R0
    faster than it fills.
    What the whole demo needs [record: docs/research/r0547_sota_music_tempo/findings.md]: the dancer leaves at field 12,770 = 255.0 s of machine time (4 min 15 s), plus the boot,
    so a boot of about 4.5-5 min, past the 3.5-4 min onset R0532 saw once. The coverage that is free is the damage-free span of a boot; the whole demo is one clean boot, a matter
-   of luck per boot, repeatable. The host exporter replays n+2 fields (board_compare.sh step 4); its cost for 13,100 fields is queued on the PC lock and recorded in section 3 when it
-   returns (the lock was held by the games campaign's batch).
+   of luck per boot, repeatable. The host exporter replays n+2 fields (board_compare.sh step 4); its cost for 13,100 fields was NOT measured: the run waited for the PC lock for 11 minutes behind the games
+   campaign's batch (held for over two hours) and was cancelled by its own PID; [inferred] from R0544's "3,200 fields of each title in about 15 s" (ADR-0083 D2.4) a few minutes.
    So the limit is the receive path, and the ADR's 205 s was a guard to stay below its onset, not a property of the machine: a longer coverage needs no new mechanism, only a rule
    for what he accepts.
 
@@ -165,7 +165,7 @@ R0563's sitting notes and freeze; R0543's, R0555's and R0557's board records; R0
 
 8. WHAT IS MISSING (said once)
    - The F and H readings themselves: his sitting. No bound can be filled before it.
-   - The host exporter's whole-demo replay time (queued behind the games campaign's lock; section 2); [not found] until it returns.
+   - The host exporter's whole-demo replay time (section 2): not measured (the lock was held by the games campaign); a few minutes, [inferred].
    - Input on the F row cannot be detected from the capture (the shipped image logs no [BI]); the run sheet asks for none, and a demo ended early shows as SHORT.
    - A real Oracle mismatch (the board computing differently) can be shown only by the board; the reader maps the comparison's FAIL, and R0586's X-cases (machines run on the PC)
      have no analogue here because this Gate changes no machine.

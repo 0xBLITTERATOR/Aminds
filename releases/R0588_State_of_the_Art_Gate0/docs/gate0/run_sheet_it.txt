@@ -29,7 +29,7 @@ Come si leggono (comandi; dalla radice del repository, ramo r0588-gate0):
            python3 -I -B releases/R0588_State_of_the_Art_Gate0/tests/target/read_h_sota_r0588.py logs/r0588_h_sota.log logs/r0588_h_sota.cmp.out
            (opzione --need N: impone almeno N campi; --need 12770 se hai deciso "tutta la demo")
   Il lettore H dice PASS (con la copertura), FAIL (l'Oracolo trova una differenza: il campo e' nominato) o INVALID (rifiutata: input presente, meno di 3100 campi, immagine o
-  diskette sbagliati, trasmissione danneggiata prima del verdetto, niente riga EXIT, build sporca). La replica sul PC di 12.770 campi puo' durare qualche minuto.
+  diskette sbagliati, trasmissione danneggiata prima del verdetto, niente riga EXIT, build sporca). La replica sul PC di 12.770 campi non e' stata misurata (il lock del PC era occupato dalla ricerca sui giochi); stima: qualche minuto.
 
 COSA DICE OGNI GUASTO PREVISTO (tutti iniettati sul PC prima della consegna: docs/gate0/evidence/inject_sitting.txt)
   Riga 1:
