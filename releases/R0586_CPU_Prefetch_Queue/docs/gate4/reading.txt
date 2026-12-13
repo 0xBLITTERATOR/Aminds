@@ -30,4 +30,7 @@ ROW 2 - kernel8-r0586-h-kq1, board Oracle: PASS over 7645 fields; the reader say
   attach status (AM_INREC_KEY_STATUS, include/aminds/am_kbd_model.h:106 "keyboard attach/detach; code = 1 attached"), a
   device status like "pad status N", which the reader admits; the reader's IDLE rule omits it. A test-authoring defect in
   the reader, recorded, not fixed here; the comparison replayed the record on the PC and still agrees field by field.
-  Not yet shown on the PC: that the rule-absent machine, given this capture's record at field 14, still differs at field 869.
+  Not yet shown on the PC: that the rule-absent machine, given this capture's record at field 0 line 14 (the format is <field>:<line>, am_input_record.h:77), still differs at field 869.
+  [2026-12-13, fresh check: this file first read "0:14" as field 14; it is field 0, line 14, posted at boot. Fixed, not worked around.]
+  Noise check (fresh agent): R0584's and R0585's sat Spooky captures, over the same 78 windows, differ by a median of -4 us
+  (from -200 to +144; 41 lower, 37 higher), against R0586's -1791 us lower in all 78.

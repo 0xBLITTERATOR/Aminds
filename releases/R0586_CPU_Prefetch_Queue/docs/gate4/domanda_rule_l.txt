@@ -1,0 +1,29 @@
+R0586 - domanda dopo la seduta (2026-12-13). Bozza, da ricontrollare con un agente nuovo prima di porla.
+
+Premessa (cifre da docs/gate4/reading.txt):
+- Riga 1, Spooky: la regola L NON tiene. Due finestre su 78 sotto -5000 us: t=10 -6354 us, t=120 -12739 us. throttled 0, ratio 100.
+- Rispetto alla seduta di R0585 (stessa configurazione, 181/181): il margine e' piu' basso in tutte le 78 finestre in comune,
+  mediana -1,8 ms, da -0,1 a -13,4 ms. E' il costo della coda, non un caso (bench host +2,92 % su Spooky).
+- Riga 2, King's Quest I: l'Oracolo della scheda passa su 7645 campi (minimo 1304). Il lettore dice INVALID solo per
+  "key status 1" al campo 14, cioe' la tastiera che risulta collegata, uno stato del dispositivo come "pad status": il mio
+  lettore lo aveva dimenticato.
+- La cattura di Spooky e' finita in coda a logs/r0585_h_rainbow.log (r0586_f_spooky.log e' vuoto); la cattura di R0585 in
+  quel file e' intatta (sha256 controllato).
+
+Domanda: "Spooky non tiene la regola L con la coda di prefetch. Come procedo?"
+  a: torno al Gate 3, abbasso il costo (Recommended) - su Opus cerco dove la coda costa sul percorso caldo e lo riduco senza
+     cambiare il comportamento (Oracolo ε = 0, file di riferimento invariati); poi nuova seduta. Se il costo non scende,
+     torno da te.
+  b: ripeto Spooky con la stessa immagine - lo sconsiglio: il margine e' piu' basso in tutte le 78 finestre, una seconda
+     corsa che passasse sarebbe fortuna, non una prova.
+  c: fermo R0586 - niente freeze; la macchina consegnata resta R0585; gli errori di King's Quest I e RoboCop 3 restano.
+
+CORREZIONI DOPO IL CONTROLLO (domanda_rule_l_check.txt), applicate nella versione posta:
+- "key status 1" e' al campo 0, riga 14 (formato <campo>:<riga>), all'avvio; non al campo 14.
+- "E' il costo della coda, non un caso" -> "non e' un caso: tra le sedute di R0584 e R0585 la differenza mediana e' -4 us;
+  la causa probabile e' il costo della coda (unica modifica del codice macchina dopo R0585)".
+- Aggiunta la riserva: non e' ancora mostrato sul PC che la macchina senza la regola, con quel record all'avvio, differisca
+  ancora al campo 869.
+- a: aggiunto che i due picchi sono 4-7 volte la perdita mediana, quindi potrebbe non bastare un taglio pari al +2,92 %, e
+  che un'immagine nuova vuol dire rifare anche King's Quest I (con il lettore corretto).
+- b: "sarebbe fortuna, non una prova" -> "passerebbe solo se i due picchi non si ripetono; il margine resterebbe lo stesso".
