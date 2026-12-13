@@ -445,3 +445,28 @@ fields, the reader INVALID on the keyboard attach status. The brief: measure fir
        created moments earlier; nothing else was in it and nothing else was deleted, verified by listing). Also: a disassembly written for a moment into the cached
        base directory r0586-g3/cand/r0563_cck_base (moved out at once by literal path; the pinned ELF and image there untouched, their bytes re-read
        afterwards: a95acd53179822ec..., d4d2844f9e9a776e...).
+
+33. THE COORDINATOR'S DECISION ON THE CHECKPOINT (2026-12-13), verbatim:
+  "Coordinator's decision (2026-12-13): the +1.5 % checkpoint was set by the coordinator in the Gate 3 return brief, not ratified by Francesco. His option read
+  'Se il costo non scende, torno da te'; the cost did come down (board-flags bench +9.4 % -> +2.5 % on Spooky, Gate 3 bench +2.92 -> +0.23 %), so the board's
+  rule L decides, not a host figure. Continue."
+  CONTEXT CARRIED WITH IT (the coordinator's message, not this Gate's finding): R0587, a separate release, puts arm_boost=1 (1.8 GHz) in the shipped config.txt
+  (his boost sitting: rule L 77/77, worst window +7 -> +3105 us) and lands in main BEFORE R0586 (his "a: Sì, release prima di R0586 (Recommended)"); R0586 then
+  rebases onto it and sits at 1.8 GHz. His +20 ms request was answered by the research and withdrawn ("a: No, niente ritardo"): rule L stays the sitting rule.
+  Consequences here: the images built below are PROVISIONAL (the rebase comes later; the H image embeds the commit id and is rebuilt then; F and shipped are
+  expected to keep their kernel bytes, to be checked then); no config.txt with arm_boost is built in this release (R0587 is not frozen); the sitting's config
+  comes from main after R0587's freeze. Continued in order: the per-window table on the final tree, the verify, the 37 titles, the injections, the images,
+  the run sheet.
+
+34. THE PER-WINDOW TABLE ON THE FINAL TREE (the coordinator's step 1; section 29's instrument, 29.1 (b); evidence/bench_lto_return.txt, its last block)
+  The final tree's LTO bench executable, rebuilt from 49afc1d4, is cmp-identical to the WT build of 32.1. Spooky, 6000 fields, 250-field windows (one rule-L window
+  each, t = the window's end / 50), base and final interleaved, 5 rounds, taskset -c 3, alone under flock -x .timing.lock; digests equal (state a23f2269365a76fe,
+  stream 14650fb0739d0383). Total +2.23 % (the sat candidate +9.44 %). Per window: min -0.79 % (t=35), max +4.26 % (t=5), median +2.54 %; t=10 +2.72 % (was
+  +6.66 %), t=120 +0.76 % (was +9.22 %). Every window's cost is now below the lowest window's cost of the sat candidate (+3.97 % at t=40) except t=5 (+4.26 %,
+  the boot window: R0585's sat margin there is not the thinnest). The cost stays uniform: no window carries a concentrated share. The noise of this instrument
+  (29.1: about +-1 point between builds, +0.43 % A/A) is of the order of the per-window spread.
+
+35. THE VERIFY, RUN 4 (the coordinator's step 2; 49afc1d4's code; evidence/verify_summary.txt): cmake --build cand --target verify -j3, ALONE under flock -x
+  /home/francesco/aminds-build/.timing.lock, nice -n 19: rc 0 after 5,911 s, 39,495 [PASS] lines, 0 [FAIL] lines, on the FIRST run (none of the known flakes fired;
+  nothing rerun). T-BUSDISC PASS (F1, F2, G0, G1-G8 as expected); sizeof(am_machine_t) 1,486,112 asserted, unchanged (the return adds no member). The verify
+  carries R0586's own steps in both trees (T-P1..T-P9b, T-P5j, T-P10/T-P15, T-TWINS, T-REFGUARD) with section 30's amended needles and the re-cut patch.

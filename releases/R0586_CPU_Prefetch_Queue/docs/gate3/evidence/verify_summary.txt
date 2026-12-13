@@ -8,3 +8,6 @@ then the full host ctest once (record section 18): the frozen-view layer in four
        timing-under-load failures that passed alone.
 run 3 (2f6ad477): rc 0 after 5,787 s, 39,491 [PASS] lines, 0 [FAIL] lines. R0586's own steps: T-P1..T-P9b and T-P5j in both trees, T-P10/T-P15 in both trees,
        T-TWINS, T-REFGUARD, T-BUSDISC ("R0586 BUS DISCIPLINE ALLOWANCE: PASS (F1, F2, G0, G1-G8 as expected)"); R0541 T-WAKE-LAT real p90 500 ns (threshold 550).
+run 4 (Gate 3's return, 49afc1d4 plus records; 2026-12-13, alone under the flock): rc 0 after 5,911 s, 39,495 [PASS] lines, 0 [FAIL] lines, on the first run (no
+       flake reran). T-BUSDISC "R0586 BUS DISCIPLINE ALLOWANCE: PASS (F1, F2, G0, G1-G8 as expected)"; sizeof(am_machine_t) 1,486,112 asserted (unchanged from run 3:
+       the return adds no member). Record section 35.
