@@ -1,0 +1,23 @@
+LEAD-20MS - his answers (2026-12-13), verbatim, with the questions and options as put (AskUserQuestion). Full option texts: domande_poste.txt
+plus its corrections (the texts actually shown are reproduced here).
+
+Q1 "Ricerca 20 ms: +20 ms di anticipo non si raggiungono rendendo la macchina più veloce, perché l'anticipo è al massimo 20 ms meno il calcolo del campo (a demo finito circa +8 ms). Un margine vero di 20 ms c'è solo mostrando l'immagine con un ritardo fisso P (margine = anticipo + P), che costa latenza tra tasto e schermo. Il Manifest mette la latenza nella Fedeltà Storica (4.5.1, 17.7, 21.2). Con un ritardo si riaprono le tue risposte di R0546 (A-Q4 b e Q5) e serve una release con Gate 2 alla cieca su Opus. Il ritardo non nasconde un rallentamento lungo e richiede un ritocco al regolatore dell'audio. I margini sotto valgono solo se il ritardo non costa niente al core 0, e questo non è misurato. Accetti latenza in cambio di margine?"
+  a: No, niente ritardo - Il "+20 ms" si ritira oppure diventa un obiettivo di costo, per esempio "+2 ms in ogni finestra", che R0585 oggi non raggiunge: 10 finestre su 74 sono sotto 2000. Si continua a ridurre il costo release per release.
+  b: Sì, P = 20 ms - L'immagine arriva circa 22–28 ms più tardi di oggi. R0585 arriverebbe a +20,0 ms, con soli 7 µs di riserva; R0586 com'è fallita a +7,3 ms.
+  c: Sì, P = 25 ms - Circa 27–33 ms più tardi di oggi. "Margine ≥ +20 ms" diventa la regola L di oggi con un altro nome. R0585 +25,0 ms, R0586 com'è fallita +12,3 ms.
+  d: Sì, P = 40 ms - Due campi: circa 42–48 ms più tardi di oggi. R0585 +40,0 ms, R0586 com'è fallita +27,3 ms.
+  His answer: "a: No, niente ritardo"
+
+Q2 "L'unica velocità in più senza latenza è la riga arm_boost=1 in config.txt: secondo la documentazione Raspberry Pi porta la CPU da 1,5 a 1,8 GHz sulle Pi 4B recenti. Si guadagnano fino a circa +3,3 ms nelle finestre peggiori, ma è un limite superiore. Non so se la tua Rev. 1.5 la accetta: se la rifiuta, il contatore pmu cyc resta 7,5e9. La provi sulla scheda? Non serve un'immagine nuova: è kernel8-r0585-f-spooky con quella riga aggiunta."
+  a: Sì, la provo (Recommended) - Ti do la tabella kernel / nome log / esito. Si legge: pmu cyc circa 9,0e9 a finestra (boost attivo), throttled 0, ratio 100, lead_min più alto della seduta R0585, suono e immagine come sempre. Anche +1 ms è un esito valido.
+  b: No - Niente prova.
+  His answer: "a: Sì, la provo (Recommended)"
+
+Q3 "Manifest 4.4, determinismo per finestra invece che per riga. Nell'ultima misura per core (seduta S1 di R0558, 15 novembre, immagine sonda; sull'immagine di oggi non si può leggere) il core 0 non aspettava mai gli altri core: 77 finestre su 77. Il guadagno stimato è 0,2–0,4 ms a campo. Si perderebbe il confronto riga per riga dello stato della macchina, mentre immagine e suono restano confrontati. Cosa faccio del 4.4?"
+  a: Resta com'è (Recommended) - Nessuna revisione del Manifest.
+  b: Apri una revisione v2.3 - Una revisione per la barriera a finestra, da ratificare.
+  His answer: "a: Resta com'è (Recommended)"
+
+Consequences recorded by the coordinator (no new decision): no presentation lag; the "+20 ms" target is withdrawn as a sitting rule
+(his "a" names withdrawal or a cost target; no cost target was chosen, so rule L stays the ratified sitting rule); Manifest §4.4 unchanged;
+R0586's Gate 3 continues reducing cost under rule L; one board sitting of arm_boost=1 on kernel8-r0585-f-spooky.
