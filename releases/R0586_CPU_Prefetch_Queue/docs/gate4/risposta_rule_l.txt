@@ -1,0 +1,9 @@
+R0586 - his answer after the sitting (2026-12-13), verbatim, with the question and options as put (AskUserQuestion).
+
+Question: "R0586, seduta: su Spooky la regola L non tiene. Due finestre su 78 scendono sotto −5000 µs: t=10 a −6354 e t=120 a −12739. Rispetto alla seduta di R0585, con la stessa configurazione, il margine è più basso in tutte e 78 le finestre, in mediana di 1,8 ms. Tra le sedute di R0584 e R0585 la differenza mediana era −4 µs, quindi non è un caso: la causa probabile è il costo della coda, che sul PC era +2,92 %. King's Quest I: l'Oracolo della scheda passa su 7.645 campi, il minimo era 1.304. Il lettore lo scarta solo per la tastiera collegata all'avvio, perché avevo dimenticato quel caso. Come procedo?"
+Options:
+  a: torno al Gate 3, abbasso il costo (Recommended) - Su Opus cerco dove la coda costa nel percorso caldo e lo riduco senza cambiare il comportamento: Oracolo ε = 0, file di riferimento invariati. I due picchi però valgono 4–7 volte la perdita mediana, quindi un taglio pari al +2,92 % potrebbe non bastare. Con un'immagine nuova va rifatto anche King's Quest I, con il lettore corretto. Se il costo non scende, torno da te.
+  b: ripeto Spooky con la stessa immagine - La sconsiglio. Passerebbe solo se i due picchi non si ripetono, e il margine resterebbe lo stesso: più basso in tutte le finestre.
+  c: fermo R0586 - Niente freeze. La macchina consegnata resta quella di R0585, e gli errori di King's Quest I (la System Request) e di RoboCop 3 (il Guru) restano.
+
+His answer: "a: torno al Gate 3, abbasso il costo (Recommended)"
