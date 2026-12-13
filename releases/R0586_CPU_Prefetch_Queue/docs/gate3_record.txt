@@ -470,3 +470,13 @@ fields, the reader INVALID on the keyboard attach status. The brief: measure fir
   /home/francesco/aminds-build/.timing.lock, nice -n 19: rc 0 after 5,911 s, 39,495 [PASS] lines, 0 [FAIL] lines, on the FIRST run (none of the known flakes fired;
   nothing rerun). T-BUSDISC PASS (F1, F2, G0, G1-G8 as expected); sizeof(am_machine_t) 1,486,112 asserted, unchanged (the return adds no member). The verify
   carries R0586's own steps in both trees (T-P1..T-P9b, T-P5j, T-P10/T-P15, T-TWINS, T-REFGUARD) with section 30's amended needles and the re-cut patch.
+
+35b. PROCESS NOTE - HEAVY BATCHES UNDER THE TIMING LOCK (the coordinator's instruction, 2026-12-13, recorded as given):
+  From now on every heavy emulator or Oracle batch - the 37 titles, the injections, the bench - runs wrapped in `flock -x /home/francesco/aminds-build/.timing.lock`.
+  WHY: R0587's full verify ran while this return's 37-title batch was running OUTSIDE the lock; that verify took 8,449 s against the usual 5,800 and hit a timing failure
+  in mutate_bf.sh (identity-e2r board_compare). "The verify runs alone" has to mean alone on the machine. R0587 lands in main first, so its verify reruns have priority:
+  wait for the lock, start no parallel heavy work while it is held. Single short builds and reading files are fine without the lock.
+  THIS RETURN'S PART IN IT, recorded: the benches (sections 29, 32, 34) and the verify (35) ran under the lock; the goldens and the Oracle (32.3), the 37-title batch
+  (started 13:07, not locked) and the image builds (37) ran outside it. On the instruction, the 37-title batch was stopped (its own process group,
+  after 18 titles, all identical to Gate 3's lines; the 19th, c_die_hard_2, interrupted and rerun) and requeued under the lock behind R0587's verify rerun; the driver
+  skips the titles already in its results file.
