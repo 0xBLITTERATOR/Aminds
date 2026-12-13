@@ -1,0 +1,22 @@
+R0586 - PROPOSTA DELLA SECONDA SEDUTA (2026-12-13, il coordinatore), prima del controllo fresco.
+
+Testo che vorrei mandargli:
+
+R0586 e' pronta per la seconda seduta, a 1,8 GHz. Le cartelle sono in /home/francesco/aminds-target-images (SHA256SUMS in cima aggiornato e controllato):
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0586-f-spooky (Spooky Town fino alla fine, menu chiuso) | r0586_f_spooky_2.log | regola L su tutte le finestre, letta con --expect-boost: deve dire anche che il boost e' attivo (1,8 GHz). Se dice "BOOST REFUSED" la scheda e' andata a 1,5 GHz: la riga va ripetuta, non e' un fallimento |
+| kernel8-r0586-h-kq1 (King's Quest I nel drive, NESSUN input, lasciarlo andare almeno un minuto) | r0586_h_kq1_2.log | Oracolo sulla scheda PASS su almeno 1304 campi; niente tasti, clic o movimenti (la tastiera collegata va bene) |
+
+I nomi dei log hanno "_2" perche' quelli della prima seduta esistono gia' e picocom aggiunge in coda.
+Cosa e' cambiato dalla prima seduta: il costo della coda di prefetch e' sceso da +9,4 % a circa +2,2-2,9 % (banco con le opzioni della scheda), e la scheda ora gira a 1,8 GHz con il config.txt di R0587. Prima seduta: Spooky ha fallito la regola L (t=10 -6354, t=120 -12739 us); King's Quest I era PASS su 7.645 campi.
+Usa il config.txt di ciascuna cartella (contiene arm_boost=1).
+
+Fatti da controllare (fonti):
+- sha256: F 7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46, H 631c33e17a123828154727876e5440cfc33373e70aaaf9b539700bdf8eb5f1d7 (/home/francesco/aminds-target-images/<cartella>/SHA256SUMS e SHA256SUMS in cima)
+- config.txt delle cartelle = src/hal/rpi4/config.txt di main (94d86116) con solo kernel= cambiato e la prima riga di commento
+- run sheet: releases/R0586_CPU_Prefetch_Queue/docs/gate3/run_sheet_it.txt (ramo r0586-gate0, b5858572)
+- costi: docs/gate3_record.txt sezioni 33-40, docs/gate3/evidence/bench_lto_return.txt
+- prima seduta: docs/gate4/reading.txt
+- logs/ della repo principale (/home/francesco/projects/Aminds/logs) contiene r0586_f_spooky.log (0 byte) e r0586_h_kq1.log
