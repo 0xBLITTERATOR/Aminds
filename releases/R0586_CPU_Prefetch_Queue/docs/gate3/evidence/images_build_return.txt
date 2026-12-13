@@ -1,0 +1,45 @@
+R0586 Gate 3's return (2026-12-13) - the PROVISIONAL images (record section 37). Command, from the worktree root:
+  CCK_BASE_ELF_DIR=/home/francesco/aminds-build/r0586-g3/cand/r0563_cck_base R0586_J=2 bash releases/R0586_CPU_Prefetch_Queue/tests/target/build_r0586_images.sh <commit> /home/francesco/aminds-build/r0586-g3/images/out
+  (CCK_BASE_ELF_DIR: the default r0585-g3 directory no longer exists; the cached base ELF there is the pinned a95acd53..., checked by the script.)
+--- run at c00ee116 (the delivered folders):
+=== R0586 build_r0586_images.sh from c00ee116e56c (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-r0586-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0586-f; disk=spooky_town_fixed.adf; disk-menu=on
+  [PASS] F build-r0586-f-spooky: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19509744 bytes (g_machine 5099392)
+  [PASS] kernel8-r0586-f-spooky/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0586-f-spooky.img), plus the first comment line
+  [PASS] H build-r0586-h-kq1: configure 'R0546 flip: OFF R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON R0522 board hash image: ON'; name r0586-h; disk=Kq.adf; disk-menu=on; board-hash=on id=c00ee116e56c
+  [PASS] H build-r0586-h-kq1: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 20063216 bytes (g_machine 5099392)
+  [PASS] kernel8-r0586-h-kq1/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0586-h-kq1.img), plus the first comment line
+  [PASS] F build-r0586-shipped: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0586-f; disk=Wb13_1.adf; disk-menu=on
+  [PASS] F build-r0586-shipped: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19509760 bytes (g_machine 5099392)
+  [PASS] kernel8-r0586-shipped/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0586-shipped.img), plus the first comment line
+  [PASS] build-r0586-cmp: refexport_new --version is c00ee116e56c..., the H images' identity
+  [PASS] build-r0586-cmp: refexport_xd --version is c00ee116e56c..., the H images' identity
+  [INFO] check_cck_structure.sh strict, the shipped image against R0585's F ELF: rc 1check_cck_structure: FAIL
+  [PASS] SHA256SUMS (relative paths): sha256sum -c OK
+# R0586 board images from c00ee116e56c0a3c3b3e19c8eaa67f68968ea413 (build_r0586_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0586-f-spooky r0586-f "spooky_town_fixed.adf" 1213196 7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46 elf 52b9b2a4db41324b4384084a226dfc0dcc70b6079565fbd19eba86dc7a2d47f1
+H build-r0586-h-kq1 r0586-h "Kq.adf" 1180624 1d4fc58eb390fef1511e1b0ca1fe0eb01353d59b5bb5ce9d27cefba22b4385b3 elf d5255e8814627bdda22a53c725f5b4a73c322b3be1b0050e1862a759e9b95c2f
+F build-r0586-shipped r0586-f "Wb13_1.adf" 1213180 b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1 elf 9d42bc67dc6f5c9c702e246cf9ebdce48604e32f32908f96a357640dcf6eee0d
+--- SHA256SUMS
+7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46  kernel8-r0586-f-spooky/kernel8-r0586-f-spooky.img
+1d4fc58eb390fef1511e1b0ca1fe0eb01353d59b5bb5ce9d27cefba22b4385b3  kernel8-r0586-h-kq1/kernel8-r0586-h-kq1.img
+b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  kernel8-r0586-shipped/kernel8-r0586-shipped.img
+cac7ad47b4259d02003458d2327445833b2c9dee173c799917f699cbd72a1702  kernel8-r0586-f-spooky/config.txt
+134aa02078a1cec5a43fc080ba379b3273456564c1aac7fba9dbb7dda2b97fa8  kernel8-r0586-h-kq1/config.txt
+74b6d795a31e8f3dcec60d789cae3a3d2643cf38c52be23abbcc5239d428be3c  kernel8-r0586-shipped/config.txt
+R0586 IMAGES: ALL CHECKS PASS
+rc=0
+--- run at a6fb4900 (before the refexport_xd fix; overwritten in place, never delivered): its image rows
+F build-r0586-f-spooky r0586-f "spooky_town_fixed.adf" 1213196 7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46 elf 52b9b2a4db41324b4384084a226dfc0dcc70b6079565fbd19eba86dc7a2d47f1
+H build-r0586-h-kq1 r0586-h "Kq.adf" 1180624 bc91213e96d1bd311f4d420879288d008804bb573b232e6ce8a227f54008360e elf 045f18a25fe83d42c4489a0835a58b275a2a7488fd922ffdb3d1c6049bdc0cb6
+F build-r0586-shipped r0586-f "Wb13_1.adf" 1213180 b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1 elf 9d42bc67dc6f5c9c702e246cf9ebdce48604e32f32908f96a357640dcf6eee0d
+--- the folders' SHA256SUMS:
+kernel8-r0586-f-spooky:
+7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46  kernel8-r0586-f-spooky.img
+cac7ad47b4259d02003458d2327445833b2c9dee173c799917f699cbd72a1702  config.txt
+kernel8-r0586-h-kq1:
+1d4fc58eb390fef1511e1b0ca1fe0eb01353d59b5bb5ce9d27cefba22b4385b3  kernel8-r0586-h-kq1.img
+134aa02078a1cec5a43fc080ba379b3273456564c1aac7fba9dbb7dda2b97fa8  config.txt
+kernel8-r0586-shipped:
+b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  kernel8-r0586-shipped.img
+74b6d795a31e8f3dcec60d789cae3a3d2643cf38c52be23abbcc5239d428be3c  config.txt

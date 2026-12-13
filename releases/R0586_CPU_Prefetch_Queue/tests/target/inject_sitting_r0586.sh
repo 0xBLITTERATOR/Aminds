@@ -2,7 +2,7 @@
 #
 # inject_sitting_r0586.sh - R0586 Gate 3, the owner's rule of 2026-11-25 (every foreseen sitting failure injected on the PC and shown DISTINGUISHABLE before an image is
 # delivered; spec section 9 item 5). The F row cases G1-G6 are R0584's and R0585's, kept verbatim (the good log is a REAL committed capture of the shipped image,
-# releases/R0583_NEON_Paths/tests/target/r0582_s1_f2.log, read in place; each case an edit of it in a scratch file, read by R0558's rule_l_reader.py). K1-K9 are
+# releases/R0583_NEON_Paths/tests/target/r0582_s1_f2.log, read in place; each case an edit of it in a scratch file, read by R0558's rule_l_reader.py). K1-K11 are
 # R0586's own: the King's Quest I board-Oracle row (no input) read by read_h_kq1_r0586.py on edited copies of R0558's committed H capture and hand-made comparison
 # outputs. X1-X4 run the machines: the rule-absent build (THIS release, the queue filled and never consumed: patch_count_r0586.py absent) against the corrected
 # Reference and the corrected machine, on Kq.adf with no input, at EXACTLY the reader's minimum. N1-N5 list the failures the two rows CANNOT show (spec 9 item 5).
@@ -61,6 +61,13 @@ M = list(L); j = next(i for i, l in enumerate(M) if l.startswith("[BH] 300 ")); 
 open(S + "/k_key.log", "w").write("\n".join(M))
 M = list(L); j = next(i for i, l in enumerate(M) if l.startswith("[BH] 300 ")); M.insert(j, "[BI] 299:1 mouse btn 1")
 open(S + "/k_click.log", "w").write("\n".join(M))
+# [R0586 Gate 3's return, 2026-12-13: K10/K11 added. The sat H capture carried "[BI] 0:14 key status 1", the keyboard's attach status posted at boot (field 0, line 14),
+#  which the reader refused at Gate 4 (record section 31). K10: that record, placed before the first [BH] line as on the board, is NOT input (PASS); K11: a key
+#  break is still input (K3 is the make).]
+M = list(L); j = next(i for i, l in enumerate(M) if l.startswith("[BH] ")); M.insert(j, "[BI] 0:14 key status 1")
+open(S + "/k_keystatus.log", "w").write("\n".join(M))
+M = list(L); j = next(i for i, l in enumerate(M) if l.startswith("[BH] 300 ")); M.insert(j, "[BI] 299:1 key break 40")
+open(S + "/k_keybreak.log", "w").write("\n".join(M))
 for name, body in (("pass_min", "PASS over %d fields\nEXIT 0\n" % MIN), ("pass_short", "PASS over %d fields\nEXIT 0\n" % (MIN - 1)),
                    ("fail_fd", "FAIL at field %d: board (frame 1, serial 2, 313 barriers, fold aa) host (frame 1, serial 2, 313 barriers, fold bb)\nEXIT 1\n" % FD),
                    ("refused", "REFUSED: the capture's build id is not this refexport_new's\nEXIT 2\n"), ("damaged", "DAMAGED at field 77: a hash line is cut\nEXIT 3\n"),
@@ -72,6 +79,8 @@ o="$(kr k_noinput.log kcmp_pass_min.out)"; echo "$o" | grep -q "^PASS: " && echo
 o="$(kr k_noinput.log kcmp_pass_short.out)"; echo "$o" | grep -q "INVALID SHORT" && echo "$o" | grep -q "rc=3" && ok "K2 PASS over MIN - 1 fields: INVALID SHORT (rc 3)" || bad "K2: $o"
 o="$(kr k_key.log kcmp_pass_min.out)"; echo "$o" | grep -q "INVALID INPUT" && ok "K3 a key pressed (a [BI] key record): INVALID INPUT (rc 3)" || bad "K3: $o"
 o="$(kr k_click.log kcmp_pass_min.out)"; echo "$o" | grep -q "INVALID INPUT" && ok "K4 a mouse click: INVALID INPUT (rc 3)" || bad "K4: $o"
+o="$(kr k_keystatus.log kcmp_pass_min.out)"; echo "$o" | grep -q "^PASS: " && echo "$o" | grep -q "rc=0" && ok "K10 the keyboard attach status at boot ([BI] 0:14 key status 1, as on the sat capture): not input, PASS (rc 0)" || bad "K10: $o"
+o="$(kr k_keybreak.log kcmp_pass_min.out)"; echo "$o" | grep -q "INVALID INPUT" && ok "K11 a key released (a [BI] key break record): INVALID INPUT (rc 3)" || bad "K11: $o"
 o="$(kr k_noinput.log kcmp_fail_fd.out)"; echo "$o" | grep -q "FAIL ORACLE-FAIL" && echo "$o" | grep -q "rc=1" && echo "$o" | grep -q "field $FD " && ok "K5 the comparison says FAIL at field $FD (the rule-absent machine's first difference): FAIL ORACLE-FAIL (rc 1), the field named" || bad "K5: $o"
 o="$(kr k_noinput.log kcmp_refused.out)"; echo "$o" | grep -q "INVALID REFUSED" && ok "K6 REFUSED (wrong image or diskette): INVALID REFUSED (rc 3)" || bad "K6: $o"
 o="$(kr k_noinput.log kcmp_damaged.out)"; echo "$o" | grep -q "INVALID DAMAGED" && ok "K7 DAMAGED: INVALID DAMAGED (rc 3), the row is repeated once" || bad "K7: $o"

@@ -480,3 +480,49 @@ fields, the reader INVALID on the keyboard attach status. The brief: measure fir
   (started 13:07, not locked) and the image builds (37) ran outside it. On the instruction, the 37-title batch was stopped (its own process group,
   after 18 titles, all identical to Gate 3's lines; the 19th, c_die_hard_2, interrupted and rerun) and requeued under the lock behind R0587's verify rerun; the driver
   skips the titles already in its results file.
+
+36. THE 37 TITLES (the coordinator's step 3; tests/host/regress_all_r0586.sh, unchanged; evidence/regression_37_return.txt)
+  Machines: cand (49afc1d4's code), the base 9ebca7a5 (base-build), the counting build RE-MADE from 49afc1d4 (count3-build: patch_count_r0586.py count on a git archive of
+  49afc1d4; the Gate 3 counting build count2 carried the pre-return am_cpu.c/am_memory.c), the corrected Reference export of cand.
+  RESULT: ALL 37 RESULT LINES IDENTICAL TO GATE 3'S (section 26), the wall column aside: 37/37 Oracle frames and audio PASS at epsilon = 0, F_ref_vs_new = 0 and
+  count_vs_new = 0 on all 37; F_base_vs_new nonzero ONLY on King's Quest I (3629 lines, first field 871; ext_diff 1 at 869, op_diff 0) and RoboCop 3 (7096 lines, first
+  field 1822; op_diff 17 from 1819); the other 35 F lines identical to the base, op_diff = ext_diff = dma_held = 0. The counting columns (PQSTATS) equal too: the
+  reduction changed no executed word and no queue event. No STOP.
+  THE INPUTS HAD TO BE RE-MADE (an environment finding, not a test change): the first attempt (13:05) failed at once on 34 titles - three scratch directories the job list
+  names by absolute path had been deleted from this machine since Gate 3 (free space went from about 6 GB to 24 GB in the meantime; not by this session):
+  /home/francesco/aminds-build/games-survey (inputs/ and links/), /home/francesco/aminds-build/research-games-campaign-wt (the campaign's scripts) and
+  /home/francesco/aminds-build/games-campaign (pass2/*/links/, the second diskettes the scripts insert). Re-made, scratch only, nothing in the repository:
+    research-games-campaign-wt/docs/research/games_campaign/scripts/ - `git archive` of branch research-games-campaign (last commit 4c3cce12, 2026-12-10, before Gate 3);
+      a plain directory, NOT a git worktree;
+    games-survey/inputs/{shinobi,double_dragon,pang_mfire,toki_nokeys,xenon,turrican}.txt - copied from R0584's committed copies (tests/host/inputs/, which R0584's
+      spec says were copied from games-survey/inputs);
+    games-survey/links/xenon.adf and turrican.adf -> /home/francesco/Aminds game/XENON.ADF and TURRICAN.ADF (symlinks; their sha256 1570cb29... and 2db860c0... equal
+      R0584's evidence/inputs_sha256.txt for links/xenon.adf and links/turrican.adf); links/last_ninja_3_2.adf -> Last Ninja 3 Disk 2 of 2 (both copies on disk identical);
+    games-campaign/pass2/A/links/bloodmoney2.adf, dstrike2.adf, dstrike3.adf and pass2/B/links/firstsa2.adf -> the Disk 2 / DStrike2 / DStrike3 / Firstsa2 files in
+      /home/francesco/Amiga_Floppy (the only file of each name; the targets of these four were not recorded anywhere, so they were chosen by name).
+  The identity of all 37 lines with Gate 3's (sample counts, F-line counts, the counting columns included) is the check that the re-made inputs are the ones Gate 3 used.
+  The failed first attempt's results file (regress_ret/) was set aside; the run that counts is regress_ret2/.
+
+37. THE IMAGES - PROVISIONAL (the coordinator's step 5; tests/target/build_r0586_images.sh; evidence/images_build_return.txt)
+  THE SAT IMAGES MOVED ASIDE, NOT DELETED: /home/francesco/aminds-build/r0586-g3/images/out/2026-12-12_22eb9491_sat/ holds the three sat folders, their SHA256SUMS,
+  r0586_images.txt, the two cck files and the sat H row's comparison build build-r0586-cmp (moved from out.build).
+  A TEST-AUTHORING DEFECT, FIXED WHERE IT LIVES (Gate 4 found it, the reading of the sat H capture): build_r0586_images.sh built refexport_new and oracle only, and
+  board_compare.sh refuses a capture carrying an [XD] line (a board with an external drive configured) without refexport_xd at the image's id; the sitting's
+  comparison had to be run with exporters from a detached worktree (r0586-cmp-xd). The script now builds refexport_xd too and checks its id like refexport_new's
+  (commit c00ee116; the run sheet's row-2 command names it).
+  BUILT from c00ee116 (a clean clone; the code is 49afc1d4's): R0586 IMAGES: ALL CHECKS PASS (configure witnesses, name, disk, disk-menu, the H id c00ee116,
+  check_rpi4_boot_image.sh 44 PASS each, config.txt = src/hal/rpi4/config.txt with only kernel= changed plus the Italian first comment line, SHA256SUMS per
+  folder and top level, refexport_new and refexport_xd --version = c00ee116):
+    kernel8-r0586-f-spooky.img   7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46  (1,213,196 bytes; ELF 52b9b2a4...)
+    kernel8-r0586-h-kq1.img      1d4fc58eb390fef1511e1b0ca1fe0eb01353d59b5bb5ce9d27cefba22b4385b3  (1,180,624 bytes; ELF d5255e88...; id c00ee116)
+    kernel8-r0586-shipped.img    b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  (1,213,180 bytes; ELF 9d42bc67...)
+  A first build from a6fb4900 (before the refexport_xd fix; never delivered, overwritten in place) gave the SAME F and shipped bytes (7b46b9dd..., b1b5ad56...) and an H
+  differing only by its id: the F and shipped kernels depend on the source alone, which is what the rebase onto R0587 (config.txt only, R0587 AB-2.1) must preserve.
+  PROVISIONAL (the coordinator's decision, section 33): R0586 rebases onto R0587 before its sitting; the H image embeds the commit id and is rebuilt then; F and
+  shipped are expected to keep these kernel bytes, to be checked then. The folders' config.txt is today's src/hal/rpi4/config.txt (sha256 cac7ad47... for F, the
+  same as the sat folder's): NO arm_boost line is built here (R0587 is not frozen); the sitting's config.txt comes from main after R0587's freeze.
+  SIZE: .text 839,904 -> 889,056 bytes against R0585's base ELF (+49,152): the funnel inlined at its 778 sites (30.1 (a): each site keeps the base's call plus the
+  address test and the held-word branch) and the two fast paths. .bss shows +65,536 bytes: its start moves from 0x1a0000 to 0x1b0000 at its 64 KiB alignment, the
+  padding, not data (g_machine 5,099,392 in both; am_machine_t unchanged since section 15). The cost of the larger text is what the benches of 32.1 and 34 measure.
+  check_cck_structure.sh strict, the shipped image against R0585's F ELF: DIFFERS (rc 1, SC1 3644 -> 3604, 318 changed; SC2 all SAME), as the verify mode read in 32.2;
+  the comparison against R0585's shipped ELF was not run: that ELF's directory (r0585-g3) no longer exists on this machine (information only, as at Gate 3).
