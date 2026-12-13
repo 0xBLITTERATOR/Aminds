@@ -1,0 +1,43 @@
+LEAD-20MS - QUESTION CHECK (his rule of 2026-11-25: questions with figures or premises are rechecked by a fresh agent before they reach him)
+2026-12-13. Checker: a fresh general-purpose sub-agent, Fable 5.2 (claude-fable-5-2, inherited; no fallback observed), read-only, with no part
+in writing the record. It was told to try to refute findings.txt and domanda_draft.txt against the captures, the code and the records, with
+its own parser (not tools/parse.py.txt). Its verdict, verbatim: "no figure that drives an answer is wrong, but the draft needs seven
+corrections before it goes to him". BLOCKING: none.
+
+CONFIRMED BY RECOMPUTATION (its own reader): the three captures' digests; windows 93 / 181 / 78; lead_min_us min -94 / +7 / -12,739, median
+to t=370 3,720 / 3,772 / 1,842, max 8,081 / 8,069 / 7,847; windows < 0: 2 / 0 / 6; < -5,000: 0 / 0 / 2; late fields 2 of 23,163, 0 of 45,128,
+123 of 19,419; fill_min 1,840 / 1,846 / 1,542; rs_step min 65,239 / 65,243 / 65,048; R0586 lower in 78 of 78, median -1,793; the idle medians
+8,043 / 7,983 / 7,837; 2,304 pairs = 41.6 ms; 0.054 % of pitch per ms; never-shown fields 353 / 370 / 309 at t=370; the bound lead <= period -
+compute from main.c:1707-1732 ("Nothing makes it larger"; the only upward bias is at most one step, about 63 us); the P and slack tables and the
+P = 25 ms identity with rule L; his words in R0558 and ADR-0084 and the reading "the governor lead withdrawn because it changes nothing" ("a
+fair reading"); S1's W_P = 0 in 77 of 77, O_P/B 63.4-103.8 % median 87.5 %, L2D 113.0-135.3, D_1 5,716-93,342; the host shares; the Manifest
+and covering-note quotations ("verbatim and in context"); config.txt (force_turbo=1, no arm_boost / arm_freq / over_voltage); temperatures
+24.3-42.8 C and throttled=0x00000000 on all 352 status lines.
+NOT CHECKABLE by it: the Raspberry Pi documentation quotation (it had no network; I fetched it once, findings 3 D1); R0586's "+2.92 % on the
+host" (given to this research as context, not looked up).
+
+CORRECTIONS IT ASKED, ALL APPLIED:
+ 1. Q5 misquoted as "about one period": the question he answered read "on average half a period (10 ms) later than today, at most one (20 ms)"
+    (releases/R0546_Flip_Core/R0546_Flip_Core.md:50). Fixed in findings 1.7 and the draft's D1 note.
+ 2. The draft did not say that latency is a Historical Fidelity requirement (Manifest 4.5.1, 21.2). Added to "In breve".
+ 3. The draft's margins were stated as outcomes; they assume the delay mechanism costs core 0 nothing, and R0585 at P = 20 ms passes by 7 us.
+    Said in the draft's D1 and in findings option A2; "does not change determinism or the Oracle" now carries its [inference] label.
+ 4. arm_boost: "about 2-3 ms" was an upper bound written as an expectation. Now "fino a", in the draft, the Sintesi and the sitting table; the
+    direct discriminator `pmu: cyc=` (7.5e9 today, about 9.0e9 with the boost) added to the table and to the failure modes.
+ 5. "Core 0 never waits" was a present-tense fact from one probe sitting of 2026-11-15. Now dated and labelled in the draft, the Sintesi and
+    the short answer.
+ 6. "The draw about 80 us a field" (inherited from research-simd-more) is wrong: that figure is the gain of a further lever in R0581's
+    round3_design.txt:79; the tall draw is 889-980 us a field before round 2 (round2_design.txt:19-20), and the draw was double-listed.
+    Withdrawn in findings 2.1, with the reason. (A defect of research-simd-more's record too: lines 43, 112, 202 there. Not edited: that
+    research is closed and on another branch; reported in the final report.)
+ 7. Idle-skip ceilings were pre-R0559/R0561 and the +3.0 % (slower) row is Spooky Town itself; the Oracle PASS there was on the acceptance
+    titles. Fixed in findings option C and the short answer.
+ 8. R0585 idle range 7,832-8,069 (not 7,868-8,066). Fixed.
+ 9. B is 96,450 (the S1 reader's), not 96,000 (T_P's pace). Fixed twice.
+10. R0562's 5.0-5.3 k is State of the Art and Capricorn One; Spooky Town's is unknown there. Labelled.
+NOTES IT MADE, APPLIED: fage max 160-169 ms in the t=10 window; the beat term alone is about one repeat per 17 s against 12.6 s predicted;
+gov_prime discards lateness after a stop; "2 s" is a time constant (1.85 s); the five buffers at 784 x 572 are the 3,000-row grant; 1.3 MB is a
+footprint, the traffic is 0.42 MB written and read a field; the R0586 capture is an extract of an unfrozen build with a damaged t=270 flip
+block; today's R0585 does not meet the example target "+2 ms" (10 of 74 windows under 2,000); fill_min is a per-field sample.
+
+The corrections were applied by me after the check; the corrected text was not sent back to the checker for a second pass.

@@ -1,0 +1,322 @@
+LEAD-20MS - RICERCA / RESEARCH (Roadmap section 6: no Gates, no Freeze, may be discarded) - 2026-12-13
+=======================================================================================================
+MODEL IN FORCE: Fable 5.2 (claude-fable-5-2), as invoked. No fallback observed. One read-only search sub-agent (Explore, same model) read the flip
+core, the audio device and the input path; its file:line citations are used in section 1 and the ones this record leans on were re-read by me. A second, fresh
+agent (general-purpose, same model) then tried to refute the figures: question_check.txt; its corrections are applied.
+Branch research-lead-20ms from main fd5339a3. Nothing in src/, no ADR, no build, no emulator run, no board image, nothing asked of Francesco.
+R0586's worktree and build trees were not touched. One network fetch, public, for a citation (section 3, D1).
+
+Labels: [read] a file:line or a committed record; [measured] a board capture or a committed measurement (always somebody's earlier run: I ran
+nothing); [computed] arithmetic on labelled figures; [estimate] a figure derived with a stated assumption; [inference] my reasoning, not a
+reading; [not measured] a fact needed and not available.
+
+-------------------------------------------------------------------------------------------------------
+SINTESI IN ITALIANO (per Francesco)
+-------------------------------------------------------------------------------------------------------
+1. Che cos'e' lead_min_us. Alla fine di ogni campo il core 0 legge l'orologio e calcola "scadenza del campo meno adesso". La scadenza e'
+   l'istante in cui un Amiga vero avrebbe finito quel campo. Poi il core 0 aspetta la scadenza e solo allora comincia il campo dopo. Quindi
+   l'anticipo non puo' superare "20 ms meno il tempo di calcolo del campo". Con la macchina ferma (demo finito) il calcolo costa 12,0 ms:
+   il massimo oggi e' +8,0 ms. +20 ms vorrebbe dire calcolo zero; +15 ms vorrebbe dire calcolo sotto 5 ms, cioe' quattro volte piu' veloce
+   dei campi peggiori di oggi. Nessuna riduzione di costo ci arriva, su nessuna scheda.
+2. Il determinismo per finestra non aiuta. Sulla scheda il core 0 non aspettava mai gli altri core nell'ultima misura che abbiamo (seduta S1
+   di R0558, 15 novembre: attesa zero in 77 finestre su 77; l'immagine spedita non stampa questo contatore).
+   Il tempo e' tutto nel "processo bus" (68000 + chip, colour clock per colour clock), che e' seriale per natura: quello lo fissa la fedelta'
+   (Oracolo a epsilon = 0), non il determinismo per riga. Passare a "per finestra" libererebbe al piu' 0,2-0,4 ms a campo (stima) e costerebbe
+   una modifica costituzionale. Non la consiglio.
+3. Come si ottiene davvero un margine di 20 ms: con un ritardo fisso di presentazione. La macchina calcola come oggi; l'immagine di ogni
+   campo viene mostrata P millisecondi dopo la sua scadenza invece che appena pronta. Il margine diventa "lead + P". Non cambia il
+   determinismo ne' l'Oracolo. Costa latenza: l'immagine arriva circa P + 2..8 ms piu' tardi di oggi (con P = 20: un campo abbondante; con
+   P = 40: due campi). L'audio ha gia' oggi circa 40 ms di coda: non serve allungarla, serve solo che l'intonazione non segua i ritardi.
+   Attenzione: con P = 25 ms la regola "margine >= +20 ms" e' ESATTAMENTE la regola L di oggi (lead_min >= -5 ms) con un altro nome. La
+   differenza vera e' che il ritardo non si vede piu' sullo schermo, non che la macchina sia piu' veloce.
+4. Velocita' vera, senza latenza: la riga arm_boost=1 in config.txt porta la CPU da 1,5 a 1,8 GHz sulle Pi 4B recenti (documentazione
+   Raspberry Pi). Stima, come limite superiore: fino a +2..3 ms di anticipo nelle finestre peggiori. E' una prova tua sulla scheda, senza immagine nuova.
+5. Cosa devi decidere tu (non ho deciso niente): (i) se accetti latenza in cambio di margine, e quanta (P = 20, 25 o 40 ms); (ii) se provare
+   arm_boost; (iii) se lasciare il Manifest par. 4.4 com'e' (lo consiglio). Le domande sono in domanda_draft.txt (bozza, ricontrollata da un
+   agente nuovo: question_check.txt).
+
+-------------------------------------------------------------------------------------------------------
+0. THE SHORT ANSWER
+-------------------------------------------------------------------------------------------------------
+(1) lead_min_us >= +20,000 is UNREACHABLE as the figure is defined today, by any cost reduction, on any board: the lead of a field is at most
+    (field period - that field's compute), and an idle machine already costs 12.0 ms of the 20.03 ms [measured]. +15,000 needs every field
+    under 5 ms: a factor 4 on today's worst fields. [computed]
+(2) Determinism per window instead of per line buys nothing measurable: core 0 waits for no other core (W_P = 0 in 77 of 77 windows of
+    R0558's S1 probe image, 2026-11-15, the last per-core board reading there is [measured]; the shipped image prints no wait counter); what limits the lead is the bus process's own serial work, fixed by Historical Fidelity (epsilon = 0), not by the
+    barrier's grain. Ceiling of what a coarser barrier could remove: about 1-2 % of B, 0.2-0.4 ms a field [estimate].
+(3) A real margin of 20 ms exists in exactly one form: a FIXED PRESENTATION LAG P between the machine's nominal time and the picture
+    (slack = lead + P). It needs no change to section 4.4 and none to the Oracle. It costs latency: about P + 2..8 ms more than today for the
+    picture. With P = 25 ms, "slack_min >= +20,000" is today's rule L (lead_min >= -5,000) under another name [computed]. Moving the
+    governor's anchor alone (the "lead" of R0558) changes no observable: R0558's blind review proved it [read].
+(4) Real speed without latency: arm_boost=1 (1.5 -> 1.8 GHz) is not set in config.txt [read]; upper bound +3.3 ms of lead in the worst
+    windows [estimate]. The only large software lever left on core 0 is the idle-skip "level B" (ceiling 7-14 % of core 0 on the host in the
+    heavy stretches BEFORE R0559/R0561 took part of it, lower today; a structural change of the bus loop) [read: research-idle-skip].
+
+-------------------------------------------------------------------------------------------------------
+1. WHAT lead_min_us IS, THE DEADLINE, AND WHY IT IS BOUNDED (question 1)
+-------------------------------------------------------------------------------------------------------
+1.1 The deadline [read]. src/hal/rpi4/main.c:1436-1445 (gov_deadline): deadline = t0 + (cck_now - cck0) * CNTFRQ / 3,546,895, where t0 and
+    cck0 are the timer and the model's colour clock at the first paced field. It is the instant at which a real PAL Amiga, started at t0, ends
+    the field the model has just ended. It is absolute: lateness accumulates and is repaid by fields shorter than their period; a stop of a field or more re-primes the
+    governor (gov_prime, main.c:1427-1432, and its callers) and discards the lateness. Neither can raise the lead above 1.3's bound.
+1.2 The lead [read]. main.c:1684-1704 (gov_field_at): after the field's present work and the audio controller's sample, lead = deadline - now,
+    signed microseconds, handed to am_audio_rpi4_field_lead; am_audio_rs_window.c:114-131 keeps the window's smallest (sw.lead_min_us) and counts
+    lead < 0 as `late`; main.c:3058-3066 prints it on the status line's `aw:` block, one window per 5 s status line.
+1.3 The bound [read + computed]. main.c:1707-1732: after the lead is read, core 0 spins (draining audio) until now >= deadline, and only then
+    returns to run the next field. So field N+1 starts no earlier than D(N), ends no earlier than D(N) + compute(N+1), and
+        lead(N+1) = D(N+1) - end(N+1) <= period - compute(N+1)          (period = 20.03 ms for a 313-line field, 49.92 Hz)
+    with equality when the machine is not behind. Measured ceiling: with the demo over (max_step_cck=1, the 68000 stopped) R0585 reads
+    lead_min 7,832-8,069 us in 107 windows (median 7,983), R0584 median 8,043, R0586 median 7,837 [measured: evidence/captures_reading.txt].
+    So an IDLE machine costs core 0 about 12.0 ms a field (60 % of the period) on the board [computed].
+1.4 What the three captures read [measured; tools/analyse*.py.txt over the captures named in evidence/captures_sha256.txt]:
+        capture (F image, Spooky Town)   windows  lead_min_us: min / median(t<=370) / max   windows<0  < -5000  late fields   fill_min min   rs_step min
+        R0584 r0584_f_spooky.log            93      -94 /  3,720 / 8,081                        2         0        2 of 23,163    1,840 pairs    65,239 (-0.45 %)
+        R0585 r0585_f_spooky.log           181       +7 /  3,772 / 8,069                        0         0        0 of 45,128    1,846 pairs    65,243 (-0.45 %)
+        R0586 (extracted)                   78  -12,739 /  1,842 / 7,847                        6         2      123 of 19,419    1,542 pairs    65,048 (-0.74 %)
+    R0586 is lower than R0585 in 78 of 78 common windows, median -1,793 us; worst t=120 (-12,739, 81 late fields) and t=10 (-6,354, 38).
+    The R0586 capture is a scratchpad extract of an UNFROZEN Gate 3 build; its t=270 line has bytes missing in the flip block (the `aw:`
+    block is whole). fill_min is the lowest per-field controller sample, not the queue's true minimum.
+    (The whole-run medians quoted to him, 7.9 / 4.3 / 2.0 ms, include the idle tail after t=370; the demo-only medians are the ones above.)
+    An observation I cannot explain [not measured]: t=325 and t=350 read about 0 in all three (-94/+7/-199 and -36/+82/-60) although R0586 is
+    1.8 ms slower elsewhere; something other than steady compute pins those two windows.
+1.5 What the consumers have today [read; Explore's citations, the audio ones re-read by me]:
+    AUDIO. Ring 4,096 pairs (am_audio_rpi4.h:54-55), played at 27 MHz / 487 = 55,441.5 pairs/s. The controller steers the WHOLE queue to
+    TARGET_FILL = 2,304 pairs = 41.6 ms (am_audio_rpi4.h:78) once a field: rs_step = 65,536 + (fill - 2,304) * 41/64, clamped at +-2 %
+    (am_audio_rpi4.c:804-811). So the sound is ALREADY about 41 ms behind the machine, and a machine that falls x ms behind drains the queue
+    by 55.4 pairs per ms and bends the pitch by 0.054 % per ms (35.5 step units per ms, am_audio_rs_window.h's own figure) [computed].
+    Measured: even at R0586's worst (-12.7 ms) the queue never went under 1,542 pairs = 27.8 ms; the pitch dipped 0.74 %. At rule L's limit
+    (-5 ms) the dip is 0.27 %. An underrun needs about 41 ms of lateness [computed].
+    VIDEO. No buffer. Core 0 cuts the field at the marker and publishes it; core 2 shows, at each predicted vertical sync, the NEWEST
+    publication ("Newest wins; a fixed-lag queue is not built (A-Q4)", docs/adr/0084-flip-core.md:177). A field waits for its sync on average
+    9.9 ms, at most about one period (fage mean 9,882-9,923 us over the three captures [measured]; ADR-0084 D13, :325-329), except the
+    t=10 window, whose fage max reads 160-169 ms in all three. Five framebuffers:
+    the sixth offset was not honoured at 512 rows (am_fb_rpi4.h:180-191), and at 784 x 572 five is what the 3,000-row grant holds
+    (max_framebuffer_height=1500, config.txt:65-79). A field that is late simply reaches a later sync.
+    The picture's cadence today, recorded and not judged (his A-Q4 b, ADR-0084:15): 1.6-2.0 % of the fields are never shown (cdrop + fdrop:
+    353 of ~18,470 on R0584 to t=370, 370 on R0585, 309 on R0586), each paired with a repeated one; frep is cdrop + fdrop plus a residual of 53 / 27 / 21
+    repeats (R0585 to t=905: 785 - 682 - 50), about one per 17 s, where the 49.92/50.00 Hz beat alone predicts one per 12.6 s (72 / 37 /
+    31): the total agrees within 3 %, the beat term by itself only roughly [measured + computed]. Most are cdrop: the cut
+    finds no free buffer among five.
+    INPUT [read, Explore]. USB events from core 3's ring are polled every 32 machine steps (main.c:3346-3352) and applied at the next LINE
+    boundary through am_input_port_boundary (main.c:3776; am_input_port.c:411-450): Manifest 17.3's barrier step. The shipped image keeps no
+    input log; the board-hash image (H) records `[BI]` lines keyed (field, line) for the host replay (kbd_input.c:202-216; Manifest 17.8).
+1.6 What "+20 ms in every window" means physically [inference from 1.1-1.5].
+    (i) Literally (the figure as defined): the machine would have to finish every field 20 ms before a real Amiga would. It can not start a
+        field before the previous deadline (1.3), so this is "compute <= 0.03 ms". Unreachable.
+    (ii) By moving the anchor (wait until deadline - L instead of deadline; R0558's "lead"): every field ends L earlier on the wall clock, the
+        printed lead grows by L, and NOTHING else changes: t0 is arbitrary, the picture is still shown at the first sync after it is ready,
+        and the audio controller pulls the queue back towards 2,304 pairs with a time constant of about 1.85 s [computed: 0.64/65,536 x 55,441.5]. R0558's blind Gate 2 review showed this by algebra, by
+        2,000 simulations with 0 differences and on R0557's capture (releases/R0558_Spooky_Core0/docs/gate2_lead_review_1.md, B1) [read].
+    (iii) As a real buffer: the consumers must hold the output until a nominal time. Then slack(N) = (D(N) + P) - end(N) = lead(N) + P, where P
+        is the presentation lag. "Slack >= 20 ms in every window" means: the machine may stall for up to 20 ms at ANY moment and neither the
+        picture's cadence nor the sound changes. That costs P of buffering, i.e. P of latency between a key press and its picture, on top of
+        today's. For slack_min >= +20,000 us: P >= 20,000 - lead_min, i.e. 19,993 us on R0585's capture, 20,094 on R0584's, 32,739 on
+        R0586's failed one; for >= +15,000: 14,993 / 15,094 / 27,739 [computed].
+    The board Oracle is untouched in every case: it compares the machine's output sequence (per-field hashes) with the host run's, and input
+    is recorded at (field, line); neither depends on when the host shows a field. What changes is only what the PLAYER feels.
+1.7 What he decided in R0558, exactly [read: releases/R0558_Spooky_Core0/R0558_Spooky_Core0.md]. The question Q3 offered "un anticipo (lead)
+    nel regolatore, circa 5 ms"; he answered "R0558: Q1 b, Q2 audio, Q3 a, Q4 a, Q5 sì, Q6 sì, Q7 sì" (Q3 a = yes). The blind review then showed
+    the lead was a relabel (docs/domande_ratifica.md, Parte 2: "la tua Q3 a era su una premessa sbagliata"); the question was put again and he
+    answered "R0558: L1 c0, L2 5, A3 a": a reading rule only, T = 5 ms, "No governor change and no firmware". So the record is not "run-ahead
+    refused" but "the governor lead withdrawn because it changes nothing; rule L restated as lead_min_us >= -5000". What he DID decline, in
+    R0546, is the fixed-lag picture queue: "A-Q4 b" (ADR-0084:15, :468: "(c) (a fixed-lag queue in scope; reopens Q5, redoes the proofs): not
+    taken, lengthens the release; it is the cure named in R-FLIP-CADENCE"). And he accepted the picture's present latency as "Q5 sì": the question read "on average
+    half a period (10 ms) later than today, at most one (20 ms)" (releases/R0546_Flip_Core/R0546_Flip_Core.md:50); D13 then states "at most
+    about one period" and his F-1 (a) made it "recorded, not judged" (ADR-0084:92-94, :325-329).
+
+-------------------------------------------------------------------------------------------------------
+2. WHERE A FIELD'S TIME GOES ON THE BOARD (question 2)
+-------------------------------------------------------------------------------------------------------
+HONEST LIMIT. The shipped F image prints core 0's PMU only, and its cycle count includes the pace spin (cyc is 7.47-7.50e9 in every 5 s window
+= 1.5 GHz x 5 s) [measured]; no per-core board reading exists after R0562 (2026-11-15) [read: research-simd-more findings 1.3]. Since then
+R0559/R0561 (lazy audio, lazy CIA), R0582 (the clean on core 2), R0583 (NEON) and R0581 (the tall picture) changed the shares. So the per-core
+table below is the last measured one with what is known to have moved, not today's reading. I ran no host profile: perf is not available in
+this VM [read: simd_more 1.3], the committed PC-sample profile of 2026-12-08 covers the machine code (src/machine differs from it only by
+R0584/R0585's corrections), and the timing lock belongs to R0586's Gate 3 right now.
+2.1 Core 0 (the bus process, Paula's output, the drain and the draw, the governor) IS THE LIMIT.
+    - Today, from the lead [computed from measured]: idle machine 12.0 ms a field = 60 % of the period; the demo's worst field of each window:
+      median 81 % of the period on R0584/R0585, 91 % on R0586; over 100 % in the clusters at t=10 and t=120 on R0586.
+    - R0558 S1, K all-P image, 2026-11-15 [measured, releases/R0558_Spooky_Core0/tests/target/sitting_2026-11-15/s1_map_reading.txt]: per line,
+      B = 96,450 cycles (the S1 reader's; T_P paces at 96,000); O_P (core 0's own work) 61-100 k = 63.4-103.8 % of B, median 87.5 % (63.5 % with the demo over, t=380-385, against
+      today's 60 % from the lead); PW_P (the pace spin) 0-34.8 k; W_P (waits for another core) = 0 in all 77 windows.
+    - What it is made of, host PC samples, Spooky Town, 2026-12-08 [measured, research-simd-more evidence/split_spooky.txt]: FLAT. Bus and
+      arbitration 15 %, am_chipset_tick's glue 14 %, memory resolve 10 %, bitplane DMA 9 %, the 68000 8 %, step glue 7 %, audio DMA 6 %,
+      Copper 5.5 %, Blitter 4 %, Denise's record side 3.9 %, timing 3 %, disk 3 %, sprites 2 %, Paula 2 %, CIAs 1.7 %. No function above 14 %.
+    - Outside the colour-clock loop, per line on the board (R0562 Gate 0, docs/research/r0562_core0_hal/gate0_findings.md) [measured/computed
+      there]: Paula + display sink + host-facing drain 5.0-5.3 k cycles (5.4 % of B) ON STATE OF THE ART AND CAPRICORN ONE (9.3 k on Workbench;
+      "Spooky Town's is unknown" there), the draw (4.1-4.6 k a line, R0562 item 3) being INSIDE that figure; the picture's cache clean 6.0-8.3 k
+      [computed there] (since R0582 on core 2); the record digests 1.4-3.9 k [estimated there] (since R0562 computed only with a line attached).
+      (A first version of this record quoted "the draw about 80 us a field" from research-simd-more; the checker found that figure to be the
+      gain of one further lever in R0581's round3_design.txt:79, not the draw: the tall draw is 889-980 us a field before R0581's round 2
+      lightened it, round2_design.txt:19-20. Withdrawn.)
+2.2 Core 1 (Denise's replay): D_1 5.7-93.3 k cycles a line in S1, never above B [measured, same file]; R0583's NEON sprite phase and Paula tap
+    came after. Not the limit; the lead does not see it unless the record queue fills.
+2.3 Core 2 (the flip and, since R0582, the clean): the clean's longest take 121-137 us a field (fcmax), the offset mailbox round trip 52-56 us
+    median, 0.9-3.1 ms at the worst (frt) [measured, the three captures]. Not on the lead's path.
+2.4 Core 3: USB polling. Not on the lead's path.
+2.5 THE BARRIER / RESYNC SHARE.
+    - Waiting: zero. v2.2 removed the step-boundary wait and the field-end wait (Manifest 17.3, last sentence of "No cross-core wait");
+      what remains in the code is a wait when the record queue is full (am_bus.c:1596) and at a CLXDAT read (am_bus.c:1735); S1 measured
+      W_P = 0 in all windows, and Spooky Town reads no CLXDAT (Manifest 17.3 cites R0555 F1).
+    - Work done at the line's close on core 0, host shares of core 0 [measured, split_spooky.txt]: Denise's record side 3.9 % (the appends
+      1.7 % any consumer of the line needs; am_den_record_close 1.3 % is the digest the board no longer computes), am_bus_present 2.0 %,
+      am_machine_line_advance 0.65 %. On the board the row hand-off is one 1,340-byte copy a line (R0562 map, item 2).
+    - So the part of core 0 that exists BECAUSE the barrier is per line, and that a per-window barrier could drop, is the per-line boundary
+      itself (the line close's bookkeeping, the per-line boundary hook): about 1-2 % of B = 0.2-0.4 ms a field [estimate: the record and the
+      row copy stay at any grain, because Denise and the picture still need every line].
+
+-------------------------------------------------------------------------------------------------------
+3. THE OPTIONS (question 3)
+-------------------------------------------------------------------------------------------------------
+OPTION A - RUN-AHEAD / DEEPER PRESENTATION BUFFERING
+ A0. Governor lead alone (wait to deadline - L). Margin: 0 real. See 1.6 (ii). It is what R0558 withdrew. Not an option.
+ A1. Fixed-lag queue of FRAMEBUFFERS on core 2 (ADR-0084 D12.7 (c), :323: "every buffer is stamped with its governor deadline and core 2
+     shows the newest whose stamp is at least one lag old, the ring grows by the lag, D13's latency grows by the lag (reopening his Q5), D4's
+     proofs and tests are redone for the queue").
+     Margin: slack = lead + P by construction. Problem: buffers. The firmware honoured five (am_fb_rpi4.h:180-191) and five are already short:
+     cdrop (no free buffer at the cut) is most of today's 1.6-2.0 % lost fields. A lag of one field needs one more buffer, two fields two
+     more [inference from D4.5's hold of 2P + m, ADR-0084:176]. Whether a sixth or seventh can be had at 784 x 572 (a higher
+     max_framebuffer_height, or a shorter hold) is [not measured]: it needs a board probe.
+ A2. DELAYED DRAW on core 0 (the form I would study first). Core 0 keeps running the machine as today; the driver hands each line's row to the
+     display sink, and cuts the field, only when the wall clock reaches that line's nominal time + P. Rows wait in a HAL-side queue (1,340
+     bytes a line: 0.42 MB a field [computed]); the presentation log itself holds 1,024 rows (include/aminds/am_present.h:47). The five
+     framebuffers and core 2's "newest wins" stay as they are.
+     Mechanism in one line: the picture is drawn from the machine's past, P behind its nominal time, so a machine up to (P + lead) behind
+     still has the rows ready.
+     Margin [computed, ASSUMING THE MECHANISM ITSELF COSTS CORE 0 NOTHING, which is not measured: any cost lowers every figure below, and
+     R0585 at P = 20 ms has 7 us to spare]: slack_min = lead_min + P. With today's captures: P = 20 ms gives +20.0 (R0585), +19.9 (R0584), +7.3 ms (R0586 as it
+     failed); P = 25 ms: +25.0 / +24.9 / +12.3; P = 40 ms (two fields): +40.0 / +39.9 / +27.3.
+     "slack_min >= +20,000" therefore holds: on R0585's machine with P >= 20 ms (by 7 us: no spare); on a machine that only just passes today's
+     rule L with P >= 25 ms; on R0586-as-failed with P >= 33 ms. For +15,000: P >= 15 / 20 / 28 ms.
+     Latency [computed]: today a field is shown at the first sync after it is ready, (period - compute) before its deadline plus the wait for
+     the sync; with A2 at the first sync after deadline + P. Added picture latency = P + lead of that field = P + 2..8 ms on the demo's
+     fields (lead medians 1.8-3.8 ms, idle 8 ms): about 22-28 ms for P = 20, 42-48 ms for P = 40. On top of today's "about half a period"
+     (D13). A side effect, [inference]: the sound is 41.6 ms behind the machine and the picture about 10 ms; P of 20-30 ms would bring the
+     picture next to the sound.
+     Audio: no deeper ring is needed for the margin (27.8 ms were left at R0586's worst); what a late machine changes today is the PITCH
+     (-0.74 % at -12.7 ms). The instrument already computes the queue referred to the deadline, q_dl = fill - lead x 55.44 pairs/ms, which
+     "removes that term by construction" (am_audio_rs_window.h:21-38). Steering the controller on q_dl instead of raw fill would make the
+     pitch independent of lateness up to the queue's depth [inference; an ADR-0056 amendment; never tried].
+     Input path: unchanged in the machine (line barrier). The player's hand-to-eye delay grows by the added latency above.
+     Scanline determinism: untouched [inference: the mechanism is sketched, not designed]. The machine, its inputs' grain and its published state are the same; Manifest 17.3 already says "A sink
+     that paces the machine (the board's audio controller, presentation) sees a delay, never a different sequence".
+     Oracle: untouched (host: no HAL; board H image: hashes of the sequence, not of its timing). epsilon = 0 stays decidable exactly as today.
+     What would change: no Manifest section by its letter. But 1.5 ("low-latency input handling"), 4.5.1 and 17.7 ("input latency
+     constraints ... requirements of Historical Fidelity"), 21.2 put latency under Historical Fidelity, the first priority (7.3): whether
+     +1 or +2 fields of picture latency is compatible with them is his reading, and I would ask it as a Manifest-level question even though
+     no sentence needs editing. ADRs: ADR-0084 D4.6 and D13 (A-Q4 and Q5 reopened; R-FLIP-CADENCE), ADR-0072 (the log's hand-off, the
+     driver's read), ADR-0052 (the governor's present step), ADR-0056 (the controller's input, if q_dl), ADR-0059 (the status line: a slack
+     figure), and rule L's text in SIMD_PATHS_MILESTONE_STATE.md (R-SPEED-SPOOKY).
+     Cost and risk: HAL only, core 0's drain; a queue of up to 3 fields of rows on core 0's side (a footprint of about 1.3 MB; per field about
+     0.42 MB written and 0.42 MB read more: cache pressure on the core that is the limit, [not measured]); new failure modes (queue full, queue empty) to be injected on the PC before
+     any image; Gate 2 blind on Opus (it reopens two of his ratified answers). It does NOT hide a sustained overload: a lag absorbs a deficit
+     up to P and no more (R0557's credits were 29-101 ms behind, docs/domande_ratifica.md), and ratio=100 must still hold.
+     THE HONEST CAVEAT: with P fixed, "slack_min >= X" is "lead_min >= X - P". The rule gets no stricter and the machine no faster; what A2
+     buys is that lateness inside the lag is not shown, and (with q_dl) not heard.
+OPTION B - DETERMINISM PER WINDOW (N lines, or a field) INSTEAD OF PER LINE
+ What it would be: Manifest 4.4's contract restated at the window: the published state identical between runs at every N-th line (or at the
+ field's end) instead of at every line; 17.3's barrier every N lines.
+ What the processes would do: the bus process the same colour-clock loop (it is serial by nature, 13.5); Denise is already scheduled by
+ window since v2.2 ("at least one line and at most the record queue's depth behind", 17.3) and still needs every line's record; Paula's
+ output still needs every 64th clock's inputs; the HAL halves' machine-facing steps would run once a window, i.e. keyboard events would land
+ once a field instead of once a line (the pointing model is already per field, am_input_port.c:417-424).
+ Expected margin: 0.2-0.4 ms a field at most [estimate, 2.5]. No wait exists to remove.
+ Why so little [inference]: v2.0 paid for line determinism with "per-line buffering of chip-RAM writes and a deterministic merge at every
+ barrier" (4.4's own history note); v2.1 moved every member that interacts below the line into ONE bus process, so nothing is merged at the
+ barrier any more except collisions, and v2.2 moved those to the CLXDAT read. What costs time today is the cycle-exact bus loop, and that
+ is required by the Oracle at epsilon = 0 (17.8: "rows exact, audio exact, progress exact"), not by 4.4. A window barrier does not license
+ the bus process to compute less.
+ A window barrier would pay only if the bus process itself were SPLIT across cores inside the window (the 68000 on one core, the chips on
+ another). That is v2.0's design; it failed six blind reviews because every substitute for the 68000's in-line view of the chips produced
+ an error with no stated bound, "the Oracle's tolerance was either not an upper bound or empty on Capricorn One" (docs/
+ manifest_v2_1_covering_note.md, "Why") [read]. It would give up epsilon = 0, i.e. Historical Fidelity, not only 4.4.
+ Oracle: frames, audio and progress are compared on OUTPUT, so they would still be compared line by line and sample by sample; what would
+ coarsen is the per-line whole-machine barrier hash (--barrier-groups) and the localisation of a defect (4.4's four reasons: debugging,
+ regression testing, architectural validation, AI-assisted development).
+ Sections that would change: 4.4, 7.3's preamble, 13.5, 17.2, 17.3, 17.8 (input grain), the covering note, ADR-0063 and every ADR that
+ proves equality at the line barrier. Risk: a constitutional change for a gain inside the measurement noise.
+ PLAINLY: +20 ms and +15 ms are unreachable under B.
+OPTION C - PURE COST REDUCTION
+ The arithmetic [computed]: lead <= period - compute. +20 ms: compute = 0. +15 ms: compute <= 5 ms a field in the WORST field; today's worst
+ fields are 20 ms and over, the idle machine 12 ms. +10 ms: worst field <= 10 ms, i.e. twice as fast as today's worst. Raising R0585's worst
+ windows from 0 to +5 ms needs 25 % less compute in those fields.
+ What is on the table, all on record:
+  - SIMD: R0583 took it where it paid; research-simd-more closed with no release (his "e: niente, chiudo la ricerca"): core 0 is flat and not
+    data-parallel; the gains found were on core 1, which is not the limit.
+  - Idle skip (research-idle-skip, 2026-11-15) [read]: level A (inside one debt) measured -4.8 % (Capricorn One) to +3.0 % on the host, and
+    the +3.0 % (SLOWER) row is Spooky Town itself; exact (Oracle PASS, epsilon = 0, on the three acceptance titles, not on Spooky Town; on
+    Spooky Town the verify mode and the digests). The ceiling of skipping every idle clock was 7.4 % (forest), 13.6 % (cathedral, the t=120
+    stretch), 10.6 % (credits) of core 0 on the host BEFORE R0559 and R0561; "the ceiling after R0559 is roughly 75-80 % of the above"
+    (02_bound_and_prototype.md:20) and both have landed since, so today's is lower and not re-measured; realistic half of the ceiling, board
+    0.5-1 x the host [its estimates]. Level B (the chips lag the
+    68000 across grants) is the large one and "a structural change to the bus's central loop" (ADR-0013, ADR-0015).
+  - Core distribution: what is left of core 0's HAL work is Paula + sink + drain, about 5 % of B = 1 ms a field at most if ALL of it moved to
+    core 3 [estimate from R0562's 5.0-5.3 k]; R0562 C (the presentation worker) was held back as "not now".
+  - Cache layout: one measured datum only, 113-135 L2D refills a line on core 0 (S1) [measured]; at an assumed 100-200 cycles each that is
+    11-27 k cycles a line, 12-28 % of B [estimate; the per-refill cost is NOT measured on this board]. Unknown how much is avoidable.
+ Everything above together, read generously, is 15-25 % of core 0 [estimate]: +3..5 ms of lead in the worst windows, never +15.
+ PLAINLY: +20 ms and +15 ms are unreachable under C on this board. C is what keeps rule L passing as releases add cost; it is not a margin.
+OPTION D - OTHER MECHANISMS
+ D1. The CPU clock. config.txt holds the ARM at 1.5 GHz (force_turbo=1, src/hal/rpi4/config.txt:36-43) and carries no arm_boost, arm_freq or
+     over_voltage line [read]. Raspberry Pi's config.txt documentation, fetched 2026-12-13 (raspberrypi.com/documentation/computers/
+     config_txt.html), on arm_boost: "This option applies only to later Raspberry Pi 4B revisions, which include two-phase power delivery,
+     and all revisions of Raspberry Pi 400." ... "When enabled, increases the default turbo-mode clock from 1.5 GHz to 1.8 GHz." Whether his
+     Rev. 1.5 board is one of the "later revisions" is [not verified]; the firmware decides.
+     Margin [estimate, an upper bound: it assumes compute scales with the clock, and the memory-bound part does not]: compute x 1/1.2. Idle
+     12.0 -> 10.0 ms (lead max +8 -> +10); a 20 ms field -> 16.7 ms (+3.3 ms where today reads 0); R0586's t=120 cluster would not be late.
+     Latency, determinism, Oracle: unchanged (the generic timer is not the ARM clock; Manifest 17.2: "The host processor clock does not
+     define Amiga time"). Risk: heat (the three captures read 24.3-42.8 C with throttled=0x0 on every line [measured]: room exists), whether PWM audio, UART and SD timing are untouched by the
+     ARM PLL is [not verified here] and is exactly what a sitting reads; `check_cck_structure.sh` and every cycles-per-line constant (B =
+     96,450) are tied to 1.5 GHz; it was flagged once as his to open (research/Platform_Output_Cost/lever_comparison.md:160-163). arm_freq
+     above 1.8 GHz is overclocking in the documentation's own word; I do not propose it.
+     No image is needed to try it: one line in the SD card's config.txt under the shipped kernel. A possible sitting, HIS alone, not proposed
+     as a release step:
+        kernel                   nome log                      esito da verificare
+        kernel8-r0585-shipped    r0585_f_spooky_boost.log      si avvia; ratio=100, throttled=0x0 in ogni finestra; `pmu: cyc=` circa 9,0e9 a
+        + arm_boost=1                                          finestra invece di 7,5e9 (il boost e' attivo); lead_min_us piu' alto di
+                                                               r0585_f_spooky.log, FINO A 2-3 ms per t<=370 e fino a circa +10000 a demo finito
+                                                               (limiti superiori, non attese); audio e immagine come sempre; temp_mC
+        Failure modes it must distinguish: no boot (the line is refused or the board is not a "later revision": `pmu: cyc=` still reads about
+        7.5e9 a window and the idle windows about +8000); throttled != 0; sound pitch or UART garbled (a clock moved that should not).
+ D2. A faster reference board. Outside Roadmap section 12 and his "fermiamoci alla Amiga 500" covers the machine, not the board: his to
+     open. No figure here: I have no measurement of this code on another core [not measured]. Whatever the board, C's arithmetic holds:
+     +20 ms needs zero compute.
+ D3. Dropping work when late (skip Denise or the draw on a late field). It trades the picture for time, and the rows Denise skips are
+     published state consumers (collisions, CLXDAT) may read: it touches 4.4 in substance. Listed for completeness; not studied further.
+
+-------------------------------------------------------------------------------------------------------
+4. RECOMMENDATION, AND WHAT IS HIS TO DECIDE (question 4)
+-------------------------------------------------------------------------------------------------------
+I recommend, in this order, and decide none of it:
+ R1. Leave Manifest 4.4 as it is. Reason: measured zero waiting, an estimated 0.2-0.4 ms to gain, and the testability he ratified on
+     2026-09-29 to lose. The margin he wants is not in the machine's determinism; it is in the host's presentation.
+ R2. Try D1 (arm_boost=1) first: it is the only item that makes the machine really faster for free, it adds no latency, and it needs one
+     config line and one sitting of his. Its result also sizes everything else.
+ R3. Decide whether latency may be traded for margin. If yes, A2 (delayed draw) with the audio controller on q_dl, and rule L restated on
+     the slack; P is his number: 20 ms (one field: R0585 just reaches +20), 25 ms (today's rule L renamed as +20), 40 ms (two fields: even
+     R0586-as-failed reads +27). If no, the target "+20 ms" has to be withdrawn or restated as a cost target (for example "lead_min >= +2 ms
+     in every window", which is C's territory and which today's shipped R0585 does NOT meet: 10 of its 74 demo windows read under 2,000), because nothing else reaches it.
+ R4. Keep C going as the ordinary discipline (R0586's Gate 3 is doing exactly that); the next large lever, if he wants one, is idle-skip
+     level B, an escalated release.
+His decisions: (i) latency for margin, yes or no, and P; (ii) the arm_boost sitting; (iii) 4.4 kept (recommended) or a v2.3 opened for the
+window barrier; (iv) if A2: reopening A-Q4 and Q5 of ADR-0084, an amendment of ADR-0056, rule L's new words; where the release sits in the
+Roadmap (it is not SIMD; R-SPEED-SPOOKY's register row is the natural owner).
+
+-------------------------------------------------------------------------------------------------------
+5. NOT ESTABLISHED
+-------------------------------------------------------------------------------------------------------
+- Today's per-core board shares (no K or probe capture after 2026-11-15).
+- Why t=325 and t=350 read about 0 on three different machines (1.4).
+- Whether the firmware grants more than five buffers at 784 x 572 (A1).
+- The cache cost of A2's row queue on core 0; the behaviour of a controller steered on q_dl.
+- Whether Rev. 1.5 honours arm_boost, and what else the 1.8 GHz clock moves (D1).
+- R0586's board cost against its host bench (+2.92 % on the host, but the worst field of the median window went from 81 % to 91 % of the
+  period [computed from measured]): that is the Gate 3 agent's subject, noted here only because it sets how much margin any option must cover.
+
+FILES
+ docs/research/lead_20ms/findings.txt                 this record
+ docs/research/lead_20ms/domanda_draft.txt            the questions for him, in Italian (a draft)
+ docs/research/lead_20ms/question_check.txt           the fresh agent's check of the figures and premises, and what was corrected
+ docs/research/lead_20ms/evidence/captures_reading.txt   the three captures read (output of tools/analyse.py.txt and analyse2.py.txt)
+ docs/research/lead_20ms/evidence/captures_sha256.txt    the captures' digests
+ docs/research/lead_20ms/tools/{parse,analyse,analyse2}.py.txt   the readers (run from one directory, renamed to .py)

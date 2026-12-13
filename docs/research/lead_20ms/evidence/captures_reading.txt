@@ -1,0 +1,123 @@
+=== R0584: 93 status windows, 1 boot(s): [(5, 465, 93)]
+ boot 0: t=5..465  lead_min_us min=-94 median=4298 max=8081 | windows<0: 2, < -5000: 0 | late fields=2 of 23163 | fill_min min=1840 median=2231 pairs (33.2 / 40.2 ms at 55441.5/s) | rs_step 65239..65810 (-0.45% .. +0.42% of 65536)
+   worst windows (t, lead_min_us, fill_min, rs_step, late): t=325 -94 2257 65506..65519 late=1; t=350 -36 2259 65508..65810 late=1; t=10 665 1840 65239..65684 late=0; t=340 782 2231 65490..65519 late=0
+   flip at end: frep=441 fdrop=31 cdrop=383 fields published fp~?
+   presentation lag P needed for slack_min >= +20000 us in every window: 20094 us (= 20000 - (-94))
+   presentation lag P needed for slack_min >= +15000 us in every window: 15094 us (= 15000 - (-94))
+   idle machine windows (max_step_cck=1): n=19 lead_min median=8043 -> worst field compute ~ 11957 us (20000 - lead... 19967/20031 us field see note)
+=== R0585: 181 status windows, 1 boot(s): [(5, 905, 181)]
+ boot 0: t=5..905  lead_min_us min=7 median=7933 max=8069 | windows<0: 0, < -5000: 0 | late fields=0 of 45128 | fill_min min=1846 median=2244 pairs (33.3 / 40.5 ms at 55441.5/s) | rs_step 65243..65806 (-0.45% .. +0.41% of 65536)
+   worst windows (t, lead_min_us, fill_min, rs_step, late): t=325 7 2256 65506..65522 late=0; t=350 82 2261 65509..65806 late=0; t=120 710 2015 65351..65603 late=0; t=10 809 1846 65243..65682 late=0
+   flip at end: frep=785 fdrop=50 cdrop=682 fields published fp~?
+   presentation lag P needed for slack_min >= +20000 us in every window: 19993 us (= 20000 - (7))
+   presentation lag P needed for slack_min >= +15000 us in every window: 14993 us (= 15000 - (7))
+   idle machine windows (max_step_cck=1): n=107 lead_min median=7983 -> worst field compute ~ 12017 us (20000 - lead... 19967/20031 us field see note)
+=== R0586: 78 status windows, 1 boot(s): [(5, 390, 78)]
+ boot 0: t=5..390  lead_min_us min=-12739 median=1965 max=7847 | windows<0: 6, < -5000: 2 | late fields=123 of 19419 | fill_min min=1542 median=2223 pairs (27.8 / 40.1 ms at 55441.5/s) | rs_step 65048..65744 (-0.74% .. +0.32% of 65536)
+   worst windows (t, lead_min_us, fill_min, rs_step, late): t=120 -12739 1542 65048..65698 late=81; t=10 -6354 1746 65179..65676 late=38; t=325 -199 2254 65504..65513 late=1; t=350 -60 2256 65506..65739 late=1
+   flip at end: frep=347 fdrop=28 cdrop=298 fields published fp~?
+   presentation lag P needed for slack_min >= +20000 us in every window: 32739 us (= 20000 - (-12739))
+   presentation lag P needed for slack_min >= +15000 us in every window: 27739 us (= 15000 - (-12739))
+   idle machine windows (max_step_cck=1): n=4 lead_min median=7837 -> worst field compute ~ 12163 us (20000 - lead... 19967/20031 us field see note)
+R0586 - R0585 lead_min by window: n=78 median=-1793 min=-13449 max=-142 ; R0586 lower in 78
+R0585 - R0584 lead_min by window: n=93 median=-7 min=-200 max=144
+t  R0584 R0585 R0586 | fill586 rs586
+5 6695 6646 4206 | 2164 65447..65650 late 0
+10 665 809 -6354 | 1746 65179..65676 late 38
+15 4714 4701 2903 | 2200 65470..65537 late 0
+20 5437 5484 2764 | 2224 65485..65542 late 0
+25 4995 4896 2728 | 2235 65492..65559 late 0
+30 2374 2357 239 | 2094 65402..65648 late 0
+35 2263 2268 298 | 2194 65466..65561 late 0
+40 1560 1618 -32 | 2213 65478..65521 late 1
+45 1995 1985 -32 | 2226 65487..65744 late 1
+50 5626 5633 3093 | 2262 65510..65537 late 0
+55 4809 4865 3165 | 2248 65501..65582 late 0
+60 3727 3815 3213 | 2235 65492..65603 late 0
+65 5070 5044 3282 | 2235 65492..65559 late 0
+70 4357 4422 2294 | 2191 65464..65612 late 0
+75 5982 5940 3293 | 2230 65489..65560 late 0
+80 5188 5211 2888 | 2188 65462..65529 late 0
+85 4154 4180 2439 | 2181 65458..65535 late 0
+90 4538 4531 2538 | 2221 65483..65528 late 0
+95 4943 4960 2861 | 2237 65494..65528 late 0
+100 3175 3095 970 | 2126 65422..65641 late 0
+105 2678 2708 871 | 2185 65460..65516 late 0
+110 2351 2458 1180 | 2228 65488..65521 late 0
+115 3474 3274 1174 | 2230 65489..65738 late 0
+120 823 710 -12739 | 1542 65048..65698 late 81
+125 4623 4617 1992 | 2218 65481..65671 late 0
+130 4256 4216 2282 | 2222 65484..65626 late 0
+135 4970 4913 2363 | 2210 65476..65587 late 0
+140 3713 3729 1938 | 2184 65460..65606 late 0
+145 2983 3098 1303 | 2159 65444..65513 late 0
+150 2348 2399 1376 | 2230 65489..65537 late 0
+155 3525 3464 1382 | 2220 65483..65689 late 0
+160 2904 2868 1153 | 2200 65470..65530 late 0
+165 2608 2576 1065 | 2217 65481..65520 late 0
+170 3421 3350 1099 | 2240 65495..65675 late 0
+175 4995 4909 2819 | 2220 65483..65639 late 0
+180 4689 4683 3075 | 2224 65485..65550 late 0
+185 3233 3258 1719 | 2171 65451..65551 late 0
+190 3158 3195 1604 | 2227 65487..65519 late 0
+195 3053 3049 1506 | 2246 65499..65522 late 0
+200 2449 2418 448 | 2109 65412..65664 late 0
+205 2412 2269 281 | 2086 65397..65552 late 0
+210 2765 2705 578 | 2062 65381..65546 late 0
+215 2608 2510 554 | 2063 65382..65587 late 0
+220 4298 4350 2742 | 2234 65492..65516 late 0
+225 3258 3263 2544 | 2235 65492..65529 late 0
+230 4536 4552 2775 | 2221 65483..65533 late 0
+235 4733 4787 2579 | 2232 65490..65531 late 0
+240 2854 2855 2197 | 2217 65481..65531 late 0
+245 4164 4225 1843 | 2182 65458..65637 late 0
+250 4173 4266 1841 | 2208 65475..65544 late 0
+255 4229 4221 1792 | 2225 65486..65564 late 0
+260 4269 4264 1656 | 2226 65487..65659 late 0
+265 5171 5071 4440 | 2244 65498..65547 late 0
+270 5090 5088 4458 | 2245 65499..65524 late 0
+275 5268 5214 4727 | 2008 65347..65516 late 0
+280 5211 5204 4680 | 2246 65499..65515 late 0
+285 4263 4248 2443 | 2139 65431..65590 late 0
+290 4133 4147 2087 | 2177 65455..65566 late 0
+295 4393 4419 2421 | 2206 65474..65553 late 0
+300 3314 3316 1541 | 2069 65386..65581 late 0
+305 1669 1619 531 | 2210 65476..65512 late 0
+310 3087 3155 1297 | 2245 65499..65514 late 0
+315 835 868 186 | 2254 65504..65521 late 0
+320 2396 2470 764 | 2242 65497..65516 late 0
+325 -94 7 -199 | 2254 65504..65513 late 1
+330 1633 1693 499 | 2243 65497..65515 late 0
+335 3225 3247 1399 | 2253 65504..65515 late 0
+340 782 876 85 | 2253 65504..65519 late 0
+345 2421 2394 826 | 2247 65500..65517 late 0
+350 -36 82 -60 | 2256 65506..65739 late 1
+355 4815 4811 3126 | 2231 65490..65710 late 0
+360 4893 4866 3204 | 2227 65487..65551 late 0
+365 4700 4726 3036 | 2216 65480..65550 late 0
+370 4709 4700 3074 | 2180 65457..65625 late 0
+375 8021 8015 7847 | 2270 65515..65566 late 0
+380 8056 7998 7841 | 2255 65505..65517 late 0
+385 7959 7940 7739 | 2243 65497..65513 late 0
+390 8061 7997 7833 | 2249 65501..65514 late 0
+R0584 demo windows t<=370: n=74 lead_min_us min=-94 p25=2608 median=3720 max=6695 ; worst-field busy share (1-lead/20000) median=81.4% ; windows with lead_min<5000: 64 ; <2000: 10
+   at t=370: frep=364 fdrop=31 cdrop=322 (fields ~18500): never-shown=353 = 1.91%
+   at end t=465: frep=441 fdrop=31 cdrop=383 never-shown 1.78% of 23213 fields; beat repeats expected 37 (one per 12.6 s)
+   fage mean over windows: mean=9898 us (min 4131 max 15666); fage max: median=19058 max=160413
+   fcmax (core 2 clean, us): median=128 max=135 ; frt p50 values: ['0', '52', '56']
+   max_drain_gap_us (cumulative max) end=5219
+   idle windows: n=19 inst/5s median=8.650e+09 ipc=115
+R0585 demo windows t<=370: n=74 lead_min_us min=7 p25=2510 median=3772 max=6646 ; worst-field busy share (1-lead/20000) median=81.1% ; windows with lead_min<5000: 64 ; <2000: 10
+   at t=370: frep=388 fdrop=50 cdrop=320 (fields ~18500): never-shown=370 = 2.00%
+   at end t=905: frep=785 fdrop=50 cdrop=682 never-shown 1.62% of 45178 fields; beat repeats expected 72 (one per 12.6 s)
+   fage mean over windows: mean=9882 us (min 4065 max 15896); fage max: median=18399 max=169133
+   fcmax (core 2 clean, us): median=132 max=136 ; frt p50 values: ['0', '52', '56']
+   max_drain_gap_us (cumulative max) end=5287
+   idle windows: n=107 inst/5s median=8.643e+09 ipc=115
+R0586 demo windows t<=370: n=74 lead_min_us min=-12739 p25=871 median=1842 max=4727 ; worst-field busy share (1-lead/20000) median=90.8% ; windows with lead_min<5000: 74 ; <2000: 40
+   at t=370: frep=324 fdrop=20 cdrop=289 (fields ~18500): never-shown=309 = 1.67%
+   at end t=390: frep=347 fdrop=28 cdrop=298 never-shown 1.67% of 19469 fields; beat repeats expected 31 (one per 12.6 s)
+   fage mean over windows: mean=9923 us (min 4023 max 15866); fage max: median=18866 max=159356
+   fcmax (core 2 clean, us): median=128 max=137 ; frt p50 values: ['0', '52', '56']
+   max_drain_gap_us (cumulative max) end=3835
+   idle windows: n=4 inst/5s median=8.713e+09 ipc=115

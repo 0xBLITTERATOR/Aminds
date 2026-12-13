@@ -1,0 +1,21 @@
+import sys,statistics as st
+sys.path.insert(0,'.')
+from parse import parse
+L='/home/francesco/projects/Aminds/logs/'
+caps={'R0584':L+'r0584_f_spooky.log','R0585':L+'r0585_f_spooky.log','R0586':'/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0586_f_spooky_extracted.log'}
+for k,p in caps.items():
+    rows=parse(p)
+    demo=[r for r in rows if r['t']<=370]
+    leads=[int(r['lead']) for r in demo]
+    print("%s demo windows t<=370: n=%d lead_min_us min=%d p25=%d median=%d max=%d ; worst-field busy share (1-lead/20000) median=%.1f%% ; windows with lead_min<5000: %d ; <2000: %d"%(k,len(demo),min(leads),sorted(leads)[len(leads)//4],st.median(leads),max(leads),100*(1-st.median(leads)/20000),sum(1 for x in leads if x<5000),sum(1 for x in leads if x<2000)))
+    # flip counters at t=370 and fields
+    r=[x for x in rows if x['t']==370]
+    if r:
+        r=r[0]; print("   at t=370: frep=%s fdrop=%s cdrop=%s (fields ~%d): never-shown=%d = %.2f%%"%(r['frep'],r['fdrop'],r['cdrop'],370*50,int(r['fdrop'])+int(r['cdrop']),100*(int(r['fdrop'])+int(r['cdrop']))/(370*49.92)))
+    last=rows[-1]; print("   at end t=%d: frep=%s fdrop=%s cdrop=%s never-shown %.2f%% of %.0f fields; beat repeats expected %.0f (one per 12.6 s)"%(last['t'],last['frep'],last['fdrop'],last['cdrop'],100*(int(last['fdrop'])+int(last['cdrop']))/(last['t']*49.92),last['t']*49.92,last['t']/12.6))
+    fam=[int(r['fage'].split('/')[0]) for r in rows if r['fage'] not in (None,'0/0')]; fax=[int(r['fage'].split('/')[1]) for r in rows if r['fage'] not in (None,'0/0')]
+    print("   fage mean over windows: mean=%.0f us (min %d max %d); fage max: median=%d max=%d"%(st.mean(fam),min(fam),max(fam),st.median(fax),max(fax)))
+    fc=[int(r['fcmax']) for r in rows if r['fcmax'] not in (None,'0')]; print("   fcmax (core 2 clean, us): median=%d max=%d ; frt p50 values: %s"%(st.median(fc),max(fc),sorted(set(r['frt'].split('/')[1] for r in rows if r['frt']))))
+    mdg=[int(r['mdg']) for r in rows if r['mdg']]; print("   max_drain_gap_us (cumulative max) end=%d"%mdg[-1])
+    idle=[r for r in rows if r['msc']=='1']
+    if idle: print("   idle windows: n=%d inst/5s median=%.3e ipc=%s"%(len(idle),st.median([r['inst'] for r in idle]),idle[0]['ipc']))

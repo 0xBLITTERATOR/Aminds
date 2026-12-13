@@ -1,0 +1,53 @@
+LEAD-20MS - DOMANDE PER FRANCESCO (BOZZA) - 2026-12-13
+Stato: bozza. Le cifre sono state ricontrollate da un agente nuovo (question_check.txt), come vuole la tua regola del 2026-11-25;
+le correzioni che ha chiesto sono applicate. Niente e' deciso. Il testo completo e' findings.txt.
+
+IN BREVE
+- L'anticipo di oggi non puo' superare "20 ms meno il tempo di calcolo del campo". A demo finito il calcolo costa 12 ms: il massimo e' +8 ms.
+  +20 ms (e anche +15 ms) non si raggiunge rendendo la macchina piu' veloce: servirebbe calcolo zero (o sotto 5 ms a campo).
+- Il determinismo "per finestra" non serve: nell'ultima misura per core che abbiamo (seduta S1 di R0558, 15 novembre, immagine sonda) il
+  core 0 non aspettava mai gli altri core: attesa zero in 77 finestre su 77. L'immagine spedita non stampa questo contatore, quindi per oggi
+  e' una misura vecchia, non una lettura. Il guadagno stimato e' 0,2-0,4 ms a campo. Consiglio di lasciare il Manifest par. 4.4 com'e'.
+- Un margine vero di 20 ms si ottiene solo mostrando l'immagine con un ritardo fisso P: margine = anticipo di oggi + P. Per come e'
+  abbozzato non cambia il determinismo ne' l'Oracolo (e' un mio ragionamento: il meccanismo non e' progettato). Costa latenza tra il tasto e
+  lo schermo, e il Manifest mette la latenza dell'input tra i requisiti di Fedelta' Storica, la prima priorita' (par. 4.5.1, 17.7, 21.2):
+  nessuna frase andrebbe riscritta, ma se uno o due campi in piu' siano compatibili con quei paragrafi lo dici tu.
+- La velocita' vera e gratuita che resta e' la riga arm_boost=1 (CPU da 1,5 a 1,8 GHz): al massimo +3 ms nelle finestre peggiori (e' un
+  limite superiore, non un'attesa: la parte del calcolo che aspetta la memoria non accelera).
+
+D1. LATENZA IN CAMBIO DI MARGINE?
+ Oggi l'immagine di un campo arriva in media circa 10 ms dopo che e' pronta; il suono e' gia' circa 40 ms dietro la macchina.
+ I margini scritti sotto valgono se il ritardo stesso non costa niente al core 0: non e' misurato. Ogni costo li abbassa tutti.
+ La colonna "R0586 com'era fallita" viene da una build del Gate 3 non congelata.
+ (a) No. Allora "+20 ms" va ritirato o riscritto come obiettivo di costo (per esempio "anticipo minimo >= +2 ms in ogni finestra"): il lavoro
+     resta quello di oggi, ridurre il costo release per release. (La R0585 spedita oggi NON raggiunge "+2 ms": 10 finestre su 74 del
+     demo leggono meno di 2000, il minimo e' +7.)
+ (b) Si', P = 20 ms (un campo). L'immagine arriva circa 22-28 ms piu' tardi di oggi. Margine sulle catture: R0585 +20,0 ms (passa "+20" per 7 microsecondi:
+     in pratica nessuna riserva), R0584 +19,9 ms, R0586 com'era fallita +7,3 ms.
+ (c) Si', P = 25 ms. Circa 27-33 ms piu' tardi di oggi. "Margine >= +20 ms" diventa esattamente la regola L di oggi (lead_min >= -5 ms) con
+     un altro nome: R0585 +25,0, R0584 +24,9, R0586 com'era fallita +12,3.
+ (d) Si', P = 40 ms (due campi). Circa 42-48 ms piu' tardi di oggi. R0585 +40,0, R0584 +39,9, R0586 com'era fallita +27,3.
+ Nota per (b), (c), (d): riapre due tue risposte di R0546 (A-Q4 b, "la cadenza si registra e non si giudica", e Q5, la latenza
+ dell'immagine "in media mezzo periodo, al massimo uno"); serve una release con Gate 2 alla cieca su Opus; non nasconde un rallentamento lungo (assorbe solo
+ ritardi fino a P). Con il ritardo, i campi in ritardo non si vedono piu'; perche' non si sentano serve anche una piccola modifica al
+ regolatore dell'audio (oggi l'intonazione scende dello 0,054 % per ogni ms di ritardo: 0,74 % nel punto peggiore di R0586).
+ Non do un consiglio tra (a) e (b)-(d): e' una scelta tra latenza e margine, ed e' tua. Se scegli il ritardo, la misura piu' piccola che
+ da' "+20 ms" su una macchina che passa la regola L di oggi e' (c).
+
+D2. LA PROVA arm_boost=1 SULLA SCHEDA?
+ Una riga in config.txt sulla scheda SD, con il kernel spedito: nessuna immagine nuova.
+    kernel                         nome log                    esito da verificare
+    kernel8-r0585-shipped          r0585_f_spooky_boost.log    parte; ratio=100 e throttled=0x0 in ogni finestra; `pmu: cyc=` circa 9,0e9 a
+    + riga arm_boost=1                                         finestra invece di 7,5e9 (dice che il boost e' attivo); lead_min_us piu' alto
+                                                               di r0585_f_spooky.log, FINO A 2-3 ms per t<=370 e fino a circa +10000 a demo
+                                                               finito (limiti superiori: anche +1 ms e' un esito valido); suono e immagine
+                                                               come sempre; temperatura
+ (a) Si', la provo. (Consigliata: e' l'unica voce che rende la macchina davvero piu' veloce senza latenza, e il suo risultato dimensiona
+     tutto il resto.)
+ (b) No.
+ Cosa non so: se la tua Pi 4B Rev. 1.5 e' tra le "revisioni recenti" che la accettano (lo decide il firmware: se la rifiuta, `pmu: cyc=`
+ resta circa 7,5e9 e a demo finito si legge ancora circa +8000); se il clock a 1,8 GHz tocca altro (audio, UART, SD): e' quello che la prova legge.
+
+D3. IL MANIFEST, PAR. 4.4 (determinismo per riga)
+ (a) Resta com'e'. (Consigliata: attesa misurata zero, guadagno stimato 0,2-0,4 ms, e si perderebbe il confronto riga per riga dello stato.)
+ (b) Apri comunque una revisione v2.3 per la barriera a finestra.

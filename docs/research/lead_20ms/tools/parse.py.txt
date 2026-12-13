@@ -1,0 +1,24 @@
+import re,sys,statistics as st
+def parse(path):
+    d=open(path,'rb').read().replace(b'\0',b'').decode('latin1')
+    rows=[]
+    for l in d.splitlines():
+        m=re.search(r"\[R0449 KS\] t=(\d+)s",l)
+        if not m or ' aw: ' not in l: continue
+        def g(k,cast=int):
+            mm=re.search(r"\b"+re.escape(k)+r"=(\S+)",l)
+            return mm.group(1) if mm else None
+        r=dict(t=int(m.group(1)),ratio=int(g('ratio')),lead=g('lead_min_us'),fill=g('fill_min'),late=g(' late') ,
+               inst=int(g('inst') or 0),cyc=int(g('cyc') or 0),ipc=g('ipc_x100'),fage=g('fage'),fph=g('fph'),frep=g('frep'),fdrop=g('fdrop'),cdrop=g('cdrop'),
+               fcl=g('fcl'),fcmax=g('fcmax'),frt=g('frt'),mdg=g('max_drain_gap_us'),rs=g('rs_step'),fields=g('fields'),wk=g('wk'),pres=g('pres_peak'),msc=g('max_step_cck'),fskip=g('fskip'),fl=g('fl'))
+        mm=re.search(r"aw: fields=(\d+) fill_min=(\S+) rs_step=(\S+) lead_min_us=(\S+) late=(\d+)",l)
+        r['fields']=int(mm.group(1)); r['fill']=mm.group(2); r['rs']=mm.group(3); r['lead']=mm.group(4); r['late']=int(mm.group(5))
+        rows.append(r)
+    return rows
+if __name__=="__main__":
+    for p in sys.argv[1:]:
+        rows=parse(p)
+        print("==",p,len(rows))
+        # split boots: t decreasing
+        for r in rows:
+            print(r['t'],r['ratio'],r['lead'],r['late'],r['fill'],r['rs'],r['inst'],r['ipc'],'fage',r['fage'],'fph',r['fph'],'frep',r['frep'],'fdrop',r['fdrop'],'cdrop',r['cdrop'],'fcmax',r['fcmax'],'frt',r['frt'],'mdg',r['mdg'],'wk',r['wk'],'pres',r['pres'],'msc',r['msc'])

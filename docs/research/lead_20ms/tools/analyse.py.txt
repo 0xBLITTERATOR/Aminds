@@ -1,0 +1,43 @@
+import sys,statistics as st
+sys.path.insert(0,'.')
+from parse import parse
+L='/home/francesco/projects/Aminds/logs/'
+caps={'R0584':L+'r0584_f_spooky.log','R0585':L+'r0585_f_spooky.log','R0586':'/tmp/claude-1000/-home-francesco-projects-Aminds/bb2d4b3e-4dd7-4fbc-bae5-1b9bacf30f9a/scratchpad/r0586_f_spooky_extracted.log'}
+def boots(rows):
+    out=[];cur=[]
+    for r in rows:
+        if cur and r['t']<=cur[-1]['t']: out.append(cur);cur=[]
+        cur.append(r)
+    if cur: out.append(cur)
+    return out
+allb={}
+for k,p in caps.items():
+    rows=parse(p); bs=boots(rows); allb[k]=bs
+    print("=== %s: %d status windows, %d boot(s): %s"%(k,len(rows),len(bs),[ (b[0]['t'],b[-1]['t'],len(b)) for b in bs]))
+    for i,b in enumerate(bs):
+        leads=[int(r['lead']) for r in b if r['lead']!='none']
+        fills=[int(r['fill']) for r in b if r['fill'] not in('none',)]
+        rsmin=min(int(r['rs'].split('..')[0]) for r in b); rsmax=max(int(r['rs'].split('..')[1]) for r in b)
+        late=sum(r['late'] for r in b); fields=sum(r['fields'] for r in b)
+        last=b[-1]
+        w=sorted(b,key=lambda r:int(r['lead']))[:4]
+        print(" boot %d: t=%d..%d  lead_min_us min=%d median=%d max=%d | windows<0: %d, < -5000: %d | late fields=%d of %d | fill_min min=%d median=%d pairs (%.1f / %.1f ms at 55441.5/s) | rs_step %d..%d (%.2f%% .. %+.2f%% of 65536)"%(
+          i,b[0]['t'],b[-1]['t'],min(leads),st.median(leads),max(leads),sum(1 for x in leads if x<0),sum(1 for x in leads if x<-5000),late,fields,min(fills),st.median(fills),min(fills)/55.4415,st.median(fills)/55.4415,rsmin,rsmax,(rsmin-65536)/655.36,(rsmax-65536)/655.36))
+        print("   worst windows (t, lead_min_us, fill_min, rs_step, late): "+"; ".join("t=%d %s %s %s late=%d"%(r['t'],r['lead'],r['fill'],r['rs'],r['late']) for r in w))
+        print("   flip at end: frep=%s fdrop=%s cdrop=%s fields published fp~%s"%(last['frep'],last['fdrop'],last['cdrop'],'?'))
+        # required presentation lag for slack>=X
+        for X in (20000,15000):
+            print("   presentation lag P needed for slack_min >= %+d us in every window: %d us (= %d - (%d))"%(X,X-min(leads),X,min(leads)))
+        # idle floor: windows with msc==1
+        idle=[int(r['lead']) for r in b if r['msc']=='1']
+        if idle: print("   idle machine windows (max_step_cck=1): n=%d lead_min median=%d -> worst field compute ~ %d us (20000 - lead... 19967/20031 us field see note)"%(len(idle),st.median(idle),20000-st.median(idle)))
+# window-by-window R0586 vs R0585 (first boot each) common t
+a={r['t']:r for r in allb['R0585'][0]}; b={r['t']:r for r in allb['R0586'][0]}; c={r['t']:r for r in allb['R0584'][0]}
+com=sorted(set(a)&set(b))
+d=[int(b[t]['lead'])-int(a[t]['lead']) for t in com]
+print("R0586 - R0585 lead_min by window: n=%d median=%d min=%d max=%d ; R0586 lower in %d"%(len(com),st.median(d),min(d),max(d),sum(1 for x in d if x<0)))
+com2=sorted(set(a)&set(c)); d2=[int(a[t]['lead'])-int(c[t]['lead']) for t in com2]
+print("R0585 - R0584 lead_min by window: n=%d median=%d min=%d max=%d"%(len(com2),st.median(d2),min(d2),max(d2)))
+print("t  R0584 R0585 R0586 | fill586 rs586")
+for t in com:
+    print(t, c.get(t,{}).get('lead','-'), a[t]['lead'], b[t]['lead'],'|',b[t]['fill'],b[t]['rs'],'late',b[t]['late'])

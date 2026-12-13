@@ -1,0 +1,3 @@
+b2a023ec8b092aca415c579859ed7488efa3793872922bea4e8827a5a453f1f3  /home/francesco/projects/Aminds/logs/r0584_f_spooky.log
+ddcbeaf96f4c2b2879ebd124827d3d1715d328d14c83bf9704bc6789233fa41a  /home/francesco/projects/Aminds/logs/r0585_f_spooky.log
+fe041f081fe57d0f7f4948487f27271e59b73fef11e697b323e959863faaae1d  ../r0586_f_spooky_extracted.log
