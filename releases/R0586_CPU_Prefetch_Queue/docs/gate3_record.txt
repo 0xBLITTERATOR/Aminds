@@ -526,3 +526,31 @@ fields, the reader INVALID on the keyboard attach status. The brief: measure fir
   padding, not data (g_machine 5,099,392 in both; am_machine_t unchanged since section 15). The cost of the larger text is what the benches of 32.1 and 34 measure.
   check_cck_structure.sh strict, the shipped image against R0585's F ELF: DIFFERS (rc 1, SC1 3644 -> 3604, 318 changed; SC2 all SAME), as the verify mode read in 32.2;
   the comparison against R0585's shipped ELF was not run: that ELF's directory (r0585-g3) no longer exists on this machine (information only, as at Gate 3).
+
+38. THE FORESEEN SITTING FAILURES, INJECTED AGAIN (the coordinator's step 4; tests/target/inject_sitting_r0586.sh; evidence/inject_sitting_return.txt): under the timing
+  lock (it waited behind R0587's freeze-clone verify, acquired 18:56), exit 0 on the first run, 19 s. Against the provisional images' own comparison build (c00ee116).
+  AMENDED FIRST, where it lives (section 31's defect): K10 the keyboard attach status at boot, "[BI] 0:14 key status 1" placed before the first [BH] line as on the sat
+  capture -> NOT input, PASS (rc 0); K11 a key break -> INVALID INPUT (K3 is the make). Read by hand before the run on the same edited captures: K10 PASS rc 0, K11 INVALID rc 3.
+  Row 1 (F, rule L): G1-G6 as at Gate 3 (G1 HOLDS on 222 windows; G2 -5001 DOES NOT HOLD, -5000 HOLDS; G3 ratio 99 and throttled named; G4 truncation by count and last t;
+  G5/G6 another image's capture REFUSED by build id, now naming c00ee116). The boost check (--expect-boost, cyc median under 8.25e9 = a refused boost) is R0587's
+  flag and R0587's own injected selftest (its spec T-AB4); it is not in this branch until the rebase, and not injected here.
+  Row 2 (H, King's Quest I, no input): K1-K11 all as declared (K1 PASS at exactly 1304; K2 1303 INVALID SHORT; K3 make, K4 click, K11 break INVALID INPUT; K10 the attach
+  status PASS; K5 "FAIL at field 869" FAIL ORACLE-FAIL; K6-K9 INVALID, named).
+  THE MACHINES AT EXACTLY THE MINIMUM (Kq.adf, no input, replay 1306 fields): X1 the rule-absent machine (49afc1d4's source) first differs from the corrected one at field 869
+  = FIRST_DIFF_FIELD, so a board without the rule reads FAIL at 869 inside MIN 1304; X2 1306 fold partitions; X3 corrected machine vs corrected Reference 0 F lines, Oracle
+  PASS; X4 rule-absent vs corrected Reference 435 F lines (first 871), Oracle FAIL - the same figures as section 27. With section 31's replay of the sat capture's own
+  input script (first difference field 869): MIN_FIELDS 1304 stands. N1-N5 unchanged.
+
+39. GATE 3 RETURN SUMMARY (host layer; for Gate 4 after the rebase onto R0587)
+  WHAT CHANGED: the cost only (section 30): the funnel always_inline, a failed step restores pq_valid alone, the propagation reads cpu; the queue accessors' even-address
+  storage fast paths in the machine's am_memory.c; patch re-cut e4e8c8fc. The reader admits the keyboard attach status (31). build_r0586_images.sh builds refexport_xd (37);
+  the injections gain K10/K11 (38). No behaviour change, no architecture, HAL, structure or Manifest change.
+  FIGURES (base 9ebca7a5 against this tree): host bench +0.69 / +0.23 / +0.60 % (wb13 / spooky / sota; were +2.57 / +2.92 / +2.47); board-flags (LTO) bench +2.23 / +2.53 /
+  +2.86 % (spooky as sat +9.4 %); per window on Spooky -0.79 .. +4.26 %, median +2.54 %, t=10 +2.72 %, t=120 +0.76 % (34). SC1 enter_one_cck 3644 -> 3604 (DIFFERS, 318
+  changed), every SC2 SAME STRUCTURE; the board ELF's call shape the base's (32.2). Goldens 12/12 unchanged; Oracle epsilon = 0 serial and cores PASS (32.3); the verify rc 0,
+  39,495 PASS, first run (35); 37 titles identical to Gate 3's (36); mutants all killed in both trees (30.5); FIRST_DIFF 869, MIN 1304 (31, 38); injections PASS (38).
+  IMAGES (PROVISIONAL, c00ee116): F 7b46b9dd..., H 1d4fc58e... (to be rebuilt after the rebase), shipped b1b5ad56...; folders' config.txt without arm_boost (37).
+  RULES BROKEN THIS RETURN: one `rm -rf` with a variable in its path (32.6; nothing deleted but the empty directory just made; not repeated); a disassembly briefly written
+  into the cached base directory (32.6); heavy batches run outside the timing lock before the instruction of 35b (the goldens/Oracle, the first 18 titles, the image builds),
+  one of them overlapping R0587's verify (35b).
+  NOT DONE HERE: the board (Francesco's alone); the rebase onto R0587 and what follows it (the H rebuild, the F/shipped byte check, the boosted config.txt); the freeze.
