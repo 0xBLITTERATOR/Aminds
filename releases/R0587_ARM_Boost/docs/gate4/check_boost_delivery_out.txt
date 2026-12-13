@@ -1,0 +1,11 @@
+=== R0587 check_boost_delivery_r0587: /home/francesco/aminds-build/r0587-g3/images/out/kernel8-r0587-shipped against the sat folder /home/francesco/aminds-target-images/kernel8-r0585-f-spooky-boost ===
+  [PASS] (i) the sat folder's kernel8-r0585-f-spooky-boost.img and kernel8-r0585-f-spooky.img both have sha256 d4d2844f...0b9d
+  [PASS] (i) the sat folder's own SHA256SUMS agrees with its files
+  [PASS] (ii) the option lines of the sat folder's config.txt equal those of the delivered folder's (10 lines, kernel= aside; arm_boost=1 present 1 time)
+  [PASS] (ii) the delivered folder's own SHA256SUMS agrees with its config.txt and kernel
+  [PASS] (ii) the delivered config.txt passes check_config_r0587.sh in its delivered form (A1-A7)
+      77 windows; 0 fail rule L (0 on lead_min_us < -5000, 0 on ratio, 0 on throttled); strict late > 0 in 0 windows, 0 late fields in all
+      median pmu cyc 9002728599 >= 8250000000 (min 8962846143, max 9009278730, 77 windows)
+  [PASS] (iii) the capture (sha256 7fc125b2...3f09) reads rule L 77/77, throttled 0, cyc 8.96-9.01e9, --expect-boost HOLDS
+  [PASS] (iv) the delivered kernel (kernel8-r0587-shipped.img) is sha256 685a583b...c1a2 and cmp-identical to kernel8-r0585-shipped.img
+check_boost_delivery_r0587: PASS
