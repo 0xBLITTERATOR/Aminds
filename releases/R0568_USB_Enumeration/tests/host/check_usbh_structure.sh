@@ -86,6 +86,8 @@ import r0542_frozen_view as V
 # [Amended by ADR-0035 Amendment A1 (R0586), RATIFIED by Francesco 2026-12-12 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0586's Gate 3, 2026-12-12 (found by R0586's full host ctest,
 #  CC-51): the TWENTY-SIXTH LAYER, the very first - R0586's pinned declared patch of main.c (the OFF size assertion at the measured 1,486,112, was 1,486,096, and its history line; not under an
 #  option) comes off before R0583's (tests/r0542_frozen_view.py's R0586_DECLARED; its mmu.h patch is not read here). Nothing else about the row changes.]
+# [R0586's merge of main, 2026-12-13 (R0587 merged first, 65bf8d65): R0586's layer is now the TWENTY-SEVENTH (R0587's, config.txt only, the twenty-sixth); still the very first.
+#  R0587 does not touch main.c, so nothing here changes.]
 if f in V.R0586_DECLARED:
     _u = V.undo_r0586(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0586's declared patch is missing, differs from its pin or does not reverse-apply" % f)

@@ -1,0 +1,149 @@
+R0587 - QUESTION CHECK of docs/gate1/ratification_questions.txt, REVISION 3, by a fresh checker. 2026-12-13.
+Model: Opus 5.5 (claude-opus-5-5), a fresh sub-agent with no part in writing the questions or the revision-2 check. Read-only on every repository.
+Target: /home/francesco/aminds-build/r0587-gate0-wt/releases/R0587_ARM_Boost/docs/gate1/ratification_questions.txt (worktree head adf45e85).
+Against: docs/gate1/ratification_questions_check.txt (revision 2's check) and docs/gate2/applied.txt, section "QUESTION CHECK - ITEMS APPLIED".
+
+VERDICT: all ten fixes are applied and correct. No figure or quotation in revision 3 is wrong. Four small precision points (one of them on the
+vendor-backed "Garanzia" sentence) and one honesty gap in Q3 option c; the main problem left is LENGTH and JARGON for a non-developer, above all Q4.
+
+=====================================================================================================================================
+HOW CHECKED
+=====================================================================================================================================
+- Vendor files /home/francesco/aminds-build/tmp/r0587_rpidoc/ read with python3 -I (never executed): common.adoc sha256 b038debb...e4b0, overclocking.adoc
+  b19ff813...5b9c. Byte-identical to the copies the revision-2 checker fetched from master the same day. That the bytes are those of commit 20d5b6f5
+  cannot be shown offline (no metadata kept) [UNVERIFIABLE locally]; consistent with the earlier finding that overclocking.adoc last changed in 20d5b6f5.
+  All five sentences quoted in spec AB-1.2 tested as exact substrings of the cited lines (common.adoc:45, :49, :51; overclocking.adoc:9, :60): all True.
+- ADR-0049 read in place (docs/adr/0049-display-16bpp-rgb565.md, header lines 3-27, D7 at 228-238); releases/R0441_Display_16bpp/R0441_Display_16bpp.md:3.
+- Captures (root-owned, tr -d '\0' via python): logs/r0585_f_spooky_boost.log, logs/r0585_f_spooky.log; status lines parsed (temp_mC, pmu cyc, throttled,
+  usb/kb/pt/pd counters); enumeration [USBH] dev lines; rule L by releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py on both, and the per-window
+  lead_min_us difference over common windows. Also logs/int_p3_wb13.log (a Workbench capture at 1.5 GHz) for option c's cyc reading.
+- R0586 (read only): /home/francesco/aminds-build/r0586-gate0-wt/.../tests/target/build_r0586_images.sh (lines 5-10, 97-99) and
+  .../docs/gate3/run_sheet_it.txt (the file is under docs/gate3/, not tests/target/), worktree head 553b894a.
+- check_config_r0581.sh read (releases/R0581_Full_Height/tests/host/check_config_r0581.sh, lines 26-56) against the tree's src/hal/rpi4/config.txt
+  (force_turbo=1 at line 43, the max_framebuffer block at the end, line 79). Not run.
+- Card folders: sha256 and sha256sum -c of kernel8-r0585-f-spooky-boost, kernel8-r0585-f-spooky, kernel8-r0585-shipped; option-line diff of the two F folders.
+- His answers: research-lead-20ms:docs/research/lead_20ms/risposta_adozione.txt (git grep), docs/gate0/risposte.txt:15.
+
+=====================================================================================================================================
+THE TEN FIXES (revision-2 check items) - each verified
+=====================================================================================================================================
+1  R0586 is not the first Workbench run at 1.8 GHz - FIX RIGHT. build_r0586_images.sh:10 "the freeze's candidate, NOT a sitting row", :99 "non e' un avvio
+   della seduta"; run_sheet_it.txt:7-8 rows = kernel8-r0586-f-spooky (rule L) and kernel8-r0586-h-kq1 (Oracle), :23 "Non sono righe ... Workbench 1.3 sulla
+   scheda", :32 shipped "(non e' una riga)". Q3 bullet 1 now says so. Caveat: R0586's Gate 3 is reopened (commit fed1f654), so its rows could still change;
+   "as R0586 stands today" would be exact. Not an error.
+2  USB - FIX RIGHT. Enumerated at 1.8 GHz: hub 2109:3431 (log line 238), Logitech receiver 046d:c542 (248), pad 0079:181c (255), keyboard 3151:4011 (283);
+   every status line "usb: st=run dev=3 hub=1"; pd rep 47,058 at t=385 (ev 47,127), err 0 and lost 0 at every window; kb rep 0, pt rep 0, pd chg 0 at every
+   one of the 77 windows. Q3's sentence is exact.
+3  "Hai scritto" -> "L'opzione che hai scelto ... finiva con" - FIX RIGHT. risposta_adozione.txt:9, option a's text ends "Seduta: Spooky regola L con
+   l'immagine consegnata nuova."; his answer label "a: Sì, release prima di R0586 (Recommended)" (:12) is quoted exactly.
+4  Threshold 8.25e9 - FIX RIGHT. pmu cyc medians: boost 9,002,728,599 (range 8,962,846,143 - 9,009,278,730), no boost 7,502,326,989 (7,473,620,313 -
+   7,507,148,319). (7.50+9.00)/2 = 8.25e9 (exact: 8.2525e9). Margins: 8.25-7.507 = 0.74e9; 8.963-8.25 = 0.71e9: "circa 0,7e9 per parte" is right. (The
+   boost minimum is the t=5 boot window; without it 8.988e9, margin 0.74e9 - still "circa 0,7".) Spec T-AB4 carries the same numbers.
+5  Temperature - FIX RIGHT. Boost: 34,525 mC at t=5, peak 48,650 at t=345 (only there), 44,753 at t=385; no boost: 24,784 at t=5, max 40,370 at t=895/905
+   over 181 windows to t=905. Rises: 48.650-34.525 = +14.1 C (t=345); 37.934-24.784 = +13.1 C (t=340; at t=345 that run read 36.96, +12.2 - readings are
+   quantised ~0.49 C, so "a t=340-345" is fair). throttled 0x00000000 in all 77 and all 181 windows. "+6..8 C" is gone from Q2, AM, RR (register_row.txt:6
+   now says the captures do not separate the boost's heat).
+6  "42.8 C over three earlier captures" - REMOVED, right.
+7  "still rising" - FIX RIGHT: 47.2 C t=330-340, 48.7 C t=345, 47.2 t=350, 45.7 t=355-370, 44.8 t=375-385. "la demo finisce verso t=370" is consistent
+   with the log (bplcon0 changes at t=350, ipc drops at t=355, lead_min_us jumps to ~9.7 ms from t=375) but is not separately established; harmless.
+8  Q3 option b no longer "alla lettera" / "l'immagine consegnata" - FIX RIGHT ("Non e' 'l'immagine consegnata': e' Spooky col file vero della release").
+9  check_config_r0581.sh C4/C5 - FIX RIGHT in substance. From the code: C4 (line 36) requires "the last change is R0581's" in the first 8 lines, so R0587's
+   new header sentence (spec AB-1.3) fails it; C5 (lines 50-53) accepts as added lines only the R0581 header lines plus blank/'#' lines ending in
+   max_framebuffer_height=1500, so arm_boost=1 after line 43 fails C5 (C4 still passes with the line alone). PRECISION: "fallisce per qualunque altra riga"
+   is a little broad - an added COMMENT line placed before the final block would pass C5; "qualunque altra riga di opzione" is exact. Minor.
+10 Q1 ADR-0049 = R0441's ADR, not shipped - FIX RIGHT. ADR-0049 header :14-15 "GATE 5 CLOSED - R0441 NOT SHIPPED (Francesco's decision 2026-09-08, 'non
+   spediamo R0441')"; R0441_Display_16bpp.md:3 the same. D7's literal words quoted correctly: "arm_freq above 1.5 GHz (buys margin at the cost of
+   reproducibility, §30.11, and of thermals)" and the trigger "A + B measured and still short" (ADR-0049:234-238). "le leve di riserva del 4.5.1" is no
+   longer in quotation marks: right. "di quell'ADR e' rimasta viva solo D7" is an interpretation (D6, the representative busy guest, is also cited
+   elsewhere), acceptable as "the only part that matters here".
+NEW (vendor quotations at a pin) - RIGHT: Q2's quoted sentence = common.adoc:45 byte for byte; Q1's "da 1,5 a 1,8 GHz" = common.adoc:49; overclocking.adoc:9
+   and :60 as quoted in spec AB-1.2. (Spec only, not the question: the AB-1.2 comment breaks the :49 sentence across two '#' lines, so the file text is an
+   exact substring only after joining comment lines; T-AB1's A4 should say it joins them.)
+
+=====================================================================================================================================
+OTHER FIGURES IN REVISION 3 - checked
+=====================================================================================================================================
+- Rule L (boost): "77 windows; 0 fail rule L ...; 0 late fields in all / RULE L (restated) HOLDS"; worst lead_min_us 3,105 at t=325. No boost: 181/181,
+  worst +7 at t=325. Over the 77 common windows: higher in 77/77, gain min +1,695, median +2,401, max +3,098 us. Q2's "peggiore finestra da +7 a +3105 us;
+  migliore in 77 finestre su 77, mediana +2,4 ms" is exact.
+- Kernel bytes: both F folders' images d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d, shipped 685a583b...a1a2; all SHA256SUMS OK; the two
+  F config.txt option lines differ only by kernel= and one added arm_boost=1 (after force_turbo=1). "diff: una riga in piu'" exact.
+- "noi non abbiamo nessuna riga over_voltage" - exact (only a comment mentions arm_freq; no over_voltage anywhere in the tree's file or the sat file).
+- Header: "dieci punti sbagliati o fuorvianti" = the check's 4 WRONG + 6 MISLEADING. Right.
+- Q4: twenty-sixth layer, the two runners (R0536, R0543), fourteen mutants, ^arm_boost=1$, the pinned reverse patch - all match spec AB-3.1, AB-3.2, T-AB1.
+- Option c's reading "boost attivo" via cyc is feasible: logs/int_p3_wb13.log (Workbench, 1.5 GHz) reads cyc ~7.51e9 per window and late=0, so the
+  counter reads the full clock on Workbench too and the 8.25e9 split should apply (not yet tried at 1.8 GHz).
+
+=====================================================================================================================================
+PRECISION POINTS (not errors, worth a few words)
+=====================================================================================================================================
+P1 Q2 "Garanzia: il bit permanente di overclock si accende SOLO con force_turbo=1 e un over_voltage_* sopra 0 (overclocking.adoc:9)". The doc gives that as
+   the condition under which the bit "sets"; it does not say "only", and the sentence just before it on the same line reads "Setting any overclocking
+   parameters to values other than those used by raspi-config might set a permanent bit within the SoC." The conclusion still holds, and the doc itself
+   gives the reason: common.adoc:47 "By default, Raspberry Pi OS includes a line in /boot/firmware/config.txt that enables this setting on supported
+   devices" - arm_boost=1 is the vendor's own default. Suggested: "Secondo la documentazione il bit si accende con force_turbo=1 piu' un over_voltage_*
+   sopra 0, e noi non abbiamo over_voltage; arm_boost=1 e' anzi la riga che Raspberry Pi OS mette di serie (common.adoc:47)." That last fact is also the
+   most reassuring thing he can read here; Q2 does not tell him today.
+P2 Q2 "il margine si': circa +3 ms (... mediana +2,4 ms)". "circa +3 ms" is the gain at the worst window (+3.1 ms); the median gain is +2.4 and the range
+   +1.7..+3.1. Say "da +1,7 a +3,1 ms per finestra (mediana +2,4)". Minor.
+P3 Q4 "fallisce per qualunque altra riga (C5)" -> "qualunque altra riga di opzione" (see fix 9). Minor.
+P4 Q3 option a "Costo: Workbench non e' mai visto a 1,8 GHz prima del congelamento". True but understated: by the bullet above, no planned run shows it
+   at all, before or after the freeze (R0586 does not sit it either). Say "Workbench a 1,8 GHz non lo vede nessuna seduta prevista: lo vedrai la prima
+   volta usando la macchina".
+
+=====================================================================================================================================
+Q3 OPTION c - IS IT HONESTLY DESCRIBED?
+=====================================================================================================================================
+Mostly yes: it names the image, the reading, and says plainly that rule L on Workbench is not established. Three gaps:
+c1 It does not say whether c REPLACES a or is ADDED to it. Spooky's rule L at 1.8 GHz still rests on the run already made under c (c has no rule L);
+   spec AB-5.2b does not say either. Write "c) La corsa gia' fatta vale (come in a), piu' una riga Workbench: ...".
+c2 What c does NOT measure: Workbench is a light load, so "throttled 0, nessun campo in ritardo" there says the shipped image boots and boosts, not that the
+   margin holds under load or that it stays cool in a long session. Add "non misura il margine sotto carico ne' il caldo di una sessione lunga".
+c3 "Il tempo tuo si fissa al Gate 4" gives him nothing to weigh against b's "circa 6,5 minuti". Give an estimate (a boot to the Workbench desktop plus a
+   minute or two of use) or say "pochi minuti".
+Also, fairness: c is credited with input coverage "se premi tasti o muovi il mouse"; b could get the same if the sheet asked, but on Spooky (a demo read
+for rule L) input is better avoided, so the asymmetry is defensible - fine as written.
+
+=====================================================================================================================================
+THE FOUR "(Recommended)" - reasoned?
+=====================================================================================================================================
+Q1 a: reasoned (owner, cost list and ladder already in D7; one paragraph; movable), and now with its "Contro" stated honestly (home in an unshipped
+   release's ADR, display title). b is put fairly. OK.
+Q2 a: reasoned (each row has a trigger). b put fairly. OK.
+Q3 a: reasoned (same kernel bytes, same option lines, the Gate 4 script on the delivered folder, his "ridurre al minimo"), cost stated; see P4 to make the
+   cost complete. Defensible: the shipped kernel is the already-shipped 685a583b, only the clock changes, and Workbench is lighter than Spooky. But a
+   reader could fairly prefer c; the question should make c's relation to a clear (c1) so he can choose c knowingly.
+Q4 a: reasoned; the spec defects the revision-2 check named (8.5e9, "R0586's board run is the first") are fixed in the spec, so ratifying "come scritta"
+   no longer ratifies a known error. OK.
+
+=====================================================================================================================================
+LENGTH AND CLARITY FOR A NON-DEVELOPER OWNER - what to cut
+=====================================================================================================================================
+- Header lines 2-4 (history of revisions, "NON ancora ricontrollata", file list): process notes for the record, not for him. Keep one line ("Le fonti
+  sono in docs/...") and drop the rest; at least replace line 3 once this check is applied.
+- Q4 is the hardest to read: "vista congelata", "ventiseiesimo livello", "script di mutazione R0536 e R0543", "C1-C6", "patch fissata dal suo hash",
+  "selftest", "quattordici mutanti", "^arm_boost=1$", "intestazione [sezione]", "--expect-boost", "8,25e9". None of it is a choice he is asked to make.
+  Suggested Q4 body, about four lines: "Cambia una riga di config.txt (arm_boost=1, col commento che cita la documentazione Raspberry Pi con il commit);
+  nessuna riga di tensione; il kernel non cambia, il Riferimento Congelato nemmeno. I controlli automatici che oggi rifiuterebbero qualunque riga
+  nuova vengono adattati per accettare solo questa; un controllo nuovo dice se una scheda ha ignorato il boost (la CPU conta circa 9,0 miliardi di
+  cicli ogni 5 secondi con boost, 7,5 senza). Per tornare indietro: togliere la riga. R0586 rifa' poi la sua seduta col boost." Everything else to spec.md.
+- Q4 "(la revisione 2 diceva 8,5e9, che non e' la meta')": he never saw revision 2. Cut.
+- Q2's heat paragraph: shorten to "Con boost: massimo 48,7 C, mai rallentata (throttled 0). Senza boost: massimo 40,4 C. Ma la corsa col boost e'
+  partita gia' calda (34,5 C contro 24,8) e la salita e' simile (+14 contro +13 C): queste corse non dicono quanto caldo aggiunge il boost. Non
+  misurati: sessione lunga, stanza calda." Drop "a t=345", "la coda e' inattiva", the t=340-345.
+- Q3 bullet 2 "'l'USB non cambia' poggia sulla lettura del codice per gli eventi" is opaque; say "tastiera, mouse e pad erano collegati e letti, ma non
+  usati: che tasti e movimenti funzionino a 1,8 GHz non e' provato".
+- Q3 bullet 1's parenthesis on R0586's rows can shrink to "(neanche R0586 la prova)".
+- Q1: "le leve di riserva del 4.5.1" and "registro della scala" are internal terms; "le opzioni di ultima istanza che l'ADR lascia a te" reads better
+  (without quotation marks). "Nessun ADR governa config.txt nel suo insieme" can go (it only supports b/c weakly).
+- Q2/Q4 "path:riga", "sha256 d4d2844f...0b9d": fine for the record but he does not need hashes to choose; one mention is enough.
+
+=====================================================================================================================================
+SUMMARY
+=====================================================================================================================================
+WRONG: none.
+FIXES 1-10 and the pinned vendor quotations: all verified right.
+SHOULD CHANGE (small): P1 "solo" in the warranty sentence (and add the Raspberry Pi OS default, common.adoc:47); c1 say whether option c includes the run
+  already made; c2 say what c does not measure; c3 give c's time; P4 complete option a's cost.
+NICE TO HAVE: P2 the margin as a range; P3 "riga di opzione"; R0586's rows "as it stands today" (its Gate 3 is reopened).
+CUT for readability: header lines 2-4, Q4's technical middle (to spec.md), the revision-2 remark in Q4, the fine detail of Q2's temperatures.

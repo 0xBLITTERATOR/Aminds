@@ -1,0 +1,55 @@
+R0587 Gate 3 record - arm_boost=1 in the shipped config.txt (ADR-0049 Amendment A1)
+2026-12-13. Model in force: Sonnet 5.5 (the Gate Model Policy default; no escalation; the commit trailer "Claude Opus 5.5" is the brief's, not the model that ran). Worktree
+/home/francesco/aminds-build/r0587-gate0-wt, branch r0587-gate0 (base main fed1f654). Evidence under docs/gate3/evidence/. Italian run sheet: docs/gate3/run_sheet_it.txt.
+Bare-Metal Target Validation is Francesco's alone: nothing here was sat, nothing was copied to /home/francesco/aminds-target-images.
+
+1. COMMITS
+  57c7f40d  tests first, then the implementation (config.txt line and comment, header sentence, 26th layer, step 0 of check_config_r0581.sh, runners' copy lists, --expect-boost, scripts, ADR-0049 A1, ADR-0078 annotation)
+  758ac357  the --expect-boost selftest reads tracked fixtures (releases/R0587_ARM_Boost/tests/target/fixtures, README.txt: sources, sha256, extraction command) instead of the untracked logs/ (coordinator's request:
+            the clean-clone verify must not depend on untracked files); AMINDS_LOGS_DIR is an optional extra check only. Landed before the verify took the lock.
+  (this record, the run sheet, evidence: the commit after 758ac357, documents only)
+
+2. TESTS (all host-side; fail-first recorded before the edit)
+  T-AB1 check_config_r0587.sh: FAIL-FIRST on main fed1f654's config.txt: A1, A4, A5, A6 FAIL, A2, A3 PASS (evidence/failfirst_ab1.txt). On the tree: A1-A6 PASS; --selftest M0 PASS and mutants 1-14 (18 variants) all fail,
+    each with the checks that failed printed. Delivered form (A7) PASS on the shipped folder's config.txt.
+  T-AB2 check_layer_r0587.sh: B12 PASSES with the 26th layer; FAILS without it (declared directory absent) and FAILS with the patch differing from its pin, both with "config.txt differs from the base". The amended
+    check_config_r0581.sh: step 0 (R0587's patch, sha256 06f93908cae17086f7a0ba1935f7eec064d990298ad237f9d8292c75ff24b9bf, reverse-applied zero fuzz) then C1-C6 UNCHANGED, PASS on the tree and on a delivered-form file;
+    --selftest: M0, the four old mutants and three new (patch missing, patch differing from its pin, file without the hunk) PASS. The unmutated copy of mutate_smp_bar.sh (M1 only) and mutate_default_flip.sh (DC7-B12-old-pin only)
+    passes; their full runs are in the verify.
+  T-AB4 --expect-boost (rule_l_reader.py, annotated by name where it lives): check_expect_boost_r0587.py --selftest PASS on the two real captures' status-line fixtures (1.8 GHz: median pmu cyc 9,002,728,599, HOLDS; 1.5 GHz:
+    median 7,502,326,989, BOOST REFUSED), the injected cases (cyc 7.5e9; throttled 0x20000; truncated in four shapes; throttled-and-between), the threshold edges 8.25e9 / 8.249999999e9, the median not the mean, CR/NUL bytes.
+    The three failures read distinct verdict lines. FAIL-FIRST against main's reader: 16 failures (evidence/failfirst_ab4.txt). Also PASS with AMINDS_LOGS_DIR set (fixtures equal the source captures' status lines).
+  Wired into CMake (add_test r0587_config, r0587_config_selftest, r0587_layer, r0587_expect_boost_selftest; verify lines); the three new echo lines pass sh -n. ctest -R "r0587|r0581_config|r0558_rule_l|structure": 32/32 passed.
+  check_smp_barrier.sh (19 PASS), check_smp_release.sh (30), check_cores_default.sh (7), check_input_boundary.sh (8), check_smp_flip.sh (10): rc 0.
+
+3. THE HOST VERIFY (cmake --build . --target verify -j3 under flock -x /home/francesco/aminds-build/.timing.lock, nice -n 19; build tree r0587-g3/build, configured Release with
+   -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized as R0584's freeze verify and R0586 do: without it a Release build stops on -Werror=maybe-uninitialized in the existing test_usbp_glue.c)
+  Run 1 (from 758ac357): rc 2, wall 8,449 s, 35,123 [PASS] lines; stopped at R0542 mutate_bf.sh: "identity-e2r ... a declared equivalent was killed" (cores schedule). Known flake r0542_bf_e2e (verify_run1.log not committed).
+    Rerun of mutate_bf.sh alone x2 under the lock: failed again (identity-e2e, identity-e2r), each time on the cores schedule's [BF] line count (398 lines equal where the test wants 399). Cause investigated, not worked around:
+    test_cores_bf_e2e --title sota --fields 400 gave 398 in 5 of 5 runs on this tree while another release's refexport_new ran at ~80% CPU outside the lock, and 398 in 3 of 4 runs on main fed1f654 (a throwaway worktree
+    of main, no R0587 change; removed from the record's count): a timing flake under CPU contention, independent of R0587 (evidence/flake_evidence.txt). Not the same non-timing cause twice.
+  Run 2 (same tree): rc 0, wall 5,631 s, 38,781 [PASS] lines; 415 '[FAIL]' substrings, 411 inside KILLED mutant lines and 4 informational/expected (the two "B12 ... differs from the base" lines that T-AB2 shows on purpose, the FP/SIMD
+    scan's broken-scan note, R0535's checker note on a synthetic input). mutate_bf: 9/9 killed, 4 identity runs and declared equivalents survive as declared. No test failed.
+  GOLDENS UNCHANGED, by construction and by reading: git diff fed1f654..HEAD over src, include, reference, golden, tools, third_party, firmware names exactly ONE file, src/hal/rpi4/config.txt (29 insertions, 2 deletions); no machine
+  code, no Reference, no golden file is touched; the kernels are cmp-identical to R0585's (section 4).
+
+4. THE DELIVERY (tests/target/build_r0587_images.sh from 57c7f40d, a clean clone, SOURCE_DATE_EPOCH fixed; evidence/images_build.txt; out /home/francesco/aminds-build/r0587-g3/images/out/)
+  F image (name r0585-f, Spooky Town; built for the cmp, not delivered): sha256 d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d, cmp-IDENTICAL to kernel8-r0585-f-spooky.img (1,164,044 bytes); check_rpi4_boot_image.sh 44 PASS.
+  Shipped image (Workbench 1.3): sha256 685a583b4cf20f88f2666074e8e9144038b4c0b9f9edbb2f0cda68ded26bc1a2, cmp-IDENTICAL to kernel8-r0585-shipped.img (1,164,028 bytes); check_rpi4_boot_image.sh 44 PASS.
+  Folder kernel8-r0587-shipped: kernel8-r0587-shipped.img, config.txt (src/hal/rpi4/config.txt with only kernel= changed plus an Italian first comment line; exactly one arm_boost=1; sha256
+  f1e30de23c1505c630fa75cb6d0368ccfedd802ef6330086e70a43bed2204316), SHA256SUMS per folder and on top; sha256sum -c OK.
+  The images are from 57c7f40d; 758ac357 and this commit touch no src, include, reference, tools or CMake file, so the sources are identical.
+
+5. GATE 4 SCRIPT (tests/target/check_boost_delivery_r0587.sh; his Q3 "a": no new sitting; evidence/gate4_delivery.txt, gate4_delivery_selftest.txt)
+  Run on the delivered folder: (i) sat kernel and kernel8-r0585-f-spooky.img both d4d2844f...0b9d, the sat folder's SHA256SUMS agrees; (ii) option lines of the sat config.txt equal the delivered ones (10 lines, one arm_boost=1), the
+  delivered SHA256SUMS agrees, check_config_r0587.sh delivered form PASS; (iii) logs/r0585_f_spooky_boost.log (sha256 7fc125b2...3f09): 77 windows, 0 fail rule L, median cyc 9,002,728,599 (min 8,962,846,143, max 9,009,278,730),
+  --expect-boost HOLDS; (iv) delivered kernel 685a583b...c1a2, cmp-identical. PASS. --selftest: M0 and nine injected failures (arm_boost line removed, a second option changed, an extra arm_freq line, config.txt differing from
+  its SHA256SUMS, one kernel byte, sat folder absent, capture absent, capture truncated, the 1.5 GHz capture offered) each fail on its own item. The script reads logs/ (a Gate 4 step, not in the verify).
+
+6. REGISTER ROWS AND ADRs
+  ADR-0049 Amendment A1 placed (docs/adr/0049-display-16bpp-rgb565.md, D7 annotated); ADR-0078 annotated (D7.2 / R-FLIP-DECL, the 26th layer). The register rows R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC stay in
+  docs/gate1/register_row.txt and go into SIMD_PATHS_MILESTONE_STATE.md at the freeze, as R0583's and R0585's did (CLAUDE.md item 1 is not touched at Gate 3).
+
+7. NOT DONE, STATED
+  A throwaway worktree of main (/home/francesco/aminds-build/r0587-g3/base-wt) and scratch builds under /home/francesco/aminds-build/tmp/r0587_bf* were made for the flake comparison; nothing in the repository depends on them.
+  Not covered by the evidence (spec AB-5.1, unchanged): the shipped Workbench 1.3 image at 1.8 GHz, USB input events, a session over 385 s, the delivered file on a card.

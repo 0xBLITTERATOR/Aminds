@@ -1,0 +1,57 @@
+R0587, Gate 5: the freeze record (arm_boost=1 in the shipped config.txt: ADR-0049 Amendment A1; NO Frozen Reference correction, NO patch, NO tag; the shipped image becomes kernel8-r0587-shipped), 2026-12-13
+==============================================================================================================================================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session. Written as .txt. Paths are relative to releases/R0587_ARM_Boost/ unless they start with src/, tests/, tools/, reference/ or docs/adr/.
+
+1. His words, verbatim
+   - Opening (docs/gate0/risposte.txt, 2026-12-13): Q1 (the boost test) "a: Sì, normali"; Q2 (adopt it) "a: Sì, release prima di R0586 (Recommended)".
+   - Gate 1 (docs/gate1/risposte_ratifica.txt, 2026-12-13): Q1 "a: emendamento di ADR-0049 (Recommended)"; Q2 "a: sì, tre righe di rischio (Recommended)"; Q3 "a: vale la prova già fatta (Recommended)"; Q4 "a: ratifico (Recommended)".
+   - Gate 4: no new sitting, by his Q3 "a" (docs/gate4/reading.txt).
+   - Gate 5 (docs/gate5/risposta_freeze.txt, 2026-12-13): "a: congela e unisci (Recommended)".
+
+2. WHAT IS FROZEN
+   - The configuration line: src/hal/rpi4/config.txt gains `arm_boost=1` (after force_turbo=1, with a comment quoting Raspberry Pi's documentation) and the header sentence; no voltage, no frequency option. This is the ONLY file of src, include, reference, golden, tools, third_party, firmware that differs from main before the merge (Gate 3 record section 3; src/hal/rpi4/config.txt, 29 insertions, 2 deletions). The kernel is R0585's, byte for byte.
+   - ADR-0049 Amendment A1 (the section 4.5.1 ladder's clock rung opened as arm_boost=1; D7 annotated, not rewritten): status line set to FROZEN 2026-12-13 (R0587).
+   - ADR-0078's annotation (D7.2 / R-FLIP-DECL fires through config.txt; a 26th layer R0587_DECLARED in tests/r0542_frozen_view.py): status marked FROZEN 2026-12-13 (R0587).
+   - The Gate 4 script tests/target/check_boost_delivery_r0587.sh, the tests and the declared patch of the release.
+   - Register rows R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC (section 7).
+
+3. The Gate 4 reading (docs/gate4/reading.txt; no board run by this Gate)
+   - The row is the boost sitting of 2026-12-13 (logs/r0585_f_spooky_boost.log, sha256 7fc125b2...3f09; kernel bytes = kernel8-r0585-f-spooky.img, d4d2844f...0b9d, with arm_boost=1): rule L 77/77, throttled 0 in every window, pmu cyc median 9,002,728,599 (min 8,962,846,143, max 9,009,278,730; 1.8 GHz), the worst window t=325 from +7 to +3,105 us, peak 48.7 C; picture and sound normal (his "a: Sì, normali").
+   - check_boost_delivery_r0587.sh on the delivered folder: PASS, (i) sat kernel bytes, (ii) option lines equal and arm_boost=1 once, (iii) capture read with --expect-boost HOLDS, (iv) the delivered kernel cmp-identical to kernel8-r0585-shipped.img. Re-run at this Gate on the rebuilt folder (section 5): PASS.
+   - Not covered, as ratified (Q3): the delivered Workbench image at 1.8 GHz, USB input events, a session over 385 s, the release's file on a card.
+
+4. The verify, on a clean clone of the merged commit
+   - Merged commit 65bf8d652f54f15d053e2806ba24fa838499297d (--no-ff merge of origin/r0587-gate0, fec662ae, into main fed1f654; no conflict). Clone /home/francesco/aminds-build/r0587-freeze-clone; `cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized`, then `flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build . --target verify -j3`, TMPDIR=/home/francesco/aminds-build/tmp (script /home/francesco/aminds-build/r0587-freeze-runverify.sh).
+   - ONE attempt: rc=0, wall 10,427 s (about 1 h 34 min of verify after about 1 h 18 min waiting for the timing lock, held by R0586's regression runs; the wall counts from the command's start, the queue included). 57,907 log lines; 38,781 lines containing [PASS] (the same count as Gate 3's run 2); 0 lines starting [FAIL]; 4 lines with [SKIP] by design. Log /home/francesco/aminds-build/r0587-freeze-verify.log sha256 53bbbb03a6aa9c977a077160d15a78d9bd9145e4abdc2f97f75034d3d78e7bf0.
+   - The two Gate 3 stops (run 1: R0542 mutate_bf.sh's cores-schedule line count 398 for 399 under another release's load, a timing flake shown on main fed1f654 without R0587's change) did not recur at this Gate.
+
+5. Identity: the delivered bytes are the tested bytes
+   - Rebuilt from the merged commit with tests/target/build_r0587_images.sh 65bf8d65 /home/francesco/aminds-build/r0587-g5-images (log /home/francesco/aminds-build/r0587-g5-images.log; SOURCE_DATE_EPOCH=1795003200; Arm GNU Toolchain 15.2.Rel1; "R0587 IMAGES: ALL CHECKS PASS"; check_rpi4_boot_image.sh 44 PASS on each).
+   - kernel8-r0587-shipped.img: sha256 685a583b4cf20f88f2666074e8e9144038b4c0b9f9edbb2f0cda68ded26bc1a2 (1,164,028 bytes). `cmp` against /home/francesco/aminds-target-images/kernel8-r0585-shipped/kernel8-r0585-shipped.img: IDENTICAL. `cmp` against /home/francesco/aminds-build/r0587-g3/images/out/kernel8-r0587-shipped/kernel8-r0587-shipped.img (Gate 3's): IDENTICAL.
+   - The F image (name r0585-f, Spooky, built for the cmp only): sha256 d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d, cmp-IDENTICAL to kernel8-r0585-f-spooky.img; not delivered.
+   - config.txt of the folder: sha256 f1e30de23c1505c630fa75cb6d0368ccfedd802ef6330086e70a43bed2204316, equal (cmp) to Gate 3's delivered one; exactly one arm_boost=1; src/hal/rpi4/config.txt with only kernel= changed plus the first Italian comment line. The folder's SHA256SUMS (sha256 12666f82...4ed6) passes sha256sum -c.
+   - check_boost_delivery_r0587.sh on the rebuilt folder /home/francesco/aminds-build/r0587-g5-images/kernel8-r0587-shipped: "check_boost_delivery_r0587: PASS", rc 0.
+   - NOT copied into /home/francesco/aminds-target-images: the delivery is the coordinator's. The shipped image (Workbench 1.3) was NOT run on the board at 1.8 GHz.
+
+6. check_cck_structure.sh and its base: UNCHANGED
+   - No source, include, reference, golden, tool or CMake file changed: the kernel is byte-identical to R0585's, so the structural check has nothing new to read. BASE_COMMIT, BASE_IMG, BASE_ELF and BASE_NAME stay R0585's (9ebca7a5, d4d2844f..., a95acd53..., r0585-f). Not moved, not run again at this Gate. There is no P base. No Frozen Reference correction, no patch, no tag: the latest tag stays frozen-reference-r0585 (the eleventh correction); the tag frozen-reference stays at 8aa205e5.
+
+7. Register (SIMD_PATHS_MILESTONE_STATE.md) and annotations
+   - Rows written beside R-COP-SKIP-MOVEONLY and CC-50 (the text is docs/gate1/register_row.txt, the code and file references kept): R-ARM-BOOST-REV (open: the option applies only to later Pi 4B revisions and the Pi 400; an earlier board runs at 1.5 GHz [not measured]; from R0586 on a rule L reading on his board is a reading on the boosted machine; owner Francesco), R-ARM-BOOST-THERM (open: one 385 s run, 48.7 C peak, throttled 0; the captures do not separate the boost's heat from the starting state; trigger throttled != 0 or temp_mC above 70,000), R-BOOST-CYC (open: cycle-to-time conversions at 1.5 GHz in a diagnostic, comments and older records; not edited; owner the next release that prints a PMU-derived time).
+   - ADR-0049 A1 and ADR-0078's annotation: FROZEN (section 2). The Reference's residual register is untouched (no Reference change).
+
+8. WHAT SHIPS
+   - From 2026-12-13 the shipped image is kernel8-r0587-shipped (kernel8-r0587-shipped.img, sha256 685a583b..., the same bytes as kernel8-r0585-shipped.img; config.txt with arm_boost=1, sha256 f1e30de2...4316), replacing kernel8-r0585-shipped, which becomes the first rollback, then r0584, r0583, r0561, r0582, ... To go back without changing the image: remove the line or write arm_boost=0. No Pico image. The Manifest is unchanged.
+
+9. Caveats put to him with the question (docs/gate5_domanda.txt, gate5_domanda_check.txt) and accepted by his answer
+   1. Not covered, as accepted at Gate 1 Q3: Workbench at 1.8 GHz, keys and mouse used, a long session, the release's file on a card.
+   2. The Gate 3 verify's first run stopped on a timing flake under R0586's load (the same test failed on main without R0587); the second run passed (38,781 PASS). This Gate's verify passed at its first attempt, with the same count.
+   3. On a board of an earlier revision the line is ignored (R-ARM-BOOST-REV); the earlier-board behaviour is [not measured].
+
+10. Deviations (Gate 3 record section 7, restated)
+   - Gate 3: throwaway worktree of main and scratch builds under /home/francesco/aminds-build/tmp/r0587_bf* for the flake comparison; nothing in the repository depends on them. The images are from 57c7f40d; the later commits touch no src, include, reference, tools or CMake file.
+   - Gate 5: the verify waited about 1 h 18 min for the timing lock held by R0586's regression runs (never killed; waited with 'until grep -q' loops, no pgrep -f); the images were built before the verify finished, under nice, without the lock (not a timing run). This record is .txt. The commit trailer is "Co-Authored-By: Claude Opus 5.5" as the coordinator instructed. Gate 5 ran on Sonnet 5.5 (Gate Model Policy). The unstaged deletion of logs/README.md and the untracked runsB.log and vectors_cand.txt in the main checkout were left alone.
+
+11. Open items
+   - R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC; R-COP-SKIP-MOVEONLY, R-AUD-DATPEND and R0584's open rows; R0586 (the 68000 prefetch queue) realigns onto this merge and prepares its sitting at 1.8 GHz.
+   - CLAUDE.md item 1 is the coordinator's to update.

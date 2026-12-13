@@ -3918,6 +3918,13 @@ add_test(NAME copper_skip_halt COMMAND test_copper_skip_halt)
 add_test(NAME copper_skip_halt_ref COMMAND test_copper_skip_halt_ref)
 add_test(NAME skip_halt_twins COMMAND bash ${R0585_TESTS}/check_r0585_twins.sh)
 add_test(NAME skip_halt_refguard COMMAND bash ${R0585_TESTS}/check_reference_correction_r0585.sh)
+# R0587 (ADR-0049 Amendment A1, RATIFIED by Francesco 2026-12-13, "a: ratifico (Recommended)"; releases/R0587_ARM_Boost/specs/spec.md revision 3, section 4): ONE configuration line, arm_boost=1 in the shipped
+# config.txt - no source file, no machine code, no golden. T-AB1 the line, its comment and its fourteen mutants, T-AB2 the twenty-sixth layer of the declared-text chain, T-AB4 the reader flag --expect-boost.
+set(R0587_TESTS ${CMAKE_SOURCE_DIR}/releases/R0587_ARM_Boost/tests/host)
+add_test(NAME r0587_config COMMAND bash ${R0587_TESTS}/check_config_r0587.sh)
+add_test(NAME r0587_config_selftest COMMAND bash ${R0587_TESTS}/check_config_r0587.sh --selftest)
+add_test(NAME r0587_layer COMMAND bash ${R0587_TESTS}/check_layer_r0587.sh)
+add_test(NAME r0587_expect_boost_selftest COMMAND python3 -I -B ${R0587_TESTS}/check_expect_boost_r0587.py --selftest)
 # R0586 (spec section 8)
 add_test(NAME prefetch_queue COMMAND test_prefetch_queue)
 add_test(NAME prefetch_queue_ref COMMAND test_prefetch_queue_ref)
@@ -5889,6 +5896,13 @@ add_custom_target(verify
     COMMAND bash ${R0585_TESTS}/check_r0585_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-REFGUARD - check_reference_frozen.sh passes on the tree with twelve patches - R0586 was eleven - and fails on each tampered copy of the eleventh, the Copper skipped MOVE, ADR-0027 A2..."
     COMMAND bash ${R0585_TESTS}/check_reference_correction_r0585.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0587 T-AB1 - the config.txt line arm_boost=1 once, its comment quoting the vendor at a pin, no other clock line, and the fourteen selftest mutants, ADR-0049 A1..."
+    COMMAND bash ${R0587_TESTS}/check_config_r0587.sh
+    COMMAND bash ${R0587_TESTS}/check_config_r0587.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0587 T-AB2 - the twenty-sixth layer of the declared-text chain, B12 passes with it and fails without it or with a patch that differs from its pin..."
+    COMMAND bash ${R0587_TESTS}/check_layer_r0587.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0587 T-AB4 - the reader flag --expect-boost on the two real captures and the injected ones, a refused boost and a throttled or truncated capture fail apart..."
+    COMMAND python3 -I -B ${R0587_TESTS}/check_expect_boost_r0587.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-P1..T-P9b, T-P5j - the 68000 holds two words ahead, IRD and IRC, the order of refill and write per form, JSR as WinUAE, ADR-0035 A1 CC-51, the machine tree..."
     COMMAND $<TARGET_FILE:test_prefetch_queue>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-P1..T-P9b, T-P5j - the same rule in the Frozen Reference tree..."

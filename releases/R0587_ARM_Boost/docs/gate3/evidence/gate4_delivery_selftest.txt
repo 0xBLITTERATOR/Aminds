@@ -1,0 +1,11 @@
+  [PASS] selftest M0: the delivered folder passes
+  [PASS] selftest the arm_boost line removed from the delivered config.txt: fails on item (ii)
+  [PASS] selftest a second option changed in the delivered config.txt: fails on item (ii)
+  [PASS] selftest an extra option line (arm_freq) in the delivered config.txt: fails on item (ii)
+  [PASS] selftest the delivered config.txt differs from its own SHA256SUMS: fails on item (ii)
+  [PASS] selftest one kernel byte changed: fails on item (iv)
+  [PASS] selftest the sat folder absent: fails on item (i)
+  [PASS] selftest the capture absent: fails on item (iii)
+  [PASS] selftest the capture truncated (its sha256 is not the pinned one): fails on item (iii)
+  [PASS] selftest the 1.5 GHz capture offered instead of the boost capture: fails on item (iii)
+check_boost_delivery_r0587 --selftest: PASS

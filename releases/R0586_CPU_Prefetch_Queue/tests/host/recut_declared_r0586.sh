@@ -12,6 +12,8 @@
 # re-stated at the measured 1,486,112 with its history line, mmu.h's annotation; ADR-0054 D5's measured figure, not under an option) - "git diff
 # --abbrev=7 against the base B". With --pin it also rewrites the frozen-view pins in tests/r0542_frozen_view.py. It must be RE-CUT in any commit
 # that edits either file.
+# [R0586's merge of main, 2026-12-13 (R0587 merged first, 65bf8d65): R0586_DECLARED is now the TWENTY-SEVENTH layer, still the first to come off; R0587's
+#  (config.txt only) is the twenty-sixth. R0587 edits neither main.c nor mmu.h: the pins do not move.]
 # Usage: bash recut_declared_r0586.sh [--pin] [<base commit, default 0a8c220d: the merge of main into r0586-gate0, before any R0586 code>]
 set -eu
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="$(git -C "${HERE}" rev-parse --show-toplevel)"

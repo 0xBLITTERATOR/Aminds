@@ -1,0 +1,10 @@
+R0587 - freeze question (2026-12-13), draft for the fresh check.
+Q "R0587 (arm_boost): verifica completa PASS alla seconda corsa (38.781 PASS, 5.631 s); la prima si era fermata su un falso allarme di tempo noto, causato dal carico di R0586 e riprodotto anche su main senza R0587. Il kernel consegnato è identico byte per byte a quello di R0585: cambia solo config.txt, con arm_boost=1. Lo script del Gate 4 passa sulla tua prova boost (regola L 77/77, CPU a 1,8 GHz). Congelo e unisco?"
+  a: congela e unisci (Recommended) - R0587 entra in main per prima; l'immagine consegnata diventa kernel8-r0587-shipped (stesso kernel, config.txt con il boost). Rollback: togliere la riga, o tornare a kernel8-r0585-shipped. Poi R0586 si riallinea su R0587 e prepara la sua seduta a 1,8 GHz.
+  b: non ancora - R0587 resta aperta; dimmi cosa manca.
+
+CORREZIONI DOPO IL CONTROLLO (gate5_domanda_check.txt), applicate nella versione posta: durata in ore; "falso allarme di tempo noto"
+precisato (r0542_bf_e2e, nella lista; questa volta mutate_bf.sh da solo sull'albero di R0587 e' fallito due volte e ha passato nella corsa
+intera; il test sotto quel carico falliva anche su main; l'unico cambio di R0587 e' config.txt, che nessun test host legge); "un'altra
+release (R0586)"; rollback "togliere la riga o scrivere arm_boost=0"; aggiunto cosa non e' coperto (Workbench a 1,8 GHz, input, sessione
+lunga, il file della release su scheda; la prova era Spooky, non Workbench).

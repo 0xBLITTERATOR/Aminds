@@ -1,0 +1,6 @@
+R0587 - his freeze answer (2026-12-13), verbatim, with the question and options exactly as put (AskUserQuestion). Draft, check and corrections: docs/gate5_domanda.txt, docs/gate5_domanda_check.txt.
+
+Q "R0587 (arm_boost): la verifica completa passa alla seconda corsa (38.781 PASS, circa 1 h 34 min). La prima si era fermata su un test di tempo già noto come instabile, sotto il carico di un'altra release (R0586). Quel test, sotto lo stesso carico, falliva anche su main senza R0587, e l'unico cambio di R0587 è config.txt, che nessun test sul PC legge. Il kernel consegnato è identico byte per byte a quello di R0585: cambia solo config.txt, con arm_boost=1. Lo script del Gate 4 passa sulla tua prova boost (Spooky, regola L 77/77, CPU a 1,8 GHz). Non coperto, come avevi accettato: Workbench a 1,8 GHz, tasti e mouse usati, una sessione lunga, il file della release su una scheda. Congelo e unisco?"
+  a: congela e unisci (Recommended) - R0587 entra in main per prima. L'immagine consegnata diventa kernel8-r0587-shipped: stesso kernel, config.txt con il boost. Per tornare indietro basta togliere la riga (o scrivere arm_boost=0), oppure usare kernel8-r0585-shipped. Poi R0586 si riallinea e prepara la sua seduta a 1,8 GHz.
+  b: non ancora - R0587 resta aperta; dimmi cosa manca.
+His answer: "a: congela e unisci (Recommended)"

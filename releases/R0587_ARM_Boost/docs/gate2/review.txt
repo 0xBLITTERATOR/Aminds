@@ -1,0 +1,164 @@
+R0587 GATE 2 - ARCHITECTURE REVIEW. Date 2026-12-13.
+Reviewer note: this review ran on SONNET 5.5 (claude-sonnet-5-5), the main-session model per the Gate Model Policy (no escalation, rule 13); the commit trailer says "Claude Opus 5.5" because
+the brief prescribed it, not because that model ran. Fresh context, review only; nothing outside this file was written. Worktree r0587-gate0-wt, branch r0587-gate0 (head ca55d701).
+I was NOT blind to Gate 0's conclusions (his option text asked for a blind read; the brief had me read the record). I re-derived each claim below from code instead of accepting it.
+No build or test was run. One read-only objdump of an existing ELF (see finding 7).
+
+=====================================================================================================
+VERDICT: PASS WITH CHANGES
+=====================================================================================================
+The change itself is sound and small: one option line, no source edit, no Reference touch. Gate 0's central claims hold (the kernel does not depend on config.txt; Amiga time is the
+generic timer's; the one iteration-counted wait keeps a wide margin). What must change before ratification: two readers of config.txt/the frozen view that Gate 0 missed (findings 1, 2),
+the unnumbered-to-numbered question cross-references and the pending question check (3, 4), the tests' anchoring and their board witness (8, 9), and a quote-verification step for the
+vendor text (11). No finding needs a design change or an escalation.
+
+=====================================================================================================
+WHAT I READ AND CHECKED IN PLACE
+=====================================================================================================
+Read in full: R0587_ARM_Boost.md, specs/spec.md, docs/gate0_research.txt, docs/gate0/risposte.txt, docs/gate1/{ratification_questions,adr_amendments,register_row}.txt;
+CLAUDE.md non-negotiables; the R0585 Gate 2 review for form; from the research branch lettura_boost.txt, domanda_adozione_check.txt (temperatures, median, worst window).
+Code, against the worktree:
+ - src/hal/rpi4/config.txt: force_turbo=1 at :43, hdmi_group=1 after it, R0581's block last; header sentence at :3-5. The insertion point after force_turbo is free (R0554's declared hunk
+   starts after it, at the R0510-A comment).
+ - Kernel independence: AM_BUILD_ID is used in src/hal/rpi4/main.c only at :4454 (" board-hash=on id=", H images); grep for __DATE__/__TIME__/git describe over src/hal/rpi4 *.c *.h and
+   tools/*.cmake finds none; no build rule embeds config.txt (git grep "config.txt" over src, tools, CMakeLists.txt: comments and the B12 reader only); tools/check_rpi4_boot_image.sh has no
+   config.txt reference. build_r0585_images.sh :52-56 copies the built commit's config.txt, changes only kernel= and adds one first line, and asserts "diff = 2". CONFIRMED: the F and
+   shipped kernel bytes cannot move with this edit; T-AB3's cmp is a belt-and-braces proof, not the only one.
+ - check_config_r0581.sh read in full: BASE_COMMIT=f6cf921e hard-coded; C4 requires the header to contain "the last change is R0581's"; C5 requires the exact header diff and appended block.
+   BOTH C4 and C5 fail after AB-1.3, not only C5 (the spec's AB-3.2 says "C4/C5": right, but Gate 0's run only showed C5).
+ - tests/check_smp_barrier.sh B12 :968-990 (the R0554 hunk reverse-applied strictly, patch -F 0, to unflip's output) and tests/r0542_frozen_view.py :576-600, :848-870 (the layer chain; the
+   R0583 layer is the twenty-fifth, first in pre_r0542). A twenty-sixth layer for config.txt first in the chain is the established form. R0554's hunk does not touch the lines R0587 adds
+   (context ends at force_turbo's blank line), and R0581's hunks come off after R0587's, so the reverse-apply order in AB-3.1 works [inferred from the hunk text; Gate 3 runs it].
+ - pwm_delay (am_audio_rpi4.c:169-176) and pwm_space (am_pwm_dma_rpi4.c:700-706): both "for (d = 0u; d < 300u; d++)" on a volatile. No other iteration-counted wait with a timing duty
+   (am_pmu_rpi4.c:284,447 and am_audio_rpi4.c:358,365 are guards, as Gate 0 says).
+ - ADR-0049: D7 at :228-239 quoted correctly; no Amendment heading exists (grep), so A1 is free.
+ - ADR-0078 :290: R0583 annotated D7.2 / R-FLIP-DECL for its own layer (see finding 10).
+
+=====================================================================================================
+FINDINGS
+=====================================================================================================
+
+1. MUST (Medium) - Two more readers of the layer chain are missed: the mutation runners' copy lists.
+   Files: releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh (copy list ending at :128 with "releases/R0583_NEON_Paths/tests/host/declared"), releases/R0543_Cores_Default_Flip/
+   tests/host/mutate_default_flip.sh (same list, ending :139). Each layer since R0574 was added to both with a dated "AMENDED BY NAME" note (R0579: "R0543's runner stopped on the unmutated
+   copy"; R0581: "fails B11 and B12"). Without R0587's declared directory in both, the unmutated copy fails B12 and the runner stops. Gate 0 section 3.4 lists B12, the frozen view and
+   check_config_r0581.sh but not these two; spec AB-3.1 and T-AB2 do not either.
+   Fix: add both scripts to AB-3.1 ("the twenty-sixth layer's declared directory is copied too", amended where it lives, with the dated note), and make T-AB2 run both runners' unmutated
+   copy (or the first step of each). R0586 must add its own at its rebase (twenty-seventh).
+
+2. MUST (Medium) - AB-3.2's shape is left "[uncertain: Gate 2]"; decide it here.
+   Reading both: a NEW BASE (base = main fed1f654's config.txt) would make check_config_r0581.sh's C5 vacuous about R0581's own block (the block is then in the base), which loses what
+   R0581's check was for; a PINNED EXTRA HUNK keeps it. Recommendation: the pinned form, built the way B12 already does it for R0554: the check first reverse-applies R0587's declared
+   patch (pinned by sha256, strictly, zero fuzz) to the file under test, then runs C1-C6 UNCHANGED against f6cf921e. C4 and C5 then need no text edit at all; only a new step 0 and its
+   own selftest mutants (patch missing, patch differs from its pin, file not carrying R0587's hunk). The delivered-form argument (first comment line, kernel=) is used only by R0561's
+   frozen build script in its own clone (build_r0561_images.sh:168), so the amended script need only keep the delivered form working by stripping the first line and restoring
+   kernel=kernel8.img before step 0; say so in the spec. The existing four mutants and M0 must still behave as AB-3.2 says.
+
+3. SHOULD (Low-Medium) - The sitting question is Q3 in the questions but "Q4" in the records.
+   Files: specs/spec.md section 5 heading ("by his answer to Q4"), docs/gate0_research.txt 5.2 ("Gate 1, Q4"); ratification_questions.txt has the sitting as Q3 and the spec as Q4; the Release
+   Document says Q3. Fix: spec.md and gate0_research.txt say Q3 (annotate the research record: it is a Gate 0 text; annotate, do not rewrite). Also the options named "(a)/(b)" in spec AB-5.1/5.2
+   are Q3's a/b: keep, but say "Q3 option".
+
+4. MUST (Process) - The question check is still owed.
+   File: docs/gate1/ratification_questions.txt line 2 says the questions are NOT yet checked by a fresh agent (his rule, "Question check before him"). This review is not that check (I am
+   not a fresh reader of the questions alone, and I did not recompute every figure). What I did verify: median +2,401 us, worst +3,105 us at t=325, 77/77, throttled 0, max 48,650 mC at t=345
+   (lettura_boost.txt:6,11,12; domanda_adozione_check.txt:11,15). One premise needs wording care: Q2's "senza boost: massimo 40,4 C in 905 s" is the 905 s run; the research's own check
+   (domanda_adozione_check.txt:47-48) records up to 42.8 C over three captures and that 48.7 C was still climbing at t=345. Say both ("40,4 C in 905 s; fino a 42,8 C su tre corse"), and A1.3(a)'s
+   "+6..8 C" follows from them (48.7-42.8 = 5.9; 48.7-40.4 = 8.3). Fix: run the check after findings 3, 5 and 8 change the text; do not ask him before.
+
+5. SHOULD (Low-Medium) - Q3's recommendation is sound for the question it answers; its list of what it does not cover is incomplete.
+   Why (a) is sound: the kernel bytes are identical to the sat F image (d4d2844f..., checked by sha256 in the research's folder SHA256SUMS; the argument of my confirmed kernel-independence
+   above makes the same bytes certain for any config), the option lines differ by exactly one line, and the one run is the hardest known load (Spooky, 77 windows, 0 late fields),
+   exercising audio init (the pwm_delay callers), SD, USB host init and the governor on the boosted clock. Pacing code that reads lead (governor, resampler, flip) only gets MORE margin.
+   What it does not cover and Q3 does not say: (i) the SHIPPED image (the Workbench 1.3 diskette, a different workload and boot path) has never run at 1.8 GHz; (ii) whether any pad,
+   keyboard or mouse was in use during the boost run is not on record (lettura_boost.txt says only "usb err 0 lost 0"), so "USB (timer-based) is unaffected" rests on the code reading,
+   not on a board exercise; (iii) one run, 385 s, one ambient, the temperature still rising at t=345 (R-ARM-BOOST-THERM covers it, but Q3 should name it); (iv) the delivered FILE
+   from R0587's commit has not been on a card: only its option lines equal the research file's.
+   Fix: add (i)-(iv) to Q3's "Cosa non copre"; keep (a) as the recommendation (it is the "ridurre al minimo" rule) and keep (b) as the literal reading of his sentence. For (a), the Gate 4
+   script must compare the DELIVERED folder's config.txt (the file that goes on the card, and its SHA256SUMS), not only the repository file. Also record in the release that a rule L on
+   the shipped image at 1.8 GHz is not on record.
+
+6. SHOULD (Low-Medium) - The clock-dependency inventory is nearly complete; four items missing.
+   (a) src/hal/rpi4/am_pmu_rpi4.h:19-25: the 32-bit event counters' wrap period "about 1.33 s at IPC 2.16 and 1.5 GHz"; at 1.8 GHz it is about 1.11 s (0.80 s at the 3-issue ceiling), and the
+       polling gap is at most about 17 ms (ADR-0072 :317), so the margin is still about 65 times (about 47 times at the ceiling): no hazard, but it is a clock-dependent bound Gate 0
+       lists only as "a comment on IPC". Add it, with the arithmetic, to section 3.1 and to R-BOOST-CYC.
+   (b) ADR-0072 :317 (and :184, :291) and ADR-0058 :1549, :1799 and ADR-0086 :172, :565-566 carry 1.5 GHz conversions; Gate 0 names ADR-0058 and ADR-0086 but not ADR-0072.
+   (c) The argument that "pacing code is clock-independent in outcome" (the governor holds Amiga time to CNTFRQ; a faster core only adds idle) is not made. It is true for the steady state and
+       was exercised by the run; say it, with the one exception that a core which was LATE before (R0586's case) now behaves as an on-time one: that is the point of the release, not a hazard.
+   (d) include/aminds/am_engine_profile.h:55 and its reference/ copy are named; reference/ is frozen and annotated only. No action; state it.
+   Nothing else found: git grep over src, include, tools, tests, CMakeLists.txt for arm_freq, force_turbo, 1.5 GHz, 1500000000 and delay/spin loops returns exactly the items Gate 0 lists
+   plus (a). FW_PERIOD_US (smp_flip_worker_main.c:65) is the 50 Hz period, not a clock.
+
+7. NOTE (Low) - The pwm_delay margin argument is absent from Gate 0 ("a few hundred ns" is quoted from the source comment); here it is computed.
+   Method [inferred; an ELF of an existing build, /home/francesco/aminds-build/r0578-dev-f/aminds_rpi4_boot.elf, which carries the same two source files; not R0587's build]: the loop is
+   "ldr w0,[sp,#8]; add w0,w0,#1; str w0,[sp,#8]; ldr w0,[sp,#8]; cmp w0,#0x12b; b.ls" (objdump, mmio_arm at 0x811d0): 6 instructions, 301 iterations, the counter in memory (volatile).
+   Lower bound: a 6-instruction loop with a taken branch cannot retire in fewer than 2 cycles on a 3-wide core, so >= 602 cycles = 334 ns at 1.8 GHz = 4.5 times the 74 ns (2 PWM cycles at
+   27 MHz) required. Realistic: the loop-carried dependence goes through store-to-load forwarding, about 5-6 cycles an iteration, so about 1,800 cycles = 1.0 us at 1.8 GHz (1.2 us at
+   1.5 GHz), about 14 times the requirement [store-forward latency is my figure, not from a TRM read here]. The comment's "a few hundred ns" understates the real delay; at either clock the
+   margin is more than four-fold even on the pessimistic bound. Fix: put the computation and its [inferred] mark in docs/gate0_research.txt 3.3 as an annotation; no source edit.
+   Both callers (pwm_delay, pwm_space) are the same loop.
+
+8. MUST (Medium) - T-AB1 is fail-first and covers most mutations, but A1 is under-specified and five foreseeable faults are not in the mutant list.
+   File: specs/spec.md section 4, T-AB1. Fail-first: on the base A1 and A4 fail as stated; A5 (position) and A6 ("the only differences are the header sentence and the added block") also fail
+   on the base; list them so the run shows them. What the ten mutants catch: removal, 0, comment-out, duplicate, over_voltage, arm_freq, force_turbo removed, moved before force_turbo,
+   a second option changed, a comment naming R0586. What they miss:
+   (a) a WRONG VALUE (arm_boost=2, arm_boost=10): A1 must be the full-line anchor ^arm_boost=1$, not "starts with"; say so;
+   (b) a trailing space or a CRLF (the firmware's parser is not documented here): the same anchor catches it; add the mutant;
+   (c) a leading space (" arm_boost=1"): same;
+   (d) the line moved under a conditional filter ([pi4] / [pi3] / [all] section header added above it): A6 catches an added header only by diff; add an explicit A3 clause "no [section]
+       line in the file" and the mutant (the board would silently ignore the line on a non-matching filter);
+   (e) an added over_voltage_delta or over_voltage_min: A3 lists over_voltage_delta but only over_voltage in the mutant; add a second over_voltage* mutant.
+   Make the mutant count 14 and change Q4's "dieci mutanti" accordingly. Everything else (A2, A3, A5, A7 and the selftest M0) is fine. The test is host-side and would catch a wrong, absent
+   or duplicated line, and an added over_voltage; it cannot catch a board that refuses the line (finding 9).
+
+9. MUST (Medium) - The "board refused the boost" witness (T-AB4) depends on Q3's answer and does not reach R0586.
+   Under Q3 (a) no new capture exists, so the 8.5e9 threshold is applied to the made capture only. The one place a refused boost would bite is R0586's sitting, on a card whose config.txt
+   comes from the rebased commit. Fix: make the witness a flag of the reader R0586 already runs (rule_l_reader.py --expect-boost, FAIL when the pmu cyc median is under 8.5e9, when throttled
+   != 0, or on a truncated capture, selftest with three injected captures: 7.5e9, throttled 0x20000, truncated) in R0587's own tests/, and state in the Release Document that R0586's
+   Gate 4 invokes it (its spec is amended at the rebase). The threshold itself is sound: the midpoint of the measured ranges 7.47-7.51e9 and 8.96-9.01e9 with ~1e9 of margin each way.
+   A throttled-but-boosting board would read between the two and fail the throttled check first: acceptable.
+
+10. SHOULD (Low) - ADR placement is right; the amendment text should say two more things.
+   Placement: an amendment to ADR-0049 D7, as proposed (Q1 a), is the Smallest Correct Change: D7 is the only decision that names the ARM clock, owns the cost list and the owner. ADR-0049's
+   title is the display format, which is a poor home on its face; Q1 puts the alternative (a new ADR) honestly and the amendment is cheap to move later. No objection to Q1's recommendation.
+   (a) A1.1/A1.2 should state that D7's own trigger ("A + B measured and still short") is NOT what opened this rung: his decision of 2026-12-13 did, on the evidence of the R0586
+       sitting; and that the lever opened is arm_boost, which D7 does not name (it names arm_freq above 1.5 GHz). Today A1.1 narrates it; make it a sentence of A1.2.
+   (b) The layer is a "fire" of ADR-0078 D7.2 / R-FLIP-DECL (R0583 annotated it, docs/adr/0078:290). The spec is silent: say whether R0587 annotates it (a one-line annotation, as R0583)
+       or states why not (config.txt only, no src/hal/rpi4 C file).
+
+11. SHOULD (Low-Medium) - The vendor quotations were not checked against the page's bytes.
+   File: docs/gate0_research.txt section 2 states the quoted sentences came through a summarising fetch and "the exact bytes of the page were not diffed", and that the last 35,348 characters,
+   the force_turbo entry and any warranty text were not read. Spec AB-1.2 then puts those sentences inside quotation marks into a committed file. The quoted sentences are consistent with the
+   research's two independent fetches, and the comment claims nothing beyond them, so this is not a fabrication; but a quotation mark is a claim of verbatim. No Fabricated Knowledge (6.4)
+   applies to quoted text. Fix: at Gate 3, before the comment is final, obtain the page's raw text (the documentation source, not a summary) and check the three quoted sentences by
+   exact match, and read the force_turbo and warranty entries; if that is not possible, drop the quotation marks and paraphrase, marked "[documentation, summarised]". Gate 2 had no network
+   and could not do it.
+
+12. NOTE (Low) - Smallest Correct Change holds.
+   One option line, its comment and the header sentence; the layer and the check amendment are forced by the verify (not optional); the delivery script and the tests are the minimum for a
+   release with a board effect. AB-1.3 (the header sentence) is what forces check_config_r0581.sh's C4 to change; leaving the sentence as "the last change is R0581's" would be false
+   after this release, so it stays (finding 2 removes the C4 text edit). No source edit, no Reference patch, no tag: consistent with Manifest 2.3.1 not being engaged.
+   The "twelve files" cost is small and standard for this repository.
+
+13. NOTE - The Release Document says Gate 2 is "blind to this record's conclusions". It was not (see top); the value of that clause is met by the independent re-derivations in findings
+   1, 2, 6, 7. No action beyond saying so in the Release Document's Model section.
+
+=====================================================================================================
+SPECIFIC QUESTIONS PUT TO ME
+=====================================================================================================
+ - Inventory complete? Nearly: add the PMU wrap (6a), ADR-0072's figures (6b) and the pacing-outcome argument (6c). The two mutation runners (1) are the real gap.
+ - "Kernel bytes do not depend on config.txt": holds (above).
+ - pwm_delay margin: computed in finding 7; at least 4.5 times even on a pessimistic bound, about 14 times realistically.
+ - Fail-first and sensitivity of the tests: findings 8 and 9.
+ - ADR placement: sound (10).
+ - Smallest Correct Change: holds (12).
+ - Questions: honest, decision-focused, premises sourced to the research files; Q2's temperature premise needs its second figure (4); Q3 needs its non-coverage list (5); Q4 changes count
+   with 8 and its AB-3.2 wording with 2. The question check by a fresh agent stays owed (4).
+ - Q3 (a): sound evidence-wise for "does the boost break the F image on Spooky", and for "are the delivered bytes the sat bytes"; it does not cover the shipped (Workbench 1.3) image
+   at 1.8 GHz, USB devices in use, a long session, or the delivered file text on a card (5).
+
+=====================================================================================================
+APPLIED / NEXT
+=====================================================================================================
+Nothing applied by this review. Findings 1, 2, 3, 5, 8, 9 go into spec.md and the questions; 4 after them; 6, 7, 10, 11, 13 into the Gate 0 record, the ADR text and the Release Document.
+After the changes, a second Gate 2 read is not needed unless finding 2's shape or finding 9's reader flag changes the spec's size; the question check (4) is the next gate before him.

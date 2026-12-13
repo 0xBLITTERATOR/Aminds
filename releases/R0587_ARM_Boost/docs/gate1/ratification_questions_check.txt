@@ -1,0 +1,178 @@
+R0587 - QUESTION CHECK of docs/gate1/ratification_questions.txt (revision 2), by a fresh checker. 2026-12-13.
+Model: Opus 5.5 (claude-opus-5-5), a fresh sub-agent with no part in writing the questions. Read-only on the repository; the only file written is this one.
+Target: /home/francesco/aminds-build/r0587-gate0-wt/releases/R0587_ARM_Boost/docs/gate1/ratification_questions.txt (worktree head 85ee7060).
+
+HOW CHECKED
+- Captures (root-owned, NULs stripped with tr -d '\0'): logs/r0585_f_spooky_boost.log (sha256 7fc125b2...3f09, matches lettura_boost.txt), logs/r0585_f_spooky.log
+  (ddcbeaf9...a41a), logs/r0584_f_spooky.log (b2a023ec...41a3), and the R0586 extracted capture the research used (fe041f08...1d; logs/r0586_f_spooky.log itself is EMPTY,
+  sha256 e3b0c442...). Status lines parsed by my own script (temp_mC, cyc, throttled, usb/kb/pt/pd counters); rule L by
+  releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py on both R0585 captures.
+- Card folders in /home/francesco/aminds-target-images: sha256 of the images, sha256sum -c of each SHA256SUMS, diff of the non-comment option lines.
+- check_config_r0581.sh: copied to the scratchpad and run there on three files (the tree's config.txt; + arm_boost=1 only; + the line, a comment block and the R0587
+  header sentence), base = git show f6cf921e:src/hal/rpi4/config.txt. Nothing in the repository was touched.
+- ADR-0049 D7 read in place (docs/adr/0049-display-16bpp-rgb565.md:228-238), ADR-0049's header, ADR-0078:290, grep of every ADR for arm_freq/arm_boost/over_voltage/config.txt.
+- R0586's own build script on branch r0586-gate0 (its sitting rows).
+- Raspberry Pi's documentation SOURCE (not the rendered page): raw.githubusercontent.com/raspberrypi/documentation/master/documentation/asciidoc/computers/config_txt/
+  common.adoc and overclocking.adoc (the latter last changed in commit 20d5b6f5, 2026-09-29, per the GitHub API). Saved in the scratchpad under rpidoc/.
+
+D7 VERBATIM (ADR-0049:228-238), as asked:
+  "### D7 — §4.5.1 fallbacks: recorded, NOT opened
+   If A + B together still leave busy + output below 1.25× (and the margin is not Francesco's to accept), the levers that remain are all Manifest §4.5.1 decisions — his,
+   not the engineering flow's — and are recorded here as options so the ladder is legible, **none opened now**: revising the 1.25× criterion; giving up strict real-time
+   execution; `arm_freq` above 1.5 GHz (buys margin at the cost of reproducibility, §30.11, and of thermals); or a faster reference board (Roadmap §12's platform boundary).
+   They live in the live register with Francesco as owner and "A + B measured and still short" as the trigger."
+
+=====================================================================================================================================
+HEADER
+=====================================================================================================================================
+H1 "Seduta"/decision quotes: "a: Sì, release prima di R0586 (Recommended)" and "a: Sì, normali" - CONFIRMED verbatim (risposta_adozione.txt; docs/gate0/risposte.txt).
+H2 "Gate su Sonnet" as part of that decision - CONFIRMED (it is in option a's text, which he chose).
+H3 "R0587, prima di R0586, in una release a se'" - CONFIRMED (option a's text: "in una release a sé (R0587, numero da confermare al Gate 0) ... Entra in main prima di R0586").
+
+=====================================================================================================================================
+Q1 - WHERE THE DECISION IS WRITTEN
+=====================================================================================================================================
+Q1.1 "L'unica decisione che nomina la frequenza della CPU come leva e' ADR-0049 D7" - CONFIRMED (grep of docs/adr/*.md: arm_freq appears only at 0049:234; no ADR names
+     arm_boost or over_voltage). A research text (research/Platform_Output_Cost/lever_comparison.md:160-163) also lists it, but that is not a decision.
+Q1.2 "arm_freq oltre 1,5 GHz"; "costo: riproducibilita' e temperatura"; "proprietario Francesco" - CONFIRMED (translation of the D7 text above).
+     WORDING: "le 'ultime risorse' del 4.5.1" is put in quotation marks but is not D7's wording (D7 says "§4.5.1 fallbacks" / "the levers that remain"). Drop the quotation
+     marks or write "le leve di riserva (fallbacks) del 4.5.1".
+Q1.3 "Nessun ADR governa config.txt nel suo insieme" - CONFIRMED (ADR-0058 A4 and A6 govern three lines; ADR-0044 D4 one; force_turbo has no ADR; no ADR covers the file).
+Q1.4 "Il grilletto di D7 ('A + B misurate e ancora corte') non e' cio' che ha aperto questo gradino" - CONFIRMED (D7's trigger quoted above; adr_amendments A1.2 says the same).
+Q1.5 Option b "ADR nuovo (0095 ...)" - CONFIRMED: 0094 is the last ADR on every local/remote ref; 0095 is free.
+MISSING CAVEAT (Q1, matters for the Recommended): ADR-0049 is the ADR of R0441, which was NOT SHIPPED (its header: "GATE 5 CLOSED — R0441 NOT SHIPPED (Francesco's decision
+     2026-09-08, 'non spediamo R0441')"; its D1-D5, the 16-bpp framebuffer, never reached main). D7 survives only as the ladder's record (cited by ADR-0051:213 and two closed
+     state files' registers). Gate 2 noted the display title as "a poor home on its face"; the question does not tell him that the home is the ADR of a release he chose not
+     to ship. Add one clause to option a (e.g. "ADR-0049 e' quello di R0441, non spedita; D7 e' rimasta come registro della scala").
+     Also not said: D7 names arm_freq, the release sets arm_boost (another key, same effect: the docs' table gives the Pi 4's arm_freq as "1500 or 1800 if arm_boost=1").
+RECOMMENDED (a): reasoned (Smallest Correct Change; owner and cost list already in D7; cheap to move) - but the reasoning should carry the caveat above, which weakens
+     "la decisione, il proprietario e i costi stanno gia' li'" somewhat. b is put fairly.
+
+=====================================================================================================================================
+Q2 - THE BOARD DEPENDENCE AND THE HEAT
+=====================================================================================================================================
+Q2.1 "La documentazione Raspberry Pi (riassunta, non citata alla lettera) limita arm_boost alle Pi 4B piu' recenti e a tutte le Pi 400" - CONFIRMED, and now VERIFIABLE VERBATIM:
+     the documentation's source (raspberrypi/documentation, master, common.adoc:43-51) reads exactly: "NOTE: This option applies only to later Raspberry Pi 4B revisions, which
+     include two-phase power delivery, and all revisions of Raspberry Pi 400." / "By default, Raspberry Pi OS includes a line in `/boot/firmware/config.txt` that enables this
+     setting on supported devices." / "Some Raspberry Pi devices have a second switch-mode power supply for the SoC voltage rail. When enabled, increases the default turbo-mode
+     clock from 1.5 GHz to 1.8 GHz." / "To disable, set `arm_boost=0`." And overclocking.adoc:9: "...The overclock bit sets when `force_turbo` is set to `1` and any of the
+     `over_voltage_*` options are set to a value of more than `0`." All five Gate 0 sentences match byte for byte (backticks aside). The force_turbo entry Gate 0 did not read
+     (overclocking.adoc:60): "Forces turbo mode frequencies even when the Arm cores are not busy. Enabling this might set the warranty bit if `over_voltage_*` is also set."
+     So the "riassunta, non citata alla lettera" caveat is now outdated: the release can quote with a pinned commit, as ADR-0058 A4 did (raspberrypi/documentation 21d772e7,
+     docs/sources/rpi_docs_quotes.md). Not an error in the question; a choice to put back to the author (finding 11 of Gate 2 can be discharged this way).
+Q2.2 "su una scheda piu' vecchia la riga non e' onorata e la CPU resta a 1,5 GHz (non misurato ...)" - CONFIRMED as stated (inference from the doc's "applies only to later
+     revisions" and its table "1500 or 1800 if arm_boost=1"; correctly marked not measured).
+Q2.3 "Regola L e Oracolo non dipendono dalla frequenza; il margine si'" - CONFIRMED (rule L threshold in microseconds; Oracle host-side).
+Q2.4 "~3 ms" - CONFIRMED for the worst windows: my recomputation over the 77 common windows: higher in 77/77, gain min +1,695, median +2,401, max +3,098 us; t=325 +7 -> +3,105;
+     t=120 +710 -> +3,692; t=10 +809 -> +3,739.
+Q2.5 "con boost, 385 s hanno letto da 34,5 a 48,7 C, throttled 0" - CONFIRMED (77 windows t=5..385; temp_mC 34,525 at t=5, 48,650 at t=345; throttled=0x00000000 on all 77).
+Q2.6 "e a t=345 saliva ancora" - MISLEADING. t=345 is the single peak reading (47,188 at t=330-340, 48,650 at t=345, 47,188 at t=350); the temperature then FELL:
+     45.7 C at t=355-370 and 44.8 C at t=375-385 (the demo ends about t=370, the tail is idle). What is true: the temperature rose through the demo and no steady state under
+     sustained load is shown. Suggested: "salita per tutta la demo, picco 48,7 C a t=345, poi 44,8 C nella coda inattiva; nessun regime stazionario misurato".
+Q2.7 "Senza boost: massimo 40,4 C in 905 s per la stessa immagine" - CONFIRMED (r0585_f_spooky.log: 181 windows to t=905, max 40,370 mC at t=895 and t=905; throttled 0 on all).
+Q2.8 "fino a 42,8 C su tre corse precedenti" - number CONFIRMED (42,805 mC at t=340), WORDING MISLEADING: the three captures (evidence/captures_sha256.txt) are R0584's F image
+     (465 s, max 36.5 C), R0585's F image (the same 905 s run already cited, max 40.4 C) and R0586's F image (390 s, max 42.8 C). The 42.8 C comes from R0586's image, a DIFFERENT
+     kernel (the failing prefetch-queue build), not the same image; and the "three" include the 40.4 C run itself. Placed right after "per la stessa immagine" it reads as the
+     same image. Say "fino a 42,8 C con l'immagine di R0586 (390 s)".
+Q2.9 "Dunque circa +6..8 C su una corsa di 6 minuti" - arithmetic CONFIRMED (48.7-42.8 = 5.9; 48.7-40.4 = 8.3) but the INFERENCE IS NOT SUPPORTED as the boost's effect; MISSING
+     CAVEAT: the runs started at different temperatures. First-window temp_mC: boost run 34,525; R0585 no-boost (same image) 24,784; R0584 24,297; R0586 31,116. The boost run
+     started about 9.7 C warmer than the same-image run it is compared with. Rise from the first window: boost +14.1 C to its peak at t=345; same image without boost +13.1 C by
+     t=340 (37.9 C) and +15.6 C by t=895; R0586 +11.7 C by t=340; R0584 +12.2 C. The closest pair in length and start (boost 385 s from 34.5 C vs R0586 390 s from 31.1 C) gives
+     peaks 48.7 vs 42.8 (+5.9) with a +3.4 C head start, i.e. about +2.4 C on the rise. So the captures cannot separate the boost's heat from the board's starting state; what
+     they support is "48,7 C massimo, throttled 0, in una corsa partita gia' calda (34,5 C)". The "+6..8 C" figure also appears in adr_amendments A1.3(a) and register row
+     R-ARM-BOOST-THERM ("+5.9 to +8.3 C") and should be corrected there too. (Temperature readings are quantised in steps of about 0.49 C.) Why the boost run started warm is
+     not on record [UNVERIFIABLE].
+Q2.10 Option a's three rows R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC - CONFIRMED (docs/gate1/register_row.txt; each has an owner and a trigger).
+RECOMMENDED (a): reasoned (the dependence and heat stay written with triggers). b is put fairly, if a little pointedly ("chi legge R0586 tra un anno non sa...") - acceptable.
+
+=====================================================================================================================================
+Q3 - THE SITTING
+=====================================================================================================================================
+Q3.1 "Hai scritto 'Seduta: Spooky regola L con l'immagine consegnata nuova'" - the sentence is CONFIRMED verbatim, but the ATTRIBUTION IS WRONG: he did not write it; it is the
+     last sentence of option a's description (written by the research session), which he CHOSE. Say "L'opzione che hai scelto diceva: '...'". This matters because the question
+     then weighs "la tua frase alla lettera".
+Q3.2 "stessi byte di kernel dell'immagine F di R0585 (sha256 d4d2844f...0b9d)" - CONFIRMED: kernel8-r0585-f-spooky-boost.img and kernel8-r0585-f-spooky.img both
+     d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d; both folders' SHA256SUMS check OK. (kernel8-r0585-shipped.img is 685a583b...a1a2, a different image,
+     as expected: the Workbench recipe.)
+Q3.3 "stesse righe di configurazione piu' arm_boost=1 dopo force_turbo=1 (diff: una riga in piu')" - CONFIRMED: the option lines of the boost folder's config.txt vs
+     kernel8-r0585-f-spooky's, vs kernel8-r0585-shipped's and vs the repository's src/hal/rpi4/config.txt differ only by kernel= and one added arm_boost=1 right after
+     force_turbo=1. (The boost folder's comment above the line is the research's Italian text, not the release's.)
+Q3.4 "77/77 regola L, throttled 0 in ogni finestra, margine peggiore +3105 us" - CONFIRMED by rule_l_reader.py: "77 windows; 0 fail rule L (0 on lead_min_us < -5000, 0 on ratio,
+     0 on throttled); ... 0 late fields in all / RULE L (restated) HOLDS"; minimum lead_min_us 3,105 at t=325. pmu cyc 8,962,846,143-9,009,278,730 (median 9.003e9).
+Q3.5 "immagine e suono normali" - CONFIRMED (his "a: Sì, normali").
+Q3.6 Not covered, bullet 1, "l'immagine consegnata (Workbench 1.3): non ha mai girato a 1,8 GHz" - CONFIRMED as far as the records go (no such capture found).
+Q3.7 Not covered, bullet 2, "non risulta se pad, tastiera o mouse fossero usati (il log dice solo 'usb err 0 lost 0')" - WRONG on what the log says. The boost capture records,
+     at 1.8 GHz: the enumeration of a hub (2109:3431), a Logitech receiver (046d:c542, boot-mouse interface), a pad (0079:181c, "named") and a keyboard (3151:4011), every
+     status line "usb: st=run dev=3 hub=1", mounts kb mnt=1, pt mnt=1, pd mnt=1, and the pad's reports polled through the whole run (pd rep=47,058 at t=385, ev=47,127, err 0,
+     lost 0). It also records that NOTHING WAS USED: kb rep=0 (no keyboard report), pt rep=0 (no pointer report), pd chg=0 (no pad state change) on every line (the R0585
+     no-boost capture reads the same pattern). No [BI] line. Correct text: "tastiera, mouse e pad erano collegati, enumerati e interrogati a 1,8 GHz (47.058 rapporti del pad),
+     ma nessun tasto, nessun movimento, nessun cambio del pad: l'input usato non e' provato". This strengthens the coverage (enumeration and polling are exercised) and keeps
+     the honest gap (input events).
+Q3.8 Not covered, bullet 3, "una sola corsa di 385 s, una sola scheda, una sola stanza, temperatura ancora in salita" - the first three CONFIRMED; "temperatura ancora in salita"
+     MISLEADING (see Q2.6: it fell to 44.8 C after the demo). "Nessun regime stazionario sotto carico" is the accurate gap.
+Q3.9 Not covered, bullet 4, "il file consegnato dalla release su una scheda: della corsa fatta e' uguale solo l'elenco delle opzioni" - CONFIRMED.
+Q3.10 Option a: "La prima prova su una scheda dell'immagine Workbench a 1,8 GHz sara' quella di R0586." - WRONG as R0586 stands. R0586's sitting rows (its
+     build_r0586_images.sh on branch r0586-gate0, lines 5-10 and 97-99, and his "a: Spooky + King's Quest I") are kernel8-r0586-f-spooky (Spooky, rule L) and kernel8-r0586-h-kq1
+     (King's Quest I, Oracle); its Workbench image kernel8-r0586-shipped is built as "the freeze's candidate, NOT a sitting row" ("non e' un avvio della seduta"). So no
+     Workbench run at 1.8 GHz is planned anywhere. What is true: R0586's F row will be the first rule L on the boosted machine from a release commit (an F image = the shipped
+     configuration with another diskette). The same wrong premise is in spec AB-5.1 ("A rule L on the shipped image at 1.8 GHz is not on record; R0586's board run is the
+     first"), the Release Document's Dependencies and register row R-ARM-BOOST-REV ("R0586's board run is the first").
+Q3.11 Option b "la tua frase alla lettera, col file vero della release" - MISLEADING. Q3 itself uses "l'immagine consegnata" for the shipped Workbench 1.3 image (bullet 1),
+     while option b runs an F image (kernel8-r0587-f-spooky), which is not that image. Option b is a faithful reading of "Spooky regola L" with the release's real config file,
+     not the literal "immagine consegnata". A literal reading would be the new shipped image itself, with Spooky Town loaded from the F12 menu (the shipped image carries the
+     menu); whether rule L can be read on such a run is not established here [UNVERIFIABLE]; the question should at least not call b "alla lettera".
+Q3.12 Option b "circa 6,5 minuti tuoi" - consistent with a 385 s run plus setup. "Copre l'ultimo punto, non gli altri tre" - CONFIRMED (it could also cover input use if the
+     sitting sheet asked him to press keys/move the mouse, which the question does not offer).
+RECOMMENDED (a): reasoned (same kernel bytes, same option lines, his "ridurre al minimo" rule, the Gate 4 script on the DELIVERED folder) - but its own justification includes the
+     wrong R0586 premise (Q3.10). Without it, under (a) no board run of the Workbench image at 1.8 GHz is planned at all; he should see that before choosing.
+
+=====================================================================================================================================
+Q4 - THE SPECIFICATION AS WRITTEN
+=====================================================================================================================================
+Q4.1 "Una riga arm_boost=1 dopo force_turbo=1 col suo commento, senza citazioni alla lettera (AB-1); nessuna riga di tensione o frequenza; intestazione aggiornata" - CONFIRMED
+     against specs/spec.md AB-1.1..AB-1.3 (see Q2.1: verbatim quotation is now possible, if the author wants it).
+Q4.2 "il ventiseiesimo" livello, copied by the two mutation runners (R0536, R0543) - CONFIRMED: tests/r0542_frozen_view.py:73 "TWENTY-FIFTH LAYER, the very first" is R0583's;
+     both runners' copy lists end with "releases/R0583_NEON_Paths/tests/host/declared" (mutate_smp_bar.sh:128, mutate_default_flip.sh:139).
+Q4.3 "check_config_r0581.sh, che oggi fallisce per qualunque altra riga (C4 e C5)" - PARTLY WRONG / imprecise. Run on a scratch copy: the tree's file PASSES; the file + arm_boost=1
+     alone FAILS ONLY C5 ("removed 2, added 19"; C4 PASS); the file + the line + a comment block + R0587's header sentence FAILS C4 and C5. So any added line fails C5; C4 fails
+     because R0587 itself rewrites the header sentence (AB-1.3). Suggested: "fallisce per qualunque altra riga (C5), e per la nuova frase d'intestazione (C4)".
+Q4.4 "toglie prima la modifica di R0587 con una patch fissata dal suo hash e poi esegue C1-C6 invariati" - CONFIRMED (spec AB-3.2, Gate 2 finding 2).
+Q4.5 "quattordici mutanti, riga intera ^arm_boost=1$, nessuna intestazione [sezione]" - CONFIRMED (spec T-AB1: fourteen numbered mutants; note (6), (13) and (14) each name two or
+     three variants, so the actual count of mutated files may exceed fourteen - harmless).
+Q4.6 "un lettore con --expect-boost che il Gate 4 di R0586 usera' (rifiuta un boost non onorato)" - CONFIRMED as the spec says (T-AB4). But a SPEC PREMISE under "ratifico come
+     scritta" is WRONG: T-AB4 says the 8.5e9 threshold "is the midpoint of the measured ranges 7.47-7.51e9 and 8.96-9.01e9, about 1e9 of margin each way". The midpoint is about
+     8.24e9 ((7.51+8.96)/2 = 8.235e9; of the medians 7.50 and 9.00, 8.25e9); 8.5e9 leaves about 0.99e9 below and only about 0.46e9 under the boosted minimum (8.96e9). Either
+     keep 8.5e9 and state the asymmetric margins, or use about 8.25e9. (Gate 2 finding 9 called it "the midpoint ... ~1e9 each way" too; that is where it came from.)
+Q4.7 "Nessun cambio al Riferimento Congelato, nessuna patch, nessun tag; l'immagine consegnata cambia solo nel config.txt" - CONFIRMED as specified (AB-2); the kernel's only
+     build-id use is main.c:4454 (H images), as Gate 0/2 say.
+Q4.8 "Rollback: cancellare la riga o arm_boost=0, senza ricostruire" - CONFIRMED (the docs: "To disable, set arm_boost=0"; config only).
+Q4.9 "R0586 si riallinea dopo e rifa' la sua seduta con la configurazione nuova" - CONFIRMED as the plan (Release Document Dependencies).
+OMISSIONS in Q4's summary (minor): the delivery script T-AB3 (build_r0587_images.sh with cmp against 685a583b), recut_declared_r0587.sh, and the one-line annotation of
+     ADR-0078 D7.2 / R-FLIP-DECL are in the spec but not in the question.
+RECOMMENDED (a): reasoned ("il minimo che tiene la verifica verde e il boost verificabile"); but ratifying "come scritta" would ratify the wrong midpoint (Q4.6) and the wrong
+     "R0586's board run is the first" sentence in AB-5.1 (Q3.10): fix the spec first.
+
+=====================================================================================================================================
+SUMMARY OF WHAT MUST CHANGE BEFORE HE SEES IT
+=====================================================================================================================================
+WRONG
+ 1. Q3 option a: "La prima prova ... dell'immagine Workbench a 1,8 GHz sara' quella di R0586" - R0586's Workbench image is "NOT a sitting row"; its rows are F Spooky and H KQ1.
+    Same premise in spec AB-5.1, the Release Document, R-ARM-BOOST-REV.
+ 2. Q3 USB bullet: the log does show the USB state - keyboard, mouse receiver and pad enumerated and polled at 1.8 GHz (pd rep 47,058), and no input used (kb rep 0, pt rep 0,
+    pd chg 0). Not "only usb err 0 lost 0".
+ 3. Q3: "Hai scritto" - the sentence is option a's text, which he chose, not his own words.
+ 4. Spec T-AB4 (ratified under Q4 a): 8.5e9 is not the midpoint (about 8.24e9); margins about 1.0e9 / 0.46e9, not 1e9 each way.
+MISLEADING / MISSING CAVEAT
+ 5. Q2 "+6..8 C": the boost run started 9.7 C warmer than the same-image run (34.5 vs 24.8 C); rises from start are similar (+14.1 vs +13.1 C by t=340-345); the boost's own heat is
+    not separable from these captures. Also in A1.3(a) and R-ARM-BOOST-THERM.
+ 6. Q2 "42,8 C su tre corse precedenti": from R0586's image (a different kernel); the three include the 40.4 C run.
+ 7. Q2/Q3 "a t=345 saliva ancora" / "temperatura ancora in salita": t=345 is the peak; 44.8 C in the idle tail.
+ 8. Q3 option b "la tua frase alla lettera": b is an F image, not the "immagine consegnata" Q3 itself defines as the Workbench image.
+ 9. Q4 "fallisce per qualunque altra riga (C4 e C5)": an added line fails C5 only; C4 fails because of R0587's own header sentence.
+10. Q1: ADR-0049 is the ADR of R0441, NOT SHIPPED; say so in option a. Also drop the quotation marks on "ultime risorse" (not D7's words).
+NEW INFORMATION FOR THE AUTHOR
+11. The vendor sentences ARE verifiable verbatim from the documentation's source (raspberrypi/documentation master, config_txt/common.adoc:43-51, overclocking.adoc:9 and :60;
+    overclocking.adoc last changed in 20d5b6f5, 2026-09-29). "Riassunta, non citata alla lettera" can become a pinned quotation if the author wishes; the force_turbo entry
+    also mentions "the warranty bit if over_voltage_* is also set".
+CONFIRMED (no change): every capture figure quoted (77/77, throttled 0, +3,105 us, 34.5-48.7 C, 40.4 C in 905 s, ~3 ms), both sha256 (d4d2844f... sat F = boost image;
+    685a583b... shipped), the one-line option diff, the twenty-sixth layer and the two runners, ADR-0095 free, D7's content, his quoted answers.

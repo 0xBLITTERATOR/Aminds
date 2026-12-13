@@ -47,6 +47,8 @@ out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/r
     #  CC-51; R0581's, R0582's and R0583's precedent): R0586's edit of main.c (the OFF size assertion at the measured 1,486,112, was 1,486,096, and its history line) is not under an option, so R0586
     #  is the latest layer (the TWENTY-SIXTH): its pinned declared patch (r0542_frozen_view.py's undo_r0586) comes off FIRST, zero fuzz, before R0583's and R0582's, so that (a) compares R0567's own
     #  blocks with B as before.]
+    # [R0586's merge of main, 2026-12-13 (R0587 merged first, 65bf8d65): R0586's layer is now the TWENTY-SEVENTH (R0587's, config.txt only, the twenty-sixth); still the first
+    #  to come off. R0587 does not touch main.c, so nothing here changes.]
     if [ "${f}" = src/hal/rpi4/main.c ]; then
         python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0586(".", sys.argv[2], open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" "${f}" \
             || { echo "BAD ${f}: R0586's declared patch is missing, differs from its pin or does not reverse-apply"; continue; }
