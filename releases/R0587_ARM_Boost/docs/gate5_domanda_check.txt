@@ -1,0 +1,71 @@
+R0587 freeze question - fresh check (2026-12-13)
+Checked: releases/R0587_ARM_Boost/docs/gate5_domanda.txt (worktree /home/francesco/aminds-build/r0587-gate0-wt, branch r0587-gate0, head 6df0a056)
+Nothing modified except this file.
+
+VERDICT: every figure in the question is correct. The premises hold, with three wording points and one omission worth fixing before it goes to him.
+
+FIGURES
+1. "verifica completa PASS alla seconda corsa" - CORRECT. /home/francesco/aminds-build/r0587-g3/verify.done: "rc=0 wall=5631s".
+   verify.log ends "[100%] Built target verify".
+2. "38.781 PASS" - CORRECT. grep -ac '\[PASS\]' verify.log = 38781. (verify_run1.log = 35123, rc 2, as the record says.)
+   verify.log has 415 '[FAIL]' substrings. I read the ones outside KILLED lines and all are expected:
+   T-AB2's two deliberate "B12 ... differs from the base" lines, the FP/SIMD broken-scan note, and R0535's synthetic-input note. No test failed.
+3. "5.631 s" - CORRECT: 5631 s, Italian thousands separator. Suggest adding "(circa 1 h 34 min)" so it cannot be read as five seconds.
+4. "il kernel consegnato e' identico byte per byte a quello di R0585" - CORRECT. I ran cmp myself:
+   images/out/kernel8-r0587-shipped/kernel8-r0587-shipped.img and /home/francesco/aminds-target-images/kernel8-r0585-shipped/kernel8-r0585-shipped.img
+   are identical. Both sha256 685a583b...c1a2, 1,164,028 bytes. The folder's SHA256SUMS checks OK (sha256sum -c).
+5. "cambia solo config.txt, con arm_boost=1" - CORRECT.
+   - Against the worktree's src/hal/rpi4/config.txt, the delivered config.txt differs by exactly two hunks:
+     an added Italian first comment line, and kernel=kernel8.img -> kernel=kernel8-r0587-shipped.img.
+   - grep -c '^arm_boost=1' = 1. No arm_freq or over_voltage line.
+   - Against kernel8-r0585-shipped's config.txt, the non-comment differences are kernel= and the added arm_boost=1, nothing else.
+   - sha256 f1e30de2...4316, as in the record.
+6. "regola L 77/77, CPU a 1,8 GHz" - CORRECT per check_boost_delivery_out.txt and gate4/reading.txt:
+   77 windows, 0 fail, throttled 0, median pmu cyc 9,002,728,599 per 5 s window (= 1.80 GHz; min 8.96e9, max 9.01e9), --expect-boost HOLDS.
+   Script result PASS.
+
+PREMISES
+7. "falso allarme di tempo noto" - SUBSTANTIALLY CORRECT, with a nuance.
+   - On the known list: r0542_bf_e2e is named as a known load/timing flake in SIMD_PATHS_MILESTONE_STATE.md
+     (R0579 line: "run 1 stopped at the known load flake r0542_bf_e2e"), in R0582's gate5_freeze.txt
+     ("The known flakes (R0536 T10/T11, R0541 T-WAKE-LAT, r0542_bf_e2e)") and in R0584's gate3_record.txt. It is not in CLAUDE.md.
+   - Nuance: the listed name is r0542_bf_e2e (test_cores_bf_e2e). Here it fired inside mutate_bf.sh's identity runs, which run the same test.
+     It is the same symptom: the cores schedule's "BF: 398 lines equal" where 399 is wanted.
+     mutate_bf.sh itself has never been listed by name.
+   - Reproduced on main without R0587: YES for the test, NOT for mutate_bf.sh.
+     - Raw files /home/francesco/aminds-build/tmp/r0587_bfbase/s1-s4.txt: 398 in s1-s3, 399 in s4, i.e. 3 of 4 failing on main fed1f654.
+     - R0587 tree, r0587_bfdbg/sota*.txt: 398 in 5 of 5.
+     - mutate_bf.sh run whole on main passed (rerun_bf_base.done rc=0).
+   - Departure from precedent: at R0579 the flake "passed alone twice". Here mutate_bf.sh run alone on the R0587 tree FAILED both times
+     (rerun_bf.log and rerun_bf_run2.log, identity-e2e). It passed only inside the full run 2.
+     That is not a sign R0587 caused it. The diff fed1f654..HEAD touches no source except src/hal/rpi4/config.txt, which no host binary reads.
+     But the question should not imply the usual "passed alone" evidence exists.
+   - Small record omission: gate3_record.txt says run 1 stopped on "identity-e2r". verify_run1.log shows two declared equivalents killed, identity-e2r AND Q2.
+8. "causato dal carico di R0586" - PLAUSIBLE, NOT STATED BY NAME IN THE EVIDENCE.
+   - flake_evidence.txt says "another release's refexport_new ran at ~80% CPU (outside the lock)".
+   - The only refexport_new built that afternoon is /home/francesco/aminds-build/r0586-g3/count3-build/refexport_new (13:05).
+     R0586's regress_ret2 was queued at 14:20 and took the lock at 15:51. So the attribution to R0586 is very likely right.
+   - Suggest either "di un'altra release (R0586)" or adding R0586 to flake_evidence.txt.
+   - Side point: R0586 ran a timing-sensitive job outside the shared .timing.lock. That is a process point for the coordinator, not for this question.
+9. Rollback "togliere la riga" - CORRECT on his board as it is today.
+   - Evidence: R0585's own Spooky sitting ran without the line at 1.5 GHz (the real capture fixture, median cyc 7,502,326,989).
+   - The Raspberry Pi docs quoted in config.txt (common.adoc:51) give "To disable, set arm_boost=0", and Q2 notes that Raspberry Pi OS sets it explicitly.
+     So the firmware default is 0 today, but a future firmware could change it.
+   - The config.txt comment itself says "delete this line or write arm_boost=0". Suggest the question say the same: "togliere la riga (o scrivere arm_boost=0)".
+10. Rollback "o tornare a kernel8-r0585-shipped" - CORRECT. /home/francesco/aminds-target-images/kernel8-r0585-shipped/ exists, with kernel 685a583b... and the R0585 config.txt (no arm_boost line).
+11. Option a's "stesso kernel, config.txt con il boost" and "R0586 si riallinea su R0587" - consistent with the record and the ratification.
+
+OMISSIONS THE OWNER NEEDS
+A. (main one) What is not covered, from his Q3 answer and spec AB-5.1. The question says nothing about it.
+   - Not covered: the delivered Workbench 1.3 image at 1.8 GHz, which no sitting shows, before or after the freeze; USB input actually used (keys, mouse); a session over 385 s; the release's own file on a card.
+   - He accepted these at Q3 ("Costo: Workbench a 1,8 GHz non lo vede nessuno"), but the freeze question should restate them in one clause.
+   - Also "Lo script del Gate 4 passa sulla tua prova boost" does not say that run was the Spooky Town F image (kernel8-r0585-f-spooky-boost), not the Workbench image being shipped.
+     Suggest: "sulla tua prova boost (Spooky, non Workbench)".
+B. Thermal: peak 48.7 C, from a warm start. It is in register row R-ARM-BOOST-THERM, so it is optional here.
+C. Optional: the freeze's own clean-clone verify of the merged head is still to come (the usual practice). Run 2 was in the Gate 3 build tree, reported -dirty.
+   The dirt was the uncommitted Gate 3 documents, which landed in 95ddae4e at 15:52 and touch only docs.
+
+SUGGESTED WORDING TWEAKS (Italian)
+- "... (38.781 PASS, 5.631 s, circa 1 h 34 min); la prima si era fermata su un falso allarme di tempo noto (r0542_bf_e2e), causato dal carico di un'altra release (R0586) e riprodotto anche su main senza R0587 (3 corse su 4)."
+- "Lo script del Gate 4 passa sulla tua prova boost di Spooky (regola L 77/77, CPU a 1,8 GHz). Come deciso al Q3, Workbench a 1,8 GHz, tasti e mouse, una sessione lunga e il file su scheda restano non provati."
+- "Rollback: togliere la riga (o scrivere arm_boost=0), o tornare a kernel8-r0585-shipped."
