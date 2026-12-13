@@ -1,0 +1,32 @@
+R0586, Gate 5: THE FREEZE QUESTION (draft, 2026-12-13, the coordinating session), before its fresh check (gate5_domanda_check.txt).
+
+Text I would send him (Italian), then one AskUserQuestion:
+
+La seconda seduta di R0586 e' passata su tutte e due le righe (docs/gate4/reading_2.txt):
+- Spooky a 1,8 GHz: regola L su 76 finestre su 76, nessuna negativa; finestra peggiore t=325 +2.984 us (nella prima seduta t=10 era -6.354 e t=120 -12.739 us);
+  boost attivo in tutte le finestre. Rispetto a R0585 con il boost la coda costa circa 0,3 ms di anticipo per finestra (mediana).
+- King's Quest I, Oracolo sulla scheda: PASS su 14.279 campi senza input (il minimo era 1.304; la regola nuova scatta al campo 869).
+
+Q "Freeze" - "R0586: congelo la coda di prefetch e la unisco in main?"
+  a: congela e unisci (Recommended)
+     Unione in main, verifica completa su un clone pulito, la dodicesima correzione del Riferimento con il tag frozen-reference-r0586 (come da tua ratifica),
+     la base di check_cck_structure.sh passa all'immagine F di R0586. L'immagine consegnata diventa kernel8-r0586-shipped (con il config.txt col boost);
+     il primo rollback diventa kernel8-r0587-shipped. Gate 5 su Sonnet.
+  b: non ancora, prima un'altra riga sulla scheda
+     Prima di congelare, una riga in piu' (per esempio Workbench 1.3 o RoboCop 3 sulla scheda), che il piano della seduta non chiedeva.
+
+Facts to check (sources):
+- reading_2.txt and its evidence rule_l_r0586_f_spooky_2.txt, board_compare_r0586_h_kq1_2.txt (this folder, gate4/)
+- first sitting figures: gate4/reading.txt
+- the tag and the twelfth patch: gate1/risposte_ratifica.txt (his "a: accetto, dodicesima patch (Recommended)")
+- the check_cck base moving at freeze: gate3/run_sheet_it.txt row 1 ("Se tiene, la base ... si sposta all'immagine F di R0586 al freeze")
+- the shipped image: gate3_record.txt sec. 40 (kernel8-r0586-shipped b1b5ad56...), CLAUDE.md item 1 on main (kernel8-r0587-shipped is the shipped image now)
+- Gate Model Policy for Gate 5 of an escalated release: docs/guides/CONCURRENT_RELEASE_PROTOCOL.md on main
+- the run sheet's list of what the sitting does not cover (RoboCop 3, Workbench 1.3 decided on the PC)
+
+CORRECTIONS AFTER THE CHECK (gate5_domanda_check.txt), applied to the text put to him:
+- "0,3 ms" -> "circa 0,3 ms in mediana, fino a circa 1 ms nella finestra peggiore" (median -311, min -1015 us; lower in 75 of 76 common windows).
+- The text says the first sitting was at 1,5 GHz and that the pass is on the boosted machine (R-ARM-BOOST-REV): an older Pi that ignores arm_boost would run this patch at 1,5 GHz, not measured, probably below rule L.
+- Option a names: RoboCop 3, Workbench 1.3 and the other 35 titles decided on the PC only; the shipped image (Workbench 1.3) not sat at 1,8 GHz with this patch; the register rows with R-AE-PREFETCH open; the rule a convention from the emulators under his §6.4 waiver, made permanent in the Reference by the freeze.
+- Option b says it costs another sitting and is a legitimate choice.
+- Not taken: the check's line "the shipped image has the same kernel bytes as the sat F image" is wrong (F 7b46b9dd... carries Spooky; shipped b1b5ad56... is the Workbench image); not used in the text.
