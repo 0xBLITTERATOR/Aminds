@@ -142,6 +142,18 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
     am_status_t status;
     uint16_t opcode;
     size_t i;
+    /* R0586 (CC-51): the queue mirror's locals, as execute's */
+    uint32_t pq_p;
+    uint32_t pq_pc0;
+    uint16_t pq_w0;
+    uint16_t pq_w1;
+    uint8_t pq_v0;
+    uint8_t pq_hit;
+    uint8_t pq_cls;
+    uint8_t pq_kind;
+    uint8_t pq_snap = 0u;
+    uint16_t pq_a = 0u;
+    uint16_t pq_b = 0u;
 
     if (cpu == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -169,16 +181,98 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
      * the fetch-ahead bus cycle is issued at the tail (below). This
      * reference must track execute byte-for-byte or the identity test is
      * testing the wrong thing. */
-    status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
-    if (status != AM_OK) {
-        cpu->trace_pending = 0u;
-        return status; /* cpu untouched */
+    /* R0586 (ADR-0035 A1, CC-51): amended where it lives - was the fresh read alone. The mirror tracks execute's prefetch queue: the
+     * held opcode when the queue holds one for this pc, the dispatch snapshot, the step mark, and the queue after the step (spec
+     * section 4). The class is computed here by pq_classify on the row the linear scan finds - never read from g_pq_class, by the
+     * same discipline that keeps this file away from g_dispatch_index - so the identity below still compares every byte of am_cpu_t. */
+    pq_p = cpu->pc;
+    pq_pc0 = cpu->pq_pc;
+    pq_w0 = cpu->pq_w[0];
+    pq_w1 = cpu->pq_w[1];
+    pq_v0 = cpu->pq_valid;
+    pq_hit = (pq_pc0 == pq_p) ? (uint8_t)(pq_v0 & (AM_CPU_PQ_W0 | AM_CPU_PQ_W1)) : 0u;
+    if ((pq_hit & AM_CPU_PQ_W0) != 0u) {
+        opcode = pq_w0;
+    } else {
+        status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
+        if (status != AM_OK) {
+            cpu->trace_pending = 0u;
+            return status; /* cpu untouched */
+        }
     }
 
     for (i = 0; i < sizeof(k_opcode_table) / sizeof(k_opcode_table[0]); i++) {
         if ((uint16_t)(opcode & k_opcode_table[i].mask) == k_opcode_table[i].match) {
             cpu->cur_opcode = opcode;
+            pq_cls = pq_classify(opcode);
+            pq_kind = (uint8_t)(pq_cls & 0x0Fu);
+            if (pq_kind == PQ_BEFORE || pq_kind == PQ_AFTER || pq_kind == PQ_BETWEEN) {
+                uint32_t len = (uint32_t)(pq_cls >> 4);
+
+                if (len == 2u && (pq_hit & AM_CPU_PQ_W1) != 0u) {
+                    pq_a = pq_w1;
+                    pq_snap = AM_CPU_PQ_W0;
+                } else if (pq_peek(memory, pq_p + len, &pq_a)) {
+                    pq_snap = AM_CPU_PQ_W0;
+                }
+                if (pq_kind != PQ_AFTER && pq_peek(memory, pq_p + len + 2u, &pq_b)) {
+                    pq_snap = (uint8_t)(pq_snap | AM_CPU_PQ_W1);
+                }
+            }
+            cpu->pq_valid = (uint8_t)(AM_CPU_PQ_STEP | (pq_hit & AM_CPU_PQ_W1));
             status = k_opcode_table[i].handler(cpu, memory, opcode);
+            if (status != AM_OK) {
+                cpu->pq_pc = pq_pc0;
+                cpu->pq_w[0] = pq_w0;
+                cpu->pq_w[1] = pq_w1;
+                cpu->pq_valid = pq_v0;
+            } else if ((cpu->pq_valid & AM_CPU_PQ_STEP) == 0u) {
+                cpu->pq_valid = (uint8_t)(cpu->pq_valid & (AM_CPU_PQ_W0 | AM_CPU_PQ_W1));
+            } else if (cpu->stopped != 0) {
+                cpu->pq_valid = pq_v0;
+            } else if (pq_kind == PQ_FLOW) {
+                cpu->pq_valid = 0u;
+            } else {
+                uint32_t np = cpu->pc;
+                uint16_t nw0 = 0u;
+                uint16_t nw1 = 0u;
+                uint8_t nv = 0u;
+
+                if (pq_kind == PQ_BEFORE) {
+                    nw0 = pq_a;
+                    nw1 = pq_b;
+                    nv = pq_snap;
+                } else if (pq_kind == PQ_AFTER) {
+                    nw0 = pq_a;
+                    nv = (uint8_t)(pq_snap & AM_CPU_PQ_W0);
+                    if (pq_peek(memory, np + 2u, &nw1)) {
+                        nv = (uint8_t)(nv | AM_CPU_PQ_W1);
+                    }
+                } else if (pq_kind == PQ_BETWEEN) {
+                    nw0 = pq_a;
+                    nv = (uint8_t)(pq_snap & AM_CPU_PQ_W0);
+                    if (((read_address_register(cpu, (uint8_t)((opcode >> 9) & 7u)) ^ (np + 2u)) & 0x00FFFFFFu) == 0u) {
+                        nw1 = pq_b;
+                        nv = (uint8_t)(nv | (pq_snap & AM_CPU_PQ_W1));
+                    } else if (pq_peek(memory, np + 2u, &nw1)) {
+                        nv = (uint8_t)(nv | AM_CPU_PQ_W1);
+                    }
+                } else {
+                    if (pq_kind == PQ_PLAIN && np - pq_p == 2u && (pq_hit & AM_CPU_PQ_W1) != 0u) {
+                        nw0 = pq_w1;
+                        nv = AM_CPU_PQ_W0;
+                    } else if (pq_peek(memory, np, &nw0)) {
+                        nv = AM_CPU_PQ_W0;
+                    }
+                    if (pq_peek(memory, np + 2u, &nw1)) {
+                        nv = (uint8_t)(nv | AM_CPU_PQ_W1);
+                    }
+                }
+                cpu->pq_pc = np;
+                cpu->pq_w[0] = nw0;
+                cpu->pq_w[1] = nw1;
+                cpu->pq_valid = nv;
+            }
             if (status == AM_OK && k_opcode_table[i].publishes_timing == 0u) {
                 timing_publish(cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u);
             }

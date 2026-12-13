@@ -1,0 +1,77 @@
+R0586 Gate 3 - HIS ANSWERS AFTER THE D13(i) STOP (2026-12-12)
+
+Drafted in domande_stop.txt, checked in domande_stop_check.txt (fixes applied: Text 4 does not cover check (1), so option a EXTENDS it and is
+ratified by this answer; "349 controlli del test della coda"; the old CPU tests show no regression, not that the queue works; sizes in MB
+decimal; option b's cost restated; plain words for queue, goldens, CIA).
+
+The questions, as put (AskUserQuestion):
+
+"Guardia" - "R0586: il Gate 3 si è fermato su una regola di un ADR esistente (ADR-0015 D13(i)): nel codice della CPU non deve esserci nessuna lettura diretta della memoria che salti i tempi del bus, e uno script di controllo lo verifica. La coda (le due parole lette in anticipo), per sapere se un indirizzo è RAM o ROM (dove leggere in anticipo non ha effetti) oppure un registro dei chip o dei CIA (dove li avrebbe), usa proprio una di quelle letture, solo per sapere se riesce, senza usarne il valore; per i registri la lettura rifiuta subito, senza effetti. La specifica ratificata chiede questo controllo ma non dice come farlo. Finora: i 349 controlli del test della coda passano, le golden (le uscite di riferimento) sono invariate 12 su 12, e i vecchi test della CPU danno gli stessi risultati di prima (prova che non si è rotto niente, non che la coda funzioni). Cosa faccio?"
+  "a: permetto quella sola chiamata (Recommended)" - Lo script di controllo accetta esattamente quella riga e la nota all'ADR viene estesa per dirlo (estensione da ratificare con questa risposta). Il codice della macchina non cambia, le misure fatte restano valide; la regola ha un'eccezione dichiarata.
+  "b: nuova funzione della memoria" - Una funzione nuova che risponde solo "è RAM o ROM?", nei due codici (macchina e Riferimento): stesso comportamento, patch più grande e una funzione pubblica in più; golden e controlli da rieseguire (non da cambiare).
+  "c: intervalli dentro la CPU" - La CPU conosce da sola gli intervalli degli indirizzi: una seconda copia della mappa della memoria. Sconsigliata.
+  HIS ANSWER: "a: permetto quella sola chiamata (Recommended)"
+
+"Vettori" - "R0586: alla ratifica hai scelto "a: scarica le forme che scrivono (Recommended)": 73 file, circa 84 MB. Per completare un confronto l'agente ha scaricato anche gli altri 54 file dell'insieme (circa 54 MB) senza chiedere: non andava fatto. Sono fuori dal repository e letti solo con un nostro programma, niente è stato eseguito. Il confronto fatto con l'insieme completo dice che la CPU nuova dà gli stessi risultati di prima. Cosa ne faccio?"
+  "a: li cancello (Recommended)" - Tengo solo i 73 file che avevi scelto; il risultato del confronto resta scritto nel verbale. Se servisse ripeterlo (per esempio con la b alla domanda Guardia), te lo richiedo.
+  "b: li tengo" - Restano fuori dal repository fino alla fine di R0586.
+  HIS ANSWER: "a: li cancello (Recommended)"
+
+DONE (orchestrator, 2026-12-12): the 54 files not in vectors_provenance.txt's 73 deleted one by one by explicit path (list below); the
+200 MB flattened stream /home/francesco/aminds-build/tmp/r0586_all.flat (made from all 127) deleted. /home/francesco/aminds-build/r0586-vectors/v1
+now holds the 73 files (80 MiB). The full-corpus comparison result stays recorded in gate3_record.txt.
+Deleted:
+/home/francesco/aminds-build/r0586-vectors/v1/ADDA.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ADDA.w.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ASL.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ASL.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ASR.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ASR.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/BTST.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/Bcc.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/CMP.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/CMP.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/CMP.w.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/CMPA.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/CMPA.w.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/DBcc.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/DIVS.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/DIVU.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/EXG.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/EXT.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/EXT.w.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/JMP.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/LEA.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/LSL.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/LSL.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/LSR.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/LSR.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/MOVE.q.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/MOVEA.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/MOVEA.w.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/MOVEfromUSP.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/MOVEtoUSP.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/MULS.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/MULU.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/NOP.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/RESET.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ROL.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ROL.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ROR.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ROR.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ROXL.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ROXL.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ROXR.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/ROXR.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/RTE.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/RTR.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/RTS.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/STOP.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/SUBA.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/SUBA.w.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/SWAP.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/TRAPV.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/TST.b.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/TST.l.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/TST.w.json.bin
+/home/francesco/aminds-build/r0586-vectors/v1/UNLINK.json.bin

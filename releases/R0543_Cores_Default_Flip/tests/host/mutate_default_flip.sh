@@ -140,7 +140,13 @@ def fresh():
               # [Amended by ADR-0049 Amendment A1 (R0587), RATIFIED by Francesco 2026-12-13 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0587 Gate 3, 2026-12-13 (specs/spec.md AB-3.1, Gate 2 finding 1): the
               #  twenty-sixth layer's declared directory is copied too (the frozen view takes R0587's config.txt patch off first; without it the unmutated copy fails check_smp_barrier.sh B12 and the
               #  runner stops). Nothing else changes.]
-              "releases/R0587_ARM_Boost/tests/host/declared"):
+              "releases/R0587_ARM_Boost/tests/host/declared",
+              # [R0586's merge of main, 2026-12-13 (R0587 frozen and merged first, 65bf8d65): R0587's layer (config.txt) is the twenty-sixth; R0586's below becomes the
+              #  TWENTY-SEVENTH. Both directories are copied; the two patch disjoint files, so their order changes no byte. Nothing else changes.]
+              # [Amended by ADR-0035 Amendment A1 (R0586), RATIFIED by Francesco 2026-12-12 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0586 Gate 3, 2026-12-12 (CC-51): the
+              #  twenty-sixth layer's declared directory is copied too (the frozen view takes R0586's main.c and mmu.h patches off first; without it the unmutated copy fails
+              #  check_smp_barrier.sh B11 and B12). Found by R0586 Gate 3's full host ctest (R0543's runner stopped on the unmutated copy). Nothing else changes.]
+              "releases/R0586_CPU_Prefetch_Queue/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))
@@ -246,12 +252,14 @@ mk("CD3-token", [("cd", "CD3")], lambda: edit(CMK, 'string(APPEND _img_cfg " smp
 mk("CD3-AM_CORES", [("cd", "CD3")], lambda: edit(CMK, "    add_compile_definitions(AM_CORES=1)\n", "    # MUTANT add_compile_definitions(AM_CORES=1)\n"), "the option's definition (AM_CORES) not applied", cd="CD3")
 # [Amended by ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24; spec 9.1: the bound gains its XD term (0 for every default image), so the two anchors
 #  below read the restated line; each mutant still changes what it changed. Found by R0571 Gate 3's pre-scan (the runner stopped at the anchor).]
-mk("CD4-script", [("cd", "CD4")], lambda: edit(CHK, "BSS_MAX=$(( 8388608 + GM_SIZE - 1486096 + XD_SIZE ))", "BSS_MAX=$(( 8388608 + GM_SIZE - 1486097 + XD_SIZE ))"), "the script's constant 1486080 changed (R0563 A3: was 1486096; R0563 A2: was 1486048; R0559: was 1486032)", cd="CD4")
+# [R0586 (ADR-0035 A1, RATIFIED 2026-12-12): the OFF constant moved 1486096 -> 1486112 (am_cpu_t 100 -> 112); the CD4-script and CD6-growth-dropped
+#  anchors read the restated line (R0586: was 1486096 and 1486097); each mutant still changes what it changed.]
+mk("CD4-script", [("cd", "CD4")], lambda: edit(CHK, "BSS_MAX=$(( 8388608 + GM_SIZE - 1486112 + XD_SIZE ))", "BSS_MAX=$(( 8388608 + GM_SIZE - 1486113 + XD_SIZE ))"), "the script's constant 1486080 changed (R0563 A3: was 1486096; R0563 A2: was 1486048; R0559: was 1486032)", cd="CD4")
 mk("CD4-main", [("cd", "CD4")], lambda: edit("src/hal/rpi4/main.c", "sizeof(am_machine_t) == 5060736u", "sizeof(am_machine_t) == 5060737u"), "main.c's 5060736u changed", cd="CD4")
 mk("CD5-registration", [("cd", "CD5")], lambda: edit("CMakeLists.txt", "add_test(NAME cores_default_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh)\n", ""), "the registration deleted", cd="CD5")
 mk("CD6-old-rule", [("cd", "CD6")], lambda: edit(CHK, 'if [ "${BSS_SIZE}" -ge "${BSS_MIN}" ] && [ "${BSS_SIZE}" -lt "${BSS_MAX}" ]; then', 'if [ "${BSS_SIZE}" -ge 1400000 ] && [ "${BSS_SIZE}" -lt 8388608 ]; then'),
    "the old fixed rule restored (C fails)", cd="CD6", pre=True)
-mk("CD6-growth-dropped", [("cd", "CD6")], lambda: edit(CHK, "BSS_MAX=$(( 8388608 + GM_SIZE - 1486096 + XD_SIZE ))", "BSS_MAX=$(( 8388608 + XD_SIZE ))"), "the bound's growth term dropped", cd="CD6", pre=True)
+mk("CD6-growth-dropped", [("cd", "CD6")], lambda: edit(CHK, "BSS_MAX=$(( 8388608 + GM_SIZE - 1486112 + XD_SIZE ))", "BSS_MAX=$(( 8388608 + XD_SIZE ))"), "the bound's growth term dropped", cd="CD6", pre=True)
 mk("CD6-lookup-dropped", [("cd", "CD6")], lambda: edit(CHK, "GM_SIZE=$(\"${NM}\" -S \"${ELF}\" 2>/dev/null | awk '$4 ~ /^g_machine(\\.|$)/ { print $2; exit }')", "GM_SIZE=5f0000"),
    "the symbol lookup dropped (g_machine's size fixed)", cd="CD6", pre=True)
 NEWOPT = '\noption(AMINDS_NEWTHING "a new configuration input nobody classified" OFF)\n'

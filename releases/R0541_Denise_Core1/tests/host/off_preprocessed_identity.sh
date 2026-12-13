@@ -198,9 +198,22 @@ done
 # declared. Was: 09558f1d plus R0549's ... R0583's and R0584's declared hunks.]
 R0585_DECL="${ROOT}/releases/R0585_Copper_Skip_Halt/tests/host/declared/src__machine__am_chipset.c.patch"
 ( cd "${X}/base" && git apply "${R0585_DECL}" ) || { echo "  [FAIL] R0585's declared hunk does not apply to ${BASE}"; exit 1; }
+# [R0586 (ADR-0035 A1, CC-51, RATIFIED by Francesco 2026-12-12, "a: ratifico (Recommended)"; JSR as WinUAE, "a: passo a WinUAE (Recommended)"): the 68000's two held words in
+# src/machine/am_cpu.c, the three members in include/aminds/am_cpu.h and their hash line in src/machine/am_machine.c's line_barrier are always on, so the three files preprocess differently
+# with AM_CORES undefined. Amended where it lives: R0586's declared hunks (releases/R0586_CPU_Prefetch_Queue/tests/host/declared/, cut by recut_declared_r0586.sh against 09558f1d's text
+# plus every earlier declared hunk, R0585's included), applied strictly last - every other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d
+# plus R0549's ... R0584's and R0585's declared hunks.]
+# [R0586's return to Gate 3 (releases/R0586_CPU_Prefetch_Queue/docs/gate3_record.txt section 30): src/machine/am_memory.c joins R0586's layer - the even-address
+# storage fast paths of am_memory_storage_read16 and am_memory_prefetch_read16 (the queue's peeks; no behaviour change), cut by the same script. Was the three files above.]
+for R0586_DECL in "${ROOT}"/releases/R0586_CPU_Prefetch_Queue/tests/host/declared/include__aminds__am_cpu.h.patch \
+                  "${ROOT}"/releases/R0586_CPU_Prefetch_Queue/tests/host/declared/src__machine__am_cpu.c.patch \
+                  "${ROOT}"/releases/R0586_CPU_Prefetch_Queue/tests/host/declared/src__machine__am_machine.c.patch \
+                  "${ROOT}"/releases/R0586_CPU_Prefetch_Queue/tests/host/declared/src__machine__am_memory.c.patch; do
+    ( cd "${X}/base" && git apply "${R0586_DECL}" ) || { echo "  [FAIL] R0586's declared hunk ${R0586_DECL##*/} does not apply to ${BASE}"; exit 1; }
+done
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's, R0565's, R0580's, R0561's, R0583's, R0584's and R0585's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's, R0565's, R0580's, R0561's, R0583's, R0584's, R0585's and R0586's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

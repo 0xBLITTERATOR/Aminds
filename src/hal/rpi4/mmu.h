@@ -38,6 +38,10 @@
  * (96 -> 100); the OFF machine is 1,486,096 bytes (+16), the cores machine is unchanged at 5,060,736 (am_cia_t's two new fields sit in its
  * padding), the compiler's figures. .bss grows by 16 bytes in a non-cores image and does not move in a cores image; no mapped region's
  * boundary depends on either.]
+ * [Annotated by R0586 (ADR-0035 Amendment A1, CC-51), RATIFIED by Francesco 2026-12-12: am_cpu_t gains pq_pc, pq_w[2] and pq_valid
+ * (100 -> 112); the OFF machine is 1,486,112 bytes (+16), the cores machine is unchanged at 5,060,736 and the XD machines at 1,524,720
+ * and 5,099,392 (the bytes fall in their padding), the compiler's figures. .bss grows by 16 bytes in a non-cores image and does not move in
+ * a cores image; no mapped region's boundary depends on either.]
  * am_machine_t is 1,486,032 bytes since R0532 (ADR-0072 A2.D1: Denise's line buffers and the row ring's arrays 16-byte aligned,
  * +24) - it was 1,486,008 bytes since R0528 (ADR-0072: the presentation log
  * pointer in am_bus_t and Denise's RESET latch and row flag, +24) - it was

@@ -18,6 +18,8 @@
 #  corrections (R0584: was nine) and the one "base + patches == file" fact applies R0584_games_campaign_corrections.patch (am_drive.c only: --include) after R0531's]
 # [R0585 (ADR-0027 A2, CC-50; the eleventh correction, RATIFIED by Francesco 2026-12-10): amended where it lives - the guard now counts eleven
 #  corrections (R0585: was ten); R0585's patch touches am_chipset.c only, so the one am_drive.c fact is unchanged]
+# [R0586 (ADR-0035 A1, CC-51; the twelfth correction, RATIFIED by Francesco 2026-12-12): amended where it lives - the guard now counts twelve
+#  corrections (R0586: was eleven) and R0586's patch touches am_cpu.c and am_cpu.h only, so the one am_drive.c fact is unchanged]
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 cd "$ROOT" || exit 2
@@ -43,7 +45,7 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # [R0557 / ADR-0028 Amendment A1 (Francesco 2026-11-10): a sixth correction (R0557_sprite_control_line.patch) changes am_chipset.c after R0556's; amended where it lives. The count reads six, and the "base + patches" fact below (where there is one) applies the sixth too. Was: "plus 5 correction".]
 # [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
 # after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
-grep -q "plus 11 correction" "$S/pristine.log" && ok "the guard counted eleven corrections (R0585: was ten; R0584: was nine; R0580: was eight; R0565: was seven; R0563: was six; R0557: was five; R0556: was four; R0551: was three; R0549: was two)" || bad "the guard did not report eleven corrections"
+grep -q "plus 12 correction" "$S/pristine.log" && ok "the guard counted twelve corrections (R0586: was eleven; R0585: was ten; R0584: was nine; R0580: was eight; R0565: was seven; R0563: was six; R0557: was five; R0556: was four; R0551: was three; R0549: was two)" || bad "the guard did not report twelve corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"

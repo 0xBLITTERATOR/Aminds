@@ -17,6 +17,96 @@
  */
 static void dispatch_index_build(void);
 
+/*
+ * R0586 (ADR-0035 Amendment A1, CC-51; releases/R0586_CPU_Prefetch_Queue/specs/spec.md sections 2-5) - THE HELD WORDS.
+ *
+ * The 68000 holds two words ahead of the program counter; a word is read once, when it enters the queue, and a later write to its
+ * address does not change it. cpu->pq_w[0] is the word at cpu->pq_pc (the next opcode), cpu->pq_w[1] the word at pq_pc + 2 (its first
+ * extension word); pq_valid bits 0 and 1 say which is held. Which word an instruction's own memory write can still reach is the
+ * per-form order of specs/order_table.md (a declared convention from vAmiga 7ae95310 and WinUAE 975a167c, under his Manifest 6.4
+ * waiver; HYPOTHESIS GRADE, not a finding that the hardware does this). No bus cycle is added or moved: the held words are read through
+ * the same untimed, overlay-aware accessor the opcode read used before R0586, and the tail bus read of ADR-0035 level 1 is unchanged.
+ *
+ * AM_CPU_PQ_STEP is set in pq_valid by the dispatcher for the duration of a handler: an invalidating event inside the step (an
+ * exception primitive's success, a taken Bcc) writes pq_valid = 0, which clears it, so the tail knows the step did not end
+ * sequentially without comparing the new pc with P + L (spec section 4: a TRAP whose vector is P + L, or a branch to the sequential
+ * address, would look sequential). AM_CPU_PQ_SET is a JSR's commit: the handler wrote the queue itself. Neither mark outlives the call.
+ */
+#define AM_CPU_PQ_W0    0x01u   /* pq_w[0] held */
+#define AM_CPU_PQ_W1    0x02u   /* pq_w[1] held */
+#define AM_CPU_PQ_SET   0x40u   /* this step's handler wrote the queue (JSR) */
+#define AM_CPU_PQ_STEP  0x80u   /* inside a step, nothing has invalidated the queue yet */
+
+/* A held word is read only where the address resolves to a storage class (chip RAM, slow RAM, ROM): the untimed accessor is not free of
+ * side effects for a custom register or a CIA (spec section 2, Gate 2 change 7). The class is the untimed storage word read's own
+ * acceptance, its STATUS only, its value never used (the map's one spelling, am_memory.c's window table; the overlay maps storage to
+ * storage, so the class does not depend on it): the one storage call ADR-0015 D13(i) allows in this file, by ADR-0035 A1's Text 4 as
+ * extended 2026-12-12 (his "a: permetto quella sola chiamata (Recommended)"; tests/check_bus_discipline.sh check (1) pins this function
+ * whole). The VALUE is am_memory_prefetch_read16's, overlay-aware, the accessor the opcode consume used before R0586. Odd: nothing held. */
+static int pq_peek(const am_memory_t *memory, uint32_t address, uint16_t *out_word)
+{
+    uint16_t unused;
+
+    if ((address & 1u) != 0u || am_memory_storage_read16(memory, address, &unused) != AM_OK) {
+        return 0;
+    }
+    return am_memory_prefetch_read16(memory, address, out_word) == AM_OK;
+}
+
+/* THE EXTENSION-WORD-1 FUNNEL (spec section 5, shape F1, Gate 2's choice). Every inline extension read of the instruction streams calls
+ * one of these instead of am_memory_read16/32. The bus read happens exactly as before (same accessor, same address, same slot, same
+ * status); only the returned VALUE of the word at P + 2 is replaced by the held pq_w[1], by a run-time address test. For a 32-bit read
+ * the held word is the HIGH half. While no word is held for P + 2 these are the identity.
+ * always_inline (R0586's return to Gate 3, docs/gate3_record.txt sections 29-30): with plain `static inline`, the board's LTO link inlined
+ * am_memory_read16's body INTO the funnel and the funnel into ~550 handlers; that spent the inliner's unit-growth budget and pushed the
+ * window-table loop (resolve_cycle), timed_byte_read and path_word_read out of line on every memory access (Spooky +9.4 % under LTO).
+ * Inlined into the handler first, each site keeps the base's own call to am_memory_read16/32 plus the address test, and LTO decides
+ * those calls exactly as it did before R0586 (1060 calls, the base's 1062 less two). A compilation attribute: no behaviour changes. */
+static inline __attribute__((always_inline)) am_status_t ext_read16(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint16_t *out_value)
+{
+    am_status_t status = am_memory_read16(memory, address, out_value);
+
+    if (status == AM_OK && (cpu->pq_valid & AM_CPU_PQ_W1) != 0u && address == cpu->pq_pc + 2u) {
+        *out_value = cpu->pq_w[1];
+    }
+    return status;
+}
+
+static inline __attribute__((always_inline)) am_status_t ext_read32(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint32_t *out_value)
+{
+    am_status_t status = am_memory_read32(memory, address, out_value);
+
+    if (status == AM_OK && (cpu->pq_valid & AM_CPU_PQ_W1) != 0u && address == cpu->pq_pc + 2u) {
+        *out_value = ((uint32_t)cpu->pq_w[1] << 16) | (*out_value & 0x0000FFFFu);
+    }
+    return status;
+}
+
+/* JSR (spec section 4, the JSR row; his "a: passo a WinUAE (Recommended)", docs/gate3/risposta_jsr.txt; WinUAE i_JSR G:7545 before
+ * G:7568-7574; the MAME-derived vectors, 1341 of 1341): the target's FIRST word is read into the queue BEFORE the return-address push
+ * (each handler calls pq_peek once its target is known, before its first write), and held: a push over it does not change what executes.
+ * The second word is read on demand at its extension-word-1 consume, after the push. Nothing from before the JSR is kept. Called in the
+ * handler's commit block only. */
+static inline void pq_jsr_commit(am_cpu_t *cpu, uint32_t target, int held, uint16_t first)
+{
+    cpu->pq_pc = target;
+    cpu->pq_w[0] = held ? first : 0u;
+    cpu->pq_w[1] = 0u;
+    cpu->pq_valid = (uint8_t)(AM_CPU_PQ_SET | (held ? AM_CPU_PQ_W0 : 0u));
+}
+
+/* STOP's immediate (ADR-0035 X-C1: read with no bus cycle) is extension word 1 like any other (spec section 4, the STOP row).
+ * always_inline as the two above. */
+static inline __attribute__((always_inline)) am_status_t ext_prefetch_read16(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint16_t *out_value)
+{
+    am_status_t status = am_memory_prefetch_read16(memory, address, out_value);
+
+    if (status == AM_OK && (cpu->pq_valid & AM_CPU_PQ_W1) != 0u && address == cpu->pq_pc + 2u) {
+        *out_value = cpu->pq_w[1];
+    }
+    return status;
+}
+
 am_status_t am_cpu_init(am_cpu_t *cpu)
 {
     if (cpu == NULL) {
@@ -1875,6 +1965,7 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, am_memory_t *memory)
      * memset covers both. */
     cpu->cur_opcode = 0u;
     cpu->trace_pending = 0u;
+    cpu->pq_valid = 0u;   /* R0586 (ADR-0035 A1, CC-51; ADR-0035 D3's vector fetch untouched): nothing held after a reset */
     /* R0326: the field belongs to the commit block, so the failure
      * paths above still leave cpu completely untouched. Cleared, not
      * published: the RESET SEQUENCE's own documented cost (Table 8-14,
@@ -1939,6 +2030,12 @@ am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t v
     if (vector_number == 4u || vector_number == 8u || vector_number == 10u || vector_number == 11u) {
         cpu->trace_pending = 0u;
     }
+    /* R0586 (ADR-0035 A1, CC-51; spec section 4, the exception-entry row): an exception entry discards the held words - the handler's
+     * two words are read fresh, on demand, at its dispatch. On the success path only (a failed entry leaves the queue as it was).
+     * This one line also covers the interrupt entry (am_cpu_request_autovector_interrupt) and the trace entry (am_cpu_take_trace),
+     * which compose this primitive; inside a step it clears AM_CPU_PQ_STEP, so the tail adds nothing (a TRAP whose vector is P + L
+     * does not look sequential). */
+    cpu->pq_valid = 0u;
     return AM_OK;
 }
 
@@ -2152,6 +2249,9 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
      * wrapper or call-site edit at all. */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION,
                         &k_timing_address_error_entry);
+    /* R0586 (ADR-0035 A1, CC-51): the Group 0 entry discards the held words, as every exception entry (am_cpu_raise_exception above);
+     * the frame's IR field and the faulting refill stay R-AE-IR / R-AE-PREFETCH (out of R0586). */
+    cpu->pq_valid = 0u;
     /* R0565 (ADR-0087 D2): an instruction aborted by an address error is not
      * traced (UM 6.3.8) - every caller: the data wrappers and the odd-pc
      * fetch check (whose trace D8 has already dropped). On success only. */
@@ -2948,7 +3048,7 @@ static am_status_t handle_clr_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -2993,7 +3093,7 @@ static am_status_t handle_clr_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3043,7 +3143,7 @@ static am_status_t handle_clr_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t discarded;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3076,7 +3176,7 @@ static am_status_t handle_clr_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t discarded;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -3229,7 +3329,7 @@ static am_status_t handle_clr_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3281,7 +3381,7 @@ static am_status_t handle_clr_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3338,7 +3438,7 @@ static am_status_t handle_clr_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t discarded;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3378,7 +3478,7 @@ static am_status_t handle_clr_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t discarded;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -3537,7 +3637,7 @@ static am_status_t handle_clr_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3589,7 +3689,7 @@ static am_status_t handle_clr_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3646,7 +3746,7 @@ static am_status_t handle_clr_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t discarded;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3686,7 +3786,7 @@ static am_status_t handle_clr_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t discarded;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -3832,7 +3932,7 @@ static am_status_t handle_not_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3877,7 +3977,7 @@ static am_status_t handle_not_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3927,7 +4027,7 @@ static am_status_t handle_not_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t result;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -3960,7 +4060,7 @@ static am_status_t handle_not_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t result;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -4113,7 +4213,7 @@ static am_status_t handle_not_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -4165,7 +4265,7 @@ static am_status_t handle_not_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -4222,7 +4322,7 @@ static am_status_t handle_not_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t result;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -4262,7 +4362,7 @@ static am_status_t handle_not_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t result;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -4421,7 +4521,7 @@ static am_status_t handle_not_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -4473,7 +4573,7 @@ static am_status_t handle_not_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -4530,7 +4630,7 @@ static am_status_t handle_not_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t result;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -4570,7 +4670,7 @@ static am_status_t handle_not_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t result;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -4845,7 +4945,7 @@ static am_status_t handle_neg_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -4901,7 +5001,7 @@ static am_status_t handle_neg_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -4962,7 +5062,7 @@ static am_status_t handle_neg_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -5006,7 +5106,7 @@ static am_status_t handle_neg_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -5203,7 +5303,7 @@ static am_status_t handle_neg_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -5266,7 +5366,7 @@ static am_status_t handle_neg_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -5334,7 +5434,7 @@ static am_status_t handle_neg_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -5385,7 +5485,7 @@ static am_status_t handle_neg_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -5588,7 +5688,7 @@ static am_status_t handle_neg_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -5651,7 +5751,7 @@ static am_status_t handle_neg_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -5719,7 +5819,7 @@ static am_status_t handle_neg_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -5770,7 +5870,7 @@ static am_status_t handle_neg_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -6067,7 +6167,7 @@ static am_status_t handle_negx_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -6125,7 +6225,7 @@ static am_status_t handle_negx_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -6188,7 +6288,7 @@ static am_status_t handle_negx_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -6234,7 +6334,7 @@ static am_status_t handle_negx_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -6439,7 +6539,7 @@ static am_status_t handle_negx_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -6504,7 +6604,7 @@ static am_status_t handle_negx_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -6574,7 +6674,7 @@ static am_status_t handle_negx_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -6627,7 +6727,7 @@ static am_status_t handle_negx_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -6838,7 +6938,7 @@ static am_status_t handle_negx_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -6903,7 +7003,7 @@ static am_status_t handle_negx_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -6973,7 +7073,7 @@ static am_status_t handle_negx_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -7026,7 +7126,7 @@ static am_status_t handle_negx_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int is_overflow;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -8277,7 +8377,7 @@ static am_status_t handle_mulu_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8317,7 +8417,7 @@ static am_status_t handle_mulu_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8362,7 +8462,7 @@ static am_status_t handle_mulu_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8390,7 +8490,7 @@ static am_status_t handle_mulu_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -8420,7 +8520,7 @@ static am_status_t handle_mulu_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8459,7 +8559,7 @@ static am_status_t handle_mulu_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8502,7 +8602,7 @@ static am_status_t handle_mulu_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &source_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &source_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -8608,7 +8708,7 @@ static am_status_t handle_muls_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8648,7 +8748,7 @@ static am_status_t handle_muls_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8693,7 +8793,7 @@ static am_status_t handle_muls_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8721,7 +8821,7 @@ static am_status_t handle_muls_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -8751,7 +8851,7 @@ static am_status_t handle_muls_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8790,7 +8890,7 @@ static am_status_t handle_muls_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -8833,7 +8933,7 @@ static am_status_t handle_muls_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &source_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &source_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -9165,7 +9265,7 @@ static am_status_t handle_divu_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9205,7 +9305,7 @@ static am_status_t handle_divu_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9250,7 +9350,7 @@ static am_status_t handle_divu_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9278,7 +9378,7 @@ static am_status_t handle_divu_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -9308,7 +9408,7 @@ static am_status_t handle_divu_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9347,7 +9447,7 @@ static am_status_t handle_divu_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9390,7 +9490,7 @@ static am_status_t handle_divu_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &source_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &source_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -9496,7 +9596,7 @@ static am_status_t handle_divs_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9536,7 +9636,7 @@ static am_status_t handle_divs_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9581,7 +9681,7 @@ static am_status_t handle_divs_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9609,7 +9709,7 @@ static am_status_t handle_divs_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -9639,7 +9739,7 @@ static am_status_t handle_divs_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9678,7 +9778,7 @@ static am_status_t handle_divs_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -9721,7 +9821,7 @@ static am_status_t handle_divs_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &source_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &source_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -9814,7 +9914,7 @@ static am_status_t handle_movem_w_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the register-list word read failed first */
     }
@@ -9845,7 +9945,7 @@ static am_status_t handle_movem_w_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
@@ -9882,12 +9982,12 @@ static am_status_t handle_movem_w_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea's own extension-word read failed */
     }
@@ -9927,12 +10027,12 @@ static am_status_t handle_movem_w_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -9978,12 +10078,12 @@ static am_status_t handle_movem_w_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10012,12 +10112,12 @@ static am_status_t handle_movem_w_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &ea);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &ea);
     if (status != AM_OK) {
         return status;
     }
@@ -10048,12 +10148,12 @@ static am_status_t handle_movem_w_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10093,12 +10193,12 @@ static am_status_t handle_movem_w_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10240,7 +10340,7 @@ static am_status_t handle_movem_w_re_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the register-list word read failed first */
     }
@@ -10271,7 +10371,7 @@ static am_status_t handle_movem_w_re_pd(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
@@ -10306,12 +10406,12 @@ static am_status_t handle_movem_w_re_di(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea's own extension-word read failed */
     }
@@ -10351,12 +10451,12 @@ static am_status_t handle_movem_w_re_ix(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10402,12 +10502,12 @@ static am_status_t handle_movem_w_re_aw(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10436,12 +10536,12 @@ static am_status_t handle_movem_w_re_al(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &ea);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &ea);
     if (status != AM_OK) {
         return status;
     }
@@ -10602,7 +10702,7 @@ static am_status_t handle_movem_l_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
@@ -10633,7 +10733,7 @@ static am_status_t handle_movem_l_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
@@ -10668,12 +10768,12 @@ static am_status_t handle_movem_l_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10713,12 +10813,12 @@ static am_status_t handle_movem_l_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10764,12 +10864,12 @@ static am_status_t handle_movem_l_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10798,12 +10898,12 @@ static am_status_t handle_movem_l_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &ea);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &ea);
     if (status != AM_OK) {
         return status;
     }
@@ -10834,12 +10934,12 @@ static am_status_t handle_movem_l_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10878,12 +10978,12 @@ static am_status_t handle_movem_l_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -10929,7 +11029,7 @@ static am_status_t handle_movem_l_re_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
@@ -10960,7 +11060,7 @@ static am_status_t handle_movem_l_re_pd(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
@@ -10995,12 +11095,12 @@ static am_status_t handle_movem_l_re_di(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -11040,12 +11140,12 @@ static am_status_t handle_movem_l_re_ix(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -11091,12 +11191,12 @@ static am_status_t handle_movem_l_re_aw(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -11125,12 +11225,12 @@ static am_status_t handle_movem_l_re_al(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &register_list);
     if (status != AM_OK) {
         return status;
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &ea);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &ea);
     if (status != AM_OK) {
         return status;
     }
@@ -11172,7 +11272,7 @@ static am_status_t handle_movep_w_er(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -11210,7 +11310,7 @@ static am_status_t handle_movep_l_er(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -11256,7 +11356,7 @@ static am_status_t handle_movep_w_re(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -11296,7 +11396,7 @@ static am_status_t handle_movep_l_re(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -11490,7 +11590,7 @@ static am_status_t handle_nbcd_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -11541,7 +11641,7 @@ static am_status_t handle_nbcd_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -11597,7 +11697,7 @@ static am_status_t handle_nbcd_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     uint8_t result;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -11636,7 +11736,7 @@ static am_status_t handle_nbcd_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     uint8_t result;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -11788,7 +11888,7 @@ static am_status_t handle_tas_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -11830,7 +11930,7 @@ static am_status_t handle_tas_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -11877,7 +11977,7 @@ static am_status_t handle_tas_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint8_t value;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -11907,7 +12007,7 @@ static am_status_t handle_tas_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint8_t value;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -12229,7 +12329,7 @@ static am_status_t ea_brief_address(am_cpu_t *cpu, am_memory_t *memory,
     int32_t index_value;
     am_status_t status;
 
-    status = am_memory_read16(memory, ext_pc, &ext_word);
+    status = ext_read16(cpu, memory, ext_pc, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -12305,7 +12405,7 @@ static am_status_t ea_compute_address(am_cpu_t *cpu, am_memory_t *memory,
                      - ((size == 1u) ? predecrement_byte_amount(reg) : (uint32_t)size);
         return AM_OK;
     case 5u: /* (d16,An) */
-        status = am_memory_read16(memory, ext_pc, &ext_word);
+        status = ext_read16(cpu, memory, ext_pc, &ext_word);
         if (status != AM_OK) {
             return status; /* cpu completely untouched: the extension-word read failed first */
         }
@@ -12322,21 +12422,21 @@ static am_status_t ea_compute_address(am_cpu_t *cpu, am_memory_t *memory,
                   * which introduced the same sign-extension for the
                   * PC-relative displacement - both are cited so the
                   * trail stays checkable) */
-            status = am_memory_read16(memory, ext_pc, &ext_word);
+            status = ext_read16(cpu, memory, ext_pc, &ext_word);
             if (status != AM_OK) {
                 return status;
             }
             *out_address = (uint32_t)(int32_t)(int16_t)ext_word;
             return AM_OK;
         case 1u: /* (xxx).L */
-            status = am_memory_read32(memory, ext_pc, &long_word);
+            status = ext_read32(cpu, memory, ext_pc, &long_word);
             if (status != AM_OK) {
                 return status;
             }
             *out_address = long_word;
             return AM_OK;
         case 2u: /* (d16,PC) - base is the extension word's own address */
-            status = am_memory_read16(memory, ext_pc, &ext_word);
+            status = ext_read16(cpu, memory, ext_pc, &ext_word);
             if (status != AM_OK) {
                 return status;
             }
@@ -12443,9 +12543,9 @@ static am_status_t ea_read(am_cpu_t *cpu, am_memory_t *memory,
     }
     if (mode == 7u && reg == 4u) { /* #<data> - the extension word(s) themselves */
         if (size == 4u) {
-            return am_memory_read32(memory, ext_pc, out_value);
+            return ext_read32(cpu, memory, ext_pc, out_value);
         }
-        status = am_memory_read16(memory, ext_pc, &word_value);
+        status = ext_read16(cpu, memory, ext_pc, &word_value);
         if (status != AM_OK) {
             return status; /* cpu completely untouched: the immediate read failed */
         }
@@ -14040,7 +14140,7 @@ static am_status_t handle_add_l_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14106,7 +14206,7 @@ static am_status_t handle_add_l_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14177,7 +14277,7 @@ static am_status_t handle_add_b_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14232,7 +14332,7 @@ static am_status_t handle_add_w_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14299,7 +14399,7 @@ static am_status_t handle_add_b_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14358,7 +14458,7 @@ static am_status_t handle_add_w_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14436,7 +14536,7 @@ static am_status_t handle_add_l_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14519,7 +14619,7 @@ static am_status_t handle_add_l_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14607,7 +14707,7 @@ static am_status_t handle_add_b_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14679,7 +14779,7 @@ static am_status_t handle_add_w_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14763,7 +14863,7 @@ static am_status_t handle_add_b_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14839,7 +14939,7 @@ static am_status_t handle_add_w_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14920,7 +15020,7 @@ static am_status_t handle_add_l_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -14977,7 +15077,7 @@ static am_status_t handle_add_l_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15039,7 +15139,7 @@ static am_status_t handle_add_b_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15093,7 +15193,7 @@ static am_status_t handle_add_w_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15149,7 +15249,7 @@ static am_status_t handle_add_b_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15207,7 +15307,7 @@ static am_status_t handle_add_w_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15273,7 +15373,7 @@ static am_status_t handle_add_l_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -15328,7 +15428,7 @@ static am_status_t handle_add_l_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -15388,7 +15488,7 @@ static am_status_t handle_add_b_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -15440,7 +15540,7 @@ static am_status_t handle_add_w_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -15494,7 +15594,7 @@ static am_status_t handle_add_b_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -15550,7 +15650,7 @@ static am_status_t handle_add_w_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -15619,7 +15719,7 @@ static am_status_t handle_add_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15679,7 +15779,7 @@ static am_status_t handle_add_b_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15738,7 +15838,7 @@ static am_status_t handle_add_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15808,7 +15908,7 @@ static am_status_t handle_add_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15885,7 +15985,7 @@ static am_status_t handle_add_b_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -15961,7 +16061,7 @@ static am_status_t handle_add_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -16035,7 +16135,7 @@ static am_status_t handle_add_l_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -16074,7 +16174,7 @@ static am_status_t handle_add_b_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -16114,7 +16214,7 @@ static am_status_t handle_add_w_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -17237,7 +17337,7 @@ static am_status_t handle_sub_l_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17306,7 +17406,7 @@ static am_status_t handle_sub_l_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17368,7 +17468,7 @@ static am_status_t handle_sub_b_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17421,7 +17521,7 @@ static am_status_t handle_sub_w_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17476,7 +17576,7 @@ static am_status_t handle_sub_b_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17533,7 +17633,7 @@ static am_status_t handle_sub_w_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17612,7 +17712,7 @@ static am_status_t handle_sub_l_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17698,7 +17798,7 @@ static am_status_t handle_sub_l_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17783,7 +17883,7 @@ static am_status_t handle_sub_b_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17860,7 +17960,7 @@ static am_status_t handle_sub_w_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -17940,7 +18040,7 @@ static am_status_t handle_sub_b_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18021,7 +18121,7 @@ static am_status_t handle_sub_w_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18100,7 +18200,7 @@ static am_status_t handle_sub_l_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18156,7 +18256,7 @@ static am_status_t handle_sub_l_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18217,7 +18317,7 @@ static am_status_t handle_sub_b_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18270,7 +18370,7 @@ static am_status_t handle_sub_w_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18326,7 +18426,7 @@ static am_status_t handle_sub_b_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18383,7 +18483,7 @@ static am_status_t handle_sub_w_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18445,7 +18545,7 @@ static am_status_t handle_sub_l_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -18500,7 +18600,7 @@ static am_status_t handle_sub_l_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -18559,7 +18659,7 @@ static am_status_t handle_sub_b_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -18610,7 +18710,7 @@ static am_status_t handle_sub_w_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -18664,7 +18764,7 @@ static am_status_t handle_sub_b_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -18719,7 +18819,7 @@ static am_status_t handle_sub_w_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -18783,7 +18883,7 @@ static am_status_t handle_sub_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18844,7 +18944,7 @@ static am_status_t handle_sub_b_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18895,7 +18995,7 @@ static am_status_t handle_sub_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -18964,7 +19064,7 @@ static am_status_t handle_sub_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -19042,7 +19142,7 @@ static am_status_t handle_sub_b_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -19110,7 +19210,7 @@ static am_status_t handle_sub_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -19183,7 +19283,7 @@ static am_status_t handle_sub_l_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -19230,7 +19330,7 @@ static am_status_t handle_sub_b_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -19268,7 +19368,7 @@ static am_status_t handle_sub_w_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -19915,7 +20015,7 @@ static am_status_t handle_cmp_l_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -19974,7 +20074,7 @@ static am_status_t handle_cmp_b_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -20026,7 +20126,7 @@ static am_status_t handle_cmp_w_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -20089,7 +20189,7 @@ static am_status_t handle_cmp_l_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -20165,7 +20265,7 @@ static am_status_t handle_cmp_b_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -20234,7 +20334,7 @@ static am_status_t handle_cmp_w_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -20298,7 +20398,7 @@ static am_status_t handle_cmp_l_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -20345,7 +20445,7 @@ static am_status_t handle_cmp_b_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -20390,7 +20490,7 @@ static am_status_t handle_cmp_w_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -20437,7 +20537,7 @@ static am_status_t handle_cmp_l_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -20482,7 +20582,7 @@ static am_status_t handle_cmp_b_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status;
     }
@@ -20525,7 +20625,7 @@ static am_status_t handle_cmp_w_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status;
     }
@@ -20574,7 +20674,7 @@ static am_status_t handle_cmp_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -20626,7 +20726,7 @@ static am_status_t handle_cmp_b_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -20676,7 +20776,7 @@ static am_status_t handle_cmp_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -20733,7 +20833,7 @@ static am_status_t handle_cmp_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -20802,7 +20902,7 @@ static am_status_t handle_cmp_b_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -20869,7 +20969,7 @@ static am_status_t handle_cmp_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status;
     }
@@ -20930,7 +21030,7 @@ static am_status_t handle_cmp_l_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -20967,7 +21067,7 @@ static am_status_t handle_cmp_b_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -21004,7 +21104,7 @@ static am_status_t handle_cmp_w_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -21056,7 +21156,7 @@ static am_status_t handle_cmpi_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -21093,7 +21193,7 @@ static am_status_t handle_cmpi_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -21129,7 +21229,7 @@ static am_status_t handle_cmpi_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -21178,7 +21278,7 @@ static am_status_t handle_cmpi_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -21226,7 +21326,7 @@ static am_status_t handle_cmpi_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -21276,7 +21376,7 @@ static am_status_t handle_cmpi_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -21329,13 +21429,13 @@ static am_status_t handle_cmpi_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -21391,13 +21491,13 @@ static am_status_t handle_cmpi_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -21458,13 +21558,13 @@ static am_status_t handle_cmpi_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -21508,13 +21608,13 @@ static am_status_t handle_cmpi_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -21559,7 +21659,7 @@ static am_status_t handle_cmpi_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -21609,7 +21709,7 @@ static am_status_t handle_cmpi_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -21661,7 +21761,7 @@ static am_status_t handle_cmpi_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -21716,12 +21816,12 @@ static am_status_t handle_cmpi_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -21780,12 +21880,12 @@ static am_status_t handle_cmpi_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -21849,12 +21949,12 @@ static am_status_t handle_cmpi_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -21901,12 +22001,12 @@ static am_status_t handle_cmpi_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -21954,7 +22054,7 @@ static am_status_t handle_cmpi_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -22004,7 +22104,7 @@ static am_status_t handle_cmpi_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -22056,7 +22156,7 @@ static am_status_t handle_cmpi_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -22111,12 +22211,12 @@ static am_status_t handle_cmpi_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -22175,12 +22275,12 @@ static am_status_t handle_cmpi_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -22244,12 +22344,12 @@ static am_status_t handle_cmpi_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -22296,12 +22396,12 @@ static am_status_t handle_cmpi_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 6u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 6u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -22353,7 +22453,7 @@ static am_status_t handle_ori_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22380,7 +22480,7 @@ static am_status_t handle_ori_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22406,7 +22506,7 @@ static am_status_t handle_ori_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22443,7 +22543,7 @@ static am_status_t handle_andi_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22470,7 +22570,7 @@ static am_status_t handle_andi_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22496,7 +22596,7 @@ static am_status_t handle_andi_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22535,7 +22635,7 @@ static am_status_t handle_subi_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22572,7 +22672,7 @@ static am_status_t handle_subi_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22608,7 +22708,7 @@ static am_status_t handle_subi_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22656,7 +22756,7 @@ static am_status_t handle_addi_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22695,7 +22795,7 @@ static am_status_t handle_addi_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22732,7 +22832,7 @@ static am_status_t handle_addi_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22777,7 +22877,7 @@ static am_status_t handle_eori_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22804,7 +22904,7 @@ static am_status_t handle_eori_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22830,7 +22930,7 @@ static am_status_t handle_eori_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22863,7 +22963,7 @@ static am_status_t handle_ori_b_ccr(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22884,7 +22984,7 @@ static am_status_t handle_andi_b_ccr(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22905,7 +23005,7 @@ static am_status_t handle_eori_b_ccr(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -22944,7 +23044,7 @@ static am_status_t handle_addi_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -22995,7 +23095,7 @@ static am_status_t handle_addi_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -23048,7 +23148,7 @@ static am_status_t handle_addi_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -23104,13 +23204,13 @@ static am_status_t handle_addi_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -23169,13 +23269,13 @@ static am_status_t handle_addi_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -23239,13 +23339,13 @@ static am_status_t handle_addi_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -23292,13 +23392,13 @@ static am_status_t handle_addi_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -23346,7 +23446,7 @@ static am_status_t handle_addi_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -23402,7 +23502,7 @@ static am_status_t handle_addi_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -23460,7 +23560,7 @@ static am_status_t handle_addi_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -23521,12 +23621,12 @@ static am_status_t handle_addi_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -23591,12 +23691,12 @@ static am_status_t handle_addi_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -23666,12 +23766,12 @@ static am_status_t handle_addi_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -23724,12 +23824,12 @@ static am_status_t handle_addi_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -23783,7 +23883,7 @@ static am_status_t handle_addi_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -23839,7 +23939,7 @@ static am_status_t handle_addi_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -23897,7 +23997,7 @@ static am_status_t handle_addi_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -23958,12 +24058,12 @@ static am_status_t handle_addi_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -24028,12 +24128,12 @@ static am_status_t handle_addi_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -24103,12 +24203,12 @@ static am_status_t handle_addi_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -24161,12 +24261,12 @@ static am_status_t handle_addi_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 6u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 6u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -24252,7 +24352,7 @@ static am_status_t handle_ori_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -24293,7 +24393,7 @@ static am_status_t handle_ori_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -24336,7 +24436,7 @@ static am_status_t handle_ori_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -24382,13 +24482,13 @@ static am_status_t handle_ori_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -24437,13 +24537,13 @@ static am_status_t handle_ori_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -24497,13 +24597,13 @@ static am_status_t handle_ori_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -24540,13 +24640,13 @@ static am_status_t handle_ori_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -24584,7 +24684,7 @@ static am_status_t handle_ori_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -24630,7 +24730,7 @@ static am_status_t handle_ori_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -24678,7 +24778,7 @@ static am_status_t handle_ori_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -24729,12 +24829,12 @@ static am_status_t handle_ori_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -24789,12 +24889,12 @@ static am_status_t handle_ori_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -24854,12 +24954,12 @@ static am_status_t handle_ori_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -24902,12 +25002,12 @@ static am_status_t handle_ori_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -24951,7 +25051,7 @@ static am_status_t handle_ori_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -24997,7 +25097,7 @@ static am_status_t handle_ori_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -25045,7 +25145,7 @@ static am_status_t handle_ori_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -25096,12 +25196,12 @@ static am_status_t handle_ori_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -25156,12 +25256,12 @@ static am_status_t handle_ori_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -25221,12 +25321,12 @@ static am_status_t handle_ori_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -25269,12 +25369,12 @@ static am_status_t handle_ori_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 6u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 6u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -25360,7 +25460,7 @@ static am_status_t handle_andi_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -25401,7 +25501,7 @@ static am_status_t handle_andi_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -25444,7 +25544,7 @@ static am_status_t handle_andi_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -25490,13 +25590,13 @@ static am_status_t handle_andi_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -25545,13 +25645,13 @@ static am_status_t handle_andi_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -25605,13 +25705,13 @@ static am_status_t handle_andi_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -25648,13 +25748,13 @@ static am_status_t handle_andi_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -25692,7 +25792,7 @@ static am_status_t handle_andi_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -25738,7 +25838,7 @@ static am_status_t handle_andi_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -25786,7 +25886,7 @@ static am_status_t handle_andi_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -25837,12 +25937,12 @@ static am_status_t handle_andi_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -25897,12 +25997,12 @@ static am_status_t handle_andi_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -25962,12 +26062,12 @@ static am_status_t handle_andi_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -26010,12 +26110,12 @@ static am_status_t handle_andi_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -26059,7 +26159,7 @@ static am_status_t handle_andi_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -26105,7 +26205,7 @@ static am_status_t handle_andi_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -26153,7 +26253,7 @@ static am_status_t handle_andi_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -26204,12 +26304,12 @@ static am_status_t handle_andi_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -26264,12 +26364,12 @@ static am_status_t handle_andi_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -26329,12 +26429,12 @@ static am_status_t handle_andi_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -26377,12 +26477,12 @@ static am_status_t handle_andi_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 6u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 6u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -26475,7 +26575,7 @@ static am_status_t handle_subi_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -26526,7 +26626,7 @@ static am_status_t handle_subi_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -26579,7 +26679,7 @@ static am_status_t handle_subi_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -26635,13 +26735,13 @@ static am_status_t handle_subi_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -26700,13 +26800,13 @@ static am_status_t handle_subi_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -26770,13 +26870,13 @@ static am_status_t handle_subi_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -26823,13 +26923,13 @@ static am_status_t handle_subi_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -26877,7 +26977,7 @@ static am_status_t handle_subi_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -26933,7 +27033,7 @@ static am_status_t handle_subi_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -26991,7 +27091,7 @@ static am_status_t handle_subi_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -27052,12 +27152,12 @@ static am_status_t handle_subi_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -27122,12 +27222,12 @@ static am_status_t handle_subi_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -27197,12 +27297,12 @@ static am_status_t handle_subi_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -27255,12 +27355,12 @@ static am_status_t handle_subi_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -27314,7 +27414,7 @@ static am_status_t handle_subi_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -27370,7 +27470,7 @@ static am_status_t handle_subi_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -27428,7 +27528,7 @@ static am_status_t handle_subi_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -27489,12 +27589,12 @@ static am_status_t handle_subi_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -27559,12 +27659,12 @@ static am_status_t handle_subi_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -27634,12 +27734,12 @@ static am_status_t handle_subi_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -27692,12 +27792,12 @@ static am_status_t handle_subi_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 6u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 6u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -28593,7 +28693,7 @@ static am_status_t handle_and_l_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -28636,7 +28736,7 @@ static am_status_t handle_and_l_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -28686,7 +28786,7 @@ static am_status_t handle_and_b_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -28725,7 +28825,7 @@ static am_status_t handle_and_w_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -28767,7 +28867,7 @@ static am_status_t handle_and_b_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -28813,7 +28913,7 @@ static am_status_t handle_and_w_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -28868,7 +28968,7 @@ static am_status_t handle_and_l_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -28928,7 +29028,7 @@ static am_status_t handle_and_l_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -28995,7 +29095,7 @@ static am_status_t handle_and_b_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29051,7 +29151,7 @@ static am_status_t handle_and_w_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29110,7 +29210,7 @@ static am_status_t handle_and_b_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29173,7 +29273,7 @@ static am_status_t handle_and_w_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29234,7 +29334,7 @@ static am_status_t handle_and_l_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29272,7 +29372,7 @@ static am_status_t handle_and_l_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29315,7 +29415,7 @@ static am_status_t handle_and_b_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29347,7 +29447,7 @@ static am_status_t handle_and_w_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29382,7 +29482,7 @@ static am_status_t handle_and_b_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29421,7 +29521,7 @@ static am_status_t handle_and_w_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29465,7 +29565,7 @@ static am_status_t handle_and_l_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -29501,7 +29601,7 @@ static am_status_t handle_and_l_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -29542,7 +29642,7 @@ static am_status_t handle_and_b_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -29572,7 +29672,7 @@ static am_status_t handle_and_w_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -29605,7 +29705,7 @@ static am_status_t handle_and_b_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -29642,7 +29742,7 @@ static am_status_t handle_and_w_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -29690,7 +29790,7 @@ static am_status_t handle_and_b_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29734,7 +29834,7 @@ static am_status_t handle_and_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29775,7 +29875,7 @@ static am_status_t handle_and_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29833,7 +29933,7 @@ static am_status_t handle_and_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29897,7 +29997,7 @@ static am_status_t handle_and_b_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -29957,7 +30057,7 @@ static am_status_t handle_and_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -30014,7 +30114,7 @@ static am_status_t handle_and_l_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -30048,7 +30148,7 @@ static am_status_t handle_and_b_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -30078,7 +30178,7 @@ static am_status_t handle_and_w_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -30894,7 +30994,7 @@ static am_status_t handle_or_l_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -30944,7 +31044,7 @@ static am_status_t handle_or_l_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31001,7 +31101,7 @@ static am_status_t handle_or_b_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31047,7 +31147,7 @@ static am_status_t handle_or_w_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31096,7 +31196,7 @@ static am_status_t handle_or_b_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31149,7 +31249,7 @@ static am_status_t handle_or_w_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31211,7 +31311,7 @@ static am_status_t handle_or_l_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31271,7 +31371,7 @@ static am_status_t handle_or_l_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31338,7 +31438,7 @@ static am_status_t handle_or_b_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31394,7 +31494,7 @@ static am_status_t handle_or_w_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31453,7 +31553,7 @@ static am_status_t handle_or_b_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31516,7 +31616,7 @@ static am_status_t handle_or_w_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31577,7 +31677,7 @@ static am_status_t handle_or_l_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31615,7 +31715,7 @@ static am_status_t handle_or_l_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31658,7 +31758,7 @@ static am_status_t handle_or_b_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31690,7 +31790,7 @@ static am_status_t handle_or_w_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31725,7 +31825,7 @@ static am_status_t handle_or_b_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31764,7 +31864,7 @@ static am_status_t handle_or_w_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -31808,7 +31908,7 @@ static am_status_t handle_or_l_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -31844,7 +31944,7 @@ static am_status_t handle_or_l_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -31885,7 +31985,7 @@ static am_status_t handle_or_b_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -31915,7 +32015,7 @@ static am_status_t handle_or_w_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -31948,7 +32048,7 @@ static am_status_t handle_or_b_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -31985,7 +32085,7 @@ static am_status_t handle_or_w_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -32031,7 +32131,7 @@ static am_status_t handle_or_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -32072,7 +32172,7 @@ static am_status_t handle_or_b_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -32109,7 +32209,7 @@ static am_status_t handle_or_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -32154,7 +32254,7 @@ static am_status_t handle_or_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -32212,7 +32312,7 @@ static am_status_t handle_or_b_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -32266,7 +32366,7 @@ static am_status_t handle_or_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -32315,7 +32415,7 @@ static am_status_t handle_or_l_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -32341,7 +32441,7 @@ static am_status_t handle_or_b_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -32365,7 +32465,7 @@ static am_status_t handle_or_w_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &b);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -32967,7 +33067,7 @@ static am_status_t handle_eor_l_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -33027,7 +33127,7 @@ static am_status_t handle_eor_b_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -33073,7 +33173,7 @@ static am_status_t handle_eor_w_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -33137,7 +33237,7 @@ static am_status_t handle_eor_l_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -33214,7 +33314,7 @@ static am_status_t handle_eor_b_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -33277,7 +33377,7 @@ static am_status_t handle_eor_w_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
     reg_dst_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -33347,7 +33447,7 @@ static am_status_t handle_eor_l_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -33399,7 +33499,7 @@ static am_status_t handle_eor_b_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -33438,7 +33538,7 @@ static am_status_t handle_eor_w_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -33491,7 +33591,7 @@ static am_status_t handle_eor_l_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -33542,7 +33642,7 @@ static am_status_t handle_eor_b_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -33579,7 +33679,7 @@ static am_status_t handle_eor_w_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -35065,7 +35165,7 @@ static am_status_t handle_addq_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35134,7 +35234,7 @@ static am_status_t handle_subq_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35202,7 +35302,7 @@ static am_status_t handle_addq_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35264,7 +35364,7 @@ static am_status_t handle_addq_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35331,7 +35431,7 @@ static am_status_t handle_subq_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35393,7 +35493,7 @@ static am_status_t handle_subq_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35467,7 +35567,7 @@ static am_status_t handle_addq_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35552,7 +35652,7 @@ static am_status_t handle_subq_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35637,7 +35737,7 @@ static am_status_t handle_addq_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35716,7 +35816,7 @@ static am_status_t handle_addq_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35800,7 +35900,7 @@ static am_status_t handle_subq_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35879,7 +35979,7 @@ static am_status_t handle_subq_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -35961,7 +36061,7 @@ static am_status_t handle_addq_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36011,7 +36111,7 @@ static am_status_t handle_addq_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36067,7 +36167,7 @@ static am_status_t handle_addq_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36122,7 +36222,7 @@ static am_status_t handle_subq_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36172,7 +36272,7 @@ static am_status_t handle_subq_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36228,7 +36328,7 @@ static am_status_t handle_subq_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36282,7 +36382,7 @@ static am_status_t handle_addq_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -36330,7 +36430,7 @@ static am_status_t handle_addq_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -36384,7 +36484,7 @@ static am_status_t handle_addq_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -36437,7 +36537,7 @@ static am_status_t handle_subq_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -36485,7 +36585,7 @@ static am_status_t handle_subq_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -36539,7 +36639,7 @@ static am_status_t handle_subq_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -36622,7 +36722,7 @@ static am_status_t handle_lea_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36654,7 +36754,7 @@ static am_status_t handle_lea_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36691,7 +36791,7 @@ static am_status_t handle_lea_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36711,7 +36811,7 @@ static am_status_t handle_lea_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -36733,7 +36833,7 @@ static am_status_t handle_lea_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36763,7 +36863,7 @@ static am_status_t handle_lea_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36846,7 +36946,7 @@ static am_status_t handle_pea_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36893,7 +36993,7 @@ static am_status_t handle_pea_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36946,7 +37046,7 @@ static am_status_t handle_pea_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -36982,7 +37082,7 @@ static am_status_t handle_pea_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -37020,7 +37120,7 @@ static am_status_t handle_pea_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37066,7 +37166,7 @@ static am_status_t handle_pea_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37141,7 +37241,7 @@ static am_status_t handle_jmp_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37170,7 +37270,7 @@ static am_status_t handle_jmp_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37205,7 +37305,7 @@ static am_status_t handle_jmp_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37223,7 +37323,7 @@ static am_status_t handle_jmp_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -37243,7 +37343,7 @@ static am_status_t handle_jmp_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37271,7 +37371,7 @@ static am_status_t handle_jmp_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37318,6 +37418,8 @@ static am_status_t handle_jsr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t new_a7;
     am_status_t status;
     int trapped;
+    uint16_t pq_first = 0u;   /* R0586: the target's first word, read before the push */
+    int pq_held;
 
     reg_src = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_src);
@@ -37330,6 +37432,7 @@ static am_status_t handle_jsr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
+    pq_held = pq_peek(memory, address, &pq_first);   /* R0586 (CC-51, the JSR row): before the push */
     status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
@@ -37340,6 +37443,7 @@ static am_status_t handle_jsr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     (void)am_cpu_set_a7(cpu, new_a7);
     cpu->pc = address;
+    pq_jsr_commit(cpu, address, pq_held, pq_first);
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_jsr_ai); /* B12 */
     return AM_OK;
 }
@@ -37356,10 +37460,12 @@ static am_status_t handle_jsr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t new_a7;
     am_status_t status;
     int trapped;
+    uint16_t pq_first = 0u;   /* R0586: the target's first word, read before the push */
+    int pq_held;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37375,6 +37481,7 @@ static am_status_t handle_jsr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
+    pq_held = pq_peek(memory, address, &pq_first);   /* R0586 (CC-51, the JSR row): before the push */
     status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
@@ -37385,6 +37492,7 @@ static am_status_t handle_jsr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     (void)am_cpu_set_a7(cpu, new_a7);
     cpu->pc = address;
+    pq_jsr_commit(cpu, address, pq_held, pq_first);
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_jsr_di); /* B12 */
     return AM_OK;
 }
@@ -37405,10 +37513,12 @@ static am_status_t handle_jsr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t new_a7;
     am_status_t status;
     int trapped;
+    uint16_t pq_first = 0u;   /* R0586: the target's first word, read before the push */
+    int pq_held;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37437,6 +37547,7 @@ static am_status_t handle_jsr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
+    pq_held = pq_peek(memory, address, &pq_first);   /* R0586 (CC-51, the JSR row): before the push */
     status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
@@ -37447,6 +37558,7 @@ static am_status_t handle_jsr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     (void)am_cpu_set_a7(cpu, new_a7);
     cpu->pc = address;
+    pq_jsr_commit(cpu, address, pq_held, pq_first);
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_jsr_ix); /* B12 */
     return AM_OK;
 }
@@ -37460,10 +37572,12 @@ static am_status_t handle_jsr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t new_a7;
     am_status_t status;
     int trapped;
+    uint16_t pq_first = 0u;   /* R0586: the target's first word, read before the push */
+    int pq_held;
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37476,6 +37590,7 @@ static am_status_t handle_jsr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
+    pq_held = pq_peek(memory, address, &pq_first);   /* R0586 (CC-51, the JSR row): before the push */
     status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
@@ -37486,6 +37601,7 @@ static am_status_t handle_jsr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     (void)am_cpu_set_a7(cpu, new_a7);
     cpu->pc = address;
+    pq_jsr_commit(cpu, address, pq_held, pq_first);
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_jsr_aw); /* B12 */
     return AM_OK;
 }
@@ -37498,10 +37614,12 @@ static am_status_t handle_jsr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t new_a7;
     am_status_t status;
     int trapped;
+    uint16_t pq_first = 0u;   /* R0586: the target's first word, read before the push */
+    int pq_held;
 
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -37513,6 +37631,7 @@ static am_status_t handle_jsr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
+    pq_held = pq_peek(memory, address, &pq_first);   /* R0586 (CC-51, the JSR row): before the push */
     status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
@@ -37523,6 +37642,7 @@ static am_status_t handle_jsr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 
     (void)am_cpu_set_a7(cpu, new_a7);
     cpu->pc = address;
+    pq_jsr_commit(cpu, address, pq_held, pq_first);
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_jsr_al); /* B12 */
     return AM_OK;
 }
@@ -37538,10 +37658,12 @@ static am_status_t handle_jsr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t new_a7;
     am_status_t status;
     int trapped;
+    uint16_t pq_first = 0u;   /* R0586: the target's first word, read before the push */
+    int pq_held;
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37557,6 +37679,7 @@ static am_status_t handle_jsr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     new_a7 = old_a7 - 4u;
 
+    pq_held = pq_peek(memory, address, &pq_first);   /* R0586 (CC-51, the JSR row): before the push */
     status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
@@ -37567,6 +37690,7 @@ static am_status_t handle_jsr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     (void)am_cpu_set_a7(cpu, new_a7);
     cpu->pc = address;
+    pq_jsr_commit(cpu, address, pq_held, pq_first);
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_jsr_pcdi); /* B12 */
     return AM_OK;
 }
@@ -37586,10 +37710,12 @@ static am_status_t handle_jsr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t new_a7;
     am_status_t status;
     int trapped;
+    uint16_t pq_first = 0u;   /* R0586: the target's first word, read before the push */
+    int pq_held;
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37618,6 +37744,7 @@ static am_status_t handle_jsr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     new_a7 = old_a7 - 4u;
 
+    pq_held = pq_peek(memory, address, &pq_first);   /* R0586 (CC-51, the JSR row): before the push */
     status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
@@ -37628,6 +37755,7 @@ static am_status_t handle_jsr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     (void)am_cpu_set_a7(cpu, new_a7);
     cpu->pc = address;
+    pq_jsr_commit(cpu, address, pq_held, pq_first);
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_jsr_pcix); /* B12 */
     return AM_OK;
 }
@@ -37809,7 +37937,7 @@ static am_status_t handle_btst_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37839,7 +37967,7 @@ static am_status_t handle_bchg_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37872,7 +38000,7 @@ static am_status_t handle_bclr_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -37905,7 +38033,7 @@ static am_status_t handle_bset_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38177,7 +38305,7 @@ static am_status_t handle_btst_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38220,7 +38348,7 @@ static am_status_t handle_btst_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38268,7 +38396,7 @@ static am_status_t handle_btst_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38299,7 +38427,7 @@ static am_status_t handle_btst_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -38411,7 +38539,7 @@ static am_status_t handle_bchg_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38461,7 +38589,7 @@ static am_status_t handle_bchg_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38516,7 +38644,7 @@ static am_status_t handle_bchg_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38554,7 +38682,7 @@ static am_status_t handle_bchg_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -38672,7 +38800,7 @@ static am_status_t handle_bclr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38722,7 +38850,7 @@ static am_status_t handle_bclr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38777,7 +38905,7 @@ static am_status_t handle_bclr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38815,7 +38943,7 @@ static am_status_t handle_bclr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -38933,7 +39061,7 @@ static am_status_t handle_bset_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -38983,7 +39111,7 @@ static am_status_t handle_bset_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -39038,7 +39166,7 @@ static am_status_t handle_bset_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -39076,7 +39204,7 @@ static am_status_t handle_bset_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -39124,7 +39252,7 @@ static am_status_t handle_btst_imm_ai(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39158,7 +39286,7 @@ static am_status_t handle_bchg_imm_ai(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39198,7 +39326,7 @@ static am_status_t handle_bclr_imm_ai(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39238,7 +39366,7 @@ static am_status_t handle_bset_imm_ai(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39288,7 +39416,7 @@ static am_status_t handle_btst_imm_pi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39323,7 +39451,7 @@ static am_status_t handle_btst_imm_pd(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39361,12 +39489,12 @@ static am_status_t handle_btst_imm_di(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &disp_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &disp_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the displacement extension-word read failed */
     }
@@ -39408,12 +39536,12 @@ static am_status_t handle_btst_imm_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &brief_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &brief_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the brief extension-word read failed */
     }
@@ -39461,12 +39589,12 @@ static am_status_t handle_btst_imm_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &addr_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &addr_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the absolute-address extension-word read failed */
     }
@@ -39497,12 +39625,12 @@ static am_status_t handle_btst_imm_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed */
     }
@@ -39534,7 +39662,7 @@ static am_status_t handle_bchg_imm_pi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39576,7 +39704,7 @@ static am_status_t handle_bchg_imm_pd(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39621,12 +39749,12 @@ static am_status_t handle_bchg_imm_di(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &disp_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &disp_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the displacement extension-word read failed */
     }
@@ -39675,12 +39803,12 @@ static am_status_t handle_bchg_imm_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &brief_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &brief_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the brief extension-word read failed */
     }
@@ -39735,12 +39863,12 @@ static am_status_t handle_bchg_imm_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &addr_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &addr_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the absolute-address extension-word read failed */
     }
@@ -39778,12 +39906,12 @@ static am_status_t handle_bchg_imm_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed */
     }
@@ -39821,7 +39949,7 @@ static am_status_t handle_bclr_imm_pi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39863,7 +39991,7 @@ static am_status_t handle_bclr_imm_pd(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -39908,12 +40036,12 @@ static am_status_t handle_bclr_imm_di(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &disp_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &disp_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the displacement extension-word read failed */
     }
@@ -39962,12 +40090,12 @@ static am_status_t handle_bclr_imm_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &brief_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &brief_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the brief extension-word read failed */
     }
@@ -40022,12 +40150,12 @@ static am_status_t handle_bclr_imm_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &addr_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &addr_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the absolute-address extension-word read failed */
     }
@@ -40065,12 +40193,12 @@ static am_status_t handle_bclr_imm_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed */
     }
@@ -40108,7 +40236,7 @@ static am_status_t handle_bset_imm_pi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -40150,7 +40278,7 @@ static am_status_t handle_bset_imm_pd(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
@@ -40195,12 +40323,12 @@ static am_status_t handle_bset_imm_di(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &disp_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &disp_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the displacement extension-word read failed */
     }
@@ -40249,12 +40377,12 @@ static am_status_t handle_bset_imm_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &brief_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &brief_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the brief extension-word read failed */
     }
@@ -40309,12 +40437,12 @@ static am_status_t handle_bset_imm_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &addr_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &addr_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the absolute-address extension-word read failed */
     }
@@ -40352,12 +40480,12 @@ static am_status_t handle_bset_imm_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed */
     }
@@ -40406,7 +40534,7 @@ static am_status_t handle_btst_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the displacement extension-word read failed */
     }
@@ -40447,7 +40575,7 @@ static am_status_t handle_btst_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the brief extension-word read failed */
     }
@@ -40497,12 +40625,12 @@ static am_status_t handle_btst_imm_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &bitnum_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &bitnum_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &disp_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &disp_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the displacement extension-word read failed */
     }
@@ -40543,12 +40671,12 @@ static am_status_t handle_btst_imm_pcix(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &bitnum_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &bitnum_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the bit-number extension-word read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &brief_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &brief_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the brief extension-word read failed */
     }
@@ -41720,7 +41848,7 @@ static am_status_t handle_asl_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -41784,7 +41912,7 @@ static am_status_t handle_asl_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -41853,7 +41981,7 @@ static am_status_t handle_asl_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -41905,7 +42033,7 @@ static am_status_t handle_asl_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -42105,7 +42233,7 @@ static am_status_t handle_asr_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -42167,7 +42295,7 @@ static am_status_t handle_asr_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -42234,7 +42362,7 @@ static am_status_t handle_asr_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -42284,7 +42412,7 @@ static am_status_t handle_asr_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -42605,7 +42733,7 @@ static am_status_t handle_lsl_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -42662,7 +42790,7 @@ static am_status_t handle_lsl_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -42724,7 +42852,7 @@ static am_status_t handle_lsl_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -42769,7 +42897,7 @@ static am_status_t handle_lsl_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -42949,7 +43077,7 @@ static am_status_t handle_lsr_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -43006,7 +43134,7 @@ static am_status_t handle_lsr_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -43068,7 +43196,7 @@ static am_status_t handle_lsr_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -43113,7 +43241,7 @@ static am_status_t handle_lsr_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -43425,7 +43553,7 @@ static am_status_t handle_rol_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -43482,7 +43610,7 @@ static am_status_t handle_rol_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -43544,7 +43672,7 @@ static am_status_t handle_rol_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -43589,7 +43717,7 @@ static am_status_t handle_rol_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -43768,7 +43896,7 @@ static am_status_t handle_ror_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -43825,7 +43953,7 @@ static am_status_t handle_ror_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -43887,7 +44015,7 @@ static am_status_t handle_ror_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -43932,7 +44060,7 @@ static am_status_t handle_ror_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -44271,7 +44399,7 @@ static am_status_t handle_roxl_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -44330,7 +44458,7 @@ static am_status_t handle_roxl_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -44394,7 +44522,7 @@ static am_status_t handle_roxl_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -44441,7 +44569,7 @@ static am_status_t handle_roxl_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -44628,7 +44756,7 @@ static am_status_t handle_roxr_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -44687,7 +44815,7 @@ static am_status_t handle_roxr_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -44751,7 +44879,7 @@ static am_status_t handle_roxr_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -44798,7 +44926,7 @@ static am_status_t handle_roxr_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -45786,7 +45914,7 @@ static am_status_t handle_tst_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -45823,7 +45951,7 @@ static am_status_t handle_tst_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -45865,7 +45993,7 @@ static am_status_t handle_tst_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -45890,7 +46018,7 @@ static am_status_t handle_tst_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -46002,7 +46130,7 @@ static am_status_t handle_tst_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -46043,7 +46171,7 @@ static am_status_t handle_tst_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -46089,7 +46217,7 @@ static am_status_t handle_tst_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -46118,7 +46246,7 @@ static am_status_t handle_tst_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -46233,7 +46361,7 @@ static am_status_t handle_tst_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -46274,7 +46402,7 @@ static am_status_t handle_tst_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -46320,7 +46448,7 @@ static am_status_t handle_tst_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -46349,7 +46477,7 @@ static am_status_t handle_tst_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -46517,7 +46645,7 @@ static am_status_t handle_movea_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -46559,7 +46687,7 @@ static am_status_t handle_movea_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -46606,7 +46734,7 @@ static am_status_t handle_movea_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -46636,7 +46764,7 @@ static am_status_t handle_movea_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -46668,7 +46796,7 @@ static am_status_t handle_movea_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -46708,7 +46836,7 @@ static am_status_t handle_movea_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -46752,7 +46880,7 @@ static am_status_t handle_movea_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &value);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -46900,7 +47028,7 @@ static am_status_t handle_movea_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -46942,7 +47070,7 @@ static am_status_t handle_movea_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -46989,7 +47117,7 @@ static am_status_t handle_movea_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47019,7 +47147,7 @@ static am_status_t handle_movea_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -47051,7 +47179,7 @@ static am_status_t handle_movea_l_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47091,7 +47219,7 @@ static am_status_t handle_movea_l_pcix(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47135,7 +47263,7 @@ static am_status_t handle_movea_l_imm(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &value);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -47293,7 +47421,7 @@ static am_status_t handle_adda_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47335,7 +47463,7 @@ static am_status_t handle_adda_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47382,7 +47510,7 @@ static am_status_t handle_adda_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47412,7 +47540,7 @@ static am_status_t handle_adda_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -47444,7 +47572,7 @@ static am_status_t handle_adda_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47484,7 +47612,7 @@ static am_status_t handle_adda_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47528,7 +47656,7 @@ static am_status_t handle_adda_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &value);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -47676,7 +47804,7 @@ static am_status_t handle_adda_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47718,7 +47846,7 @@ static am_status_t handle_adda_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47765,7 +47893,7 @@ static am_status_t handle_adda_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47795,7 +47923,7 @@ static am_status_t handle_adda_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -47827,7 +47955,7 @@ static am_status_t handle_adda_l_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47867,7 +47995,7 @@ static am_status_t handle_adda_l_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -47911,7 +48039,7 @@ static am_status_t handle_adda_l_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &value);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -48059,7 +48187,7 @@ static am_status_t handle_suba_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48101,7 +48229,7 @@ static am_status_t handle_suba_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48148,7 +48276,7 @@ static am_status_t handle_suba_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48178,7 +48306,7 @@ static am_status_t handle_suba_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -48210,7 +48338,7 @@ static am_status_t handle_suba_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48250,7 +48378,7 @@ static am_status_t handle_suba_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48294,7 +48422,7 @@ static am_status_t handle_suba_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &value);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -48442,7 +48570,7 @@ static am_status_t handle_suba_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48484,7 +48612,7 @@ static am_status_t handle_suba_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48531,7 +48659,7 @@ static am_status_t handle_suba_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48561,7 +48689,7 @@ static am_status_t handle_suba_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -48593,7 +48721,7 @@ static am_status_t handle_suba_l_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48633,7 +48761,7 @@ static am_status_t handle_suba_l_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48677,7 +48805,7 @@ static am_status_t handle_suba_l_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &value);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -48931,7 +49059,7 @@ static am_status_t handle_cmpa_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -48991,7 +49119,7 @@ static am_status_t handle_cmpa_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -49056,7 +49184,7 @@ static am_status_t handle_cmpa_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -49104,7 +49232,7 @@ static am_status_t handle_cmpa_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -49154,7 +49282,7 @@ static am_status_t handle_cmpa_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -49212,7 +49340,7 @@ static am_status_t handle_cmpa_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -49274,7 +49402,7 @@ static am_status_t handle_cmpa_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &value);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -49530,7 +49658,7 @@ static am_status_t handle_cmpa_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -49590,7 +49718,7 @@ static am_status_t handle_cmpa_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -49655,7 +49783,7 @@ static am_status_t handle_cmpa_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -49703,7 +49831,7 @@ static am_status_t handle_cmpa_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -49753,7 +49881,7 @@ static am_status_t handle_cmpa_l_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -49811,7 +49939,7 @@ static am_status_t handle_cmpa_l_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -49873,7 +50001,7 @@ static am_status_t handle_cmpa_l_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &value);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -50105,7 +50233,7 @@ static am_status_t handle_eori_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -50146,7 +50274,7 @@ static am_status_t handle_eori_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -50189,7 +50317,7 @@ static am_status_t handle_eori_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -50235,13 +50363,13 @@ static am_status_t handle_eori_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -50290,13 +50418,13 @@ static am_status_t handle_eori_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -50350,13 +50478,13 @@ static am_status_t handle_eori_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -50393,13 +50521,13 @@ static am_status_t handle_eori_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     am_status_t status;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm_ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm_ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
     imm = (uint8_t)(imm_ext_word & 0x00FFu);
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -50437,7 +50565,7 @@ static am_status_t handle_eori_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -50483,7 +50611,7 @@ static am_status_t handle_eori_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -50531,7 +50659,7 @@ static am_status_t handle_eori_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -50582,12 +50710,12 @@ static am_status_t handle_eori_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -50642,12 +50770,12 @@ static am_status_t handle_eori_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -50707,12 +50835,12 @@ static am_status_t handle_eori_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 4u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -50755,12 +50883,12 @@ static am_status_t handle_eori_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &imm);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 4u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -50804,7 +50932,7 @@ static am_status_t handle_eori_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -50850,7 +50978,7 @@ static am_status_t handle_eori_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -50898,7 +51026,7 @@ static am_status_t handle_eori_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
@@ -50949,12 +51077,12 @@ static am_status_t handle_eori_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -51009,12 +51137,12 @@ static am_status_t handle_eori_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -51074,12 +51202,12 @@ static am_status_t handle_eori_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 6u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 6u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea extension-word read failed */
     }
@@ -51122,12 +51250,12 @@ static am_status_t handle_eori_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int trapped;
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &imm);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &imm);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed first */
     }
 
-    status = am_memory_read32(memory, cpu->pc + 6u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 6u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the ea address-word read failed */
     }
@@ -51187,7 +51315,7 @@ static am_status_t handle_bra(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
         am_status_t status;
         uint16_t ext_word;
 
-        status = am_memory_read16(memory, base, &ext_word);
+        status = ext_read16(cpu, memory, base, &ext_word);
         if (status != AM_OK) {
             return status; /* cpu->pc untouched: the read failed before any state change */
         }
@@ -51238,7 +51366,7 @@ static am_status_t resolve_conditional_branch(am_cpu_t *cpu, am_memory_t *memory
         am_status_t status;
         uint16_t ext_word;
 
-        status = am_memory_read16(memory, base, &ext_word);
+        status = ext_read16(cpu, memory, base, &ext_word);
         if (status != AM_OK) {
             return status; /* cpu->pc untouched: the read failed before any state change */
         }
@@ -51252,6 +51380,9 @@ static am_status_t resolve_conditional_branch(am_cpu_t *cpu, am_memory_t *memory
         /* R0326: Table 8-9, row Bcc, column Branch Taken - the same
          * 10(2/0) for both displacement forms. */
         timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_bcc_taken);
+        /* R0586 (ADR-0035 A1, CC-51; spec section 4, the flow row): a TAKEN Bcc discards the held words, even when it lands on the
+         * sequential address; the target's words are read on demand at its dispatch. Not taken, the instruction is sequential. */
+        cpu->pq_valid = 0u;
     } else {
         cpu->pc = word_form ? (base + 2u) : base;
         /* R0326: Table 8-9, row Bcc, column Branch Not Taken - and here
@@ -51418,7 +51549,7 @@ static am_status_t handle_bsr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     } else {
         uint16_t ext_word;
 
-        status = am_memory_read16(memory, base, &ext_word);
+        status = ext_read16(cpu, memory, base, &ext_word);
         if (status != AM_OK) {
             return status; /* cpu untouched: the extension-word read failed first */
         }
@@ -51710,7 +51841,7 @@ static am_status_t handle_stop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
      * instruction whose printed cell counts ZERO reads); every other
      * 2-word instruction prints its non-opcode word as a real read and
      * keeps its inline bus read. */
-    status = am_memory_prefetch_read16(memory, cpu->pc + 2u, &new_sr);
+    status = ext_prefetch_read16(cpu, memory, cpu->pc + 2u, &new_sr);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -52016,7 +52147,7 @@ static am_status_t handle_chk_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52057,7 +52188,7 @@ static am_status_t handle_chk_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52103,7 +52234,7 @@ static am_status_t handle_chk_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52132,7 +52263,7 @@ static am_status_t handle_chk_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -52163,7 +52294,7 @@ static am_status_t handle_chk_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52203,7 +52334,7 @@ static am_status_t handle_chk_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52247,7 +52378,7 @@ static am_status_t handle_chk_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &bound_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &bound_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -52284,7 +52415,7 @@ static am_status_t handle_ori_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -52307,7 +52438,7 @@ static am_status_t handle_andi_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -52329,7 +52460,7 @@ static am_status_t handle_eori_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -52361,7 +52492,7 @@ static am_status_t handle_link(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     reg = (uint8_t)(opcode & 0x07u);
     old_an = read_address_register(cpu, reg);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the displacement-word read failed first */
     }
@@ -52615,7 +52746,7 @@ static am_status_t handle_move_ccr_di(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52655,7 +52786,7 @@ static am_status_t handle_move_ccr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52701,7 +52832,7 @@ static am_status_t handle_move_ccr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52730,7 +52861,7 @@ static am_status_t handle_move_ccr_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -52761,7 +52892,7 @@ static am_status_t handle_move_ccr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52800,7 +52931,7 @@ static am_status_t handle_move_ccr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -52843,7 +52974,7 @@ static am_status_t handle_move_ccr_imm(am_cpu_t *cpu, am_memory_t *memory, uint1
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &value);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -53000,7 +53131,7 @@ static am_status_t handle_move_sr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -53044,7 +53175,7 @@ static am_status_t handle_move_sr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -53094,7 +53225,7 @@ static am_status_t handle_move_sr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -53127,7 +53258,7 @@ static am_status_t handle_move_sr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_
         return status;
     }
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -53162,7 +53293,7 @@ static am_status_t handle_move_sr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint1
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -53205,7 +53336,7 @@ static am_status_t handle_move_sr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint1
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -53252,7 +53383,7 @@ static am_status_t handle_move_sr_imm(am_cpu_t *cpu, am_memory_t *memory, uint16
         return status;
     }
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &value);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -53435,7 +53566,7 @@ static am_status_t handle_move_sr_dest_di(am_cpu_t *cpu, am_memory_t *memory, ui
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -53495,7 +53626,7 @@ static am_status_t handle_move_sr_dest_ix(am_cpu_t *cpu, am_memory_t *memory, ui
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -53561,7 +53692,7 @@ static am_status_t handle_move_sr_dest_aw(am_cpu_t *cpu, am_memory_t *memory, ui
 
     (void)opcode;
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    status = ext_read16(cpu, memory, cpu->pc + 2u, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
@@ -53610,7 +53741,7 @@ static am_status_t handle_move_sr_dest_al(am_cpu_t *cpu, am_memory_t *memory, ui
 
     (void)opcode;
 
-    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    status = ext_read32(cpu, memory, cpu->pc + 2u, &address);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
@@ -53873,7 +54004,7 @@ static am_status_t resolve_dbcc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
 
     base = cpu->pc + 2u;
 
-    status = am_memory_read16(memory, base, &ext_word);
+    status = ext_read16(cpu, memory, base, &ext_word);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the read failed before any state change */
     }
@@ -55981,6 +56112,140 @@ static uint16_t g_dispatch_index[65536];
 static int g_dispatch_index_built;
 
 /*
+ * R0586 (ADR-0035 Amendment A1, CC-51) - THE ORDER TABLE AS DATA (specs/order_table.md, spec section 5): for every opcode that has a
+ * dispatch row, its refill-versus-write class (low nibble) and, for a memory-writing form, its length L in bytes (high nibble; at most 10,
+ * MOVE.L #imm,(xxx).L). Derived once, beside the index, from the 68000's encodings and ea_extension_bytes (the extension words follow from
+ * the addressing modes and the size). The order table's rows, by class:
+ *   BEFORE  - np before the (first) write: [A] and [B] held. W01-W03 (ADD/SUB/AND/OR/EOR Dn,<ea>; ADDI/SUBI/ANDI/ORI/EORI; ADDQ/SUBQ),
+ *             W04 (ADDX/SUBX -(Ay),-(Ax) B/W), W06 (ABCD/SBCD -(Ay),-(Ax)), W07 (NEG/NEGX/NOT), W08 (NBCD), W09 (CLR), W10 (Scc),
+ *             W11 (memory shifts), W12 (BCHG/BCLR/BSET), W13 (MOVE from SR), W16 (MOVE <ea>,-(An)), W20 (PEA, the non-absolute modes).
+ *   AFTER   - np after the (last) write: [A] held, [B] new. W14 (TAS), W15 (MOVE to (An), (An)+, d16(An), d8(An,Xn), abs.W; a register or
+ *             immediate source to abs.L), W18 (MOVEM regs,<ea>), W19 (MOVEP Dx,d(Ay)), W21 (PEA abs.W/abs.L), W22 (LINK).
+ *   BETWEEN - W05 (ADDX/SUBX.L -(Ay),-(Ax)): [A] held; [B] held against the high-word write, new against the low-word write.
+ *   DUAL    - W17 (MOVE memory source,(xxx).L): both words read after the write (as before R0586).
+ *   FLOW    - the queue is discarded: BRA, BSR (W23), DBcc in all three outcomes, JMP, RTS, RTR, RTE, and the eight SR/CCR forms (his D2
+ *             answer, WinUAE: both words re-read after the update). JSR is FLOW too, but its handler writes the queue itself (the JSR row).
+ *             A Bcc other than BRA/BSR is PLAIN here and discarded by resolve_conditional_branch only when taken.
+ *   PLAIN   - every other form: no memory write of its own (spec section 4, the sequential tail).
+ */
+enum { PQ_PLAIN = 0, PQ_BEFORE = 1, PQ_AFTER = 2, PQ_BETWEEN = 3, PQ_DUAL = 4, PQ_FLOW = 5 };
+#define PQ_CL(kind, len) ((uint8_t)((kind) | ((len) << 4)))
+static uint8_t g_pq_class[65536];
+
+static uint8_t pq_classify(uint16_t op)
+{
+    uint8_t mode = (uint8_t)((op >> 3) & 7u);
+    uint8_t reg = (uint8_t)(op & 7u);
+    int mem_alt = (mode >= 2u && mode <= 6u) || (mode == 7u && reg <= 1u);   /* a memory alterable <ea> */
+    uint8_t ss = (uint8_t)((op >> 6) & 3u);
+    uint8_t nb = (uint8_t)((ss == 0u) ? 1u : ((ss == 1u) ? 2u : 4u));
+
+    switch (op >> 12) {
+    case 0x0u:
+        if (op == 0x003Cu || op == 0x007Cu || op == 0x023Cu || op == 0x027Cu || op == 0x0A3Cu || op == 0x0A7Cu) {
+            return PQ_FLOW;                                                          /* ORI/ANDI/EORI to CCR and to SR (D2) */
+        }
+        if ((op & 0x0138u) == 0x0108u) {
+            return ((op & 0x0080u) != 0u) ? PQ_CL(PQ_AFTER, 4u) : PQ_PLAIN;          /* MOVEP Dx,d(Ay) W19; MOVEP d(Ay),Dx reads */
+        }
+        if ((op & 0x0100u) != 0u) {
+            return (ss != 0u && mem_alt) ? PQ_CL(PQ_BEFORE, 2u + ea_extension_bytes(mode, reg, 1u)) : PQ_PLAIN;        /* BCHG/BCLR/BSET Dn,<ea> W12 */
+        }
+        if ((op & 0xFF00u) == 0x0800u) {
+            return (ss != 0u && mem_alt) ? PQ_CL(PQ_BEFORE, 4u + ea_extension_bytes(mode, reg, 1u)) : PQ_PLAIN;        /* BCHG/BCLR/BSET #,<ea> W12 */
+        }
+        switch ((op >> 8) & 0xFu) {
+        case 0x0u: case 0x2u: case 0x4u: case 0x6u: case 0xAu:                       /* ORI, ANDI, SUBI, ADDI, EORI: W01-W03 */
+            if (ss != 3u && mem_alt) {
+                return PQ_CL(PQ_BEFORE, 2u + ((ss == 2u) ? 4u : 2u) + ea_extension_bytes(mode, reg, nb));
+            }
+            return PQ_PLAIN;
+        default:
+            return PQ_PLAIN;                                                         /* CMPI */
+        }
+    case 0x1u: case 0x2u: case 0x3u: {                                               /* MOVE: W15, W16, W17 */
+        uint8_t dmode = (uint8_t)((op >> 6) & 7u);
+        uint8_t dreg = (uint8_t)((op >> 9) & 7u);
+        uint8_t mb = (uint8_t)(((op >> 12) == 1u) ? 1u : (((op >> 12) == 3u) ? 2u : 4u));
+        uint32_t len = 2u + ea_extension_bytes(mode, reg, mb) + ea_extension_bytes(dmode, dreg, mb);
+
+        if (dmode == 4u) {
+            return PQ_CL(PQ_BEFORE, len);                                            /* W16 */
+        }
+        if (dmode == 7u && dreg == 1u) {
+            return (mode <= 1u || (mode == 7u && reg == 4u)) ? PQ_CL(PQ_AFTER, len) : PQ_CL(PQ_DUAL, len);              /* W15 / W17 */
+        }
+        if ((dmode >= 2u && dmode <= 6u) || (dmode == 7u && dreg == 0u)) {
+            return PQ_CL(PQ_AFTER, len);                                             /* W15 */
+        }
+        return PQ_PLAIN;                                                             /* MOVE to Dn, MOVEA */
+    }
+    case 0x4u:
+        if ((op & 0xF900u) == 0x4000u && ss != 3u) {                                 /* NEGX, CLR, NEG, NOT: W07, W09 */
+            return mem_alt ? PQ_CL(PQ_BEFORE, 2u + ea_extension_bytes(mode, reg, nb)) : PQ_PLAIN;
+        }
+        if ((op & 0xFFC0u) == 0x40C0u) {
+            return mem_alt ? PQ_CL(PQ_BEFORE, 2u + ea_extension_bytes(mode, reg, 2u)) : PQ_PLAIN;      /* MOVE from SR: W13 */
+        }
+        if ((op & 0xFFC0u) == 0x44C0u || (op & 0xFFC0u) == 0x46C0u) {
+            return PQ_FLOW;                                                          /* MOVE to CCR, MOVE to SR (D2) */
+        }
+        if ((op & 0xFFC0u) == 0x4800u) {
+            return mem_alt ? PQ_CL(PQ_BEFORE, 2u + ea_extension_bytes(mode, reg, 1u)) : PQ_PLAIN;      /* NBCD: W08 */
+        }
+        if ((op & 0xFFC0u) == 0x4840u && mode >= 2u) {                              /* PEA (mode 0 is SWAP): W20, W21 */
+            return PQ_CL((mode == 7u && reg <= 1u) ? PQ_AFTER : PQ_BEFORE, 2u + ea_extension_bytes(mode, reg, 4u));
+        }
+        if ((op & 0xFF80u) == 0x4880u && mode >= 2u) {
+            return PQ_CL(PQ_AFTER, 4u + ea_extension_bytes(mode, reg, 2u));          /* MOVEM regs,<ea>: W18 (mode 0 is EXT) */
+        }
+        if ((op & 0xFFC0u) == 0x4AC0u) {
+            return mem_alt ? PQ_CL(PQ_AFTER, 2u + ea_extension_bytes(mode, reg, 1u)) : PQ_PLAIN;       /* TAS: W14 */
+        }
+        if ((op & 0xFFF8u) == 0x4E50u) {
+            return PQ_CL(PQ_AFTER, 4u);                                              /* LINK: W22 */
+        }
+        if (op == 0x4E73u || op == 0x4E75u || op == 0x4E77u
+                || (op & 0xFFC0u) == 0x4EC0u || (op & 0xFFC0u) == 0x4E80u) {
+            return PQ_FLOW;                                                          /* RTE, RTS, RTR, JMP, JSR */
+        }
+        return PQ_PLAIN;
+    case 0x5u:
+        if (ss == 3u) {
+            if (mode == 1u) {
+                return PQ_FLOW;                                                      /* DBcc, all three outcomes */
+            }
+            return mem_alt ? PQ_CL(PQ_BEFORE, 2u + ea_extension_bytes(mode, reg, 1u)) : PQ_PLAIN;      /* Scc: W10 */
+        }
+        return mem_alt ? PQ_CL(PQ_BEFORE, 2u + ea_extension_bytes(mode, reg, nb)) : PQ_PLAIN;          /* ADDQ, SUBQ: W01, W02 */
+    case 0x6u:
+        return (((op >> 8) & 0xFu) <= 1u) ? PQ_FLOW : PQ_PLAIN;                      /* BRA, BSR (W23); Bcc: the resolver */
+    case 0x8u: case 0x9u: case 0xBu: case 0xCu: case 0xDu: {
+        uint8_t opmode = (uint8_t)((op >> 6) & 7u);
+        uint8_t line = (uint8_t)(op >> 12);
+
+        if (opmode < 4u || opmode == 7u) {
+            return PQ_PLAIN;                                                         /* <ea>,Dn; the A forms; DIVU/DIVS/MULU/MULS */
+        }
+        if (mode == 1u && (line == 0x9u || line == 0xDu)) {
+            return PQ_CL((opmode == 6u) ? PQ_BETWEEN : PQ_BEFORE, 2u);               /* ADDX/SUBX -(Ay),-(Ax): W05 / W04 */
+        }
+        if (mode == 1u && opmode == 4u && (line == 0x8u || line == 0xCu)) {
+            return PQ_CL(PQ_BEFORE, 2u);                                             /* SBCD/ABCD -(Ay),-(Ax): W06 */
+        }
+        return mem_alt ? PQ_CL(PQ_BEFORE, 2u + ea_extension_bytes(mode, reg, nb)) : PQ_PLAIN;          /* OR/SUB/EOR/AND/ADD Dn,<ea>: W01-W03 */
+    }
+    case 0xEu:
+        if (ss == 3u && (op & 0x0800u) == 0u) {
+            return mem_alt ? PQ_CL(PQ_BEFORE, 2u + ea_extension_bytes(mode, reg, 2u)) : PQ_PLAIN;      /* memory shifts: W11 */
+        }
+        return PQ_PLAIN;
+    default:
+        return PQ_PLAIN;                                                             /* MOVEQ; lines A and F have no row */
+    }
+}
+
+/*
  * Builds the index once per process, by FREE-BIT SUBSET ENUMERATION.
  *
  * For a row, the opcodes it matches are exactly `match` with every
@@ -56050,6 +56315,11 @@ static void dispatch_index_build(void)
         } while (sub != 0u);
     }
 
+    /* R0586 (CC-51): the order table's class and length, for every opcode that has a row. */
+    for (row = 0; row < 65536u; row++) {
+        g_pq_class[row] = (g_dispatch_index[row] != 0u) ? pq_classify((uint16_t)row) : (uint8_t)PQ_PLAIN;
+    }
+
     g_dispatch_index_built = 1;
 }
 
@@ -56059,6 +56329,18 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
     am_status_t status;
     uint16_t opcode;
     uint16_t row;
+    /* R0586 (CC-51): the queue as the step found it (its pq_valid restored on a failed step), what it holds for this P, and the dispatch snapshot */
+    uint32_t pq_p;
+    uint32_t pq_pc0;
+    uint16_t pq_w0;
+    uint16_t pq_w1;
+    uint8_t pq_v0;
+    uint8_t pq_hit;
+    uint8_t pq_cls;
+    uint8_t pq_kind;
+    uint8_t pq_snap = 0u;
+    uint16_t pq_a = 0u;
+    uint16_t pq_b = 0u;
 
     if (cpu == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -56125,10 +56407,27 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
      * DEPTH and its stale-prefetch behaviour are the Visual68000 level-2
      * residual; level-1 shifts the PLACEMENT and keeps the opcode current.
      */
-    status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
-    if (status != AM_OK) {
-        cpu->trace_pending = 0u;   /* R0565 (ADR-0087 D1): as it was before this call - the sample is undone */
-        return status; /* cpu untouched */
+    /*
+     * R0586 (ADR-0035 Amendment A1, CC-51): the paragraph above is ADR-0035 level 1's, kept for the record. From R0586 the opcode is
+     * the HELD word when the queue holds one for this pc (pq_w[0], read when it entered the queue: a later write to its address does
+     * not change it, the 68000's IRD); otherwise it is read here, as above. The words a held word was read from are the order table's
+     * (specs/order_table.md). The overlay: no special case - a held word survives a map change as it survives any other memory change
+     * (spec section 7). The bus placement is unchanged.
+     */
+    pq_p = cpu->pc;
+    pq_pc0 = cpu->pq_pc;
+    pq_w0 = cpu->pq_w[0];
+    pq_w1 = cpu->pq_w[1];
+    pq_v0 = cpu->pq_valid;
+    pq_hit = (pq_pc0 == pq_p) ? (uint8_t)(pq_v0 & (AM_CPU_PQ_W0 | AM_CPU_PQ_W1)) : 0u;
+    if ((pq_hit & AM_CPU_PQ_W0) != 0u) {
+        opcode = pq_w0;
+    } else {
+        status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
+        if (status != AM_OK) {
+            cpu->trace_pending = 0u;   /* R0565 (ADR-0087 D1): as it was before this call - the sample is undone */
+            return status; /* cpu untouched */
+        }
     }
 
     /*
@@ -56212,7 +56511,92 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
      * writes it (A1.2 item 6: the second write ahead of dispatch, after
      * reset_line, on the same argument). */
     cpu->cur_opcode = opcode;
+    /*
+     * R0586 (CC-51; spec section 4, the dispatch row): a memory-writing form takes its snapshot NOW, before the handler has written
+     * anything: [A] (the word at P + L: the held pq_w[1] when L is 2 and it is held for P) and, for the np-before and np-between forms,
+     * [B] (P + L + 2). Then the step's mark, and pq_w[1] armed for the extension-word-1 funnel only if it is held for this P.
+     */
+    pq_cls = g_pq_class[opcode];
+    pq_kind = (uint8_t)(pq_cls & 0x0Fu);
+    if (pq_kind == PQ_BEFORE || pq_kind == PQ_AFTER || pq_kind == PQ_BETWEEN) {
+        uint32_t len = (uint32_t)(pq_cls >> 4);
+
+        if (len == 2u && (pq_hit & AM_CPU_PQ_W1) != 0u) {
+            pq_a = pq_w1;
+            pq_snap = AM_CPU_PQ_W0;
+        } else if (pq_peek(memory, pq_p + len, &pq_a)) {
+            pq_snap = AM_CPU_PQ_W0;
+        }
+        if (pq_kind != PQ_AFTER && pq_peek(memory, pq_p + len + 2u, &pq_b)) {
+            pq_snap = (uint8_t)(pq_snap | AM_CPU_PQ_W1);
+        }
+    }
+    cpu->pq_valid = (uint8_t)(AM_CPU_PQ_STEP | (pq_hit & AM_CPU_PQ_W1));
     status = entry->handler(cpu, memory, opcode);
+    /*
+     * R0586 (CC-51; spec section 4): the queue after the step. A failed step leaves it as it was (the CPU's untouched-on-failure
+     * contract; ADR-0015 D6's retry). A step that discarded it (an exception entry, a taken Bcc: AM_CPU_PQ_STEP cleared) or wrote it
+     * (JSR: AM_CPU_PQ_SET) keeps that. STOP: untouched. A flow form: discarded. Otherwise the sequential tail: the new words at the new pc,
+     * from the snapshot where the order table holds them, the L == 2 propagation where the instruction consumed no extension word.
+     * Inside a step pq_pc and pq_w[] are written only by a JSR's commit (which then returns AM_OK) and by this tail; pq_valid is the one
+     * member a failed step can have moved (the dispatch's mark, a primitive's invalidation), so restoring it restores the queue. And while
+     * AM_CPU_PQ_STEP survives, nothing has written the queue since the dispatch: pq_w[1] and pq_valid's W1 bit are the dispatch's own.
+     * Read from cpu after the handler, so no copy of the queue is kept live across the indirect call (R0586's return to Gate 3, record 30).
+     */
+    if (status != AM_OK) {
+        cpu->pq_valid = pq_v0;
+    } else if ((cpu->pq_valid & AM_CPU_PQ_STEP) == 0u) {
+        cpu->pq_valid = (uint8_t)(cpu->pq_valid & (AM_CPU_PQ_W0 | AM_CPU_PQ_W1));
+    } else if (cpu->stopped != 0) {
+        cpu->pq_valid = pq_v0;
+    } else if (pq_kind == PQ_FLOW) {
+        cpu->pq_valid = 0u;
+    } else {
+        uint32_t np = cpu->pc;
+        uint16_t nw0 = 0u;
+        uint16_t nw1 = 0u;
+        uint8_t nv = 0u;
+
+        switch (pq_kind) {
+        case PQ_BEFORE:                                    /* [A] and [B] held */
+            nw0 = pq_a;
+            nw1 = pq_b;
+            nv = pq_snap;
+            break;
+        case PQ_AFTER:                                     /* [A] held, [B] read now, after the writes */
+            nw0 = pq_a;
+            nv = (uint8_t)(pq_snap & AM_CPU_PQ_W0);
+            if (pq_peek(memory, np + 2u, &nw1)) {
+                nv = (uint8_t)(nv | AM_CPU_PQ_W1);
+            }
+            break;
+        case PQ_BETWEEN:                                   /* W05: [B] held only against the HIGH-word write, at the final Ax */
+            nw0 = pq_a;
+            nv = (uint8_t)(pq_snap & AM_CPU_PQ_W0);
+            if (((read_address_register(cpu, (uint8_t)((opcode >> 9) & 7u)) ^ (np + 2u)) & 0x00FFFFFFu) == 0u) {
+                nw1 = pq_b;
+                nv = (uint8_t)(nv | (pq_snap & AM_CPU_PQ_W1));
+            } else if (pq_peek(memory, np + 2u, &nw1)) {
+                nv = (uint8_t)(nv | AM_CPU_PQ_W1);
+            }
+            break;
+        default:                                           /* PLAIN and DUAL (W17: both words read after the write) */
+            if (pq_kind == PQ_PLAIN && np - pq_p == 2u && (cpu->pq_valid & AM_CPU_PQ_W1) != 0u) {
+                nw0 = cpu->pq_w[1];                        /* no extension word consumed: IRC becomes IRD unchanged */
+                nv = AM_CPU_PQ_W0;
+            } else if (pq_peek(memory, np, &nw0)) {
+                nv = AM_CPU_PQ_W0;
+            }
+            if (pq_peek(memory, np + 2u, &nw1)) {
+                nv = (uint8_t)(nv | AM_CPU_PQ_W1);
+            }
+            break;
+        }
+        cpu->pq_pc = np;
+        cpu->pq_w[0] = nw0;
+        cpu->pq_w[1] = nw1;
+        cpu->pq_valid = nv;
+    }
     /* R0326/ADR-0014 Decision 3 - the freshness backstop. A row
      * whose timing data is not attached yet reports a disclosed
      * absence rather than the PREVIOUS execution's values, so a

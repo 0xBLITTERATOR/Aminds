@@ -1,0 +1,633 @@
+R0586 Gate 3 record - the 68000's held-word queue (ADR-0035 A1, CC-51). GATE 3 DONE AT THE HOST LAYER (2026-12-13; section 28): awaiting the two-row sitting (Gate 4).
+History kept as written: it STOPPED at step 2 (section 3: the vectors disagree with the ratified JSR row; his "a: passo a WinUAE (Recommended)") and again at section 12
+(check_bus_discipline.sh check (1); his "Guardia" and "Vettori" answers, section 14). No freeze is declared here (Gate 5 is a separate step).
+2026-12-12. Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent (rule 13, decided once at Gate 0). Worktree /home/francesco/aminds-build/r0586-gate0-wt,
+branch r0586-gate0. Bare-Metal Target Validation is Francesco's alone: nothing here was sat, nothing was copied to /home/francesco/aminds-target-images.
+
+1. THE MERGE OF origin/main (step 1)
+  Plain merge, no rebase, no force push: 0a8c220d merges fd5339a3 (main: R0585's freeze record releases/R0585_Copper_Skip_Halt/docs/gate5_freeze.txt, SIMD_PATHS_MILESTONE_STATE.md, CLAUDE.md
+  item 1, ADR-0027's placed line, check_cck_structure.sh's base moved to R0585's F image) into f065e458. `git diff 9ebca7a5 fd5339a3` touches 5 files, none under src/, reference/ or include/:
+  the base the release builds on is unchanged in code. Not touched and not committed: releases/R0586_CPU_Prefetch_Queue/docs/gate1/ratification_check.txt carried an uncommitted 45-line
+  addition ("SECONDA STESURA", the fresh check at 1830b8c7) when this Gate started; it is not this Gate's file and was left as found, for the coordinator.
+
+2. THE VECTORS (step 2; his Q7 "a: scarica le forme che scrivono (Recommended)") - docs/gate3/evidence/vectors_agreement.txt
+  73 writing-form files of SingleStepTests/m68000 v1 (80 MB) in the new empty directory /home/francesco/aminds-build/r0586-vectors/, outside the repository, never committed; provenance per
+  file (URL, size, git blob sha1, sha256): evidence/vectors_provenance.txt, 73 of 73 equal to the GitHub listing. Treated as untrusted data: R0367's tools/fetch_vectors.sh was NOT used because
+  it executes the downloaded decode.py; this Gate's own parser (docs/gate3/tools/vec_order.py.txt and four helpers, kept in /home/francesco/aminds-build/r0586-g3/vecscripts/) read the files
+  with `python3 -I`. 182,500 cases.
+  RESULT: W01-W22 AGREE in every sequential case (22 rows, 67,836 cases, no counter-case); W05's low-word-first write order confirmed (834 of 834); W23 BSR and W24 TRAP agree (flow after);
+  the SR family D2 agrees with his "SR come WinUAE" (MOVE <ea>,SR/CCR without an extension word re-reads [A] after the update in 1470 of 1470 cases). No non-row case writes data memory
+  except an exception frame (the decoder misses no writing form).
+  **D1 JSR DISAGREES with the ratified "JSR come vAmiga"**: in 1341 of 1341 cases, all seven modes, MAME reads the target's FIRST word BEFORE the return-address push and the second after it
+  (WinUAE's order). No case pushes onto its own target word, so the vectors show the ORDER, not a value difference.
+
+3. THE STOP
+  The brief: "Where the vectors disagree with the ratified order table on any form, STOP and report it: that is a question for him, not a correction." Gate 3 stops here. NOT DONE: tests,
+  fail-first, mutants, the code in either tree, the Reference patch, the goldens, the verify, the Oracle, the 37 titles, the bench, check_cck_structure.sh, the images, the injections, the run sheet,
+  the ADR placement. No file under src/, reference/, include/, tests/ or CMakeLists.txt was changed.
+
+4. READINGS PREPARED FOR THE RESUMPTION (not applied; recorded so the resumption and the coordinator can check them against the spec)
+  4.1 The census. Besides spec section 5's 774 sites, FOUR inline extension-word-1 reads go through a local `base = cpu->pc + 2u`: handle_bra (:51190), resolve_conditional_branch (Bcc.W,
+      :51241), handle_bsr (:51421) and resolve_dbcc (:53876), src/machine/am_cpu.c at 9ebca7a5 [corrected at the resumption: the first report said "BRA (two)"; :51241 is Bcc.W's] (the grep counted `am_memory_read16(memory, base,` = 4). resolve_dbcc's is the read King's Quest I depends on
+      (the DBF displacement is [B] of the NOT.W, the DBF's own extension word 1). Spec section 5 requires the run-time test "at every inline extension read ... not a literal-grep subset", so
+      these are inside the requirement; the count is 778, not 774. T-P10's sweep is the guard.
+  4.2 DBcc. Spec section 4 names "DBcc taken" as a flow change; order_table.md section 3 says "DBcc in all three outcomes" (both emulators refill fully in all three: vAmiga Dbcc
+      MoiraExec_cpp.h, read at Gate 3 in the cached copy: fullPrefetch in the taken, expired and condition-true branches). The two differ only in WHEN the fall-through words are peeked
+      (at the DBcc's tail or at the next dispatch), never in which words; the resumption would follow the order table (all three outcomes invalidate) and say so.
+  4.3 Flow detection. The unconditional flow forms (BRA, BSR, JMP, JSR, RTS, RTR, RTE, DBcc, the eight SR/CCR forms) by a per-opcode class derived once with the {pq_row, L} data; Bcc by its
+      resolver on the taken branch only; the four primitives on their success path. Never by comparing pc with P+L (spec section 4).
+  4.4 W05 (ADDX/SUBX.L -(Ay),-(Ax)): [B] is the fresh word iff the low-word write address (final Ax + 2) is P+L+2, else the dispatch snapshot: the same value as a snapshot taken between the two
+      writes, without a handler hook. To be stated as an implementation choice if used.
+  4.5 The storage-class test (spec section 2): am_memory_storage_read16's own acceptance (chip, slow, ROM; the existing public accessor, so the map keeps one spelling), the value from
+      am_memory_prefetch_read16 as spec section 1 says. The host bench decides whether that costs over +3 %; if so, STOP (spec T-P14).
+  4.6 The per-step indicator (spec section 4, "a per-step flag ... hashed or excluded by name"): one transient am_cpu_t member, 0 between calls, hashed in group 2 with the three.
+
+5. RULES
+  No rule broken in this part: one `git add` per path; no pkill, no pgrep loops, no rm; no emulator run; nothing ADF- or ROM-derived; no vector bytes in the repository (counts and case
+  names only); disk 9.4 GB free throughout.
+
+=====================================================================================================================================================
+THE RESUMPTION (2026-12-12, after his JSR answer "a: passo a WinUAE (Recommended)", docs/gate3/risposta_jsr.txt; the coordinator's "resume from step 3")
+
+6. THE SPEC TEXT FIRST (88bc9e48): JSR row D1 to WinUAE's order, R-PQ-DISAGREE, adr_amendments where JSR is named, T-P5j and M18 added; spec section 4 corrected for the 778
+  sites and DBcc's three outcomes with a dated note (internal inconsistencies of the ratified text, no new decision).
+
+7. TESTS FIRST (6ac6ca6e): releases/R0586_CPU_Prefetch_Queue/tests/host/ test_prefetch_queue.c (T-P1..T-P9b, T-P11, T-P13 by the _ref twin, T-P15, T-P5j), test_pq_sweep.c (T-P10),
+  r0586_common.h, failfirst_base_r0586.sh. Base (git archive of 0a8c220d): 343 checks, 81 failed per tree; the sweep 2 of 2 failed; 166 starred FAILs, 0 unstarred
+  (evidence/tests_first_base.txt). Fail-first deviation: am_memory_set_write_tap is not declared in the Reference's header, so the sweep's write observation became a chunk diff of
+  chip and slow RAM against a pristine copy, in both trees.
+
+8. THE CODE (both trees, one text; reference/corrections/R0586_cpu_prefetch_queue.patch, 2 files, 692 hunks, sha256 4492f549a25690d73e3e4ca88cf2d7f2dc5ef43de28c49c38cec397e6d2a3ea6;
+  the ten older correction guards raised to "plus 12" with an R0586 note and the patch appended to their chains, all PASS; check_reference_correction_r0586.sh and check_r0586_twins.sh PASS).
+  Implementation choices, stated (none changes a ratified behaviour; each is inside spec sections 2-5's text):
+  8.1 The step mark lives in pq_valid (AM_CPU_PQ_STEP 0x80, AM_CPU_PQ_SET 0x40 for JSR's commit), not in a fourth member: an invalidation (pq_valid = 0) clears it, so the tail
+      knows the queue was discarded without comparing pc with P+L (spec section 4). Record 4.6 proposed a separate member; not used.
+  8.2 Flow forms by a static per-opcode class (g_pq_class, low nibble the class, high nibble L, built at the end of dispatch_index_build by pq_classify for opcodes with a row), not by edits
+      inside each flow handler; Bcc's taken branch and the four primitives invalidate in place (record 4.3).
+  8.3 W05 (ADDX/SUBX.L -(Ay),-(Ax)) as record 4.4: [B] is the dispatch snapshot iff the final Ax (24-bit compare) equals np+2, else peeked at the tail.
+  8.4 The tail peeks sit before the ADR-0035 tail fetch-ahead bus read (the bus read is unchanged; its value is discarded as before).
+  8.5 The storage-class test as record 4.5 (am_memory_storage_read16's status only). SEE SECTION 12: the guard of ADR-0015 D13(i) refuses it. THIS IS THE STOP.
+  8.6 FINDING (not a deviation, flagged for Gate 4 and him): the RESET instruction's tail peek of [B] happens before the machine applies the RESET pulse (the overlay and the CIAs
+      change after am_cpu_execute_instruction returns); WinUAE reads it after the pulse. Inside spec section 4's literal rule; T-P7's ColdReboot shape is unaffected (the held [A]).
+  8.7 The rule-absent build for step 11 is "filled, never consumed" (the dispatch never uses the held opcode, the funnels return the bus value), not spec section 3(3)'s literal "the
+      queue disabled": a never-filled build differs in the barrier fold from field 0 through the three hashed members alone, so its first difference would measure the hash, not the
+      rule. A deviation from the literal wording, to be reported; scratch only (patch_count_r0586.py, mode "absent").
+
+9. TEST-AUTHORING BUGS FOUND AND FIXED (recorded, not silently corrected)
+  9.1 T-P10's first run on the candidate: 45,564 diffs. The test compared pq_pc and the words when nothing was held (a stale injected pq_pc) and did not allow the two legal "queue
+      untouched" outcomes (STOP; a failed step). Fixed with q_same() (compares what is held) or both runs untouched. Not a code defect: the corrected code was not changed.
+  9.2 Two gaps found while designing the mutants: no taken Bcc case (M1b survived the first design) and no "pc moved by hand" case (M6). Added to T-P5 ($6402; $6400 $0002) and T-P7.
+      Now 349 checks: both trees 0 failed; the base 83 failed.
+  9.3 The R0585 guard amendment's own assert failed (the `for p in $PREV $P11; do` text occurs twice); re-anchored on the `( cd "$S/gnu" &&` line.
+
+10. MUTANTS (mutate_prefetch_queue.py, the R0585 form; evidence/mutants.txt): M0 clean PASS; M1a, M1b, M2-M18 ALL KILLED in both trees (M1a/M1b T-P5, M2 T-P6, M3 T-P3/T-P4, M4a
+  T-P1/3/4, M4b T-P3/8, M5 T-P7/8, M6 T-P7, M7 T-P9a, M8 T-P1/T-P10/T-P4, M9 T-P3, M10 T-P3, M11 T-P1-4, M12 T-P6, M13 T-P7, M14 T-P3/8, M15 T-P15/T-P3, M16 T-P9b, M17 T-P3f/T-P7/T-P9a,
+  M18 T-P5j). T-P11: the candidate's dumps equal the base's in both trees.
+
+11. MEASUREMENTS AFTER THE CODE
+  11.1 GOLDENS, THE FIRST MEASUREMENT: 12 of 12 PASS - the Reference (refexport) on workbench_13 6000, capricorn_one 12000, state_of_the_art 12800 F lines; refexport_new and refexport_cores
+       on the three; the unmodified base machine's F lines equal the corrected machine's on the three. golden/*/manifest.txt sha256 unchanged. NO STOP.
+  11.2 EXISTING TESTS THAT FLIPPED (ctest subset cpu|vector|vec|mcl|frames|dispatch|instruction, 117 tests: 3 failed), reported before amending, each amended with an R0586 note:
+       - cpu_dispatch_index: its reference_execute_instruction is a transcribed mirror (R0565 amended it the same way); the mirror now transcribes the queue head and tail, the class
+         computed by pq_classify on the row the linear scan finds (never g_pq_class, the file's own discipline for g_dispatch_index).
+       - cpu_timing_exposure (three sites: :177 the second NOP, :580 MULU, :659 the failing MOVE.W) and cpu_timing_mul_div (:638 DIVS overflow): each rewrites the word at the pc the
+         queue already holds after a first instruction, so the stale held word executed - spec section 8's harness contamination (Gate 2 change 20); the queue is emptied test-side
+         (cpu.pq_valid = 0u). No src/ change for a test.
+       Rerun: 117 of 117 PASS.
+  11.3 THE VECTORS (spec section 8; the whole corpus fetched: the 54 remaining v1 files, 54 of 54 equal to the listing's size and git blob sha1, /home/francesco/aminds-build/r0586-vectors/,
+       never committed; flattened by this Gate's own struct parser, /home/francesco/aminds-build/r0586-g3/vecscripts/binflat.py, written to vecflat.py's format, python3 -I; the corpus's
+       decode.py never executed). am68k_vectors: base ALL FIVE 254,887 / 317,500 = 80.28 % (R0457's figure), EXACT-differs 7,930; the candidate's report byte-identical to the base's
+       (evidence/vectors_am68k_cand.txt). am68k_frames: 317,500 cases, output sha256 7fd69040... identical. HONEST READING: every vector case starts from am_cpu_init (empty queue) and
+       executes one instruction, so neither instrument can see a held word; the identity is a no-regression check, not evidence for the queue (the queue's evidence is the
+       transaction ORDER, section 2).
+  11.4 check_vecmem_wraps.sh (R0457) FAILED on the candidate: am_cpu.c now calls am_memory_storage_read16 (pq_peek's class test), which vecmem did not wrap, so in the three flat-memory
+       instruments the queue's class came from the Amiga 500's map (R0457's defect class). Fixed test-side: tests/vectors/vecmem.c wraps am_memory_storage_read16 (flat storage at every
+       address) and the three targets link with --wrap=am_memory_storage_read16 (placed before R0457's line: the guard's block ends at the first ")", which R0457's comment holds); an
+       R0586 note at vecmem.c's "storage sextet is NOT wrapped" paragraph. Guard PASS. Vectors rerun: still byte-identical to the base.
+  11.5 MCL68 (a confirmation, spec section 7): test_mcl68_suite PASS on the candidate and on the base, 58 families, the 16 quarantined assertions; outputs identical but for the image path.
+  11.6 check_hash_coverage.sh PASS. check_smp_barrier.sh: B12 FAILS as expected (am_cpu.h in both trees, the Reference's am_cpu.c, MANIFEST.sha256, README.md are R0549's pinned texts):
+       the per-release pin move, to be done with the barrier pins after the Oracle passes (R0563 G2 C-5). Not done yet.
+
+12. THE STOP (2026-12-12): tests/check_bus_discipline.sh check (1) FAILS
+  "[FAIL] am_cpu.c calls the UNTIMED storage path ... every CPU operand access must go through the timed accessors (ADR-0015 Decision 13(i))" - at pq_peek's class test,
+  am_memory_storage_read16(memory, address, &unused) (src/machine/am_cpu.c:48; the same text in reference/src/machine/am_cpu.c).
+  Why it stops the Gate: the ratified Text 4 (docs/gate1/adr_amendments.txt) annotates D13(i) for the untimed VALUE path (am_memory_prefetch_read16) serving extension word 1 and the
+  snapshots, keeps "every operand access remains a timed accessor", and changes only "the comment and the echo" of check_bus_discipline.sh - not check (1)'s grep, which forbids any
+  am_memory_storage_* call in am_cpu.c. Spec section 2 (Gate 2 change 7) REQUIRES the storage-class test (a peek at a custom register or a CIA has side effects) but names no accessor,
+  and am_memory.h offers none other: the class is known only to am_memory.c's window table. So the ratified text is incomplete here, and each way out changes an ADR rule or a public
+  API, which Gate 3 does not decide (Manifest 6.3, 11.1):
+    (a) keep am_memory_storage_read16 as a STATUS-ONLY class probe (its value never used) and amend check (1) to allow exactly that one call site, with Text 4's annotation extended
+        to say so. No code change; every measurement above stands.
+    (b) a new am_memory function answering only "is this address storage" (both trees: am_memory.h/.c in the machine and the Reference, a larger patch; vecmem wraps it instead).
+        Same behaviour; the patch, the guards and the goldens are redone.
+    (c) classify in am_cpu.c from the address ranges: a second spelling of the map. Not recommended (No Magic; ADR-0016's one map).
+  What does not depend on the answer: the behaviour (the same classes either way), the tests, the mutants, the goldens.
+  NOT DONE: the verify, the Oracle, the 37 titles, the bench, check_cck_structure.sh, the images, the injections, the barrier pins (B12), CS7 for am_machine.c's hash line, the ADR
+  placement, the run sheet, the Release Document's status.
+
+13. RULES (this part): one git add per path; no pkill, no pgrep loops, no rm (the 200 MB flattened stream /home/francesco/aminds-build/tmp/r0586_all.flat is kept for the resumption);
+  at most two emulator processes (vectors and frames ran one at a time; no emulator of a title ran); nothing ADF- or ROM-derived in the repository; no vector bytes in the repository
+  (counts and opcode numbers only); disk 7.5 GB free.
+
+=====================================================================================================================================================
+THE SECOND RESUMPTION (2026-12-12, after his answers to the D13(i) stop, docs/gate3/risposte_stop.txt, commit 75e85af2)
+
+14. HIS ANSWERS
+  "Guardia": "a: permetto quella sola chiamata (Recommended)". "Vettori": "a: li cancello (Recommended)".
+  14.1 THE 54 VECTOR FILES - A RULE BROKEN, RECORDED. Section 11.3's fetch of the 54 non-writing-form files of SingleStepTests/m68000 v1 (about 54 MB, to measure am68k_vectors
+       against R0457's ALL FIVE over the whole corpus) was OUTSIDE his ratified answer (Q7 "a: scarica le forme che scrivono (Recommended)": the 73 writing-form files). It was not
+       asked first; it should not have been done. He was told (question "Vettori", as put in risposte_stop.txt) and answered "a: li cancello (Recommended)". The coordinator deleted
+       the 54 files and the 200 MB flattened stream by explicit path (the list in risposte_stop.txt); /home/francesco/aminds-build/r0586-vectors/v1 holds the 73 files again. The
+       full-corpus result in section 11.3 stays as recorded. Nothing more is fetched; a later step that needs the full corpus stops and asks.
+  14.2 THE GUARD, AS HE ANSWERED.
+       - tests/check_bus_discipline.sh check (1) amended where it lives (an R0586 note: "was grep -n 'am_memory_storage_' src/machine/am_cpu.c with no exception, CC-51"): it now
+         checks src/machine/am_cpu.c AND reference/src/machine/am_cpu.c, and allows exactly one line naming am_memory_storage_, pq_peek's status-only class probe, only while
+         pq_peek is byte for byte the pinned function (signature, body, closing brace) and the line occurs once in the file. Any other mention fails: another call or accessor,
+         the same line elsewhere, a second copy inside pq_peek, a comment, pq_peek changed (for instance to use the value) or renamed. Its PASS echo now says the value path
+         serves the opcode, extension word 1 and the held-word snapshots (Text 4's echo change).
+       - To keep the token on the call line only, pq_peek's comment in both trees was reworded (it named the accessor); the comment now cites his answer. A comment-only change:
+         the twelfth patch re-cut (recut_patch_r0586.sh: 2 files, 692 hunks, sha256 d0f313c0ecccb880a1bc68f0c7d66a606bc6ec430b194dfcb30b821b54d6ba0d, was 4492f549...), the
+         README row's sha moved, MANIFEST.sha256 regenerated; check_reference_correction_r0586.sh, the twins and the ten older guards PASS; check_reference_frozen.sh: 12 corrections.
+       - NEW TEST releases/R0586_CPU_Prefetch_Queue/tests/host/check_bus_discipline_r0586.sh (ctest prefetch_queue_busdisc; verify "R0586 T-BUSDISC"): on a fixed scratch copy
+         (include, src/machine, reference/src/machine; overwritten each run, never deleted by the script), F1 the base's guard (0a8c220d) FAILS check (1) on this tree (fail-first:
+         only the allowance lets the call through); F2 the amended guard PASSES on the base's own trees; G0 control PASS; mutants G1 another accessor in another function, G2 the
+         allowed line copied into another function, G3 pq_peek uses the value, G4 a second copy inside pq_peek, G5 a comment naming the sextet, G6 a call in the Reference's
+         am_cpu.c only, G7 the accessor changed on the allowed line, G8 pq_peek renamed: ALL make check (1) FAIL. Result: PASS.
+         First run: F2 and G0 failed for the TEST's own reason (the scratch copy lacked include/aminds, which the guard's other checks read: "could not strip comments from
+         include/aminds/*.h"); include/ added to the copy; a test-authoring bug, recorded.
+       - Text 4 in docs/gate1/adr_amendments.txt extended with a dated note citing his answer (the sentence the ADR annotation gains); the same text goes into ADR-0015 D13(i)'s
+         annotation when the ADR texts are placed.
+  14.3 B12 (tests/check_smp_barrier.sh): amended where it lives (an R0586 block over R0549_PINS): am_cpu.h in both trees, am_cpu.c in both trees, reference/MANIFEST.sha256 and
+       reference/README.md moved, the previous value on each line; reference/corrections/R0586_cpu_prefetch_queue.patch joins the table. am_machine.c is R0541's exception (CS7).
+       check_smp_barrier.sh: rc 0.
+  14.4 CS7 (releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh) failed on am_cpu.c, am_machine.c, am_cpu.h and three headers that include them. R0586's declared
+       hunks cut by the new recut_declared_r0586.sh (R0585's method: 09558f1d plus the 55 earlier declared hunks, R0586's own edit applied with zero fuzz, git diff --no-index):
+       src__machine__am_cpu.c.patch 691 hunks (sha256 5ee0e670...), src__machine__am_machine.c.patch 1 hunk (1ce7898d...), include__aminds__am_cpu.h.patch 1 hunk (6ed2ace8...);
+       the identity script gains R0586's layer, applied last. CS7 PASS (14 units, 26 headers). They must be re-cut in any commit that edits one of the three files.
+  14.5 Rebuilt (Release flags as before), ctest prefetch_queue|pq_sweep|cpu_|dispatch: 123 of 123 PASS.
+
+15. THE VERIFY, RUN 1, AND THE SIZE MOVE (ADR-0054 D5: the compiler's figure, measured at each Gate 3 and asserted)
+  Before the run every generated verify command line that names R0586 passed `sh -n` (the R0585 lesson). Run 1 (under flock -x .timing.lock, nice -n 19, -j3,
+  TMPDIR=/home/francesco/aminds-build/tmp): rc 2 after 55 s, 27,643 [PASS] lines, at R0462's suite (tests/machine/test_disk_drive.c): "sizeof(am_machine_t) is
+  1,486,096" and its companion check FAILED. Not a flake and not a code defect: a ratified change moved a measured figure, as R0565's did.
+  MEASURED (host gcc 14.2.0, aarch64, the same method reproducing the base's four pinned figures exactly): am_cpu_t 100 -> 112 (pq_pc at 100, pq_w at 104, pq_valid at
+  108, alignment 4: 9 bytes plus 3 of tail padding). A1.7's "am_cpu_t grows by 8 bytes" was a PREDICTION and is wrong by the padding; the compiler's figure governs (ADR-0054
+  D5); recorded, not a decision. am_machine_t: plain 1,486,096 -> 1,486,112 (+16; Denise at 1,324,576, was 1,324,560); AM_EXT_DRIVES 1,524,720, AM_CORES 5,060,736 (Denise at
+  1,324,928, cores at 3,217,920, den_rec at 3,218,176) and AM_CORES + AM_EXT_DRIVES 5,099,392 UNCHANGED (the bytes fall in padding).
+  AMENDED WHERE THEY LIVE, each with an R0586 note (R0565 Gate 3's set, df21fe79): src/hal/rpi4/main.c (the OFF _Static_assert 1486112u and its history line), mmu.h (the
+  annotation), tools/check_rpi4_boot_image.sh (the bound's constant 1486112 and its comment), tests/check_cores_default.sh CD4, tests/machine/test_disk_drive.c (two checks),
+  releases/R0580_Right_Edge/tests/host/test_right_edge_layout.c (mach_size and den_at, plain layout only), and the mutation anchors of R0543 (mutate_default_flip.sh CD4-script,
+  CD6-growth-dropped), R0532 (mutate_tier_check.sh) and R0571 (mutate_r0571.sh X20). The frozen view (tests/r0542_frozen_view.py) gains a TWENTY-SIXTH LAYER, R0586's declared
+  patches of main.c and mmu.h (cut by recut_declared_r0586.sh --pin against 0a8c220d: main.c 2 hunks 0a9654eb..., mmu.h 1 hunk 15dcea88...), taken off first.
+  check_smp_release.sh, check_input_boundary.sh, check_cores_default.sh, check_smp_barrier.sh and check_smp_flip.sh: rc 0.
+  The HAL edits are size statements only (no behaviour); the board images' own _Static_asserts will confirm the board compiler's figure at the image build.
+  Not amended: releases/R0563_Eon_Interrupt_Sampling/docs/gate1_rev3/verify_citations_rev3.sh cites the old assert text (a Gate 1 citation record, not in verify).
+
+16. THE ADR TEXTS PLACED (Manifest 6.3: ratified texts; frozen text annotated, never rewritten; R0585's form for ADR-0027 A2)
+  docs/adr/0035-cpu-prefetch-queue.md: the status-list bullet, the section "Amendment A1" at the end (Text 1 verbatim, its PROPOSED line replaced by the status with his words),
+  annotations at Decision 1's Level-1 realization (Text 3), at the Consequences bullet "No new am_cpu_t state" (A1 D10) and at the D13(i) bullet (Text 4 with its 2026-12-12
+  extension). docs/adr/0013: Decision 5 and the Consequences bullet (Text 2). docs/adr/0015: Decision 13(i) (Text 4 and the extension). docs/adr/0065: the scope line (Text 5).
+  docs/adr/REFERENCE_SCOPE.md row 0035 (Text 6).
+
+17. THE VERIFY, RUN 2 (be2d7186): rc 2 after 57 s, 28,711 [PASS] lines, at R0563's latency suite in the machine tree:
+  "[FAIL] *** T13: the machine-form sweep reached 0 offsets with the Copper's write between the CPU's write and the poll, 0 of them at >= the CPU's write + 3".
+  A DIFFERENT cause from run 1 (the verify-two-failures rule: different causes fixed in turn may proceed). Cause: harness contamination (spec section 8, Gate 2 change
+  20): the sled's last step leaves the two held words at movepc (NOPs); the test then writes MOVE.W #$8004,INTREQ over them through memory and steps, so the held NOP
+  executed, no INTREQ write was traced and every offset was skipped. Fixed test-side: g_m.cpu.pq_valid = 0u after put_move_imm_abs at movepc, an R0586 note at the line
+  (releases/R0563_Eon_Interrupt_Sampling/tests/host/test_ipl_write_latency.c). Both trees: 112 / 101 checks, 0 failures; T13 now reaches 2 offsets, 1 at >= +3 -
+  the base's own figures (the base build's binary, run for the comparison: 2 and 1).
+  To find any further flips at once rather than one verify run at a time, the whole ctest suite was then run once (-j3, under the lock; section 18).
+
+18. THE FULL HOST CTEST, ONCE (be2d7186 plus the T13 fix; -j3 under flock -x .timing.lock, nice -n 19; 2,287 s): 572 of 588 passed, 16 failed, rc 8.
+  Each failure read and sorted by cause (no assertion amended before its cause was read):
+  (A) THE TWENTY-SIXTH FROZEN-VIEW LAYER NOT YET TAKEN BY FOUR READERS (R0586's main.c edit, section 15; R0581/R0582/R0583 precedent, amended by name with an R0586 note):
+      r0567_structure (releases/R0567_USB_Board_Probe/tests/host/check_usbp_structure.sh (a): "without its AM_USB_PROBE blocks the file is not the base (first difference
+      at base :241)") and r0568_structure (releases/R0568_USB_Enumeration/tests/host/check_usbh_structure.sh (a), line 244): undo_r0586 now comes off first in both, as
+      undo_r0583 did. R0543's runner (r0543_default_flip_mutants: "the unmutated copy fails check_smp_barrier.sh: B11, B12") and R0536's (mutate_smp_bar.sh, the same copy
+      list; not in ctest or verify, amended so the list stays one list) copy R0586's declared directory too. Rerun alone: r0567_structure PASS, r0568_structure PASS,
+      r0543_default_flip_mutants PASS (542 s).
+  (B) RB5, THE COMMITTED IDENTITY FILE (reference_recipe_check, releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh): reference_identity.out named 11
+      patches, the fresh --identity-only run 12 (d0f313c0). Regenerated by a fresh run (R0584's and R0585's precedent), IDENTITY: PASS ... patches=...,000e7d4a,d0f313c0
+      machine_files=11 include_files=17 manifest=ok; the check then 12 rules, 0 failed.
+  (C) THE BARRIER PINS (spec section 8, change 3: the three members are hashed in line_barrier, group 2, so every pinned barrier hash moves; regenerated ONLY after the
+      serial Oracle passes, R0563 G2 C-5, R0565's barrier_pins.txt): board_hash (R0522 T7(b) AMBAR2), denise_reentry (R0526 bars= of A, B and Z; rows= unchanged),
+      r0559_audio_copper (D and A: the hash and group 2 only), r0561_cia_barrier (I 3..: the hash and group 2 only), r0562a_chain and r0562a_diff_state_of_the_art,
+      _capricorn_one, _workbench_13 (R0562's chain golden). Section 20.
+  (D) TIMING UNDER -j3 LOAD, PASSED ALONE (the known-flake rule): smp_barrier_unit (R0536; alone PASS 7.9 s), cores_wake_lat (R0541 T-WAKE-LAT: real p90 583 ns against
+      550 under load; alone FAILED once more at 583 ns, then PASSED alone in the next run - a timing cause, not a non-timing one), cores_mutants (R0541; alone PASS, 793 s),
+      r0542_bf_e2e (the named flake; rerun in the verify).
+
+19. THE ORACLE AT EPSILON = 0, SERIAL (tests/host/oracle_r0586.sh, R0585's driver re-titled with a path-confined unlink in place of its rm; evidence/oracle_serial.txt):
+  R0586 ORACLE: PASS, 21 PASS, 0 FAIL. State of the Art 12,800 fields, Capricorn One 12,000, Workbench 1.3 6,000 (each: the corrected Reference's F lines equal
+  golden/ line by line, END equal; frames and audio exact; the machine's F lines equal the Reference's), Spooky Town 18,500 and Eon 5,700 (frames, audio, F lines
+  exact). END totals equal R0585's on all five (45ab3a3c..., 77d72ec8..., 9df3d966..., c60bf732..., 4694d41b...): the rule changes no acceptance-set F line.
+
+20. THE BARRIER PINS, AFTER THE SERIAL ORACLE (evidence/barrier_pins.txt): R0522 T7(b) AMBAR2 040e5669... -> fc8deabd... (only the hash and group 2 move, in all
+  18,720 records; the manifest unchanged); R0559's Copper golden and R0561's CIA golden (the hash and group 2 columns only); R0526's new ref/reentry_r0586.txt and its
+  sha256 pin (bars= of A, B, Z; R0565's pin kept and checked); R0562's chain golden (every barrier count and F-line digest unchanged, the chains moved). Each amended
+  where it lives with an R0586 note; the eight tests PASS.
+
+21. THE VERIFY, RUN 3 (2f6ad477): rc 0 after 5,787 s, 39,491 [PASS] lines, 0 [FAIL] lines (evidence/verify_summary.txt; runs 1 and 2 stopped on two different
+  causes, each fixed in turn, sections 15 and 17). No flake needed a rerun inside it (T-WAKE-LAT real p90 500 ns against 550).
+
+22. THE ORACLE AT EPSILON = 0, CORES (ORACLE_MACHINE=refexport_cores oracle_r0586.sh, R0585's form; evidence/oracle_cores.txt): R0586 ORACLE: PASS, 21 PASS,
+  0 FAIL, the same five titles and field counts; the cores machine's F lines equal the corrected Reference's on all five, frames and audio exact. (The build's
+  refexport id reads 2f6ad477: the verify reconfigured it at that commit; the machine source is be2d7186's, unchanged since.)
+
+23. THE HOST BENCH, THE +3 % RULE (tests/host/bench_host_r0586.sh, R0585's method re-titled: R0584's bench_bus_r0584.c against the base library (9ebca7a5's source,
+  /home/francesco/aminds-build/r0586-g3/base-build) and the candidate's, 7 runs each, interleaved, taskset -c 3, alone under flock -x; evidence/bench_host.txt):
+    wb13   2,000 fields: base 5,522.7 ms, candidate 5,664.5 ms, +2.57 %
+    spooky 6,000 fields: base 21,940.6 ms, candidate 22,580.7 ms, +2.92 %
+    sota   2,500 fields: base 7,805.9 ms, candidate 7,998.9 ms, +2.47 %
+  Digests equal in every pair (the same simulation). ALL THREE UNDER +3 %: no STOP. The margin is THIN (spooky 0.08 points under the line) and the runs are tight
+  (spooky's seven candidate totals 22,565-22,589 ms but one 23,208; base 21,914-21,950 but one 22,186): the cost is real, about +2.5 to +2.9 % on the host, the
+  price of the snapshot, the tail rules and the three hashed members on every instruction. Stated plainly so that nobody reads it as noise; rule L on the board
+  (row 1) is the arbiter of the cost there.
+
+24. THE KING'S QUEST I FIRST DIFFERENCE AND THE READER'S MINIMUM (spec section 9 step 1; evidence/kq1_first_difference.txt):
+  The rule-absent build (this release, the queue filled and never consumed; absent2-build) against the corrected build, Kq.adf, NO input, 2,000 fields: board_compare.sh
+  step 5's quantities first differ at FIELD 869 (the fold only); with the board's own idle records (3,828 "mouse btn 0" / "pad status 1" from R0558's H capture) as the
+  script, still field 869. The rule-absent build's F lines equal R0585's machine's over all 2,000 fields; both first differ from the corrected machine at field 871. The
+  base's System Request is on the frame at field 880 (not at 860); the corrected machine shows the AmigaDOS window at 900 and the game's black loading screen at 1000.
+  FIRST_DIFF_FIELD = 869, MIN_FIELDS = ceil(869 x 1.5) = 1,304, set in read_h_kq1_r0586.py.
+  TEST-AUTHORING BUG (recorded, not silently corrected): the reader's INPUT rule first admitted only "pad status 0" and read the whole capture; its selftest on R0558's
+  committed H capture failed (periodic "pad status 1", the device status a plugged USB mouse posts, and a truncated "[BI] 7349:12 mouse" after the last [BH]). The rule
+  now admits any "pad status N" (a device status, ADR-0069 D9), "mouse btn 0" and "joy sw 0", and reads only up to the last [BH] line (the span board_compare.sh
+  compares); a click, a move, a direction or a key is still INPUT (three new selftest checks). Selftest PASS.
+  A SLIP OF MINE, HARMLESS, RECORDED: writing inject_sitting_r0586.sh, a nested here-document closed early, and the shell ran the rest of the text as commands: the
+  reader on files that did not exist, echo lines, an `if` whose condition was false; nothing was written, deleted or run against the tree (git status clean after it).
+  The script was then written from files in the session's scratchpad.
+
+25. check_cck_structure.sh AND THE IMAGES (steps 9 and 10; evidence/cck_verify.txt, cck_shipped_vs_r0585_F_base.txt, cck_shipped_vs_r0585_shipped.txt, images.txt,
+  images_build.txt):
+  --verify (report-only) against the base 9ebca7a5 (R0585's sat F image, ELF a95acd53..., image d4d2844f...; the pinned compiler, Arm GNU 15.2.Rel1):
+    SC1 enter_one_cck.part.0 DIFFERS, 3644 -> 3288 instructions (3600 in changed regions).
+    SC2: bus_den_hand_over.lto_priv.0 DIFFERS 228 -> 108; am_memory_read16 DIFFERS 144 -> 80; the other eight (enter_one_cck.lto_priv.0, enter_one_cck.constprop.0,
+    am_bus_present, am_bus_settle, am_bus_instruction_boundary, am_bus_deliver_rows, cores_spin, am_memory_write16) SAME.
+    SC3 (info): guest_run_kickstart 3068 -> 2096; am_bus_cpu_cycle same; ks_field absent from the candidate ELF.
+  Strict mode, the shipped image's ELF (02f82242...) against R0585's F ELF and against R0585's shipped ELF: FAIL with the same three verdicts.
+  Reading: the per-colour-clock function changes shape (the inliner re-partitions around the new prefetch-word path), so the sitting's row 1 (Spooky rule L) is MANDATORY,
+  as R0585's was; with the host bench at +2.5..+2.9 % (section 23) it is also the arbiter of the cost on the board. If it holds, the base moves to R0586's F image at the freeze.
+  THE IMAGES (tests/target/build_r0586_images.sh, a clean clone of 22eb94919d2f; R0585's recipes; ALL CHECKS PASS, rc 0; g_machine 5,099,392 unchanged):
+    kernel8-r0586-f-spooky.img  9d656d980785c77e71e06d61bbe42d0fdb7e1a9811b3a4a8b4eca39474fad09b  (F, Spooky Town; ELF ba2f7c89...)
+    kernel8-r0586-h-kq1.img     648c5494d173fccc5c8e69e1fa5e4083f735267813eebf09e02655a42b13793f  (H, board hash, Kq.adf; ELF d84616ee...)
+    kernel8-r0586-shipped.img   d8fb8fb067aa583e44c688aa52513236a0067c75de1befc415ae0863307f9e56  (F, Wb13_1.adf; ELF 02f82242...; not a sitting row)
+  In /home/francesco/aminds-build/r0586-g3/images/out/ (one folder per kernel, config.txt and SHA256SUMS); NOTHING copied to /home/francesco/aminds-target-images.
+
+26. THE 37 TITLES (step 7; tests/host/regress_all_r0586.sh; evidence/regression_37.txt):
+  37/37 Oracle frames PASS and audio PASS at epsilon = 0; F_ref_vs_new = 0 and count_vs_new = 0 on all 37.
+  F_base_vs_new nonzero ONLY on the release's two titles: King's Quest I 3629 lines (first field 871; ext_diff 1 at 869, op_diff 0) and RoboCop 3 7096 lines (first field
+  1822; op_diff 17 from 1819). The other 35: F lines identical to the base, op_diff = ext_diff = dma_held = 0. No F-line change elsewhere: NO STOP.
+  THE ERRORS ARE GONE (frames looked at, scratch only): RoboCop 3 at field 2250, base "Software Failure ... Guru Meditation #0000000B.00C01570" (line F), corrected the Ocean
+  logo, and at field 6000 the language menu; King's Quest I at field 4250, base still on the System Request, corrected the game screen ("Score:0 of 158"). MCL68 already PASS
+  (11.5). vec11 = 0 on both titles in the corrected machine.
+
+27. THE FORESEEN SITTING FAILURES, INJECTED (step 11; tests/target/inject_sitting_r0586.sh; evidence/inject_sitting.txt): exit 0 on the first run, 19.8 s.
+  Row 1 (F, Spooky rule L), R0585's G1-G6 verbatim: G1 the good capture HOLDS (222 windows); G2 -5001 DOES NOT HOLD, -5000 HOLDS; G3 ratio 99 and throttled 0x8 named;
+  G4 a truncated capture distinguishable by its window count and last t; G5/G6 another image's capture REFUSED by build id (G6 shadowed by G5, as in R0585).
+  Row 2 (H, King's Quest I, no input), read by read_h_kq1_r0586.py (FIRST_DIFF_FIELD 869, MIN_FIELDS 1304 = ceil(869 x 1.5); selftest PASS):
+    K1 PASS at exactly 1304 fields; K2 1303 -> INVALID SHORT; K3 a key and K4 a click -> INVALID INPUT; K5 "FAIL at field 869" -> FAIL ORACLE-FAIL, the field named;
+    K6 REFUSED, K7 DAMAGED (repeat once), K8 no EXIT line, K9 a dirty build -> INVALID, each named.
+  THE MACHINES AT EXACTLY THE MINIMUM (Kq.adf, no input, replay 1306 fields so that 1304 + 1 fold partitions are complete):
+    X1 the rule-absent machine (this release, the queue filled, never consumed) differs from the corrected one in board_compare.sh's step-5 quantities FIRST AT FIELD 869
+       = FIRST_DIFF_FIELD: a board without the rule reads FAIL at field 869 inside the minimum (K5's reading). The rule-absent image FAILS at exactly that length.
+    X2 the corrected machine holds 1306 fold partitions; X3 corrected machine vs corrected Reference: 0 F lines differ, Oracle frames PASS (the PASS case at the minimum);
+    X4 the rule-absent machine vs the corrected Reference: 435 F lines differ (first 871), Oracle frames FAIL.
+  WHAT THE TWO ROWS CANNOT SHOW (spec 9 item 5): N1 a wrong row order in a form King's Quest I does not execute; N2 the overlay alternative (M5); N3 a wrong queue state at
+  reset (T-P7, T-P8); N5 JSR's row (T-P5j, M18): host tests and mutants only. N4 the hashed members' cost shows only as a rule-L failure on row 1, never as a picture.
+  RoboCop 3 is not a row: the PC decides it (section 26), and a board sitting would need input (the language choice) that row 2's rule forbids.
+
+28. GATE 3 SUMMARY (host layer; for Gate 4)
+  Mechanism: two held prefetch words in am_cpu_t (pq_pc, pq_w[2], pq_valid; am_cpu_t 100 -> 112 bytes, am_machine_t OFF 1,486,096 -> 1,486,112, CORES+XD 5,099,392
+  unchanged), filled per the ratified order table (specs/order_table.md; JSR as WinUAE after his answer, the SR family as WinUAE), consumed at dispatch (opcode) and at
+  extension word 1; hashed in barrier group 2. No new MASK/MATCH row and no CCR formula (none to reuse or derive: the queue changes WHICH word an existing fetch
+  returns, not the decode or the flags). Fallible operations: the handlers' count is unchanged; the snapshot and tail peeks are untimed, made only where the address
+  is a storage class (pq_peek's status-only am_memory_storage_read16 probe, his "Guardia" answer), and any other class falls back to today's read at consume (spec
+  section 1, T-P3). PC advancement unchanged (pq_pc is compared with pc, never written to it). A7 aliasing: not touched (the queue holds program words only).
+  Savestate (spec section 1, re-read as it asks): grep -rn "savestate\|am_cpu_save\|am_cpu_load" include/aminds/*.h and reference/include/aminds/*.h: no hit in either
+  (grep rc 1, 2026-12-13); nothing serializes am_cpu_t, so the queue is not serialized.
+  Both trees, one text: the twelfth Frozen Reference correction, reference/corrections/R0586_cpu_prefetch_queue.patch (2 files, 692 hunks, sha256 d0f313c0...).
+  Results: tests first and mutants (M0..M18 all killed, both trees); goldens unchanged (12/12); the verify rc 0 (run 3, 39,491 PASS, 0 FAIL, 5,787 s); the Oracle at
+  epsilon = 0 serial 21/21 and cores 21/21; the 37 titles PASS with only KQ1 and RoboCop 3 changed and both errors gone; vectors: the order table agrees on every row but JSR
+  (resolved by his answer), am68k_vectors byte-identical to the base (80.28 %, a no-regression check only); host bench +2.57 / +2.92 / +2.47 % (under +3 %, thin);
+  check_cck_structure SC1 DIFFERS, SC2 two DIFFERS; images built; the injection PASS.
+  Sitting (Francesco's alone): row 1 kernel8-r0586-f-spooky, rule L over the capture's windows (73 as the recent sittings); row 2 kernel8-r0586-h-kq1, no input, at least
+  1304 compared fields (a full minute advised). Run sheet: docs/gate3/run_sheet_it.txt.
+  RULES BROKEN IN THIS GATE (all recorded where they happened):
+    - the 54 non-writing vector files fetched outside his Q7 answer (14.1); he answered "a: li cancello (Recommended)"; deleted by the coordinator; nothing more fetched;
+    - a nested here-document of mine closed early and its text ran as commands (24); nothing written, deleted or run against the tree.
+  Not rule breaks, recorded for completeness: a tracked .pyc (R0574's read_s3b) modified by test runs, restored twice with git checkout by literal path; the superseded
+  scratch builds (count-, absent-; kq1 frames) deleted by literal path after looking.
+  Bare-Metal Target Validation was not attempted. No freeze is declared.
+
+=====================================================================================================================================================
+THE RETURN TO GATE 3 AFTER THE SITTING (2026-12-13, his "a: torno al Gate 3, abbasso il costo (Recommended)", docs/gate4/risposta_rule_l.txt)
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent. The sitting (docs/gate4/reading.txt): row 1 Spooky rule L FAIL
+(t=10 -6354 us, t=120 -12739 us; lead_min lower than R0585's in all 78 common windows, median -1.79 ms); row 2 King's Quest I board Oracle PASS over 7645
+fields, the reader INVALID on the keyboard attach status. The brief: measure first, then reduce with no behaviour change, then the checkpoint (+1.5 %).
+
+29. WHERE THE QUEUE COSTS - MEASURED BEFORE ANY CODE CHANGE (scratch only: copies of the tree under the session scratchpad, nothing written in the worktree)
+  29.1 THE INSTRUMENTS. (a) The Gate 3 bench, section 23 (bench_host_r0586.sh: host gcc 14.2.0, the library at -O3 WITHOUT LTO, R0584's runner at -O2).
+       (b) NEW, scratch: the same runner (R0584's tools/bench_bus_r0584.c) and the same twelve machine sources compiled as ONE program with the board's own
+       optimisation flags (src/hal/rpi4/CMakeLists.txt:76-77: -O3 -mcpu=cortex-a72 -flto), host gcc. It reproduces the board ELF's inlining shape: the base
+       has 1062 calls to am_memory_read16 and no resolve_cycle symbol in both the board ELF (Arm GNU 15.2) and this build; the candidate has 515/580 calls,
+       timed_byte_read and resolve_cycle called from hundreds of sites in both. This VM has no PMU (perf_event_paranoid 3, no armv8_pmu event source; a
+       perf_event_open probe returns EACCES), so only wall-clock: taskset -c 3, alone under flock -x .timing.lock, base and variant interleaved. Noise measured:
+       base against itself +0.43 % at 3 pairs; between two builds of nearly the same code about +-1 point (code placement), so only effects well above one
+       point are read as findings; the decisive ones were rerun at 9 pairs and over 6000 fields.
+  29.2 FINDING 1 - THE GATE 3 BENCH COULD NOT SEE MOST OF THE BOARD'S COST. Spooky, LTO (the board's compile): candidate +9.28 % (2000 fields, 3 pairs),
+       +9.43 % (6000 fields, 3 rounds), against section 23's +2.92 % without LTO. CAUSE, read in the sat F ELF (ba2f7c89..., against R0585's base a95acd53...):
+       the extension-word-1 funnel ext_read16 is `static inline` around am_memory_read16, and GCC's LTO inliner, seeing one small caller, inlined
+       am_memory_read16's body into it and then the funnel into the handlers: 1062 calls to am_memory_read16 became 515 calls plus 283 inlined bus cycles
+       (am_bus_cpu_cycle called from 283 sites, was 38). That spent the inliner's unit-growth budget, and functions the base had inline went out of line on
+       the hot path: resolve_cycle (the window table loop; 0 calls in the base, 280 in the candidate - every memory access that resolves through it pays a
+       call), timed_byte_read (11 call sites -> 545), path_word_read (inline -> a 192-instruction function), derive_ipl out of enter_one_cck, resolve_dbcc and
+       resolve_scc out of their handlers. CPU handler code grew from 393,500 to 437,808 bytes (+44 KB, the A72's L1 I-cache is 48 KB). This is what
+       check_cck_structure.sh saw (section 25: SC1 3644 -> 3288, SC2 am_memory_read16 144 -> 80 and bus_den_hand_over 228 -> 108: smaller because things moved
+       OUT, not because work went away), the same mechanism as R0584's record 11b (lost inlining, there of resolve_cycle).
+  29.3 FINDING 2 - THE DECOMPOSITION (ablations; each a scratch copy, the digest equal to the base's unless the ablation changes behaviour; Spooky 2000 fields, LTO):
+         V1  ext_read16/32 noinline (behaviour identical)                                   +2.80 % (3 pairs), +2.96 % (5)
+         V8  ext_read16/32 and ext_prefetch_read16 always_inline (behaviour identical)      +2.84 % (5), +2.85..3.55 % (9); the base's call shape EXACTLY
+             (1060 calls to am_memory_read16, enter_one_cck.part.0 the base's size, 0x27d8)
+         V2  no funnel at all (ablation: behaviour changes)                                 +2.68 % (3)  -> the funnel's check itself is about 0.1 point
+         V7  as V1, pq_peek without its storage-class probe (ablation)                      +1.77 % (5)  -> the probe is about 1.2 points
+         V3  no funnel, nothing ever held (ablation)                                        +1.19 % (5) / +2.26 % (3) -> the dispatch and tail bookkeeping, about 1-2
+         V5  the BASE source plus only the three am_cpu_t members and their hash line       +0.03 % (3)  -> am_cpu_t 100 -> 112 bytes and the group-2 hash cost nothing
+       So: about 6.3 points the inlining reshuffle; about 1.2 the probe; about 0.6 the extra value reads; the rest the bookkeeping.
+  29.4 FINDING 3 - THE COUNTS (a counting build, scratch, Spooky 2000 fields): 17,573,273 instructions executed; 18,288,463 peeks (1.04 per instruction; 0
+       refused by the probe: all of Spooky's code is in storage); the held opcode used at 77 % of dispatches (FLOW forms are 15 % of instructions, so 23 %
+       read the opcode fresh as the base always did); the L == 2 propagation 45 %; the classes PLAIN 73.4 %, AFTER 9.4 %, BEFORE 2.2 %, DUAL 0.04 %, FLOW 15.0 %.
+       A peek is two accessor calls with a full window resolution each (am_memory_storage_read16: resolve_cycle three times, once per byte and once for the
+       status; am_memory_prefetch_read16: the custom-register clause, then two timed byte reads, each with the CIA test and an overlay-aware resolution).
+  29.5 FINDING 4 - THE TWO SPIKES ARE NOT WHERE THE QUEUE COSTS MORE. A rule-L window is 250 fields (5 s): t=10 is fields 250-500, t=120 fields 5750-6000.
+       Per-window cost over 6000 fields (LTO, 3 rounds, medians): the candidate costs +4.0 .. +16.1 % in every window, +6.7 % at t=10 and +9.2 % at t=120,
+       neither above the run's +9.4 %. Gate 3's bench (non-LTO, 7 runs) agrees: +2.72 % at 250-500, +1.04 % at 5750-6000. In R0585's sat capture these are the
+       two windows with the thinnest margin (809 and 710 us): where the base already runs at the field's budget, a uniform per-field cost accumulates over
+       consecutive late fields (81 late fields at t=120), so a uniform +9 % reads as 4-7 times the median loss there. The remedy is the uniform cost.
+  29.6 WHAT WAS NOT MEASURED: the board itself (Francesco's alone); the board compiler's exact inlining for a variant is read from a board ELF build
+       (check_cck_structure.sh), section 30.
+
+30. THE REDUCTION - THE SAME BEHAVIOUR, A LOWER COST (smallest change; nothing in the order table, the spec's rule or the bus placement moves)
+  30.1 src/machine/am_cpu.c, AND reference/src/machine/am_cpu.c (one text, check_r0586_twins.sh): three edits.
+       (a) ext_read16, ext_read32 and ext_prefetch_read16 are `static inline __attribute__((always_inline))` (finding 1): inlined into the handler at compile time,
+           each site keeps the base's own call to am_memory_read16/32 plus the address test, and LTO then decides those calls as it did before R0586. A compilation
+           attribute; the code executed per site is the same statements. Precedent for function attributes in the machine: resolve_fold's noinline, cold (R0584 11b).
+       (b) A failed step restores pq_valid alone (was the four members). Inside a step, pq_pc and pq_w[] are written only by a JSR's commit (pq_jsr_commit, called in the
+           seven JSR handlers' commit blocks, each then returning AM_OK) and by the tail itself; the primitives and the taken Bcc write pq_valid only. So on a failed step
+           pq_valid is the one member that can differ, and restoring it restores the queue byte for byte (T-P9a, M7 still killed).
+       (c) The L == 2 propagation reads the held word and the W1 bit from cpu (cpu->pq_w[1], cpu->pq_valid & AM_CPU_PQ_W1) instead of the dispatch's copies: while
+           AM_CPU_PQ_STEP survives, nothing has written the queue since the dispatch (the same writer analysis), so they are the same values. (b) and (c) remove every use
+           of the dispatch's copies after the handler's indirect call, so the compiler keeps none of them live across it.
+  30.2 src/machine/am_memory.c ONLY (the machine tree; the Reference's am_memory.c is its own text and is not touched - the Oracle at epsilon = 0 is the equivalence):
+       an EVEN address takes both bytes from ONE resolution in am_memory_storage_read16 (status and value, untimed) and in am_memory_prefetch_read16 (when the timed
+       resolver answers a storage kind). WHY IT IS THE SAME VALUE: every storage row of k_window_table ends at an odd limit ($1FFFFF, $C7FFFF, $FFFFFF), so address + 1
+       is in the same row at r.offset + 1 (the chip row's AND $7FFFF cannot wrap an even offset's + 1); resolve_fold never answers a storage kind; the timed path's
+       custom-register clause and each timed byte's custom and CIA clauses select only $DFF000-$DFF1FF and A23-A21 = 101 ($A00000-$BFFFFF), which neither a storage
+       row nor the overlay ($000000-$03FFFF) contains; and an even address below $40000 plus one is still below it (the same side of the overlay test). Any other
+       address (odd, custom, CIA, unmapped) keeps the composed path. These are the queue's two accessors (pq_peek, and the dispatch's fresh opcode read); the eleven DMA
+       call sites of am_memory_storage_read16 in enter_one_cck take the same path, with the same values.
+  30.3 TRIED AND NOT KEPT: V1 (noinline funnel; one more call per extension read, +2.80 / +2.96 % LTO, no better than (a)); V11 (pq_peek always_inline through a
+       separate prior declaration, its pinned text unchanged): -0.17 / +0.60 % against V10, nothing; V12 (pq_peek flatten, the same form): section 32.
+       The order the reduction was reached: V8 = (a), V9 = (a) + 30.2, V10 = V9 + (b) + (c) (V10 changed the dispatch text too; the committed form keeps the
+       dispatch's text and changes only the two uses after the call, which is what removes the live copies - its WT build measured in section 32).
+  30.4 AMENDED WHERE THEY LIVE (each with an R0586 note): check_r0586_twins.sh (the propagation's needle; a needle for the propagated word added);
+       mutate_prefetch_queue.py (RESTORE, EXT16, M3's anchors; the mutants mean what they meant); off_preprocessed_identity.sh (CS7: am_memory.c joins R0586's layer)
+       and recut_declared_r0586.sh (am_memory.c joins its list); the twelfth patch re-cut (recut_patch_r0586.sh: 2 files, 692 hunks, sha256 e4e8c8fcd47665412adbfa6c8021dc712889ab2f63200b59609262e5c3697a16,
+       was d0f313c0...), MANIFEST.sha256 regenerated, reference/README.md's row (the sha, and a clause naming this return), the RB5 identity file regenerated by a fresh
+       --identity-only run (IDENTITY: PASS ... patches=...,000e7d4a,e4e8c8fc), the declared hunks re-cut (am_cpu.c 691 hunks b8db3c8c...; am_memory.c NEW, 2 hunks 0bc2ba2f...;
+       am_machine.c and am_cpu.h unchanged), check_smp_barrier.sh's pins (reference/MANIFEST.sha256, reference/README.md, the patch, am_cpu.c in both trees,
+       src/machine/am_memory.c; each with its previous value).
+  30.5 TESTS AFTER THE CHANGE: R0586's seven ctest entries PASS (prefetch_queue and _ref 349 checks 0 failed each, pq_sweep and _ref, twins, refguard, busdisc);
+       check_smp_barrier.sh, check_bus_discipline.sh (pq_peek byte-identical to its pin), CS7 (off_preprocessed_identity.sh) rc 0. MUTANTS (mutate_prefetch_queue.py,
+       run 2): M0 PASS in both trees; M1a, M1b, M2-M18 ALL KILLED in both trees, by the same tests as section 10.
+
+31. THE READER AND THE KEYBOARD STATUS (brief step 4; evidence/kq1_key_status_replay.txt)
+  read_h_kq1_r0586.py: "key status N" (AM_KBD_EV_STATUS, the keyboard attach/detach, am_kbd_model.h:106) admitted as a device status. FAIL-FIRST: three selftest checks
+  added first on the old rule - the attach status refused (FAIL), the sat capture's own "[BI] 0:14 key status 1" refused (FAIL), a key make and a key break input (PASS);
+  then the one-alternative change: selftest PASS. A real key make or break is still INPUT. On the sat capture and the sitting's comparison: PASS over 7645 fields (>= 1304).
+  TEST-AUTHORING DEFECT, recorded (Gate 4's reading found it; it was the reader's, not the machine's): Gate 3 wrote the IDLE rule from R0558's capture, which carries no
+  keyboard status, and did not read am_input_record.h's list of record kinds; the record is posted at boot whenever a keyboard is attached.
+  THE MINIMUM, WITH THE SAT CAPTURE'S OWN INPUT: board_compare.sh step 3's script at n = 1304 (3,510 events: 3,480 mouse btn, 29 pad status, the key status at field 0
+  line 14), replayed on the rule-absent machine and the corrected machine of THIS tree (section 30's code), 1306 fields: 3510 events applied in both, none skipped;
+  the folds first differ at FIELD 869 (absent ...a5b3983d, new ...6354b9d1; frame, serial, barriers equal); F lines first at 871. The first difference does not move:
+  FIRST_DIFF_FIELD 869 and MIN_FIELDS 1304 stand.
+
+32. THE CHECKPOINT (brief step 3) - STOPPED BEFORE THE IMAGES (2026-12-13; evidence/bench_host_return.txt, bench_lto_return.txt, return_checks.txt)
+  32.1 THE TWO INSTRUMENTS ON THIS TREE (49afc1d4), against the base 9ebca7a5, digests equal in every run:
+         bench_host_r0586.sh (section 23's instrument, -O3 without LTO, 7 runs):   wb13 +0.69 %   spooky +0.23 %   sota +0.60 %   (were +2.57 / +2.92 / +2.47 %)
+         the LTO bench (29.1 (b), the board's flags, host gcc, 7 pairs):           wb13 +2.23 %   spooky +2.53 % (6000 fields; ratio of medians +2.49 %)   sota +2.86 %
+         (the candidate as sat, the LTO bench: spooky +9.28 % / +9.43 %; the cut is about 73 % of the cost on the board-shaped instrument, 92 % on section 23's)
+  32.2 THE BOARD COMPILER'S SHAPE (check_cck_structure.sh --verify, report-only, against R0585's base; return_checks.txt): SC1 enter_one_cck.part.0 3644 -> 3604
+       instructions, 318 in changed regions (the sat candidate: 3644 -> 3288, 3600 changed); every SC2 SAME STRUCTURE, among them am_memory_read16 (144) and
+       bus_den_hand_over (228), which the sat candidate had changed (144 -> 80, 228 -> 108). The board ELF's call shape is the base's (am_memory_read16 1062 -> 1060
+       calls, resolve_cycle 0 calls in both, timed_byte_read 11 -> 7, am_bus_cpu_cycle 38 -> 33, derive_ipl/resolve_dbcc/resolve_scc inline in both; the one change
+       of shape: path_word_read out of line with 6 call sites). Finding 1's mechanism is undone on the board's own compiler. The verify still reads DIFFERS at SC1,
+       as it did at Gate 3: a Spooky Town rule-L row stays in the sitting plan (D-A3.8 (A3.3) item 4).
+  32.3 NO BEHAVIOUR CHANGE, MEASURED (return_checks.txt): goldens_r0586_check.sh R0586 GOLDENS UNCHANGED: PASS (13 [PASS] lines, the same lines as
+       evidence/goldens.txt, rc 0); the Oracle at epsilon = 0, serial: R0586 ORACLE: PASS, 21 PASS, 0 FAIL, its PASS/END lines identical to section 19's; cores
+       (ORACLE_MACHINE=refexport_cores): R0586 ORACLE: PASS, 21 PASS, 0 FAIL, identical to section 22's. With 30.5 (the release's ctest entries, the twins, the pins,
+       CS7, the mutants all killed in both trees) and 31 (the replay: first difference still at field 869).
+  32.4 THE DECISION: STOP. The brief's checkpoint reads "if the host bench on Spooky is still above +1.5 % over base, STOP before building images". Taken literally,
+       section 23's bench reads +0.23 % and the release would continue. But section 29 showed that bench blind to the inlining reshuffle that carried most of the
+       sat image's cost (+2.92 % there against +9.4 % on the board's flags), and the board-shaped instrument still reads +2.5 % on Spooky, above +1.5 %. Building
+       images on the reading of the instrument just shown to mislead would be working around the checkpoint, so the release stops here and the two figures go to
+       Francesco. NOT done, by that decision: the verify, the 37 titles, the images, the injections, the run sheet. The first two were run at Gate 3 on the same
+       behaviour (sections 21 and 26); the Oracle and the goldens above are the equivalence on this tree.
+       A CRUDE ESTIMATE, NOT A MEASUREMENT (no board, no PMU here): if the board's loss scales with the board-shaped bench (2.5 / 9.4, about 27 %), the sat windows
+       would read about t=10 -1.1 ms and t=120 -2.9 ms against the -5000 us limit; Gate 4's lateness integrates over consecutive late fields (29.5), so the scaling
+       need not be linear. Only a sitting decides it. Nor does any cut here reach his later margin (docs/gate4/risposta_margine.txt: lead_min >= +20000 us, "c"),
+       which today's base does not reach either (its best window is about +8 ms); that is the Fable research's question, not this Gate's.
+  32.5 WHAT IS LEFT IN THE COST, FROM THE ABLATIONS (29.3, 30.3): the extra probe and value reads per peek (1.04 per instruction; now one resolution per word on the
+       even storage path), the dispatch and tail bookkeeping (about 1-2 points before (b)/(c)), and placement noise of about +-1 point. Tried after V10 with no gain:
+       V11 (pq_peek always_inline), V12 (pq_peek flatten, +1.76 / +2.09 % WORSE against WT, dropped). Further cuts would change the queue's representation or the
+       spec's peek (one probe, one read), which is a Gate 1 matter, not this Gate's smallest change.
+  32.6 RULE BROKEN THIS RETURN, RECORDED: one `rm -rf` with a variable in its path (rm -rf $G/bench2/cand/include, a scratch directory the same command's mkdir had
+       created moments earlier; nothing else was in it and nothing else was deleted, verified by listing). Also: a disassembly written for a moment into the cached
+       base directory r0586-g3/cand/r0563_cck_base (moved out at once by literal path; the pinned ELF and image there untouched, their bytes re-read
+       afterwards: a95acd53179822ec..., d4d2844f9e9a776e...).
+
+33. THE COORDINATOR'S DECISION ON THE CHECKPOINT (2026-12-13), verbatim:
+  "Coordinator's decision (2026-12-13): the +1.5 % checkpoint was set by the coordinator in the Gate 3 return brief, not ratified by Francesco. His option read
+  'Se il costo non scende, torno da te'; the cost did come down (board-flags bench +9.4 % -> +2.5 % on Spooky, Gate 3 bench +2.92 -> +0.23 %), so the board's
+  rule L decides, not a host figure. Continue."
+  CONTEXT CARRIED WITH IT (the coordinator's message, not this Gate's finding): R0587, a separate release, puts arm_boost=1 (1.8 GHz) in the shipped config.txt
+  (his boost sitting: rule L 77/77, worst window +7 -> +3105 us) and lands in main BEFORE R0586 (his "a: Sì, release prima di R0586 (Recommended)"); R0586 then
+  rebases onto it and sits at 1.8 GHz. His +20 ms request was answered by the research and withdrawn ("a: No, niente ritardo"): rule L stays the sitting rule.
+  Consequences here: the images built below are PROVISIONAL (the rebase comes later; the H image embeds the commit id and is rebuilt then; F and shipped are
+  expected to keep their kernel bytes, to be checked then); no config.txt with arm_boost is built in this release (R0587 is not frozen); the sitting's config
+  comes from main after R0587's freeze. Continued in order: the per-window table on the final tree, the verify, the 37 titles, the injections, the images,
+  the run sheet.
+
+34. THE PER-WINDOW TABLE ON THE FINAL TREE (the coordinator's step 1; section 29's instrument, 29.1 (b); evidence/bench_lto_return.txt, its last block)
+  The final tree's LTO bench executable, rebuilt from 49afc1d4, is cmp-identical to the WT build of 32.1. Spooky, 6000 fields, 250-field windows (one rule-L window
+  each, t = the window's end / 50), base and final interleaved, 5 rounds, taskset -c 3, alone under flock -x .timing.lock; digests equal (state a23f2269365a76fe,
+  stream 14650fb0739d0383). Total +2.23 % (the sat candidate +9.44 %). Per window: min -0.79 % (t=35), max +4.26 % (t=5), median +2.54 %; t=10 +2.72 % (was
+  +6.66 %), t=120 +0.76 % (was +9.22 %). Every window's cost is now below the lowest window's cost of the sat candidate (+3.97 % at t=40) except t=5 (+4.26 %,
+  the boot window: R0585's sat margin there is not the thinnest). The cost stays uniform: no window carries a concentrated share. The noise of this instrument
+  (29.1: about +-1 point between builds, +0.43 % A/A) is of the order of the per-window spread.
+
+35. THE VERIFY, RUN 4 (the coordinator's step 2; 49afc1d4's code; evidence/verify_summary.txt): cmake --build cand --target verify -j3, ALONE under flock -x
+  /home/francesco/aminds-build/.timing.lock, nice -n 19: rc 0 after 5,911 s, 39,495 [PASS] lines, 0 [FAIL] lines, on the FIRST run (none of the known flakes fired;
+  nothing rerun). T-BUSDISC PASS (F1, F2, G0, G1-G8 as expected); sizeof(am_machine_t) 1,486,112 asserted, unchanged (the return adds no member). The verify
+  carries R0586's own steps in both trees (T-P1..T-P9b, T-P5j, T-P10/T-P15, T-TWINS, T-REFGUARD) with section 30's amended needles and the re-cut patch.
+
+35b. PROCESS NOTE - HEAVY BATCHES UNDER THE TIMING LOCK (the coordinator's instruction, 2026-12-13, recorded as given):
+  From now on every heavy emulator or Oracle batch - the 37 titles, the injections, the bench - runs wrapped in `flock -x /home/francesco/aminds-build/.timing.lock`.
+  WHY: R0587's full verify ran while this return's 37-title batch was running OUTSIDE the lock; that verify took 8,449 s against the usual 5,800 and hit a timing failure
+  in mutate_bf.sh (identity-e2r board_compare). "The verify runs alone" has to mean alone on the machine. R0587 lands in main first, so its verify reruns have priority:
+  wait for the lock, start no parallel heavy work while it is held. Single short builds and reading files are fine without the lock.
+  THIS RETURN'S PART IN IT, recorded: the benches (sections 29, 32, 34) and the verify (35) ran under the lock; the goldens and the Oracle (32.3), the 37-title batch
+  (started 13:07, not locked) and the image builds (37) ran outside it. On the instruction, the 37-title batch was stopped (its own process group,
+  after 18 titles, all identical to Gate 3's lines; the 19th, c_die_hard_2, interrupted and rerun) and requeued under the lock behind R0587's verify rerun; the driver
+  skips the titles already in its results file.
+
+36. THE 37 TITLES (the coordinator's step 3; tests/host/regress_all_r0586.sh, unchanged; evidence/regression_37_return.txt)
+  Machines: cand (49afc1d4's code), the base 9ebca7a5 (base-build), the counting build RE-MADE from 49afc1d4 (count3-build: patch_count_r0586.py count on a git archive of
+  49afc1d4; the Gate 3 counting build count2 carried the pre-return am_cpu.c/am_memory.c), the corrected Reference export of cand.
+  RESULT: ALL 37 RESULT LINES IDENTICAL TO GATE 3'S (section 26), the wall column aside: 37/37 Oracle frames and audio PASS at epsilon = 0, F_ref_vs_new = 0 and
+  count_vs_new = 0 on all 37; F_base_vs_new nonzero ONLY on King's Quest I (3629 lines, first field 871; ext_diff 1 at 869, op_diff 0) and RoboCop 3 (7096 lines, first
+  field 1822; op_diff 17 from 1819); the other 35 F lines identical to the base, op_diff = ext_diff = dma_held = 0. The counting columns (PQSTATS) equal too: the
+  reduction changed no executed word and no queue event. No STOP.
+  THE INPUTS HAD TO BE RE-MADE (an environment finding, not a test change): the first attempt (13:05) failed at once on 34 titles - three scratch directories the job list
+  names by absolute path had been deleted from this machine since Gate 3 (free space went from about 6 GB to 24 GB in the meantime; not by this session):
+  /home/francesco/aminds-build/games-survey (inputs/ and links/), /home/francesco/aminds-build/research-games-campaign-wt (the campaign's scripts) and
+  /home/francesco/aminds-build/games-campaign (pass2/*/links/, the second diskettes the scripts insert). Re-made, scratch only, nothing in the repository:
+    research-games-campaign-wt/docs/research/games_campaign/scripts/ - `git archive` of branch research-games-campaign (last commit 4c3cce12, 2026-12-10, before Gate 3);
+      a plain directory, NOT a git worktree;
+    games-survey/inputs/{shinobi,double_dragon,pang_mfire,toki_nokeys,xenon,turrican}.txt - copied from R0584's committed copies (tests/host/inputs/, which R0584's
+      spec says were copied from games-survey/inputs);
+    games-survey/links/xenon.adf and turrican.adf -> /home/francesco/Aminds game/XENON.ADF and TURRICAN.ADF (symlinks; their sha256 1570cb29... and 2db860c0... equal
+      R0584's evidence/inputs_sha256.txt for links/xenon.adf and links/turrican.adf); links/last_ninja_3_2.adf -> Last Ninja 3 Disk 2 of 2 (both copies on disk identical);
+    games-campaign/pass2/A/links/bloodmoney2.adf, dstrike2.adf, dstrike3.adf and pass2/B/links/firstsa2.adf -> the Disk 2 / DStrike2 / DStrike3 / Firstsa2 files in
+      /home/francesco/Amiga_Floppy (the only file of each name; the targets of these four were not recorded anywhere, so they were chosen by name).
+  The identity of all 37 lines with Gate 3's (sample counts, F-line counts, the counting columns included) is the check that the re-made inputs are the ones Gate 3 used.
+  The failed first attempt's results file (regress_ret/) was set aside; the run that counts is regress_ret2/.
+
+37. THE IMAGES - PROVISIONAL (the coordinator's step 5; tests/target/build_r0586_images.sh; evidence/images_build_return.txt)
+  THE SAT IMAGES MOVED ASIDE, NOT DELETED: /home/francesco/aminds-build/r0586-g3/images/out/2026-12-12_22eb9491_sat/ holds the three sat folders, their SHA256SUMS,
+  r0586_images.txt, the two cck files and the sat H row's comparison build build-r0586-cmp (moved from out.build).
+  A TEST-AUTHORING DEFECT, FIXED WHERE IT LIVES (Gate 4 found it, the reading of the sat H capture): build_r0586_images.sh built refexport_new and oracle only, and
+  board_compare.sh refuses a capture carrying an [XD] line (a board with an external drive configured) without refexport_xd at the image's id; the sitting's
+  comparison had to be run with exporters from a detached worktree (r0586-cmp-xd). The script now builds refexport_xd too and checks its id like refexport_new's
+  (commit c00ee116; the run sheet's row-2 command names it).
+  BUILT from c00ee116 (a clean clone; the code is 49afc1d4's): R0586 IMAGES: ALL CHECKS PASS (configure witnesses, name, disk, disk-menu, the H id c00ee116,
+  check_rpi4_boot_image.sh 44 PASS each, config.txt = src/hal/rpi4/config.txt with only kernel= changed plus the Italian first comment line, SHA256SUMS per
+  folder and top level, refexport_new and refexport_xd --version = c00ee116):
+    kernel8-r0586-f-spooky.img   7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46  (1,213,196 bytes; ELF 52b9b2a4...)
+    kernel8-r0586-h-kq1.img      1d4fc58eb390fef1511e1b0ca1fe0eb01353d59b5bb5ce9d27cefba22b4385b3  (1,180,624 bytes; ELF d5255e88...; id c00ee116)
+    kernel8-r0586-shipped.img    b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  (1,213,180 bytes; ELF 9d42bc67...)
+  A first build from a6fb4900 (before the refexport_xd fix; never delivered, overwritten in place) gave the SAME F and shipped bytes (7b46b9dd..., b1b5ad56...) and an H
+  differing only by its id: the F and shipped kernels depend on the source alone, which is what the rebase onto R0587 (config.txt only, R0587 AB-2.1) must preserve.
+  PROVISIONAL (the coordinator's decision, section 33): R0586 rebases onto R0587 before its sitting; the H image embeds the commit id and is rebuilt then; F and
+  shipped are expected to keep these kernel bytes, to be checked then. The folders' config.txt is today's src/hal/rpi4/config.txt (sha256 cac7ad47... for F, the
+  same as the sat folder's): NO arm_boost line is built here (R0587 is not frozen); the sitting's config.txt comes from main after R0587's freeze.
+  SIZE: .text 839,904 -> 889,056 bytes against R0585's base ELF (+49,152): the funnel inlined at its 778 sites (30.1 (a): each site keeps the base's call plus the
+  address test and the held-word branch) and the two fast paths. .bss shows +65,536 bytes: its start moves from 0x1a0000 to 0x1b0000 at its 64 KiB alignment, the
+  padding, not data (g_machine 5,099,392 in both; am_machine_t unchanged since section 15). The cost of the larger text is what the benches of 32.1 and 34 measure.
+  check_cck_structure.sh strict, the shipped image against R0585's F ELF: DIFFERS (rc 1, SC1 3644 -> 3604, 318 changed; SC2 all SAME), as the verify mode read in 32.2;
+  the comparison against R0585's shipped ELF was not run: that ELF's directory (r0585-g3) no longer exists on this machine (information only, as at Gate 3).
+
+38. THE FORESEEN SITTING FAILURES, INJECTED AGAIN (the coordinator's step 4; tests/target/inject_sitting_r0586.sh; evidence/inject_sitting_return.txt): under the timing
+  lock (it waited behind R0587's freeze-clone verify, acquired 18:56), exit 0 on the first run, 19 s. Against the provisional images' own comparison build (c00ee116).
+  AMENDED FIRST, where it lives (section 31's defect): K10 the keyboard attach status at boot, "[BI] 0:14 key status 1" placed before the first [BH] line as on the sat
+  capture -> NOT input, PASS (rc 0); K11 a key break -> INVALID INPUT (K3 is the make). Read by hand before the run on the same edited captures: K10 PASS rc 0, K11 INVALID rc 3.
+  Row 1 (F, rule L): G1-G6 as at Gate 3 (G1 HOLDS on 222 windows; G2 -5001 DOES NOT HOLD, -5000 HOLDS; G3 ratio 99 and throttled named; G4 truncation by count and last t;
+  G5/G6 another image's capture REFUSED by build id, now naming c00ee116). The boost check (--expect-boost, cyc median under 8.25e9 = a refused boost) is R0587's
+  flag and R0587's own injected selftest (its spec T-AB4); it is not in this branch until the rebase, and not injected here.
+  Row 2 (H, King's Quest I, no input): K1-K11 all as declared (K1 PASS at exactly 1304; K2 1303 INVALID SHORT; K3 make, K4 click, K11 break INVALID INPUT; K10 the attach
+  status PASS; K5 "FAIL at field 869" FAIL ORACLE-FAIL; K6-K9 INVALID, named).
+  THE MACHINES AT EXACTLY THE MINIMUM (Kq.adf, no input, replay 1306 fields): X1 the rule-absent machine (49afc1d4's source) first differs from the corrected one at field 869
+  = FIRST_DIFF_FIELD, so a board without the rule reads FAIL at 869 inside MIN 1304; X2 1306 fold partitions; X3 corrected machine vs corrected Reference 0 F lines, Oracle
+  PASS; X4 rule-absent vs corrected Reference 435 F lines (first 871), Oracle FAIL - the same figures as section 27. With section 31's replay of the sat capture's own
+  input script (first difference field 869): MIN_FIELDS 1304 stands. N1-N5 unchanged.
+
+39. GATE 3 RETURN SUMMARY (host layer; for Gate 4 after the rebase onto R0587)
+  WHAT CHANGED: the cost only (section 30): the funnel always_inline, a failed step restores pq_valid alone, the propagation reads cpu; the queue accessors' even-address
+  storage fast paths in the machine's am_memory.c; patch re-cut e4e8c8fc. The reader admits the keyboard attach status (31). build_r0586_images.sh builds refexport_xd (37);
+  the injections gain K10/K11 (38). No behaviour change, no architecture, HAL, structure or Manifest change.
+  FIGURES (base 9ebca7a5 against this tree): host bench +0.69 / +0.23 / +0.60 % (wb13 / spooky / sota; were +2.57 / +2.92 / +2.47); board-flags (LTO) bench +2.23 / +2.53 /
+  +2.86 % (spooky as sat +9.4 %); per window on Spooky -0.79 .. +4.26 %, median +2.54 %, t=10 +2.72 %, t=120 +0.76 % (34). SC1 enter_one_cck 3644 -> 3604 (DIFFERS, 318
+  changed), every SC2 SAME STRUCTURE; the board ELF's call shape the base's (32.2). Goldens 12/12 unchanged; Oracle epsilon = 0 serial and cores PASS (32.3); the verify rc 0,
+  39,495 PASS, first run (35); 37 titles identical to Gate 3's (36); mutants all killed in both trees (30.5); FIRST_DIFF 869, MIN 1304 (31, 38); injections PASS (38).
+  IMAGES (PROVISIONAL, c00ee116): F 7b46b9dd..., H 1d4fc58e... (to be rebuilt after the rebase), shipped b1b5ad56...; folders' config.txt without arm_boost (37).
+  RULES BROKEN THIS RETURN: one `rm -rf` with a variable in its path (32.6; nothing deleted but the empty directory just made; not repeated); a disassembly briefly written
+  into the cached base directory (32.6); heavy batches run outside the timing lock before the instruction of 35b (the goldens/Oracle, the first 18 titles, the image builds),
+  one of them overlapping R0587's verify (35b).
+  NOT DONE HERE: the board (Francesco's alone); the rebase onto R0587 and what follows it (the H rebuild, the F/shipped byte check, the boosted config.txt); the freeze.
+
+40. AFTER R0587'S FREEZE: THE MERGE OF main, THE IMAGES, THE VERIFY, THE INJECTIONS (2026-12-13; the coordinator's brief "rebase onto R0587, prepare the sitting images";
+    model in force: Opus 5.5, the gate-new-mechanism-implementation subagent, as at Gate 3)
+  40.1 MERGE, NOT REBASE, AND WHY. Old branch head 23d59923 (pushed). main at 94d86116 (R0587 ARM Boost FROZEN 2026-12-13, merge 65bf8d65, records 4e1dc70b; 16 commits
+       past the branch's merge base fd5339a3). The brief allowed a merge "if the release's history makes a rebase unsafe": it does. This release's records cite 17 of
+       the branch's 38 own commits by id (c00ee116 the provisional images in 4 files, 49afc1d4 the code in 7, 22eb9491 the sat images in 9, 0a8c220d the first merge in
+       8, ...); a rebase would rewrite every one of them and leave those citations pointing at commits no longer on the branch. The branch also already carries a merge
+       of main (0a8c220d, section 1: "plain merge, no rebase, no force push"). So: `git merge --no-ff origin/main`, merge commit e0764192 (e076419218b01f7e61a0439fae6dab918d410e56).
+       The push is a fast-forward of the branch (the force-with-lease form the brief names is used, with the lease at 23d59923).
+  40.2 CONFLICTS (4 files) AND HOW EACH WAS RESOLVED - both releases' intent kept, no check weakened:
+       (a) tests/r0542_frozen_view.py: BOTH releases had added "a TWENTY-SIXTH LAYER, the very first" (R0586: main.c and mmu.h; R0587: config.txt). R0587 landed first
+           and keeps the twenty-sixth; R0586's becomes the TWENTY-SEVENTH and still comes off first - R0579's precedent at its own merge of main (line 62 of that file:
+           R0578's layer the twenty-first, R0579's renumbered the twenty-second, still first). The two patch DISJOINT files, so the order changes no byte; R0587 edits
+           neither main.c nor mmu.h, so R0586's patches and pins (0a9654eb..., 15dcea88...) are unchanged and R0587's (06f93908...) too. Kept: both annotation blocks
+           (R0587's, then R0586's as written, then a merge note), both DECLARED tables and undo functions (the try/finally tail the two shared textually duplicated so
+           each function is whole), and in pre_r0542 R0586's undo first then R0587's then R0583's. R0586's own pre_r0542 comment is renumbered in place ("a TWENTY-SEVENTH
+           LAYER (the twenty-sixth at Gate 3; renumbered at R0586's merge of main, 2026-12-13)", R0579's form); R0587's text, frozen, is not touched. `git diff origin/main
+           -- tests/r0542_frozen_view.py` shows additions only.
+       (b) CMakeLists.txt (2 hunks): R0587's add_test lines and verify steps (T-AB1, T-AB2, T-AB4) kept as on main, R0586's (T-P1..T-BUSDISC) after them - the landing order.
+       (c) releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh and releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh: each release added its
+           declared directory as the LAST entry of the same copy tuple. Both entries kept (R0587's, then R0586's closing the tuple), with a bracketed merge note; without
+           either, the unmutated copy fails B11/B12 (each release's own finding).
+       Merged automatically and read: tests/check_smp_barrier.sh (R0587 a comment at B12, R0586 the pins at R0549_PINS - disjoint). Also amended in the merge commit,
+       comments only: R0586's own notes naming its layer the twenty-sixth get a renumbering line in releases/R0567_USB_Board_Probe/tests/host/check_usbp_structure.sh,
+       releases/R0568_USB_Enumeration/tests/host/check_usbh_structure.sh and releases/R0586_CPU_Prefetch_Queue/tests/host/recut_declared_r0586.sh (these read main.c
+       only, never config.txt: no behaviour changes). Resolution method, recorded: the conflict blocks were replaced by small Python scripts doing EXACT-string block
+       replacement with an assertion that each block matched once (no sed, no regex substitution on a test script); every edited script passed bash -n / ast.parse.
+       Read before committing: check_smp_barrier.sh 19/19, check_layer_r0587.sh PASS, check_config_r0587.sh PASS, check_usbp_structure.sh and check_usbh_structure.sh
+       PASS, check_expect_boost_r0587.py --selftest PASS.
+       NOT in the conflict set, checked: SIMD_PATHS_MILESTONE_STATE.md, rule_l_reader.py, check_config_r0581.sh (R0586 does not edit them); the other two scripts that
+       copy declared directories (tests/check_cores_default.sh, R0541's off_preprocessed_identity.sh) read no config.txt, so R0587's layer is not needed there.
+       What main brings into the tree under src/, reference/, include/: src/hal/rpi4/config.txt only (`git diff 49afc1d4 e0764192 -- src reference include`: 1 file).
+  40.3 THE IMAGES (tests/target/build_r0586_images.sh, unchanged; evidence/images_build_merge.txt). The provisional c00ee116 outputs MOVED, not deleted, to
+       /home/francesco/aminds-build/r0586-g3/images/out/2026-12-13_c00ee116_provisional/ (the three folders, SHA256SUMS, r0586_images.txt, the cck file and out.build/).
+       Built from e0764192 in a clean clone, under the timing lock: R0586 IMAGES: ALL CHECKS PASS (rc 0): configure witnesses, names, disks, disk-menu, H id e0764192,
+       check_rpi4_boot_image.sh 44 PASS each, each folder's config.txt = src/hal/rpi4/config.txt with only kernel= changed plus the Italian first comment line, and that
+       config.txt is origin/main's byte for byte (arm_boost=1, line 71 of the folder file); refexport_new and refexport_xd --version = e0764192; SHA256SUMS per folder
+       and at the top, sha256sum -c OK.
+         kernel8-r0586-f-spooky.img  7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46  cmp IDENTICAL to the provisional (ELF 52b9b2a4...)
+         kernel8-r0586-h-kq1.img     631c33e17a123828154727876e5440cfc33373e70aaaf9b539700bdf8eb5f1d7  rebuilt (was 1d4fc58e...); same length 1,180,624; 38 bytes differ,
+                                     offsets 1177714..1177753, all inside the embedded 40-character commit id (c00ee116... -> e0764192...); ELF 36ab9729...
+         kernel8-r0586-shipped.img   b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  cmp IDENTICAL to the provisional (ELF 9d42bc67...)
+         config.txt: f-spooky 33db3998..., h-kq1 608d9e66..., shipped 2466df08... (each differs only in its first comment line and kernel=)
+       As section 37 predicted: F and shipped depend on the source alone, and R0587 changes no kernel byte. The H image carries e0764192, the merge commit, not the
+       records commit that follows it (as the provisional ones carried c00ee116); its comparison build is images/out.build/build-r0586-cmp at the same id.
+       check_cck_structure.sh strict (run by the script), the shipped image against R0585's F ELF a95acd53... (the pinned base, unchanged, sha256 checked): rc 1,
+       SC0 PASS, SC1 enter_one_cck.part.0 STRUCTURE DIFFERS 3644 -> 3604 instructions, 318 in changed regions; SC2 all ten SAME STRUCTURE (enter_one_cck.lto_priv.0,
+       .constprop.0, am_bus_present, am_bus_settle, am_bus_instruction_boundary, am_bus_deliver_rows, cores_spin, bus_den_hand_over, am_memory_read16, am_memory_write16);
+       the output is byte-identical to the provisional run's. Information only, never re-based (the base moves at the freeze if row 1 holds).
+       Nothing was placed in /home/francesco/aminds-target-images: delivery is the coordinator's.
+  40.4 THE VERIFY, RUN 5 (evidence/verify_summary.txt): the cand tree (builds this worktree) re-configured with -DCMAKE_BUILD_TYPE=Release
+       -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized, then `flock -x .timing.lock nice -n 19 cmake --build . --target verify -j3`, TMPDIR=/home/francesco/aminds-build/tmp:
+       rc 0 after 5,770 s on the FIRST run (none of the known flakes fired; nothing rerun). 39,548 [PASS] lines = run 4's 39,495 + 53, all R0587's (T-AB1 25, T-AB2 4,
+       T-AB4 20; R0581's config.txt check, amended by R0587, 11 -> 15); every other step's count equals run 4's. Two lines start with [FAIL]: both inside R0587 T-AB2
+       (check_layer_r0587.sh cases (2) and (3), B12 required to fail without the layer and with it tampered), each followed by its [PASS] - expected negatives, as on main.
+       R0586's steps all PASS; T-BUSDISC "PASS (F1, F2, G0, G1-G8 as expected)"; sizeof(am_machine_t) 1,486,112 asserted.
+  40.5 THE INJECTIONS (tests/target/inject_sitting_r0586.sh; evidence/inject_sitting_merge.txt): AMENDED FIRST, where it lives, with B0-B4 - row 1 read with
+       --expect-boost, the flag R0587 gave rule_l_reader.py (section 38 had left it for after the rebase). Inputs: R0587's COMMITTED fixtures (releases/R0587_ARM_Boost/
+       tests/target/fixtures/, the "[R0449 KS] t=" status lines of two real R0585 F Spooky captures, the project's own text, no ADF or ROM byte), read in place, sha256
+       checked against R0587's pins (B0); the edited copies only in the scratch directory. Run under the timing lock (queued behind the verify, acquired 20:39:48), against
+       the new images' comparison build (e0764192), R0586_ABSENT = absent2-build (49afc1d4's source with the rule absent - still the right machine: the merge changes no
+       code), R0586_HOST = cand: exit 0 on the first run, 19 s.
+         B1 (a) the boosted capture: RULE L HOLDS, "boost active: median pmu cyc 9002728599 >= 8250000000", EXPECT-BOOST HOLDS, rc 0.
+         B2 (b) the 1.5 GHz capture: RULE L HOLDS but "BOOST REFUSED: median pmu cyc 7502326989 < 8250000000", EXPECT-BOOST DOES NOT HOLD, rc 1 - the boost, not rule L.
+         B3 (c) the boosted capture with one window (#38 of 77) at lead -5001: RULE L DOES NOT HOLD ("FAIL: lead_min_us -5001 < -5000"), EXPECT-BOOST HOLDS, rc 1 - rule L,
+            not the boost.
+         B4 the boosted capture cut at half its bytes: "BOOST TRUNCATED: status lines cut or incomplete at t=195", rc 1.
+       The three outcomes the run sheet names read apart by their two verdict lines. G1-G6, K1-K11, X1-X4 as in section 38 (G5/G6 now refused by the build id e0764192;
+       X1 first difference 869 = FIRST_DIFF_FIELD; X3 0 F lines, Oracle PASS; X4 435 F lines from field 871, Oracle FAIL); N1-N5 unchanged.
+  40.6 THE RUN SHEET (docs/gate3/run_sheet_it.txt, rewritten in Italian): row 1 kernel8-r0586-f-spooky, log r0586_f_spooky.log, rule L on all windows read with
+       --expect-boost (BOOST REFUSED = the row does not count and is repeated with the right config.txt, not a rule-L failure); row 2 kernel8-r0586-h-kq1 (the rebuilt
+       one), log r0586_h_kq1.log, board Oracle PASS over at least 1304 fields with no input (the keyboard attach "key status N" is not input); row 2's boost attested by
+       row 1 (same config.txt). New sha256s at its end.
+  40.7 RULES: none broken knowingly. Recorded for audit: the conflict resolution used Python exact-block replacement on four test files (40.2), not sed; four redundant
+       background until-grep waiters on the verify log were started (harmless, each exited when the rc line appeared); no rm used; the only things moved were this release's own
+       provisional outputs (40.3).
+  NOT DONE HERE: the board (Francesco's alone); delivery into /home/francesco/aminds-target-images (the coordinator's); the freeze (Gate 5, a separate step).

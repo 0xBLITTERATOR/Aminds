@@ -1,0 +1,51 @@
+diff --git a/src/machine/am_memory.c b/src/machine/am_memory.c
+index 3102a9f..ffc4837 100644
+--- a/src/machine/am_memory.c
++++ b/src/machine/am_memory.c
+@@ -1403,6 +1403,20 @@ am_status_t am_memory_storage_read16(const am_memory_t *memory, uint32_t address
+     if (!storage_readable(r.kind)) {
+         return AM_ERROR_INVALID_ARGUMENT;
+     }
++    /*
++     * R0586's return to Gate 3 (docs/gate3_record.txt section 30): an EVEN address takes both bytes from the window just resolved,
++     * instead of resolving each byte again. The same two bytes path_word_read(..., 0) composes, by the table's own shape: every storage
++     * row ends at an odd limit ($1FFFFF, $C7FFFF, $FFFFFF), so address + 1 is in the same row, and its offset is r.offset + 1 (the chip
++     * row's AND $7FFFF cannot wrap an even offset's + 1; resolve_fold never answers a storage kind). The odd case keeps the per-byte
++     * resolution, which is what a window's last byte needs. The CPU's queue peeks this function's status once per held word.
++     */
++    if ((address & 1u) == 0u) {
++        resolved_t r_low = r;
++
++        r_low.offset += 1u;
++        *out_value = (uint16_t)(((uint16_t)storage_byte_read(memory, r) << 8) | (uint16_t)storage_byte_read(memory, r_low));
++        return AM_OK;
++    }
+     *out_value = path_word_read(memory, address, 0);
+     return AM_OK;
+ }
+@@ -1425,6 +1439,25 @@ am_status_t am_memory_prefetch_read16(const am_memory_t *memory, uint32_t addres
+      * am_memory_read16's own value read (path_word_read(...,1)) minus the
+      * charge.
+      */
++    /*
++     * R0586's return to Gate 3 (docs/gate3_record.txt section 30): an EVEN address that the timed resolver maps to storage (chip, slow,
++     * ROM, the overlay's ROM) takes both bytes from that one resolution. path_word_read(..., 1) would give the same two bytes: its
++     * custom-register clause and each timed byte's custom and CIA clauses select only $DFF000-$DFF1FF and $A00000-$BFFFFF (A23-A21 = 101),
++     * which no storage row and not the overlay ($000000-$03FFFF) contain, so it falls to storage_byte_read(resolve_timed_cycle(...)) for
++     * both bytes; address + 1 stays in the same row (odd limits) and on the same side of the overlay test (an even address below $40000
++     * plus one is below it), at r.offset + 1. Every other address keeps the composed path. Each word the CPU's queue holds is read here.
++     */
++    if ((address & 1u) == 0u) {
++        resolved_t r = resolve_timed_cycle(memory, address);
++
++        if (storage_readable(r.kind)) {
++            resolved_t r_low = r;
++
++            r_low.offset += 1u;
++            *out_value = (uint16_t)(((uint16_t)storage_byte_read(memory, r) << 8) | (uint16_t)storage_byte_read(memory, r_low));
++            return AM_OK;
++        }
++    }
+     *out_value = path_word_read(memory, address, 1);
+     return AM_OK;
+ }

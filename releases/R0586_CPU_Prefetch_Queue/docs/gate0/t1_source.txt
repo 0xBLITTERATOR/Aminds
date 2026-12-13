@@ -1,0 +1,144 @@
+R0586 GATE 0 - TASK 1: THE SOURCE (what the Authorized Technical Ground Truth says about the 68000 prefetch queue)
+2026-12-12. Host only. Sonnet 5.5 (the session's model). Nothing here is ratified. No code under src/ or reference/ was changed.
+
+=====================================================================================================
+0. VERDICT IN ONE LINE
+=====================================================================================================
+NOT FOUND in the authorized sources. The MC68000 User's Manual and the M68000 Programmer's Reference Manual are SILENT on the plain
+68000's prefetch queue: its depth, its fill discipline, what a write to a word already fetched does, and where in each instruction the
+fetch-ahead cycle sits. They carry only (a) the EFFECT, baked into every timing cell, and (b) three statements about the PC and the
+instruction fetch after an exception, a MOVE to SR and a bus/address error. The one sentence that names the behaviour is in the Amiga
+developer documents (the ADCD 2.1 corpus kept as /home/francesco/ahrm_adcd21): it says it exists and that it can bite self-modifying
+code, and gives no depth. Everything finer is hypothesis grade (WinUAE, vAmiga/Moira, the decapped-microcode lineage).
+This repeats R0425's Gate 0 finding F2 (releases/R0425_CPU_Prefetch_Queue/docs/research_gate0.md) and ADR-0035 Decision 1/7: nothing new
+in the manuals has appeared in 3 months; this record re-checks it against the PDFs themselves (section 1).
+
+=====================================================================================================
+1. WHAT WAS READ, AND HOW (Family B: the sources, weighted)
+=====================================================================================================
+The two PDFs were not on this machine (they lived in earlier scratch folders). They were fetched afresh and identified BY CONTENT:
+  MC68000UM.pdf  sha256 89b690b1923f8a3cff508567090bcab0bcd07511c2deff8ffa393a08efda18e1  (= the one recorded by R0565's citation_check.md
+                 and evidence/inputs_sha256.txt; web.archive.org copy of NXP's "M68000 8-/16-/32-Bit Microprocessors User's Manual", 189 pages)
+  M68000PRM.pdf  sha256 06e4864b78da0e815054cead9326b7ec9914661f240fd39a455f2061ff47c4e8  (= R0565's recorded hash; 646 pages)
+Text extracted with pdfminer (pdf2txt) into /home/francesco/aminds-build/r0586-g0/manuals/ (scratch; not in the repo). Locators: "printed p."
+is the page number the PDF prints, "PDF n" the physical page. Whole-document sweeps (case-insensitive, whitespace-collapsed):
+  UM : "prefetch" 4 text lines, ALL MC68010 (the bus-error frame, printed p.6-18, and the loop-mode text, Appendix A, PDF 182-183);
+       "pipeline", "look-ahead", "pre-fetch", "fetched in advance", "self-mod", "IRC": 0 hits; "queue": the same three 68010 lines.
+  PRM: "prefetch" 2 hits, both the CPU32 bus-error stack frame (Fig. B-13); "pipeline" hits are the 68020+/FPU chapter (NOP "synchronizes the
+       pipeline", PDF 3.3.5; instruction overlap) - not the 68000.
+So the campaign's note (pass2_B2.txt, "Reference sources: MC68000 PRM (instruction prefetch)") does NOT carry: the PRM has no 68000 prefetch text.
+The same was found by R0425's sweep (research_gate0.md, F2) and recorded then.
+
+=====================================================================================================
+2. WHAT THE MANUALS DO SAY (quotes, with pages)
+=====================================================================================================
+2.1 The effect, in every timing cell. UM printed p.8-1 (PDF 117), Section 8 "16-bit instruction execution times" (the MC68000):
+    "NOTE  The total number of clock periods (n) includes instruction fetch and all applicable operand fetches and stores."
+    (the same note is at p.7-1 for the 8-bit MC68008). The opcode and extension reads are part of the printed (r/w): this is how the model
+    gets its read counts (ADR-0035 Decision 5). It says nothing about WHEN each fetch happens.
+2.2 After MOVE to SR / ANDI to SR / EORI to SR. UM printed p.6-3 (PDF 88), 6.1.3:
+    "The MOVE to SR, ANDI to SR, and EORI to SR instructions fetch all operands in the supervisor mode, perform the appropriate update to the
+     status register, and then fetch the next instruction at the next sequential program counter address in the privilege mode determined
+     by the new S bit."
+    (For the MC68010 the same paragraph says RTE "begins the instruction fetch at the new program counter address in the privilege mode
+     determined by the S bit of the new contents of the status register".) This is the only statement about a refill after an SR change.
+2.3 Exception processing's last step. UM printed p.6-11 (PDF 96), 6.2.5:
+    "The last step is the same for all exceptions. The new program counter value is fetched from the exception vector. The processor then
+     resumes instruction execution. The instruction at the address in the exception vector is fetched, and normal instruction decoding and
+     execution is started."
+    and, same paragraph: "The stacked program counter value usually points to the next unexecuted instruction. However, for bus error and
+     address error, the value stacked for the program counter is unpredictable and may be incremented from the address of the instruction
+     that caused the error."
+    "Unpredictable and may be incremented" is the manual's only reference to the fetch-ahead running past the instruction; ADR-0011's CC-47
+    and R-AE-PREFETCH / R-AE-FETCHPC rest on it and on WinUAE.
+2.4 Reset. UM printed p.5-29 (PDF 75), 5.5, Figure 5-30 note 6: "First instruction fetched here" (after "PC Low read in here"). One fetch is
+    shown; R0425 Decision 3's two-word fill is the model's reading of Table 8-14 RESET 40(6/0), not the figure's.
+2.5 The instruction register in the group-0 frame. UM printed p.6-16 (PDF 101), 6.3.9.1 (bus error), the frame of Figure 6-7 (p.6-17) has an
+    "INSTRUCTION REGISTER" word: "the processor saves its internal copy of the first word of the instruction being processed". (This is
+    the 68000's IRD, seen from outside; ADR-0011 A1 makes the model's field `cur_opcode` name the opcode being executed.)
+2.6 The PC. PRM printed p.1-3 (PDF 14), 1.1.3: "The PC contains the address of the instruction currently executing." PRM printed p.2-13 and
+    p.2-14: for PC-relative modes "The value in the PC is the address of the extension word." These are architectural statements (the
+    instruction-relative PC), not about the queue.
+2.7 The 68010's loop mode, Appendix A, loop mode (PDF 182): "the MC68010 has a two-word prefetch queue in addition to the one-word instruction
+    decode register." and printed p.6-18: the saved PC "may be advanced by as many as five words. This incrementing is caused by the prefetch
+    mechanism on the MC68010 that always fetches a new instruction word as each previously fetched instruction word is used." These are
+    MC68010 statements. ADR-0035 Decision 1 already says they are cited only as structural corroboration, never as authority for the 68000
+    (Gate 2 C2), and Future Implications quarantines the 68010. It stays so here.
+
+=====================================================================================================
+3. THE AMIGA DOCUMENTS (the project's other authorized family: AHRM is named in Manifest 4.3.1; this corpus is the ADCD 2.1 one)
+=====================================================================================================
+/home/francesco/ahrm_adcd21/txt/node000C.txt ("General Development Guidelines / 68010/020/030/040 Compatibility"), verbatim:
+    "*  Self-modifying code is strongly discouraged.  All 68000 family processors have a pre-fetch feature.  This means the CPU loads
+        instructions ahead of the current program counter.  Hence, if your code modifies or decrypts itself just ahead of the program counter,
+        the pre-fetched instructions may not match the modified instructions. The more advanced processors prefetch more words.  If
+        self-modifying code must be used, flushing the cache is the safest way to prevent troubles."
+This is the strongest sentence in hand and it is the one that matters here: (a) the 68000 prefetches; (b) a write "just ahead of the PC" may not be
+seen; (c) "decrypts itself" is exactly King's Quest I's decryptor and RoboCop 3's chain. It gives NO depth ("more advanced processors prefetch more
+words" implies the 68000 fewer than the 68020/030/040) and no rule. node02E3 (ColdReboot's source) adds a use: "jmp (a0) ;CPU Prefetch executes this /
+NOTE: the RESET and JMP instructions must share a longword!" - the JMP after RESET is already in the queue when the RESET asserts the bus
+reset (a documented dependence on the queue, and a nice test for a future model, not a source of its rules).
+The hardware register chapters (nodes 0050, 002A, 0060: "Copper instruction fetch") are about the Copper; none concerns the 68000.
+
+=====================================================================================================
+4. WHAT THE AUTHORIZED SOURCES DO NOT SAY (Family A: completeness - each question asked of the three texts)
+=====================================================================================================
+ depth (IRC/IR/IRD)                      : UM, PRM: silent (68010 only). AHRM node000C: "pre-fetch", no depth.
+ when it fills                           : UM, PRM: silent. The totals "include instruction fetch" (p.8-1); per-instruction order is not printed.
+ a write to the next instruction's words : AHRM node000C: "may not match the modified instructions". UM, PRM: silent.
+ branches                                : UM 6.2.5 (exceptions: the vector's instruction is fetched). Branch cells (Table 8-9: Bcc.B taken 10(2/0))
+                                           encode the refill by count only (ADR-0013 D-text, R0425 F1).
+ exceptions                              : UM 6.2.5 (above), 6.3.9.1 (the saved PC "may be incremented", the IR in the frame).
+ MOVE to SR                              : UM p.6-3 (above): the next instruction is fetched after the SR update, in the new privilege mode.
+ interrupt acknowledge, STOP, RESET      : see ADR-0035 D3/D9; UM silent on the queue.
+ the placement of the fetch within the instruction (np before or after the operand write) : NOT in any authorized text. This is the datum a
+   stale-word rule depends on (section 6), and it is instruction-specific.
+
+=====================================================================================================
+5. THE HYPOTHESIS-GRADE CROSS-CHECKS (two-family discipline: weighted below the manuals; never code donors; the pins are the owner's)
+=====================================================================================================
+Fetched in full at the pinned commits into /home/francesco/aminds-build/r0586-g0/emusrc/ (raw.githubusercontent.com at the commit; the
+pin is the URL's commit; scratch, not in the repo):
+ vAmiga 7ae9531039c54669eb821e748220652a3854d34b, Core/Components/CPU/Moira/ (Moira, the 68000 core):
+   MoiraDataflow_cpp.h:866-878 prefetch(): "reg.pc0 = reg.pc; queue.ird = queue.irc; queue.irc = readInstr(reg.pc + 2);"
+     -> TWO words: IRD (the opcode being executed) and IRC (the next word); one read per prefetch; IRC loaded AFTER IRD takes the old IRC.
+   :881-889 fullPrefetch(): "queue.irc = readInstr(reg.pc); ... prefetch();" -> after a branch/jump the target is read, then the word after it:
+     two reads (matches ADR-0035 D4's "two fetch-ahead words at the target"; the shipped model performs one - R0487 section 1.2).
+   :902-908 readExt(): "reg.pc += 2; queue.irc = readInstr(reg.pc);" -> each extension word consumed is replaced in IRC by the next word.
+   MoiraExec_cpp.h, the ORDER of the prefetch against a write is per instruction:
+     execNegEa :4724-4738 and execAddRgEa :334-343: read operand; ALU; "prefetch<C, POLL>();" THEN the write (np before nw).
+     execMove0 (:2624-2640): the Dn write, THEN prefetch. execMove2 (:2663ff): a long write from a register: write THEN prefetch; otherwise the
+     prefetch branch differs by form. execMoveToSr :3841-3850: "readOp; SYNC(4); setSR(data); (void)read(PC prog, reg.pc + 2); prefetch<C, POLL>();"
+     -> a DUMMY read of the next word, then the real prefetch (two reads after the SR change; the first one's value is discarded).
+     execBra :841-862: "reg.pc = newpc; fullPrefetch()" ; execDbcc :2140ff: taken -> fullPrefetch at the target; not taken -> a dummy read + fullPrefetch.
+   -> On the vAmiga line the stale window of a read-modify-write is exactly what the research's trial assumed ("nr np nw").
+ WinUAE 975a167c7636d563db1c8b3292f690b6f30e71d2 (5.0.0): include/cpu_prefetch.h:340-345 get_word_000_prefetch(o): "uae_u32 v = regs.irc;
+   regs.irc = regs.read_buffer = regs.db = get_wordi (m68k_getpci () + o); return v;" and :411-416 (cycle-exact variant) - the same IRC chain;
+   newcpu.cpp:2894-2908 (exception entry): "regs.ir = x_get_word(m68k_getpc()); // prefetch 1 ... regs.ird = regs.ir; ... regs.irc =
+   x_get_word(m68k_getpc() + 2); // prefetch 2" - the two reads at a vector; :1022-1090 the 68000's x_prefetch is set only for the cycle-exact,
+   memory-cycle-exact and compatible modes ("prefetch" in the startup log, :2067-2076); the plain fast mode has none (a compile-time choice,
+   which is why the project's adoption of WinUAE rules for the address-error PC (ADR-0011 A1) already recorded its prefetch adjustments as dissent).
+ Emu68: not consulted (secondary only; the two above agree on the structure).
+ Web: one fan-forum thread (gendev.spritesmind.net, "microcode-level 68000 core") describes IRC -> IR -> IRD as a chain and the IRD in the
+   exception frame: consistent, anonymous, weight: nil. The "decapped silicon microcode reconstruction" R0425 cited is the same lineage; it is not
+   in hand as a document.
+ SingleStepTests/m68000 (MAME-derived vectors, R0367): carry IR/IRC in each case; NOT on this machine (fetched on demand, ~138 MB); a possible
+   INSTRUMENT at Gate 3/4, not a source (R0367's own rule: a disagreement is a question, not a verdict).
+What is agreed by every hypothesis-grade source: depth two (IRD + IRC, i.e. the opcode being executed and one word fetched ahead); every consumed
+word is replaced by one read of the next; a flow change refills two words at the target; and the next opcode and the word after it were read
+BEFORE the current instruction's own write when the prefetch precedes the write. What is NOT agreed or not shown: the per-instruction order of
+the fetch against each write (it is data, one table row per instruction form), and every case with an exception inside the refill.
+
+=====================================================================================================
+6. WHAT FOLLOWS FOR A DECISION (no design is proposed here)
+=====================================================================================================
+ - The mechanism the games need (a word already fetched executes although memory changed) is DOCUMENTED IN KIND by the AHRM sentence and
+   consistent with the UM's "unpredictable and may be incremented"; its EXACT rule is not in any authorized text.
+ - The exact rule has two parts: (1) depth and replacement (two words, agreed by all cross-checks); (2) per-instruction order of the refill
+   relative to the writes (instruction-specific; only the emulators and the decapped-microcode lineage say; NOT authorized).
+ - A minimal level-2 reading that needs ONLY part (1) plus one coarse order rule ("the refill of a read-modify-write precedes its write") is
+   enough for the two titles in hand (King's Quest I, RoboCop 3), and is a CONVENTION by the project's own rule (Manifest 6.4: not a fact
+   from a source; it needs his waiver as R0585's did: his "b: regola da WinUAE/vAmiga"). Q1 of domande.txt asks him exactly this.
+ - A full level 2 (every instruction's order, faulting refills, the handler-prefetch pair, X-P5/X-P6/X-P16 remainders, R-AE-PREFETCH) rests on a
+   source not in hand (Visual68000 / a decapped-microcode document / a real-machine bus trace). Building it from the emulators alone would be
+   a much larger waiver; it is not what the evidence asks for.

@@ -1,0 +1,82 @@
+FRESH CHECK of releases/R0586_CPU_Prefetch_Queue/docs/gate4/domanda_margine.txt (worktree /home/francesco/aminds-build/r0586-gate0-wt), 2026-12-13.
+Nothing modified except this file.
+
+HOW CHECKED
+- rule_l_reader.py (releases/R0558_Spooky_Core0/tests/target/, worktree copy) run with python3 -I on:
+  logs/r0585_f_spooky.log (rc 0, 181 windows t=5..905, HOLDS), logs/r0584_f_spooky.log (rc 0, 93 windows t=5..465, HOLDS),
+  scratchpad r0586_f_spooky_extracted.log (rc 1, 78 windows t=5..390, DOES NOT HOLD). Min/max/percentiles computed from the reader's table.
+- Reader source: T_US = 5000; condition (1) is lead_v < -T_US -> FAIL, so the rule is lead_min_us >= -5000. Also (2) ratio=100, (3) throttled=0.
+- Lead definition: src/hal/rpi4/main.c gov_field_at(): lead = deadline - now (cntpct), converted to signed microseconds, taken when the field ends;
+  the governor then spins until the deadline (gov_deadline = t0 + elapsed machine cck in wall time). So a paced field's lead <= 20 ms (one PAL field)
+  minus that field's compute time.
+- Ratified wording: SIMD_PATHS_MILESTONE_STATE.md R0558 row: "rule L restated, "R0558: L1 c0, L2 5, A3 a" (`lead_min_us >= -5000` in every window)";
+  releases/R0558_Spooky_Core0/docs/gate5_freeze.md sec. 1: "rule L restated (`lead_min_us >= -5000` in every window, `ratio=100`, `throttled=0`, his ear;
+  strict `late` printed)".
+- Manifest v2.2 sec. 4.4, 4.5, 7.3 and Preface lines 94-104 read.
+
+PREMISES
+P1 "Il lettore della regola L misura lead_min in microsecondi (lead_min_us); la regola L ratificata chiede lead_min_us >= -5000 in ogni finestra."
+   CONFIRMED (unit: signed microseconds, deadline minus field end; threshold -5000 inclusive: the selftest says "-5000 passes and -5001 fails").
+   Incomplete, not wrong: rule L also requires ratio=100 and throttled=0 in every window, and his ear (gate5_freeze.md). Harmless here.
+
+P2 "20000 nanosecondi = 20 microsecondi." CONFIRMED.
+
+P3 Worst windows:
+   - R0585 +7 us at t=325, 181 windows, none negative: CONFIRMED (min 7 at t=325; next 82 at t=350; 0 negative of 181).
+   - R0584 -94 us at t=325: CONFIRMED (next -36 at t=350; 2 negative of 93). (Note: the capture holds 93 windows; CLAUDE.md quotes "73/73" for that sitting -
+     not used in this question.)
+   - R0586 -12739 us at t=120: CONFIRMED (also -6354 at t=10; 6 negative of 78; 2 fail rule L).
+
+P4 "Il determinismo di riga (Manifest v2.2 sec. 4.4) sta sopra l'ordine di priorita' sec. 7.3, "mai scambiato"; cambiarlo e' una revisione del Manifest
+   che ratifichi tu."  CONFIRMED. Exact lines:
+   - sec. 7.3 (line 1020): "One constraint stands above this order and is never traded against it: scanline determinism (§4.4)."
+     item 5 (line ~1026): "Reproducibility — at the scanline (§4.4), **a constraint that this order does not trade**"
+   - sec. 4.5 (line 757): "Above any order of trade-offs stands one constraint that is not traded: **scanline determinism** (§4.4)."
+   - sec. 4.4 (line 729): "Aminds must be deterministic **at the granularity its architecture defines**. From v2.0 that granularity is the **scanline**."
+     (line 747): "**Scanline determinism is a constraint, not a priority that performance may trade against** — which is why it sits below Performance
+     in §4.5 and §7.3 and is still never given up: those orders rank *trade-offs*, and this is not one."
+   - Ratification: Preface line 94 "Final authority ... over the content of this Manifest ... rests with the project's human maintainer(s)"; line 102
+     "changes to fundamental principles must be deliberate and documented"; line 104 "Changes to fundamental principles require deliberate human review".
+   Wording nit: "determinismo di riga" = scanline determinism, fine. "sta sopra" is right for 7.3's text even though 4.4 notes it is LISTED last (item 5);
+   the premise quotes the right sentence.
+
+OPTION FIGURES
+Q1a "R0585 (+7 us a t=325) non passerebbe": CONFIRMED (7 < 20; only that one window of 181 would fail; R0584 fails at 2 windows, R0586 at 6).
+Q1b "oggi i valori arrivano a circa 4-8 ms": PARTLY RIGHT / IMPRECISE. The MAX window lead_min is ~8 ms in all three captures
+     (R0585 8069 us t=500; R0584 8081 us t=425; R0586 7847 us t=375), so "arrivano a circa 8 ms" is CONFIRMED. "4-8" is not a ceiling: medians are
+     7933 (R0585), 4298 (R0584), 1992 (R0586) us; p25 4266 / 2904 / 970 us. Suggest: "oggi il valore massimo di una finestra e' circa 8 ms (mediana 2-8 ms)".
+     No window in any capture reaches 15000 us, let alone 20000.
+Q1c "-5000 + 20000 = +15000 us": arithmetic CONFIRMED.
+Q2b "+1,5 %": UNVERIFIABLE / UNSOURCED. No document in R0586 (or SIMD_PATHS_MILESTONE_STATE.md) sets +1.5 %. The ratified Gate 3 bench line is +3 %
+     (gate3_record.txt sec. 23, spec T-P14), which R0586 PASSED at +2.92 % on Spooky and still failed rule L on the board. A new number with no stated
+     derivation (No Magic, sec. 7.2) - either source it (e.g. "half of today's +2.92 %"?) or drop it.
+
+DOES THE QUESTION COVER HIS WORDS WITHOUT INTERPRETING THEM?
+1. MISLEADING BY OMISSION (Q1b, Q1c): with today's governor (lead = deadline - field end, then a wait to the deadline, no run-ahead) a field's lead can
+   never exceed 20 ms minus its compute time. lead_min >= +20000 us is physically unreachable (it needs zero compute); >= +15000 us needs every field
+   computed in <= 5 ms (today's best windows imply ~12 ms). Both are reachable only if the machine is allowed to run ahead of real time (buffering /
+   a governor lead - the "lead" he declined in R0558, L1 c0 over a) or under a different determinism granularity. The options should say so plainly
+   ("irraggiungibile senza far correre la macchina in anticipo"), otherwise b/c look like merely harder targets. Conversely, a (+20 us) is reachable
+   in principle (R0585 misses by 13 us in one window).
+2. MISSING READING (Q1): "margine ancora piu' ampio" may also be read as widening rule L's TOLERANCE (the -5000 is itself the margin of lateness the
+   reader allows, T_US). Taking "20000" as microseconds (a ns/us slip), that is lead_min_us >= -20000 - a LOOSER rule, which "piu' ampio" fits
+   literally. Taking it as 20 us tolerance (>= -20) would be narrower, contradicting "piu' ampio", so that variant can be dismissed. The context
+   (a research, Manifest revision, "per finestra?") favours headroom (a/b/c), but the tolerance reading is not offered; add it as an option or at
+   least make sure "Other" is visibly available. Also note his literal unit is ns: only option a takes it literally; b and c assume a unit slip -
+   the options should say that explicitly ("se intendevi microsecondi...") rather than silently.
+3. Q2 vs. his condition: his words are conditional - "se il gate3 e' ancora sotto soglia, avvia una ricerca". Q2a ("subito, in parallelo") overrides
+   the "se"; it is a legitimate offer only if labelled as a departure from his condition. The real ambiguity in his words is WHAT "sotto soglia" means
+   (the PC bench line? rule L on the board? the new 20000 margin?), and Q2b/Q2c address exactly that - good - but Q2b's threshold (+1,5 %) is invented
+   (see above), whereas the existing thresholds are the bench +3 % (passed) and rule L on the board (failed). As worded Q2b tells him the Gate 3
+   reduction is judged on the PC at +1,5 %, a criterion he never set.
+4. Q2a bundles "anche con il determinismo per finestra come alternativa" into the research; Q2b/Q2c do not say whether their research may also
+   consider the Manifest change. His second sentence ("Se necessario rivediamo anche alcune scelte del manifest") applies whatever the timing, so
+   the scope should be the same in all three options (or asked separately). Fine to keep P4's reminder that only he ratifies such a change.
+5. "deteminismo per finestra? non per riga?" - the question never says what "finestra" would mean in Manifest terms (rule L's 5 s window? a field?).
+   Not wrong, but a research brief will need it; optional to ask now.
+6. Fable 5.2: not checked (model availability is not a premise of the file).
+
+VERDICT: all four premises CONFIRMED (P1 incomplete but harmless). Fix before asking: (i) Q1b's "4-8 ms" -> max ~8 ms; (ii) say that b and c are
+unreachable under today's governor without run-ahead; (iii) offer or acknowledge the tolerance reading (lead_min_us >= -20000) and state which options
+assume a ns->us slip; (iv) Q2b's "+1,5 %" has no source - use the existing criteria (bench +3 %, rule L on the board) or justify it; (v) mark Q2a as
+departing from his "se".

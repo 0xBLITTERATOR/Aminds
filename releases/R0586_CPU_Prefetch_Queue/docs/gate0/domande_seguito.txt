@@ -1,0 +1,29 @@
+R0586 - LE DOMANDE DOPO LA SUA "b: parte con la deroga §6.4" (bozza, 2026-12-12; da ricontrollare da un agente nuovo prima di porle).
+Fonti: t1_source.txt, t3_titles.txt, t4_dependency_cost.txt (sezioni 3-4), domande_check.txt (correzioni B e C).
+
+Q1 "Grandezza" - "R0586: quanto grande la regola? La CPU tiene due parole (quella in esecuzione e una avanti) e una scrittura in memoria non le
+cambia; il punto senza fonte e' l'ordine fra il ricaricamento della coda e la scrittura, istruzione per istruzione."
+  a: solo le forme leggi-modifica-scrivi (Recommended)
+     NOT, NEG, ADD/SUB/AND/OR/EOR, ADDQ/SUBQ, gli scorrimenti, BSET/BCLR/BCHG verso la memoria ricaricano PRIMA di scrivere (eseguono la parola
+     vecchia); ogni altra forma resta come oggi (legge la parola nuova). Copre King's Quest I (NOT.W); RoboCop 3 solo se tutti gli anelli della
+     sua catena sono di queste forme. E' il cambiamento piu' piccolo; il caso dell'overlay (la parola letta prima della scrittura sul CIA) lo
+     decido al Gate 1 e te lo faccio ratificare.
+  b: tutte le forme che scrivono
+     Una tabella per istruzione presa da vAmiga/WinUAE: piu' completa, ma tocca anche le forme che oggi leggono la parola nuova, quindi piu'
+     rischio sulle golden (State of the Art e Capricorn One modificano l'istruzione seguente).
+
+Q2 "Riuscita" - "R0586: cosa conta come riuscita? Nessuno dei due titoli e' mostrato arrivare al gioco con la prova della ricerca."
+  a: niente piu' errore (Recommended)
+     King's Quest I non da' piu' 'Software error - task held' e RoboCop 3 non da' piu' il Guru 0000000B; Oracolo a epsilon 0 sull'insieme
+     di accettazione e sui 35 titoli; golden invariate (se una cambia mi fermo e ti chiedo). Se un titolo poi si ferma per un altro motivo,
+     e' un difetto nuovo fuori da R0586.
+  b: arrivano al gioco
+     Riuscita solo se tutti e due arrivano al gioco vero: puo' servire un secondo difetto che oggi non conosciamo.
+
+Q3 "Seduta" - "R0586: quali righe sulla scheda?"
+  a: Spooky + King's Quest I (Recommended)
+     Spooky Town con la regola L (il percorso della CPU cambia, il controllo di struttura probabilmente dira' DIFFERS: e' una stima) e
+     l'Oracolo sulla scheda su King's Quest I, dove la regola scatta (una sola scrittura, nei primi 4.500 campi).
+  b: Spooky + RoboCop 3
+     RoboCop 3 al posto di King's Quest I: la regola scatta dopo il primo tasto del copione (campo 5.050 circa), quindi serve un input
+     sulla scheda.

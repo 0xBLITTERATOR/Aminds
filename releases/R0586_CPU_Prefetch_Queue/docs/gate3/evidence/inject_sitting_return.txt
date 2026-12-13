@@ -1,0 +1,38 @@
+R0586 Gate 3's return (2026-12-13) - the foreseen sitting failures injected again (record section 38). Command, from the worktree root, under flock -x .timing.lock (acquired 18:56:03), nice -n 19:
+  R0586_ABSENT=/home/francesco/aminds-build/r0586-g3/absent2-build R0586_HOST=/home/francesco/aminds-build/r0586-g3/cand \
+  bash releases/R0586_CPU_Prefetch_Queue/tests/target/inject_sitting_r0586.sh <build-r0586-cmp>/refexport_new <build-r0586-cmp>/oracle /home/francesco/aminds-build/r0586-g3/inject_ret
+  (build-r0586-cmp = the provisional images' own clean build at c00ee116; absent2-build = the rule-absent machine of 49afc1d4's source, patch_count_r0586.py absent). Exit 0, first run.
+  [PASS] rule_l_reader.py --selftest: PASS (-5000 passes, -5001 fails, ratio 99, throttled, 'none')
+  [PASS] G1 the good capture: capture r0582_s1_f2.log: 222 windows (t = 5..1110) -> HOLDS
+222 windows; edited window #111
+  [PASS] G2 lead -5001 in one window: DOES NOT HOLD, 'FAIL: lead_min_us -5001 < -5000'
+  [PASS] G2 lead exactly -5000: HOLDS (the boundary)
+  [PASS] G3 ratio 99: DOES NOT HOLD, 'FAIL: ratio 99'
+  [PASS] G3 throttled 0x00000008: DOES NOT HOLD, named
+  [PASS] G4 truncated capture: the reader HOLDS on what it read but prints windows/t range '111 5 555' (the good capture: '222 5 1110'): distinguishable by the count and the last t, which the Gate 4 threshold (the demo's length) refuses
+  [PASS] G5 another image's H capture: board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's c00ee116e56c0a3c3b3e19c8eaa67f68968ea413
+  [PASS] G6 the wrong diskette (shadowed by G5, see the header): board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's c00ee116e56c0a3c3b3e19c8eaa67f68968ea413
+  [PASS] read_h_kq1_r0586.py: FIRST_DIFF_FIELD 869, MIN_FIELDS 1304 (= ceil(869 x 1.5))
+  [PASS] read_h_kq1_r0586.py --selftest: PASS
+  [PASS] K1 no input, PASS over exactly MIN (1304) fields: PASS (rc 0)
+  [PASS] K2 PASS over MIN - 1 fields: INVALID SHORT (rc 3)
+  [PASS] K3 a key pressed (a [BI] key record): INVALID INPUT (rc 3)
+  [PASS] K4 a mouse click: INVALID INPUT (rc 3)
+  [PASS] K10 the keyboard attach status at boot ([BI] 0:14 key status 1, as on the sat capture): not input, PASS (rc 0)
+  [PASS] K11 a key released (a [BI] key break record): INVALID INPUT (rc 3)
+  [PASS] K5 the comparison says FAIL at field 869 (the rule-absent machine's first difference): FAIL ORACLE-FAIL (rc 1), the field named
+  [PASS] K6 REFUSED (wrong image or diskette): INVALID REFUSED (rc 3)
+  [PASS] K7 DAMAGED: INVALID DAMAGED (rc 3), the row is repeated once
+  [PASS] K8 a comparison output without its EXIT line: INVALID NO-EXIT (rc 3)
+  [PASS] K9 a dirty build: INVALID NOT-ADMISSIBLE (rc 3)
+  [PASS] X1 at EXACTLY the reader's minimum (n = 1304, replay 1306 fields): the rule-absent machine differs from the corrected one in the board's compared quantities first at field 869 = FIRST_DIFF_FIELD: its board comparison reads FAIL at field 869 (K5's reading)
+  [PASS] X2 the corrected machine's replay holds 1306 fold partitions (>= n + 1 complete, as board_compare.sh requires)
+  [PASS] X3 the corrected machine against the corrected Reference over the same 1306 fields: F lines equal (0 differ), oracle frames VERDICT PASS: the PASS case at the minimum
+  [PASS] X4 the rule-absent machine against the corrected Reference over the same 1306 fields: 435 F line(s) differ (first F field 871), oracle frames VERDICT FAIL
+  [NOTE] N1 a wrong row order in a form King's Quest I does not execute: NOT sitting-detectable (host T-P3 and the mutants only)
+  [NOTE] N2 the overlay alternative (M5): host-only, NOT sitting-detectable (Kickstart's OVL clear executes at $FC0100, outside the overlay window, spec section 7)
+  [NOTE] N3 a wrong queue state at reset (T-P7, T-P8): host-only, NOT sitting-detectable
+  [NOTE] N4 the hashed members' cost: sitting-detectable only as a rule-L failure on row 1 (timing), never as a picture
+  [NOTE] N5 JSR's row (WinUAE's order, T-P5j, M18): host-only (the two rows do not isolate it)
+inject_sitting_r0586: PASS
+rc=0 wall=19s

@@ -1,0 +1,27 @@
+R0586 GATE 1 - THE REGISTER ROWS (DRAFT ONLY). 2026-12-12. Sonnet 5.5.
+Not written into SIMD_PATHS_MILESTONE_STATE.md by this Gate: the freeze step (Gate 5) adds them, with the id and the form re-read against the register's style then.
+
+ROW 1 (new): CC-51 (the convention's row; ADR-0035 A1)
+| CC-51 | convention | CPU | the 68000 holds two words ahead (IR, IRC); consumed values come from them; each form's order of refill and write is the emulators' (specs/order_table.md);
+a flow change, exception entry, status-register change and reset discard the queue; an overlay change and the RESET instruction do not | hypothesis-grade (vAmiga 7ae95310, WinUAE
+975a167c; the AHRM sentence node000C and node02E3's ColdReboot as corroboration) | declared under his Manifest 6.4 waiver ("b: parte con la deroga 6.4") | trigger: a bus trace of a real
+68000 on a writing form, or a primary statement of the order | ADR-0035 A1 (R0586) |
+
+ROW 2 (new): R-PQ-DISAGREE (the two open disagreements, if he chooses one side)
+| R-PQ-DISAGREE | open | JSR <ea>: WinUAE reads the target's first word BEFORE the return-address push, vAmiga both words after (order_table.md D1); the SR family: WinUAE re-reads
+both words after the update, vAmiga holds IRD (D2). R0586 takes the side of his answer. [Gate 3, 2026-12-12: the JSR part is RESOLVED, not open: the MAME vectors gave WinUAE's order in 1341 of 1341 cases and he answered "a: passo a WinUAE (Recommended)" (docs/gate3/risposta_jsr.txt); R0586 implements WinUAE's JSR. The SR part stays as ratified (WinUAE), and the vectors agree with it (1470 of 1470 MOVE <ea>,SR/CCR cases without an extension word). What stays open in this row: both choices rest on two emulators and MAME, none of them primary.] | hypothesis-grade | trigger: a title whose stack overlaps the code it jumps to, or whose SR change
+is preceded by a write of the word after it, that runs differently | owner: SIMD Paths (R-DM-GAMES family) |
+
+ROW 3 (new): R-PQ-DMA
+| R-PQ-DMA | open | A chip write (Blitter, disk, bitplane, Copper) into a word the queue covers is invisible or visible at the wrong time, in TWO directions: (1) a writing form's dispatch
+snapshot is taken EARLIER than the hardware's refill read, so a DMA write in between is missed by the model and seen by the hardware; (2) a non-writing form's tail peek is taken LATER than the
+hardware's refill read (inside the instruction), so a DMA write in between is seen by the model and missed by the hardware. Each is at most one instruction's duration. Gate 0's probe did not count
+DMA writes; Gate 3's DMA counter does | declared residual | trigger: a title whose code is overwritten by DMA at the pc ahead, or the Gate 3 counter nonzero | owner: SIMD Paths |
+
+ROWS THAT STAY OPEN, NAMED (annotations, no new text):
+- R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR (ADR-0011): the Group 0 frame's PC and IR words and the faulting-refill composition; the queue is discarded at the entry, the frame is unchanged. **R-AE-PREFETCH's own trigger (ADR-0011 A1: "the prefetch queue's level-2 work (ADR-0035), or an admitted source") names this work and FIRES with R0586.** It stays open for this reason: fault composition is outside the value half he chose ("b: parte con la deroga 6.4", value only), and no title in hand needs it. The decision to keep it open is put to him in Q8.
+- X-P16 (ADR-0024 A1): the handler-prefetch pair after an interrupt entry: the value is fresh (spec section 4); the placement stays open.
+- X-P5, X-P6 remainders (ADR-0035 D8): the faulting-refill composition.
+- ADR-0035 D7: cycle-exact placement; R0586 discharges the VALUE half only.
+- X-C1: STOP still fetches nothing ahead; its immediate's value follows the extension-word-1 rule (spec section 4).
+- R-DM-GAMES: annotation "R0586: King's Quest I and RoboCop 3 (Software error / Guru 0000000B removed; reach to gameplay is NOT claimed)" at Gate 5, with the result.

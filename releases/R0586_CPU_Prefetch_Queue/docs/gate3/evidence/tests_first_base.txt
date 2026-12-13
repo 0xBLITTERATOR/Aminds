@@ -1,0 +1,733 @@
+R0586 Gate 3 - the fail-first run of the new tests on the BASE (0a8c220d, git archive, built Release), 2026-12-12.
+Command: bash releases/R0586_CPU_Prefetch_Queue/tests/host/failfirst_base_r0586.sh <base-build> <base-src> <out>   (rc 0: builds and runs worked)
+T-P11 base dumps: machine and reference md5 090a0b9cb7a466bf2ae294f9e259fb7e (identical; 65536 lines each; kept outside the repo).
+Every failing check is a starred queue assertion (166 starred FAILs across both trees, 0 unstarred). The starred checks that PASS on the base expect a NEW word (the base always reads memory); they guard against over-holding and are exercised by the mutants.
+
+R0586 test_prefetch_queue - the machine tree (BASE, before R0586)
+T-P1: King's Quest I's shape - NOT.W (A0)+ over the following DBF's displacement
+  [PASS] the NOT.W wrote the displacement ($000E -> $FFF1)
+  [PASS] the DBF executes
+  [FAIL] *** T-P1: the DBF branched with the OLD displacement $000E to $001012 (pc $000FF5; the new one would give $000FF5)
+T-P2: RoboCop 3's shape - an instruction rewrites the next opcode; the held opcode executes
+  [PASS] W01 ADDQ.W #1,(A0) rewrote the next opcode ($7201 -> $7202)
+  [FAIL] *** T-P2 W01 ADDQ.W #1,(A0): the next instruction is the held MOVEQ #1,D1 (executed $7202, D1 $00000002)
+  [PASS] W03 EOR.W D3,(A0) rewrote the next opcode ($7201 -> $7202)
+  [FAIL] *** T-P2 W03 EOR.W D3,(A0): the next instruction is the held MOVEQ #1,D1 (executed $7202, D1 $00000002)
+  [PASS] W07 NOT.B (A0) (the low byte) rewrote the next opcode ($7201 -> $72FE)
+  [FAIL] *** T-P2 W07 NOT.B (A0) (the low byte): the next instruction is the held MOVEQ #1,D1 (executed $72FE, D1 $FFFFFFFE)
+T-P3: the order table, one or more cases per row W01-W24 (HELD/NEW as specs/order_table.md section 1 says)
+  [PASS] W01 ADD.B D3,(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W01 ADD.B D3,(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7202)
+  [PASS] W01 ADD.B D3,(A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W01 ADD.B D3,(A0) on [A]'s low byte: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W01 ADD.W D3,(A0) on [B]: step 1 executes it
+  [PASS] W01 ADD.W D3,(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W01 ADD.W D3,(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W01 ADD.W D3,(A0) on [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W01 ADD.L D3,(A0) on [A] and [B]: step 1 executes it
+  [PASS] W01 ADD.L D3,(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W01 ADD.L D3,(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W01 ADD.L D3,(A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W01 ADD.L D3,(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W01 ADD.L D3,(A0) on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W01 ADDI.W #1,(A0) on [B]: step 1 executes it
+  [PASS] W01 ADDI.W #1,(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W01 ADDI.W #1,(A0) on [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W01 ADDI.W #1,(A0) on [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W01 ADDQ.W #1,(A0) on [A]: step 1 executes it
+  [PASS] W01 ADDQ.W #1,(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W01 ADDQ.W #1,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W01 ADDQ.W #1,(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W01 ADD.W D3,$1004.W on [A]: step 1 executes it
+  [PASS] W01 ADD.W D3,$1004.W on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W01 ADD.W D3,$1004.W on [A]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W01 ADD.W D3,$1004.W on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W02 SUB.W D3,(A0) on [A]: step 1 executes it
+  [PASS] W02 SUB.W D3,(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W02 SUB.W D3,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W02 SUB.W D3,(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W02 SUBI.B #1,(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W02 SUBI.B #1,(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7400)
+  [PASS] W02 SUBI.B #1,(A0) on [B]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W02 SUBI.B #1,(A0) on [B]'s low byte: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W02 SUBQ.L #1,(A0) on [B]: step 1 executes it
+  [PASS] W02 SUBQ.L #1,(A0) on [B]: the case writes [B] ($7401 -> $7400)
+  [PASS] W02 SUBQ.L #1,(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W02 SUBQ.L #1,(A0) on [B]: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W03 AND.W D3,(A0) on [A]: step 1 executes it
+  [PASS] W03 AND.W D3,(A0) on [A]: the case writes [A] ($7201 -> $7200)
+  [PASS] W03 AND.W D3,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W03 AND.W D3,(A0) on [A]: [A] executes the HELD word (executed $7200; old $7201, new $7200)
+  [PASS] W03 OR.B D3,(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W03 OR.B D3,(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7403)
+  [PASS] W03 OR.B D3,(A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W03 OR.B D3,(A0) on [B]'s low byte: [B] executes the HELD word (executed $7403; old $7401, new $7403)
+  [PASS] W03 EOR.L D3,(A0) on [A] and [B]: step 1 executes it
+  [PASS] W03 EOR.L D3,(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W03 EOR.L D3,(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W03 EOR.L D3,(A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W03 EOR.L D3,(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W03 EOR.L D3,(A0) on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W03 ANDI.W #$FFFE,(A0) on [B]: step 1 executes it
+  [PASS] W03 ANDI.W #$FFFE,(A0) on [B]: the case writes [B] ($7401 -> $7400)
+  [PASS] W03 ANDI.W #$FFFE,(A0) on [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W03 ANDI.W #$FFFE,(A0) on [B]: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W03 ORI.B #2,(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W03 ORI.B #2,(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7203)
+  [PASS] W03 ORI.B #2,(A0) on [A]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W03 ORI.B #2,(A0) on [A]'s low byte: [A] executes the HELD word (executed $7203; old $7201, new $7203)
+  [PASS] W03 EORI.L #$00030003,(A0) on [A] and [B]: step 1 executes it
+  [PASS] W03 EORI.L #$00030003,(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W03 EORI.L #$00030003,(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W03 EORI.L #$00030003,(A0) on [A] and [B]: the next pc is X+L = $001006 (pc $001006)
+  [FAIL] *** T-P3 W03 EORI.L #$00030003,(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W03 EORI.L #$00030003,(A0) on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W04 ADDX.W -(A3),-(A0) on [A]: step 1 executes it
+  [PASS] W04 ADDX.W -(A3),-(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W04 ADDX.W -(A3),-(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W04 ADDX.W -(A3),-(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W04 SUBX.B -(A3),-(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W04 SUBX.B -(A3),-(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7402)
+  [PASS] W04 SUBX.B -(A3),-(A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W04 SUBX.B -(A3),-(A0) on [B]'s low byte: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): step 1 executes it
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): the case writes [A] ($7201 -> $7202)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): the case writes [B] ($7401 -> $7402)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [B]: [B] is the HIGH word (written after the fetch-ahead): step 1 executes it
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [B]: [B] is the HIGH word (written after the fetch-ahead): the case writes [B] ($7401 -> $7402)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [B]: [B] is the HIGH word (written after the fetch-ahead): the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W05 ADDX.L -(A3),-(A0), ea = [B]: [B] is the HIGH word (written after the fetch-ahead): [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W06 ABCD -(A3),-(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W06 ABCD -(A3),-(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7202)
+  [PASS] W06 ABCD -(A3),-(A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W06 ABCD -(A3),-(A0) on [A]'s low byte: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W06 SBCD -(A3),-(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W06 SBCD -(A3),-(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7400)
+  [PASS] W06 SBCD -(A3),-(A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W06 SBCD -(A3),-(A0) on [B]'s low byte: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W07 NEG.B (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W07 NEG.B (A0) on [A]'s low byte: the case writes [A] ($7201 -> $72FF)
+  [PASS] W07 NEG.B (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W07 NEG.B (A0) on [A]'s low byte: [A] executes the HELD word (executed $72FF; old $7201, new $72FF)
+  [PASS] W07 NEGX.W (A0) on [B]: step 1 executes it
+  [PASS] W07 NEGX.W (A0) on [B]: the case writes [B] ($7401 -> $8BFF)
+  [PASS] W07 NEGX.W (A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W07 NEGX.W (A0) on [B]: [B] executes the HELD word (executed $8BFF; old $7401, new $8BFF)
+  [PASS] W07 NOT.L (A0) on [A] and [B]: step 1 executes it
+  [PASS] W07 NOT.L (A0) on [A] and [B]: the case writes [A] ($7201 -> $8DFE)
+  [PASS] W07 NOT.L (A0) on [A] and [B]: the case writes [B] ($7401 -> $8BFE)
+  [PASS] W07 NOT.L (A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W07 NOT.L (A0) on [A] and [B]: [A] executes the HELD word (executed $8DFE; old $7201, new $8DFE)
+  [FAIL] *** T-P3 W07 NOT.L (A0) on [A] and [B]: [B] executes the HELD word (executed $4E71; old $7401, new $8BFE)
+  [PASS] W08 NBCD (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W08 NBCD (A0) on [A]'s low byte: the case writes [A] ($7201 -> $7299)
+  [PASS] W08 NBCD (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W08 NBCD (A0) on [A]'s low byte: [A] executes the HELD word (executed $7299; old $7201, new $7299)
+  [PASS] W09 CLR.B (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W09 CLR.B (A0) on [A]'s low byte: the case writes [A] ($7201 -> $7200)
+  [PASS] W09 CLR.B (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W09 CLR.B (A0) on [A]'s low byte: [A] executes the HELD word (executed $7200; old $7201, new $7200)
+  [PASS] W09 CLR.W (A0) on [B]: step 1 executes it
+  [PASS] W09 CLR.W (A0) on [B]: the case writes [B] ($7401 -> $0000)
+  [PASS] W09 CLR.W (A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W09 CLR.W (A0) on [B]: [B] executes the HELD word (executed $0000; old $7401, new $0000)
+  [PASS] W09 CLR.L (A0) on [A] and [B]: step 1 executes it
+  [PASS] W09 CLR.L (A0) on [A] and [B]: the case writes [A] ($7201 -> $0000)
+  [PASS] W09 CLR.L (A0) on [A] and [B]: the case writes [B] ($7401 -> $0000)
+  [PASS] W09 CLR.L (A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W09 CLR.L (A0) on [A] and [B]: [A] executes the HELD word (executed $0000; old $7201, new $0000)
+  [FAIL] *** T-P3 W09 CLR.L (A0) on [A] and [B]: [B] executes the HELD word (executed $4E71; old $7401, new $0000)
+  [PASS] W10 ST (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W10 ST (A0) on [A]'s low byte: the case writes [A] ($7201 -> $72FF)
+  [PASS] W10 ST (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W10 ST (A0) on [A]'s low byte: [A] executes the HELD word (executed $72FF; old $7201, new $72FF)
+  [PASS] W10 ST (A0) on [B]'s low byte: step 1 executes it
+  [PASS] W10 ST (A0) on [B]'s low byte: the case writes [B] ($7401 -> $74FF)
+  [PASS] W10 ST (A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W10 ST (A0) on [B]'s low byte: [B] executes the HELD word (executed $74FF; old $7401, new $74FF)
+  [PASS] W11 ASL.W (A0) on [A]: step 1 executes it
+  [PASS] W11 ASL.W (A0) on [A]: the case writes [A] ($7201 -> $E402)
+  [PASS] W11 ASL.W (A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W11 ASL.W (A0) on [A]: [A] executes the HELD word (executed $E402; old $7201, new $E402)
+  [PASS] W11 LSR.W (A0) on [B]: step 1 executes it
+  [PASS] W11 LSR.W (A0) on [B]: the case writes [B] ($7401 -> $3A00)
+  [PASS] W11 LSR.W (A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W11 LSR.W (A0) on [B]: [B] executes the HELD word (executed $3A00; old $7401, new $3A00)
+  [PASS] W11 ROR.W (A0) on [A]: step 1 executes it
+  [PASS] W11 ROR.W (A0) on [A]: the case writes [A] ($7201 -> $B900)
+  [PASS] W11 ROR.W (A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W11 ROR.W (A0) on [A]: [A] executes the HELD word (executed $B900; old $7201, new $B900)
+  [PASS] W12 BSET D3,(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W12 BSET D3,(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7203)
+  [PASS] W12 BSET D3,(A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W12 BSET D3,(A0) on [A]'s low byte: [A] executes the HELD word (executed $7203; old $7201, new $7203)
+  [PASS] W12 BCHG #0,(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W12 BCHG #0,(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7400)
+  [PASS] W12 BCHG #0,(A0) on [B]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W12 BCHG #0,(A0) on [B]'s low byte: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W12 BCLR #0,(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W12 BCLR #0,(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7200)
+  [PASS] W12 BCLR #0,(A0) on [A]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W12 BCLR #0,(A0) on [A]'s low byte: [A] executes the HELD word (executed $7200; old $7201, new $7200)
+  [PASS] W13 MOVE SR,(A0) on [A]: step 1 executes it
+  [PASS] W13 MOVE SR,(A0) on [A]: the case writes [A] ($7201 -> $2700)
+  [PASS] W13 MOVE SR,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W13 MOVE SR,(A0) on [A]: [A] executes the HELD word (executed $2700; old $7201, new $2700)
+  [PASS] W13 MOVE SR,(A0) on [B]: step 1 executes it
+  [PASS] W13 MOVE SR,(A0) on [B]: the case writes [B] ($7401 -> $2700)
+  [PASS] W13 MOVE SR,(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W13 MOVE SR,(A0) on [B]: [B] executes the HELD word (executed $2700; old $7401, new $2700)
+  [PASS] W14 TAS (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W14 TAS (A0) on [A]'s low byte: the case writes [A] ($7201 -> $7281)
+  [PASS] W14 TAS (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W14 TAS (A0) on [A]'s low byte: [A] executes the HELD word (executed $7281; old $7201, new $7281)
+  [PASS] W14 TAS (A0) on [B]'s low byte: step 1 executes it
+  [PASS] W14 TAS (A0) on [B]'s low byte: the case writes [B] ($7401 -> $7481)
+  [PASS] W14 TAS (A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [PASS] *** T-P3 W14 TAS (A0) on [B]'s low byte: [B] executes the NEW word (executed $7481; old $7401, new $7481)
+  [PASS] W15 MOVE.W D3,(A0) on [A]: step 1 executes it
+  [PASS] W15 MOVE.W D3,(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W15 MOVE.W D3,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W15 MOVE.W D3,(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W15 MOVE.W D3,(A0) on [B]: step 1 executes it
+  [PASS] W15 MOVE.W D3,(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W15 MOVE.W D3,(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [PASS] *** T-P3 W15 MOVE.W D3,(A0) on [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W15 MOVE.L D3,(A0)+ on [A] and [B]: step 1 executes it
+  [PASS] W15 MOVE.L D3,(A0)+ on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W15 MOVE.L D3,(A0)+ on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W15 MOVE.L D3,(A0)+ on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W15 MOVE.L D3,(A0)+ on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W15 MOVE.L D3,(A0)+ on [A] and [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W15 MOVE.B D3,7(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W15 MOVE.B D3,7(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7402)
+  [PASS] W15 MOVE.B D3,7(A0) on [B]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [PASS] *** T-P3 W15 MOVE.B D3,7(A0) on [B]'s low byte: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W15 MOVE.W D3,$1004.W on [A]: step 1 executes it
+  [PASS] W15 MOVE.W D3,$1004.W on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W15 MOVE.W D3,$1004.W on [A]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W15 MOVE.W D3,$1004.W on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W15 MOVE.L #$72027402,$100A.L on [A] and [B]: step 1 executes it
+  [PASS] W15 MOVE.L #$72027402,$100A.L on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W15 MOVE.L #$72027402,$100A.L on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W15 MOVE.L #$72027402,$100A.L on [A] and [B]: the next pc is X+L = $00100A (pc $00100A)
+  [FAIL] *** T-P3 W15 MOVE.L #$72027402,$100A.L on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W15 MOVE.L #$72027402,$100A.L on [A] and [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W16 MOVE.W D3,-(A0) on [A]: step 1 executes it
+  [PASS] W16 MOVE.W D3,-(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W16 MOVE.W D3,-(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W16 MOVE.W D3,-(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W16 MOVE.W D3,-(A0) on [B]: step 1 executes it
+  [PASS] W16 MOVE.W D3,-(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W16 MOVE.W D3,-(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W16 MOVE.W D3,-(A0) on [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W16 MOVE.L D3,-(A0) on [A] and [B]: step 1 executes it
+  [PASS] W16 MOVE.L D3,-(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W16 MOVE.L D3,-(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W16 MOVE.L D3,-(A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W16 MOVE.L D3,-(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W16 MOVE.L D3,-(A0) on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W17 MOVE.L (A3),$1006.L on [A] and [B]: step 1 executes it
+  [PASS] W17 MOVE.L (A3),$1006.L on [A] and [B]: the case writes [A] ($7201 -> $7205)
+  [PASS] W17 MOVE.L (A3),$1006.L on [A] and [B]: the case writes [B] ($7401 -> $7406)
+  [PASS] W17 MOVE.L (A3),$1006.L on [A] and [B]: the next pc is X+L = $001006 (pc $001006)
+  [PASS] *** T-P3 W17 MOVE.L (A3),$1006.L on [A] and [B]: [A] executes the NEW word (executed $7205; old $7201, new $7205)
+  [PASS] *** T-P3 W17 MOVE.L (A3),$1006.L on [A] and [B]: [B] executes the NEW word (executed $7406; old $7401, new $7406)
+  [PASS] W17 MOVE.W (A3),$1006.L on [A]: step 1 executes it
+  [PASS] W17 MOVE.W (A3),$1006.L on [A]: the case writes [A] ($7201 -> $7205)
+  [PASS] W17 MOVE.W (A3),$1006.L on [A]: the next pc is X+L = $001006 (pc $001006)
+  [PASS] *** T-P3 W17 MOVE.W (A3),$1006.L on [A]: [A] executes the NEW word (executed $7205; old $7201, new $7205)
+  [PASS] W18 MOVEM.L D3,(A0) on [A] and [B]: step 1 executes it
+  [PASS] W18 MOVEM.L D3,(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W18 MOVEM.L D3,(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W18 MOVEM.L D3,(A0) on [A] and [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W18 MOVEM.L D3,(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W18 MOVEM.L D3,(A0) on [A] and [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W18 MOVEM.W D3,-(A0) on [B]: step 1 executes it
+  [PASS] W18 MOVEM.W D3,-(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W18 MOVEM.W D3,-(A0) on [B]: the next pc is X+L = $001004 (pc $001004)
+  [PASS] *** T-P3 W18 MOVEM.W D3,-(A0) on [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: step 1 executes it
+  [PASS] W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: the case writes [A] ($7201 -> $7001)
+  [PASS] W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: the case writes [B] ($7401 -> $7601)
+  [PASS] W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: [A] executes the HELD word (executed $7001; old $7201, new $7001)
+  [PASS] *** T-P3 W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: [B] executes the NEW word (executed $7601; old $7401, new $7601)
+  [PASS] W20 PEA (A0), the push on [A] and [B]: step 1 executes it
+  [PASS] W20 PEA (A0), the push on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W20 PEA (A0), the push on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W20 PEA (A0), the push on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W20 PEA (A0), the push on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W20 PEA (A0), the push on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W20 PEA 0(A0), the push on [A] and [B]: step 1 executes it
+  [PASS] W20 PEA 0(A0), the push on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W20 PEA 0(A0), the push on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W20 PEA 0(A0), the push on [A] and [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W20 PEA 0(A0), the push on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W20 PEA 0(A0), the push on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W21 PEA $7402.W, the push on [A] and [B]: step 1 executes it
+  [PASS] W21 PEA $7402.W, the push on [A] and [B]: the case writes [A] ($7201 -> $0000)
+  [PASS] W21 PEA $7402.W, the push on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W21 PEA $7402.W, the push on [A] and [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W21 PEA $7402.W, the push on [A] and [B]: [A] executes the HELD word (executed $0000; old $7201, new $0000)
+  [FAIL] *** T-P3 W21 PEA $7402.W, the push on [A] and [B]: [B] executes the NEW word (executed $4E71; old $7401, new $7402)
+  [PASS] W22 LINK A3,#0, the push on [A] and [B]: step 1 executes it
+  [PASS] W22 LINK A3,#0, the push on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W22 LINK A3,#0, the push on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W22 LINK A3,#0, the push on [A] and [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W22 LINK A3,#0, the push on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W22 LINK A3,#0, the push on [A] and [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W23 BSR.W *+4 (the target is X+4), the push on [A]: step 1 executes it
+  [PASS] W23 BSR.W *+4 (the target is X+4), the push on [A]: the case writes [A] ($7201 -> $0000)
+  [PASS] W23 BSR.W *+4 (the target is X+4), the push on [A]: the next pc is X+L = $001004 (pc $001004)
+  [PASS] *** T-P3 W23 BSR.W *+4 (the target is X+4), the push on [A]: [A] executes the NEW word (executed $0000; old $7201, new $0000)
+  [PASS] W24 TRAP #0 into X+2, the frame on [A]: step 1 executes it
+  [PASS] W24 TRAP #0 into X+2, the frame on [A]: the case writes [A] ($7201 -> $2700)
+  [PASS] W24 TRAP #0 into X+2, the frame on [A]: the next pc is X+L = $001002 (pc $001002)
+  [PASS] *** T-P3 W24 TRAP #0 into X+2, the frame on [A]: [A] executes the NEW word (executed $2700; old $7201, new $2700)
+T-P3f: no word is held for an address outside chip, slow and ROM
+  [PASS] NOP at $1FFFFA
+  [FAIL] *** T-P3f: $1FFFFC and $1FFFFE (chip) are held (pq_valid 255)
+  [PASS] NOP at $1FFFFC
+  [FAIL] *** T-P3f: $1FFFFE is held, $200000 (DEVICE) is not (pq_valid 255 pq_pc $FFFFFFFF)
+T-P4: the L == 2 propagation
+  [PASS] ADDQ.W #1,(A0) on X+4, then NOP
+  [FAIL] *** T-P4 NOP: the held word survives it: X+4 executes $7401, not the new $7402 (executed $7402)
+  [PASS] ADDQ.W #1,(A0) on X+4, then ADDQ.L #1,D3
+  [FAIL] *** T-P4 ADDQ.L #1,D3: the held word survives it: X+4 executes $7401, not the new $7402 (executed $7402)
+  [PASS] ADDQ.W #1,(A0) on X+4, then BVS.B *+4 not taken
+  [FAIL] *** T-P4 BVS.B *+4 not taken: the held word survives it: X+4 executes $7401, not the new $7402 (executed $7402)
+  [PASS] ADD.L wrote the immediate and the word after it
+  [FAIL] *** T-P4 ext: MOVE.W #imm,D3 takes its extension word 1 from the queue: D3 = $1234, not $1235 (D3 $00001235)
+  [PASS] *** T-P4 ext: after a one-extension-word instruction the next word is fresh: $7202 executes (executed $7202)
+T-P5: every flow change refills (JMP, RTS, RTR, RTE landing on a word the queue would hold; BSR in T-P3 W23; DBcc below)
+  [PASS] JMP (A2) lands on X+4
+  [PASS] *** T-P5 JMP (A2): the word at the target is read after the flow: $7402 executes (executed $7402)
+  [PASS] RTS lands on X+4
+  [PASS] *** T-P5 RTS: the word at the target is read after the flow: $7402 executes (executed $7402)
+  [PASS] RTR lands on X+4
+  [PASS] *** T-P5 RTR: the word at the target is read after the flow: $7402 executes (executed $7402)
+  [PASS] RTE lands on X+4
+  [PASS] *** T-P5 RTE: the word at the target is read after the flow: $7402 executes (executed $7402)
+  [PASS] DBT falls through to X+4
+  [FAIL] *** T-P5 DBcc: the fall-through leaves no word held (pq_valid 255)
+T-P5j: JSR whose push overwrites the target (the stack directly above it): the first word is the OLD one, the second the NEW one
+  [PASS] JSR (A0) pushed the return address $00001002 onto the target
+  [FAIL] *** T-P5j: the target's first word is the one read before the push: $7201 executes (executed $0000; pushed $0000)
+  [FAIL] *** T-P5j: the target's second word is read after the push: $1002 executes (executed $4E71)
+T-P6: exception entry and status-register change
+  [PASS] line A into X+2, the frame over it
+  [PASS] *** T-P6 line A: the handler's first word is the frame's (SR $2700), not the held $7201 (executed $2700)
+  [PASS] divide by zero into X+4, the frame over it
+  [PASS] *** T-P6 divide by zero: the handler's first word is the frame's, not the held $7201 (executed $2700)
+  [PASS] a traced NOP, then the trace entry into X+2
+  [PASS] *** T-P6 trace: the handler's first word is the frame's (SR $A700), not the held $7201 (executed $A700)
+  [PASS] NOP; the queue holds X+2
+  [PASS] the level-3 entry into X+2 after 4 step(s), the frame over it (pc $001002)
+  [PASS] *** T-P6 interrupt: the handler's first word is the frame's (SR $2000), not the held $7201 (executed $2000)
+  [PASS] TRAP #0 into X+2 = P+L
+  [FAIL] *** T-P6 TRAP to P+L: the entry leaves no word held, it does not look sequential (pq_valid 255)
+  [PASS] ADDQ.W on X+4, then MOVE D3,SR
+  [PASS] *** T-P6 MOVE D3,SR: the word after it is re-read after the update: $7402 executes (executed $7402)
+  [PASS] ADDQ.W on X+4, then MOVE D3,CCR
+  [PASS] *** T-P6 MOVE D3,CCR: the word after it is re-read after the update: $7402 executes (executed $7402)
+  [PASS] MOVE #$A700,SR sets T
+  [PASS] the traced NOP, then the trace entry
+  [PASS] the handler rewrote the word at the stacked PC and RTE returned to it
+  [PASS] *** T-P6 RoboCop 3 trace shape: the word executed after the RTE is the NEW one (executed $7205)
+T-P7: reset, and the RESET instruction keeps its held word across the pulse (ColdReboot)
+  [FAIL] *** T-P7: am_cpu_init leaves no word held (pq_valid 255)
+  [FAIL] *** T-P7: am_cpu_reset leaves no word held (pq_valid 255)
+  [PASS] RESET: the CIAs reset, the overlay is back (overlay 1)
+  [FAIL] *** T-P7 ColdReboot: the JMP held across the reset pulse executes (executed $7E07, pc $001004, D7 $00000007)
+T-P8: the overlay dismissed by code below $40000: the held word is the OLD (ROM) one, the next comes from the new map
+  [PASS] reset with the overlay up, pc $001000
+  [PASS] CIA-A drives OVL high
+  [PASS] MOVE.B D3,(A1) dismissed the overlay
+  [FAIL] *** T-P8: the held word is the ROM's $7201, not chip's $7202 (executed $7202)
+  [PASS] *** T-P8: the word after it is read in the new map: chip's $7402 (executed $7402)
+T-P9a: a failed step leaves the queue byte-identical
+  [PASS] NOP executes; the queue holds X+2
+  [FAIL] *** T-P9a: both words held for X+2 (pq_valid 255, pq_pc $FFFFFFFF)
+  [PASS] the step fails (status 2)
+  [PASS] *** T-P9a: the cpu, queue included, is byte-identical after the failed step
+  [FAIL] *** T-P9a: the queue is unchanged (pq_valid 255 pq_pc $FFFFFFFF w $FFFFF $FFFFF)
+  [PASS] the retried step succeeds (D3 $00000001)
+T-P9b: an operand Address Error discards the queue
+  [PASS] the Address Error entry into X+2, the frame over it
+  [PASS] *** T-P9b: the handler's first word is the frame's $0005, not the held $7201 (executed $0005)
+test_prefetch_queue (the machine tree (BASE, before R0586)): 343 checks, 81 failed
+exit 1
+R0586 test_prefetch_queue - the FROZEN REFERENCE tree (BASE, before R0586)
+T-P1: King's Quest I's shape - NOT.W (A0)+ over the following DBF's displacement
+  [PASS] the NOT.W wrote the displacement ($000E -> $FFF1)
+  [PASS] the DBF executes
+  [FAIL] *** T-P1: the DBF branched with the OLD displacement $000E to $001012 (pc $000FF5; the new one would give $000FF5)
+T-P2: RoboCop 3's shape - an instruction rewrites the next opcode; the held opcode executes
+  [PASS] W01 ADDQ.W #1,(A0) rewrote the next opcode ($7201 -> $7202)
+  [FAIL] *** T-P2 W01 ADDQ.W #1,(A0): the next instruction is the held MOVEQ #1,D1 (executed $7202, D1 $00000002)
+  [PASS] W03 EOR.W D3,(A0) rewrote the next opcode ($7201 -> $7202)
+  [FAIL] *** T-P2 W03 EOR.W D3,(A0): the next instruction is the held MOVEQ #1,D1 (executed $7202, D1 $00000002)
+  [PASS] W07 NOT.B (A0) (the low byte) rewrote the next opcode ($7201 -> $72FE)
+  [FAIL] *** T-P2 W07 NOT.B (A0) (the low byte): the next instruction is the held MOVEQ #1,D1 (executed $72FE, D1 $FFFFFFFE)
+T-P3: the order table, one or more cases per row W01-W24 (HELD/NEW as specs/order_table.md section 1 says)
+  [PASS] W01 ADD.B D3,(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W01 ADD.B D3,(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7202)
+  [PASS] W01 ADD.B D3,(A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W01 ADD.B D3,(A0) on [A]'s low byte: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W01 ADD.W D3,(A0) on [B]: step 1 executes it
+  [PASS] W01 ADD.W D3,(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W01 ADD.W D3,(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W01 ADD.W D3,(A0) on [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W01 ADD.L D3,(A0) on [A] and [B]: step 1 executes it
+  [PASS] W01 ADD.L D3,(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W01 ADD.L D3,(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W01 ADD.L D3,(A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W01 ADD.L D3,(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W01 ADD.L D3,(A0) on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W01 ADDI.W #1,(A0) on [B]: step 1 executes it
+  [PASS] W01 ADDI.W #1,(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W01 ADDI.W #1,(A0) on [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W01 ADDI.W #1,(A0) on [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W01 ADDQ.W #1,(A0) on [A]: step 1 executes it
+  [PASS] W01 ADDQ.W #1,(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W01 ADDQ.W #1,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W01 ADDQ.W #1,(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W01 ADD.W D3,$1004.W on [A]: step 1 executes it
+  [PASS] W01 ADD.W D3,$1004.W on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W01 ADD.W D3,$1004.W on [A]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W01 ADD.W D3,$1004.W on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W02 SUB.W D3,(A0) on [A]: step 1 executes it
+  [PASS] W02 SUB.W D3,(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W02 SUB.W D3,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W02 SUB.W D3,(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W02 SUBI.B #1,(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W02 SUBI.B #1,(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7400)
+  [PASS] W02 SUBI.B #1,(A0) on [B]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W02 SUBI.B #1,(A0) on [B]'s low byte: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W02 SUBQ.L #1,(A0) on [B]: step 1 executes it
+  [PASS] W02 SUBQ.L #1,(A0) on [B]: the case writes [B] ($7401 -> $7400)
+  [PASS] W02 SUBQ.L #1,(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W02 SUBQ.L #1,(A0) on [B]: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W03 AND.W D3,(A0) on [A]: step 1 executes it
+  [PASS] W03 AND.W D3,(A0) on [A]: the case writes [A] ($7201 -> $7200)
+  [PASS] W03 AND.W D3,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W03 AND.W D3,(A0) on [A]: [A] executes the HELD word (executed $7200; old $7201, new $7200)
+  [PASS] W03 OR.B D3,(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W03 OR.B D3,(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7403)
+  [PASS] W03 OR.B D3,(A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W03 OR.B D3,(A0) on [B]'s low byte: [B] executes the HELD word (executed $7403; old $7401, new $7403)
+  [PASS] W03 EOR.L D3,(A0) on [A] and [B]: step 1 executes it
+  [PASS] W03 EOR.L D3,(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W03 EOR.L D3,(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W03 EOR.L D3,(A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W03 EOR.L D3,(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W03 EOR.L D3,(A0) on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W03 ANDI.W #$FFFE,(A0) on [B]: step 1 executes it
+  [PASS] W03 ANDI.W #$FFFE,(A0) on [B]: the case writes [B] ($7401 -> $7400)
+  [PASS] W03 ANDI.W #$FFFE,(A0) on [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W03 ANDI.W #$FFFE,(A0) on [B]: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W03 ORI.B #2,(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W03 ORI.B #2,(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7203)
+  [PASS] W03 ORI.B #2,(A0) on [A]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W03 ORI.B #2,(A0) on [A]'s low byte: [A] executes the HELD word (executed $7203; old $7201, new $7203)
+  [PASS] W03 EORI.L #$00030003,(A0) on [A] and [B]: step 1 executes it
+  [PASS] W03 EORI.L #$00030003,(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W03 EORI.L #$00030003,(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W03 EORI.L #$00030003,(A0) on [A] and [B]: the next pc is X+L = $001006 (pc $001006)
+  [FAIL] *** T-P3 W03 EORI.L #$00030003,(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W03 EORI.L #$00030003,(A0) on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W04 ADDX.W -(A3),-(A0) on [A]: step 1 executes it
+  [PASS] W04 ADDX.W -(A3),-(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W04 ADDX.W -(A3),-(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W04 ADDX.W -(A3),-(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W04 SUBX.B -(A3),-(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W04 SUBX.B -(A3),-(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7402)
+  [PASS] W04 SUBX.B -(A3),-(A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W04 SUBX.B -(A3),-(A0) on [B]'s low byte: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): step 1 executes it
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): the case writes [A] ($7201 -> $7202)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): the case writes [B] ($7401 -> $7402)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W05 ADDX.L -(A3),-(A0), ea = [A]: [B] is the LOW word (written before the fetch-ahead): [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [B]: [B] is the HIGH word (written after the fetch-ahead): step 1 executes it
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [B]: [B] is the HIGH word (written after the fetch-ahead): the case writes [B] ($7401 -> $7402)
+  [PASS] W05 ADDX.L -(A3),-(A0), ea = [B]: [B] is the HIGH word (written after the fetch-ahead): the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W05 ADDX.L -(A3),-(A0), ea = [B]: [B] is the HIGH word (written after the fetch-ahead): [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W06 ABCD -(A3),-(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W06 ABCD -(A3),-(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7202)
+  [PASS] W06 ABCD -(A3),-(A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W06 ABCD -(A3),-(A0) on [A]'s low byte: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W06 SBCD -(A3),-(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W06 SBCD -(A3),-(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7400)
+  [PASS] W06 SBCD -(A3),-(A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W06 SBCD -(A3),-(A0) on [B]'s low byte: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W07 NEG.B (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W07 NEG.B (A0) on [A]'s low byte: the case writes [A] ($7201 -> $72FF)
+  [PASS] W07 NEG.B (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W07 NEG.B (A0) on [A]'s low byte: [A] executes the HELD word (executed $72FF; old $7201, new $72FF)
+  [PASS] W07 NEGX.W (A0) on [B]: step 1 executes it
+  [PASS] W07 NEGX.W (A0) on [B]: the case writes [B] ($7401 -> $8BFF)
+  [PASS] W07 NEGX.W (A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W07 NEGX.W (A0) on [B]: [B] executes the HELD word (executed $8BFF; old $7401, new $8BFF)
+  [PASS] W07 NOT.L (A0) on [A] and [B]: step 1 executes it
+  [PASS] W07 NOT.L (A0) on [A] and [B]: the case writes [A] ($7201 -> $8DFE)
+  [PASS] W07 NOT.L (A0) on [A] and [B]: the case writes [B] ($7401 -> $8BFE)
+  [PASS] W07 NOT.L (A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W07 NOT.L (A0) on [A] and [B]: [A] executes the HELD word (executed $8DFE; old $7201, new $8DFE)
+  [FAIL] *** T-P3 W07 NOT.L (A0) on [A] and [B]: [B] executes the HELD word (executed $4E71; old $7401, new $8BFE)
+  [PASS] W08 NBCD (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W08 NBCD (A0) on [A]'s low byte: the case writes [A] ($7201 -> $7299)
+  [PASS] W08 NBCD (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W08 NBCD (A0) on [A]'s low byte: [A] executes the HELD word (executed $7299; old $7201, new $7299)
+  [PASS] W09 CLR.B (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W09 CLR.B (A0) on [A]'s low byte: the case writes [A] ($7201 -> $7200)
+  [PASS] W09 CLR.B (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W09 CLR.B (A0) on [A]'s low byte: [A] executes the HELD word (executed $7200; old $7201, new $7200)
+  [PASS] W09 CLR.W (A0) on [B]: step 1 executes it
+  [PASS] W09 CLR.W (A0) on [B]: the case writes [B] ($7401 -> $0000)
+  [PASS] W09 CLR.W (A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W09 CLR.W (A0) on [B]: [B] executes the HELD word (executed $0000; old $7401, new $0000)
+  [PASS] W09 CLR.L (A0) on [A] and [B]: step 1 executes it
+  [PASS] W09 CLR.L (A0) on [A] and [B]: the case writes [A] ($7201 -> $0000)
+  [PASS] W09 CLR.L (A0) on [A] and [B]: the case writes [B] ($7401 -> $0000)
+  [PASS] W09 CLR.L (A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W09 CLR.L (A0) on [A] and [B]: [A] executes the HELD word (executed $0000; old $7201, new $0000)
+  [FAIL] *** T-P3 W09 CLR.L (A0) on [A] and [B]: [B] executes the HELD word (executed $4E71; old $7401, new $0000)
+  [PASS] W10 ST (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W10 ST (A0) on [A]'s low byte: the case writes [A] ($7201 -> $72FF)
+  [PASS] W10 ST (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W10 ST (A0) on [A]'s low byte: [A] executes the HELD word (executed $72FF; old $7201, new $72FF)
+  [PASS] W10 ST (A0) on [B]'s low byte: step 1 executes it
+  [PASS] W10 ST (A0) on [B]'s low byte: the case writes [B] ($7401 -> $74FF)
+  [PASS] W10 ST (A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W10 ST (A0) on [B]'s low byte: [B] executes the HELD word (executed $74FF; old $7401, new $74FF)
+  [PASS] W11 ASL.W (A0) on [A]: step 1 executes it
+  [PASS] W11 ASL.W (A0) on [A]: the case writes [A] ($7201 -> $E402)
+  [PASS] W11 ASL.W (A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W11 ASL.W (A0) on [A]: [A] executes the HELD word (executed $E402; old $7201, new $E402)
+  [PASS] W11 LSR.W (A0) on [B]: step 1 executes it
+  [PASS] W11 LSR.W (A0) on [B]: the case writes [B] ($7401 -> $3A00)
+  [PASS] W11 LSR.W (A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W11 LSR.W (A0) on [B]: [B] executes the HELD word (executed $3A00; old $7401, new $3A00)
+  [PASS] W11 ROR.W (A0) on [A]: step 1 executes it
+  [PASS] W11 ROR.W (A0) on [A]: the case writes [A] ($7201 -> $B900)
+  [PASS] W11 ROR.W (A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W11 ROR.W (A0) on [A]: [A] executes the HELD word (executed $B900; old $7201, new $B900)
+  [PASS] W12 BSET D3,(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W12 BSET D3,(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7203)
+  [PASS] W12 BSET D3,(A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W12 BSET D3,(A0) on [A]'s low byte: [A] executes the HELD word (executed $7203; old $7201, new $7203)
+  [PASS] W12 BCHG #0,(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W12 BCHG #0,(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7400)
+  [PASS] W12 BCHG #0,(A0) on [B]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W12 BCHG #0,(A0) on [B]'s low byte: [B] executes the HELD word (executed $7400; old $7401, new $7400)
+  [PASS] W12 BCLR #0,(A0) on [A]'s low byte: step 1 executes it
+  [PASS] W12 BCLR #0,(A0) on [A]'s low byte: the case writes [A] ($7201 -> $7200)
+  [PASS] W12 BCLR #0,(A0) on [A]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W12 BCLR #0,(A0) on [A]'s low byte: [A] executes the HELD word (executed $7200; old $7201, new $7200)
+  [PASS] W13 MOVE SR,(A0) on [A]: step 1 executes it
+  [PASS] W13 MOVE SR,(A0) on [A]: the case writes [A] ($7201 -> $2700)
+  [PASS] W13 MOVE SR,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W13 MOVE SR,(A0) on [A]: [A] executes the HELD word (executed $2700; old $7201, new $2700)
+  [PASS] W13 MOVE SR,(A0) on [B]: step 1 executes it
+  [PASS] W13 MOVE SR,(A0) on [B]: the case writes [B] ($7401 -> $2700)
+  [PASS] W13 MOVE SR,(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W13 MOVE SR,(A0) on [B]: [B] executes the HELD word (executed $2700; old $7401, new $2700)
+  [PASS] W14 TAS (A0) on [A]'s low byte: step 1 executes it
+  [PASS] W14 TAS (A0) on [A]'s low byte: the case writes [A] ($7201 -> $7281)
+  [PASS] W14 TAS (A0) on [A]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W14 TAS (A0) on [A]'s low byte: [A] executes the HELD word (executed $7281; old $7201, new $7281)
+  [PASS] W14 TAS (A0) on [B]'s low byte: step 1 executes it
+  [PASS] W14 TAS (A0) on [B]'s low byte: the case writes [B] ($7401 -> $7481)
+  [PASS] W14 TAS (A0) on [B]'s low byte: the next pc is X+L = $001002 (pc $001002)
+  [PASS] *** T-P3 W14 TAS (A0) on [B]'s low byte: [B] executes the NEW word (executed $7481; old $7401, new $7481)
+  [PASS] W15 MOVE.W D3,(A0) on [A]: step 1 executes it
+  [PASS] W15 MOVE.W D3,(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W15 MOVE.W D3,(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W15 MOVE.W D3,(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W15 MOVE.W D3,(A0) on [B]: step 1 executes it
+  [PASS] W15 MOVE.W D3,(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W15 MOVE.W D3,(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [PASS] *** T-P3 W15 MOVE.W D3,(A0) on [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W15 MOVE.L D3,(A0)+ on [A] and [B]: step 1 executes it
+  [PASS] W15 MOVE.L D3,(A0)+ on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W15 MOVE.L D3,(A0)+ on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W15 MOVE.L D3,(A0)+ on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W15 MOVE.L D3,(A0)+ on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W15 MOVE.L D3,(A0)+ on [A] and [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W15 MOVE.B D3,7(A0) on [B]'s low byte: step 1 executes it
+  [PASS] W15 MOVE.B D3,7(A0) on [B]'s low byte: the case writes [B] ($7401 -> $7402)
+  [PASS] W15 MOVE.B D3,7(A0) on [B]'s low byte: the next pc is X+L = $001004 (pc $001004)
+  [PASS] *** T-P3 W15 MOVE.B D3,7(A0) on [B]'s low byte: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W15 MOVE.W D3,$1004.W on [A]: step 1 executes it
+  [PASS] W15 MOVE.W D3,$1004.W on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W15 MOVE.W D3,$1004.W on [A]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W15 MOVE.W D3,$1004.W on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W15 MOVE.L #$72027402,$100A.L on [A] and [B]: step 1 executes it
+  [PASS] W15 MOVE.L #$72027402,$100A.L on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W15 MOVE.L #$72027402,$100A.L on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W15 MOVE.L #$72027402,$100A.L on [A] and [B]: the next pc is X+L = $00100A (pc $00100A)
+  [FAIL] *** T-P3 W15 MOVE.L #$72027402,$100A.L on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W15 MOVE.L #$72027402,$100A.L on [A] and [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W16 MOVE.W D3,-(A0) on [A]: step 1 executes it
+  [PASS] W16 MOVE.W D3,-(A0) on [A]: the case writes [A] ($7201 -> $7202)
+  [PASS] W16 MOVE.W D3,-(A0) on [A]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W16 MOVE.W D3,-(A0) on [A]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] W16 MOVE.W D3,-(A0) on [B]: step 1 executes it
+  [PASS] W16 MOVE.W D3,-(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W16 MOVE.W D3,-(A0) on [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W16 MOVE.W D3,-(A0) on [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W16 MOVE.L D3,-(A0) on [A] and [B]: step 1 executes it
+  [PASS] W16 MOVE.L D3,-(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W16 MOVE.L D3,-(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W16 MOVE.L D3,-(A0) on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W16 MOVE.L D3,-(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W16 MOVE.L D3,-(A0) on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W17 MOVE.L (A3),$1006.L on [A] and [B]: step 1 executes it
+  [PASS] W17 MOVE.L (A3),$1006.L on [A] and [B]: the case writes [A] ($7201 -> $7205)
+  [PASS] W17 MOVE.L (A3),$1006.L on [A] and [B]: the case writes [B] ($7401 -> $7406)
+  [PASS] W17 MOVE.L (A3),$1006.L on [A] and [B]: the next pc is X+L = $001006 (pc $001006)
+  [PASS] *** T-P3 W17 MOVE.L (A3),$1006.L on [A] and [B]: [A] executes the NEW word (executed $7205; old $7201, new $7205)
+  [PASS] *** T-P3 W17 MOVE.L (A3),$1006.L on [A] and [B]: [B] executes the NEW word (executed $7406; old $7401, new $7406)
+  [PASS] W17 MOVE.W (A3),$1006.L on [A]: step 1 executes it
+  [PASS] W17 MOVE.W (A3),$1006.L on [A]: the case writes [A] ($7201 -> $7205)
+  [PASS] W17 MOVE.W (A3),$1006.L on [A]: the next pc is X+L = $001006 (pc $001006)
+  [PASS] *** T-P3 W17 MOVE.W (A3),$1006.L on [A]: [A] executes the NEW word (executed $7205; old $7201, new $7205)
+  [PASS] W18 MOVEM.L D3,(A0) on [A] and [B]: step 1 executes it
+  [PASS] W18 MOVEM.L D3,(A0) on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W18 MOVEM.L D3,(A0) on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W18 MOVEM.L D3,(A0) on [A] and [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W18 MOVEM.L D3,(A0) on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W18 MOVEM.L D3,(A0) on [A] and [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W18 MOVEM.W D3,-(A0) on [B]: step 1 executes it
+  [PASS] W18 MOVEM.W D3,-(A0) on [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W18 MOVEM.W D3,-(A0) on [B]: the next pc is X+L = $001004 (pc $001004)
+  [PASS] *** T-P3 W18 MOVEM.W D3,-(A0) on [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: step 1 executes it
+  [PASS] W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: the case writes [A] ($7201 -> $7001)
+  [PASS] W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: the case writes [B] ($7401 -> $7601)
+  [PASS] W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: [A] executes the HELD word (executed $7001; old $7201, new $7001)
+  [PASS] *** T-P3 W19 MOVEP.W D3,0(A0) on [A]'s and [B]'s high bytes: [B] executes the NEW word (executed $7601; old $7401, new $7601)
+  [PASS] W20 PEA (A0), the push on [A] and [B]: step 1 executes it
+  [PASS] W20 PEA (A0), the push on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W20 PEA (A0), the push on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W20 PEA (A0), the push on [A] and [B]: the next pc is X+L = $001002 (pc $001002)
+  [FAIL] *** T-P3 W20 PEA (A0), the push on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W20 PEA (A0), the push on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W20 PEA 0(A0), the push on [A] and [B]: step 1 executes it
+  [PASS] W20 PEA 0(A0), the push on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W20 PEA 0(A0), the push on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W20 PEA 0(A0), the push on [A] and [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W20 PEA 0(A0), the push on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [FAIL] *** T-P3 W20 PEA 0(A0), the push on [A] and [B]: [B] executes the HELD word (executed $7402; old $7401, new $7402)
+  [PASS] W21 PEA $7402.W, the push on [A] and [B]: step 1 executes it
+  [PASS] W21 PEA $7402.W, the push on [A] and [B]: the case writes [A] ($7201 -> $0000)
+  [PASS] W21 PEA $7402.W, the push on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W21 PEA $7402.W, the push on [A] and [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W21 PEA $7402.W, the push on [A] and [B]: [A] executes the HELD word (executed $0000; old $7201, new $0000)
+  [FAIL] *** T-P3 W21 PEA $7402.W, the push on [A] and [B]: [B] executes the NEW word (executed $4E71; old $7401, new $7402)
+  [PASS] W22 LINK A3,#0, the push on [A] and [B]: step 1 executes it
+  [PASS] W22 LINK A3,#0, the push on [A] and [B]: the case writes [A] ($7201 -> $7202)
+  [PASS] W22 LINK A3,#0, the push on [A] and [B]: the case writes [B] ($7401 -> $7402)
+  [PASS] W22 LINK A3,#0, the push on [A] and [B]: the next pc is X+L = $001004 (pc $001004)
+  [FAIL] *** T-P3 W22 LINK A3,#0, the push on [A] and [B]: [A] executes the HELD word (executed $7202; old $7201, new $7202)
+  [PASS] *** T-P3 W22 LINK A3,#0, the push on [A] and [B]: [B] executes the NEW word (executed $7402; old $7401, new $7402)
+  [PASS] W23 BSR.W *+4 (the target is X+4), the push on [A]: step 1 executes it
+  [PASS] W23 BSR.W *+4 (the target is X+4), the push on [A]: the case writes [A] ($7201 -> $0000)
+  [PASS] W23 BSR.W *+4 (the target is X+4), the push on [A]: the next pc is X+L = $001004 (pc $001004)
+  [PASS] *** T-P3 W23 BSR.W *+4 (the target is X+4), the push on [A]: [A] executes the NEW word (executed $0000; old $7201, new $0000)
+  [PASS] W24 TRAP #0 into X+2, the frame on [A]: step 1 executes it
+  [PASS] W24 TRAP #0 into X+2, the frame on [A]: the case writes [A] ($7201 -> $2700)
+  [PASS] W24 TRAP #0 into X+2, the frame on [A]: the next pc is X+L = $001002 (pc $001002)
+  [PASS] *** T-P3 W24 TRAP #0 into X+2, the frame on [A]: [A] executes the NEW word (executed $2700; old $7201, new $2700)
+T-P3f: no word is held for an address outside chip, slow and ROM
+  [PASS] NOP at $1FFFFA
+  [FAIL] *** T-P3f: $1FFFFC and $1FFFFE (chip) are held (pq_valid 255)
+  [PASS] NOP at $1FFFFC
+  [FAIL] *** T-P3f: $1FFFFE is held, $200000 (DEVICE) is not (pq_valid 255 pq_pc $FFFFFFFF)
+T-P4: the L == 2 propagation
+  [PASS] ADDQ.W #1,(A0) on X+4, then NOP
+  [FAIL] *** T-P4 NOP: the held word survives it: X+4 executes $7401, not the new $7402 (executed $7402)
+  [PASS] ADDQ.W #1,(A0) on X+4, then ADDQ.L #1,D3
+  [FAIL] *** T-P4 ADDQ.L #1,D3: the held word survives it: X+4 executes $7401, not the new $7402 (executed $7402)
+  [PASS] ADDQ.W #1,(A0) on X+4, then BVS.B *+4 not taken
+  [FAIL] *** T-P4 BVS.B *+4 not taken: the held word survives it: X+4 executes $7401, not the new $7402 (executed $7402)
+  [PASS] ADD.L wrote the immediate and the word after it
+  [FAIL] *** T-P4 ext: MOVE.W #imm,D3 takes its extension word 1 from the queue: D3 = $1234, not $1235 (D3 $00001235)
+  [PASS] *** T-P4 ext: after a one-extension-word instruction the next word is fresh: $7202 executes (executed $7202)
+T-P5: every flow change refills (JMP, RTS, RTR, RTE landing on a word the queue would hold; BSR in T-P3 W23; DBcc below)
+  [PASS] JMP (A2) lands on X+4
+  [PASS] *** T-P5 JMP (A2): the word at the target is read after the flow: $7402 executes (executed $7402)
+  [PASS] RTS lands on X+4
+  [PASS] *** T-P5 RTS: the word at the target is read after the flow: $7402 executes (executed $7402)
+  [PASS] RTR lands on X+4
+  [PASS] *** T-P5 RTR: the word at the target is read after the flow: $7402 executes (executed $7402)
+  [PASS] RTE lands on X+4
+  [PASS] *** T-P5 RTE: the word at the target is read after the flow: $7402 executes (executed $7402)
+  [PASS] DBT falls through to X+4
+  [FAIL] *** T-P5 DBcc: the fall-through leaves no word held (pq_valid 255)
+T-P5j: JSR whose push overwrites the target (the stack directly above it): the first word is the OLD one, the second the NEW one
+  [PASS] JSR (A0) pushed the return address $00001002 onto the target
+  [FAIL] *** T-P5j: the target's first word is the one read before the push: $7201 executes (executed $0000; pushed $0000)
+  [FAIL] *** T-P5j: the target's second word is read after the push: $1002 executes (executed $4E71)
+T-P6: exception entry and status-register change
+  [PASS] line A into X+2, the frame over it
+  [PASS] *** T-P6 line A: the handler's first word is the frame's (SR $2700), not the held $7201 (executed $2700)
+  [PASS] divide by zero into X+4, the frame over it
+  [PASS] *** T-P6 divide by zero: the handler's first word is the frame's, not the held $7201 (executed $2700)
+  [PASS] a traced NOP, then the trace entry into X+2
+  [PASS] *** T-P6 trace: the handler's first word is the frame's (SR $A700), not the held $7201 (executed $A700)
+  [PASS] NOP; the queue holds X+2
+  [PASS] the level-3 entry into X+2 after 4 step(s), the frame over it (pc $001002)
+  [PASS] *** T-P6 interrupt: the handler's first word is the frame's (SR $2000), not the held $7201 (executed $2000)
+  [PASS] TRAP #0 into X+2 = P+L
+  [FAIL] *** T-P6 TRAP to P+L: the entry leaves no word held, it does not look sequential (pq_valid 255)
+  [PASS] ADDQ.W on X+4, then MOVE D3,SR
+  [PASS] *** T-P6 MOVE D3,SR: the word after it is re-read after the update: $7402 executes (executed $7402)
+  [PASS] ADDQ.W on X+4, then MOVE D3,CCR
+  [PASS] *** T-P6 MOVE D3,CCR: the word after it is re-read after the update: $7402 executes (executed $7402)
+  [PASS] MOVE #$A700,SR sets T
+  [PASS] the traced NOP, then the trace entry
+  [PASS] the handler rewrote the word at the stacked PC and RTE returned to it
+  [PASS] *** T-P6 RoboCop 3 trace shape: the word executed after the RTE is the NEW one (executed $7205)
+T-P7: reset, and the RESET instruction keeps its held word across the pulse (ColdReboot)
+  [FAIL] *** T-P7: am_cpu_init leaves no word held (pq_valid 255)
+  [FAIL] *** T-P7: am_cpu_reset leaves no word held (pq_valid 255)
+  [PASS] RESET: the CIAs reset, the overlay is back (overlay 1)
+  [FAIL] *** T-P7 ColdReboot: the JMP held across the reset pulse executes (executed $7E07, pc $001004, D7 $00000007)
+T-P8: the overlay dismissed by code below $40000: the held word is the OLD (ROM) one, the next comes from the new map
+  [PASS] reset with the overlay up, pc $001000
+  [PASS] CIA-A drives OVL high
+  [PASS] MOVE.B D3,(A1) dismissed the overlay
+  [FAIL] *** T-P8: the held word is the ROM's $7201, not chip's $7202 (executed $7202)
+  [PASS] *** T-P8: the word after it is read in the new map: chip's $7402 (executed $7402)
+T-P9a: a failed step leaves the queue byte-identical
+  [PASS] NOP executes; the queue holds X+2
+  [FAIL] *** T-P9a: both words held for X+2 (pq_valid 255, pq_pc $FFFFFFFF)
+  [PASS] the step fails (status 2)
+  [PASS] *** T-P9a: the cpu, queue included, is byte-identical after the failed step
+  [FAIL] *** T-P9a: the queue is unchanged (pq_valid 255 pq_pc $FFFFFFFF w $FFFFF $FFFFF)
+  [PASS] the retried step succeeds (D3 $00000001)
+T-P9b: an operand Address Error discards the queue
+  [PASS] the Address Error entry into X+2, the frame over it
+  [PASS] *** T-P9b: the handler's first word is the frame's $0005, not the held $7201 (executed $0005)
+test_prefetch_queue (the FROZEN REFERENCE tree (BASE, before R0586)): 343 checks, 81 failed
+exit 1
+R0586 test_pq_sweep - the machine tree (BASE, before R0586)
+  [FAIL] *** T-P10: the queue cannot be injected (no pq_ members in this tree)
+  [FAIL] *** T-P15: no held words to compare (no pq_ members in this tree)
+test_pq_sweep (the machine tree (BASE, before R0586)): 2 checks, 2 failed
+exit 1
+R0586 test_pq_sweep - the FROZEN REFERENCE tree (BASE, before R0586)
+  [FAIL] *** T-P10: the queue cannot be injected (no pq_ members in this tree)
+  [FAIL] *** T-P15: no held words to compare (no pq_ members in this tree)
+test_pq_sweep (the FROZEN REFERENCE tree (BASE, before R0586)): 2 checks, 2 failed
+exit 1
+dump: 65536 lines to /home/francesco/aminds-build/r0586-g3/ff/tp11_base_machine.txt
+dump: 65536 lines to /home/francesco/aminds-build/r0586-g3/ff/tp11_base_reference.txt

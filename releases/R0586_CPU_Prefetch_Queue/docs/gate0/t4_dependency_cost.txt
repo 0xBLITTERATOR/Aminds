@@ -1,0 +1,75 @@
+R0586 GATE 0 - TASK 4: DEPENDENCIES, SCOPE, COST, ESCALATION, AUTHORITY
+2026-12-12. Host only. Sonnet 5.5. No board run was made or simulated (Bare-Metal Target Validation is his alone). Estimates are marked; none is a measurement unless said.
+
+=====================================================================================================
+1. IS THIS NEW CPU STATE? (decided once, rule 13 of CONCURRENT_RELEASE_PROTOCOL.md)
+=====================================================================================================
+YES. Whatever the scope, a word fetched at one instant and executed at a later one, with memory changed in between, is STATE the CPU does not carry today:
+am_cpu_t has no IRC/IR word, no valid bit, no address (t2 section 1; ADR-0035 Consequences: "No new am_cpu_t state"). Even the narrowest scope (a latch of the two words
+the tail fetch-ahead already reads and discards) adds a stored word pair that survives between instructions and must be cleared by every flow change, exception,
+SR change, reset, overlay change and savestate. It also changes WHERE the ~600 extension-word read sites take their value from. That is the exact case ADR-0035 and the
+R0425 Gate 0 escalated (R0425: "New CPU state confirmed (-> Opus for Gate 2/3)").
+ESCALATION RECORDED: Gate 2 -> gate-architecture-review (Opus), blind, as R0425's three attempts did; Gate 3 -> gate-new-mechanism-implementation (Opus), after Gate 2
+passes; Gates 0, 1 and 4, 5 stay on Sonnet (the Gate Model Policy default). Decided here once; not re-decided per Gate. The model in force for Gate 0 is Sonnet.
+
+=====================================================================================================
+2. ARCHITECTURAL AUTHORITY (Manifest 6.3) AND NO FABRICATED KNOWLEDGE (6.4)
+=====================================================================================================
+ 6.3: YES, it touches it. It changes the core fetch/consume path of the CPU (ADR-0035 said as much, "amends the core fetch path (6.3)"), reopens ADR-0013 D5 ("Reopen if a
+      prefetch queue is ever modelled" - for a stored queue the trigger is met), and ends ADR-0035 Decision 7's deferral: an ADR (an amendment to 0035 or a new one) is
+      needed, with a blind Gate 2 and his ratification BEFORE code, as for R0425. Nothing is done unilaterally; domande.txt asks.
+ 6.4: the authorized sources do NOT carry the rule (t1). Two consequences: (i) a level 2 on the emulators' rules is a declared CONVENTION under his explicit waiver, as R0585's
+      Copper rule was ("b: regola da WinUAE/vAmiga"); without that waiver the release does not start (his own "a: prima la fonte"); (ii) the scope must stay as small as the
+      evidence: anything the games do not need (per-instruction cycle placement, faulting refills, the handler-prefetch pair) stays a register row.
+
+=====================================================================================================
+3. THE SCOPE OPTIONS (named, not designed)
+=====================================================================================================
+ S1  VALUE RULE ONLY. The CPU keeps the two words the hardware holds (IRD = the opcode being executed; IRC = one word ahead) and executes them from there; a write to memory
+     does not change them; a flow change, exception, SR change, reset refills them. Bus placement stays as ADR-0035 level 1 (one read at the tail, plus the extension reads
+     where they are). Needs the per-instruction ORDER of refill versus write for every instruction that writes (the datum no authorized source has; t1 sections 4/5; t3
+     section 3 shows it is the whole risk: self-patching of the next operand is in about half of the games run and in two of the three acceptance titles).
+ S1a S1 restricted to the SHAPES evidenced: the read-modify-write forms (NOT, NEG, ADD/SUB/AND/OR/EOR to memory, ADDQ/SUBQ to memory, shifts to memory, BSET/BCLR/BCHG...) take
+     their refill BEFORE the write; every other writing form keeps today's order (the new word is read). Smallest correct change (6.5); covers KQ1 (NOT.W) and, to the extent
+     the chain's links are read-modify-write forms (EOR/ROL/OR/ROR/SUBQ/ADD/SUB/ADDQ to (A0)+ in the record), RoboCop 3. Open: whether any acceptance title's patching writer is
+     a read-modify-write (the probe cannot say; Gate 3's fail-first runs say).
+ S2  FULL LEVEL 2 (ADR-0035 Decision 7's "cycle-exact pipe"): S1 plus the exact placement of every refill, the two-word refill at a target, the dummy reads (MOVE to SR, DBcc), the
+     handler-prefetch pair after an interrupt entry (X-P16), faulting-refill composition (X-P5, X-P6, R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR). Every cell moves; hundreds of tests
+     flip; the source for it is not in hand (Visual68000). NOT recommended; no title needs it.
+ Out in every case: the 68010's loop mode, the 68020+ cache, DMA writes into the queue (a DMA write after a fetch is stale on hardware too; ignored).
+
+=====================================================================================================
+4. WHAT IT DOES (consequences, with their evidence status)
+=====================================================================================================
+ THE ORACLE. The machine's CPU is the Reference's am_cpu.c, same text (ADR-0065 D1; `diff src/machine/am_cpu.c reference/src/machine/am_cpu.c` is empty). The change goes in
+   both trees, by base plus patch (ADR-0023 A1): the TWELFTH Frozen Reference correction (R0585's is the eleventh), tag frozen-reference-r0586, one patch. On a title where the
+   rule never fires, F lines and rows are identical in machine, Reference and today's machine (R0584/R0585's method); where it fires both sides change together (the Oracle is
+   blind to a shared defect, so epsilon = 0 proves the two copies agree, not that the rule is right - the research said so, sommario section 1). A one-sided change
+   would fail the Oracle on any title where the rule fires: not an option.
+ THE GOLDENS (State of the Art, Capricorn One, Workbench 1.3). Workbench: exposure 0, unchanged by construction. State of the Art and Capricorn One: exposure NON-ZERO (t3). Whether their
+   F lines change cannot be known without a design (it depends on the order rule); the rule of the last releases applies: a golden that changes is a STOP, not a regeneration
+   (R0585's specs/goldens_plan.md form). If S1a's order is right the exposed writers read the new word and the goldens stay; this is the one thing Gate 3's first run must show.
+ THE SCANLINE LOOP / check_cck_structure.sh. The CPU runs whole inside the bus process; am_memory_read16/write16 and am_bus_cpu_cycle are in SC2/SC3's lists and
+   enter_one_cck.part.0 (SC1) inlines the per-clock work. ESTIMATE, NOT MEASURED: a change to the consume path and the memory accessors is the kind of edit that re-lays functions
+   (R0585's one-hunk Copper change moved SC1 from 3,612 to 3,644 instructions with 500 in changed regions); expect DIFFERS at SC1 or SC2, hence the mandatory Spooky Town rule-L row
+   (D-A3.8 item 4) in the sitting, and the base moving at the freeze only if rule L holds. Measured at Gate 3 by the R0585 method (a scratch build of the check). Rule L's recent margins
+   (R0584: worst t=325 -94 us; limit -5,000 us) are large.
+ THE HOST BENCH (the +3 % rule, R0584's record 11b). The consume path runs for EVERY instruction (about 90-210 million per 10,000-field title here: evidence/pf_exposure.tsv). One more
+   stored word and a validity test per instruction is small but on the hottest path of the program. Not measurable without a design; Gate 3 measures it with the existing bench and
+   states the margin; a failure is a Gate 3 finding, not a surprise at the board.
+ THE TESTS. Expected to flip (not counted; named from grep): tests/machine/test_cpu_instruction_cycle.c, test_cpu_dispatch_index.c, tests/vectors/vecmem.c (wraps
+   am_memory_prefetch_read16), the MCL68 suite assertions (ADR-0035's overlay-dismissal finding says the suite's expectation is "current memory at consume"; the OVERLAY case needs
+   an explicit decision: on hardware the word fetched before the CIA write stays), R0425's X-P/X-C1 cells, R0565's CC-47 rows. am68k_vectors does not compare the queue today (R0367).
+ THE REGISTER. Rows R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR (ADR-0011), X-P16's remainder (ADR-0024 A1), X-P5/X-P6 remainders (ADR-0035) stay open under S1/S1a and are NAMED as out.
+ THE COST IN WORK. S1a: one ADR amendment (0035, with 0013 D5 annotated), a Reference patch, tests in the release's own tests/, a per-instruction order table (the Gate 1 work; its source
+   is the emulators plus the MAME-derived vectors as an instrument, not authority), a sitting with two rows at least (Spooky rule L; an Oracle on the board over KQ1's decryptor or a title
+   with a [B] hit, his choice, as R0585's Rainbow row). S2 is a milestone, not a release.
+ THE SHIPPING DEPENDENCIES: R0585 (frozen today) is the base; no other open release; the NEON paths are unrelated; the image rolls back to kernel8-r0584-shipped (or R0585's if shipped).
+
+=====================================================================================================
+5. WHAT GATE 0 DID NOT FIND AND DID NOT DO
+=====================================================================================================
+ - It did not find a primary source for the rule (t1). It did not look beyond the three authorized documents plus the two pinned emulators and one fan-forum thread; the "Visual68000" named by
+   ADR-0035 is not in hand and Gate 0 found no copy.
+ - It did not apply any fix (no trial was run for this release: the campaign's trials are the evidence for sufficiency); it ran only the exposure probe.
+ - It did not run 3 of 38 probe jobs and did not probe the open titles (t3).

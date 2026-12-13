@@ -1,0 +1,30 @@
+R0586 proposta_seduta_2 - fresh check (2026-12-13). Read-only; logs/ content not read (ls only).
+
+CONFIRMED
+- sha256 F 7b46b9dd...9a46 and H 631c33e1...f1d7: sha256sum of the delivered .img files matches; also in each folder's SHA256SUMS and in the top SHA256SUMS (which has the 4 r0586 lines; sha256sum -c on the whole top file: all OK).
+- Both folders: config.txt = main src/hal/rpi4/config.txt (main clean, last change 57c7f40d) with only line 1 (new comment, names the _2 log) and kernel= changed; diff shows exactly those. arm_boost=1 appears once (line 71; the other two mentions are comments).
+- Cost: bench_lto_return.txt: LTO bench wb13 +2.23, spooky +2.53, sota +2.86 (so "circa +2,2-2,9 %" right); failed image +9.4 (+9.43/+9.44). Run sheet repeats these.
+- First sitting: reading.txt: t=10 -6354, t=120 -12739 us, KQ1 PASS over 7645 fields.
+- rule_l_reader.py has --expect-boost and prints "BOOST REFUSED: median pmu cyc ... < ..." (line 59). Run sheet says BOOST REFUSED = 1.5 GHz, repeat the row.
+- Run sheet (b5858572) reads use logs/r0586_f_spooky_2.log and r0586_h_kq1_2.log, and the note explains the _2 (logs/ has r0586_f_spooky.log 0 bytes and r0586_h_kq1.log, ls -la confirmed).
+- KQ1 minimum 1304 fields, "no input", keyboard attach status ok: matches run sheet and read_h_kq1_r0586.py (MIN_FIELDS 1304).
+- Folder names, image names, run-sheet path and commit b5858572 (git log) exist.
+
+WRONG
+- Nothing found wrong.
+
+NOT CHECKED / UNVERIFIABLE
+- That the Pi really runs at 1.8 GHz (board only).
+- Gate3 record sections 33-40 cited generally; figures were found in bench_lto_return.txt and the run sheet.
+
+OMISSIONS / MISLEADING FOR A NON-DEVELOPER
+1. How long Spooky runs is not said. Reading.txt shows the capture covers t=5..390 s (78 windows), about 6.5 minutes; "fino alla fine" is vague. Say "circa 6-7 minuti" and that a truncated capture is detectable but should be avoided.
+2. "nel drive" for both rows: the ADFs (spooky_town_fixed.adf, Kq.adf) are built into the images (build script, not the SD drives.txt); he need not put a disk anywhere. Say "il disco e' gia' dentro l'immagine" to avoid him looking for an ADF or the drives-seduta/drives-vuoti folders.
+3. KQ1: run sheet says "un minuto intero dall'accensione" (needs >=1304 fields, about 26 s, the rule fires ~17 s); draft's "almeno un minuto" is consistent. Also mouse/pad connected are accepted (only click/move/direction/key invalidate); draft only mentions keyboard: harmless.
+4. Row 1 in the run sheet also demands image and sound as usual and the light/cost line; the draft omits "immagine e suono come al solito" (small).
+5. The PASS criterion for row 1 is phrased "regola L su tutte le finestre": add the threshold in plain words if wanted (every window lead_min >= -5000 us, throttled 0, ratio 100). The 78 windows of the first sitting is the expected count.
+6. The first-sitting Spooky capture actually ended up in logs/r0585_h_rainbow.log (appended), not r0586_f_spooky.log (0 bytes). The draft's last bullet says only that r0586_f_spooky.log is 0 bytes: accurate, but the reader of the new sitting must not look there; consider noting that the old file is empty and was not the real capture.
+7. The draft says "SHA256SUMS in cima aggiornato e controllato": true now. Note config.txt hashes in the run sheet (33db3998..., 608d9e66...) are the pre-delivery versions; the delivered config.txt (first line changed) are e51bf784... (F) and 68c3567d... (H). Not an error in the draft (it cites none), but do not mix them.
+8. "Prima seduta: ... dopo costo +9,4 %" wording: the 9,4 % is the failed image on the LTO bench, 2,2-2,9 % the same bench on the new tree: draft says this correctly ("banco con le opzioni della scheda"). Also say the run-sheet estimate is only a rough guess; no promise of pass is made in the draft (good).
+
+SUGGESTED CORRECTIONS: add items 1, 2 and optionally 4 and 6; no figure needs changing.

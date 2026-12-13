@@ -52,7 +52,7 @@ int main(void)
     const size_t den_size = 1892992u, mach_size = 5060736u, den_at = 1324928u, cont_serial = 8064u, ring = 8832u;
 #else
     const char *lay = "plain";
-    const size_t den_size = 15744u, mach_size = 1486096u, den_at = 1324560u, cont_serial = 15728u, ring = 8336u;
+    const size_t den_size = 15744u, mach_size = 1486112u, den_at = 1324576u, cont_serial = 15728u, ring = 8336u;   /* R0586: was mach_size 1486096u, den_at 1324560u, CC-51 (am_cpu_t 100 -> 112) */
 #endif
     size_t next;
     printf("R0580 T-LAYOUT the machine, %s layout: sizeof(am_denise_t) %zu, sizeof(am_machine_t) %zu, denise at %zu; den_line %zu den_code %zu den_spr %zu "

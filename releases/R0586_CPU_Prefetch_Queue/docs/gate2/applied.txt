@@ -1,0 +1,39 @@
+R0586 - THE 21 GATE 2 CHANGES, AS APPLIED. 2026-12-12. Sonnet 5.5 session on Gate 1 documents. Review: docs/gate2/review.txt (a5bacc95), PASS WITH CHANGES.
+Facts re-checked by this revision before use: 515 read16 / 142 read32 at pc+2, 66/18 read16 and 20/6 read32 at pc+4/+6 (grep -c -F on src/machine/am_cpu.c at 9ebca7a5), 7 reads via ext_pc
+(:12232, :12308, :12325, :12332, :12339, :12446, :12448) = 774; AM_MEMORY_ROM_BASE = 0xFC0000 (include/aminds/am_memory.h:156); commit 950a892a read the cold opcode through
+am_memory_storage_read16 (git show); R0457 vacuous PASSes (its release doc :18, :41, :115, ALL FIVE 254,887 = 80.28 %); check_vecmem_wraps.sh EXEMPT="am_memory_set_overlay am_memory_iack_cycle";
+mcl68_run.c "WHY FLAT MEMORY"; am_machine.c:926-929 (am_bus_instruction_boundary after execute) and :1619 (LH(c->cur_opcode); LH(c->trace_pending)); node02E3 (subq.l #2,a0 / reset / jmp (a0));
+AHRM sweep for "prefetch": node000C, node02E3; pf_exposure.tsv column next_opcode_word: nonzero only for robocop_3b (1). NO DISAGREEMENT with the review on any fact.
+Small notes (not disagreements): the review's "Q3 ... Q5 ... Q6" numbering was applied to the questions as renumbered; RoboCop 3's SR instruction encoding is NOT in the record (only "SR <- $A700", t3_titles.txt
+section 1; pass2_C2.txt has no encoding), so Q5 says so.
+
+1  [S] spec.md sec. 3: "Optimization permitted" replaced by "The queue is stored in full, normatively" (reasons F1 i, ii); T-P12 deleted (sec. 8, number not reused); sec. 4 flow row: target words read
+   ON DEMAND at the target's dispatch / ext-word-1 consume, "the same value" deleted; order_table.md D2 matches. Mutant M17 (store-only-if-differs) added.
+2  [S] spec.md sec. 4, sequential-tail row: explicit W17 branch (pq_w[0] = fresh peek at P+L AFTER the write). M9 kept.
+3  [S] spec.md sec. 3, new paragraph "Hash coverage and the barrier": the three members hashed in group 2 after trace_pending (R0565 precedent, am_machine.c:1619); consequences (barrier stream and board fold change
+   for every title; barrier pins regenerated after the Oracle passes; the rule-absent injection and the sec. 9 first-difference use THIS release built with the rule disabled, never the base); sec. 9 step 1
+   and step 5 say so; sec. 8 flip list gains check_hash_coverage.sh and the barrier pins; reference_correction_plan.md sec. 4 says the hash is machine-side only.
+4  spec.md sec. 8: T-P9 split into T-P9a (status != AM_OK, Q byte-identical, M7) and T-P9b (Address Error = exception entry, Q invalidated, M16); T-P13 re-ranged to T-P9b.
+5  [S] spec.md sec. 4: new paragraph "Where invalidation happens": the four primitives on success path only + the flow handlers; the tail applies the sequential rule only if no invalidation happened in the
+   step (per-step flag, hashed or excluded if a member); never by comparing pc with P+L; T-P6 gains a TRAP whose vector points to P+L.
+6  spec.md sec. 5 (retitled, 774), adr_amendments A1.3 D3: census, read32 variant (HIGH half), run-time address test at every inline extension read, ext_pc sites, T-P10 covers read32 and ext_pc;
+   STOP's immediate takes the held w[1] (sec. 4 STOP row corrected); sec. 12 step 1 says 774.
+7  spec.md sec. 2 ("Peek"): "no side effect" withdrawn; peeks only for chip/slow/ROM addresses, else today's behaviour; T-P3 gains the fallback case.
+8  spec.md sec. 4, Trace row: the record (chain before SR <- $A700; trace-decrypt phase needs the invalidation); T-P6 gets that shape.
+9  spec.md sec. 7 (MCL68 history resolved; "$FC0100"); adr_amendments A1.5 + Text 3; ratification Q2 rewritten ("il codice che toglie l'overlay" is at $FC0100); citation_check.txt sec. 1 corrected.
+10 [S] goldens_plan.md sec. 2 item 3 (ALL 35 titles + KQ1 + RoboCop 3, base comparison, reported before Gate 4) and sec. 4 (the held-differs counter on all, the DMA counter); spec.md sec. 12 step 5.
+11 spec.md sec. 9 step 1 (+50 % margin) and step 5 (each failure: sitting-detectable or not; the overlay alternative, wrong Q at reset: host-only, NOT sitting-detectable).
+12 register_row.txt: R-PQ-DMA both directions (also spec.md sec. 10); R-AE-PREFETCH's trigger named, why it stays open; the decision put to him in Q8.
+13 adr_amendments.txt: Texts 3-6 (ADR-0035 D1 annotation, ADR-0015 D13(i) with the check_bus_discipline.sh comment change, ADR-0065 scope line, REFERENCE_SCOPE row 0035; ADR-0069 D2 no amendment); named in Q1.
+14 order_table.md sec. 2 D2 (effect corrected: identical value except MOVE <ea>,SR/CCR from Dn/(An)/(An)+/-(An); RoboCop 3's encoding not known) and Q5 rewritten; (a) stays Recommended.
+15 spec.md sec. 8: T-P15 (derived L equals each handler's pc advance, per opcode with a pq_row); mutants M12, M13, M14, M15 (plus M16, M17).
+16 order_table.md sec. 0 (independence evaluation, disposition of the 68kPrefetch document), adr_amendments A1.2, Q1; citation_check.txt sec. 8 (AHRM sweep).
+17 Q7: the Recommended option is now "Scaricale per il Gate 3" (the review's (b), listed first as option a), only the writing forms' files, via tools/fetch_vectors.sh, never committed; the two facts (Gate 0 "decisive instrument";
+   MAME microcoded lineage) stated.
+18 Q3 rewritten: "Hai messo / Hai scritto" removed; the option text is quoted as OUR wording from docs/gate0/risposte_seguito.txt, his words are only the label "b: tutte le forme come negli emulatori";
+   probe zero [A] writes except RoboCop 3 (verified, pf_exposure.tsv); point (2) now "tutte tranne (1)"; same correction in R0586_CPU_Prefetch_Queue.md ("Findings against the option text") and order_table.md sec. 1.
+19 Q6: R0585's caveat sentence added (Oracle convenience is the motive 2.3.1 excludes); spec.md T-P14: the action if the bench exceeds +3 % (stop and report).
+20 spec.md sec. 8 flip list: harness contamination (am68k_vectors, am68k_frames, host suites reset Q per case test-side only; vectors' "not to flip" becomes a measurement against R0457's ALL FIVE figures).
+21 Cross-references: order_table.md ("Q3" only; D1 -> Q4; D2 -> Q5; T-P10 -> T-P3; W22 -> W17); reference_correction_plan.md ("Q5" -> Q6); adr_amendments A1.4 ("Q5" -> Q6).
+
+Not done (named): the short Gate 2 confirmation read on Opus and the fresh question check are the orchestrator's, before he ratifies (review section 7).

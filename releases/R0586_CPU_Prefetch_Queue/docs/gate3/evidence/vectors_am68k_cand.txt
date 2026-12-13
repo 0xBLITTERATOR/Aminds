@@ -1,0 +1,49 @@
+  divergence: regs=1 mem=1 sr=0 pc=1 cycles=1   sr 0719 vs 071B   pc DE31D8 vs DE31D8   n 18 vs 18
+              opcode CB0B
+  divergence: regs=1 mem=1 sr=0 pc=1 cycles=1   sr 2019 vs 201B   pc A94088 vs A94088   n 18 vs 18
+              opcode C10B
+  divergence: regs=1 mem=1 sr=0 pc=1 cycles=1   sr 8119 vs 811B   pc D926A0 vs D926A0   n 6 vs 6
+              opcode C900
+
+  cases read                   317500
+  cases UNPARSED (dropped)     0
+  refused (NOT_IMPLEMENTED)    0
+  DECODE GAPS (took vector 4)  0   <-- must be zero
+  registers d/a/usp/ssp         295579 / 317500    93.10%
+  sr (every flag)               305278 / 317500    96.15%
+  pc (with the -4 offset)       308244 / 317500    97.08%
+  memory                        260731 / 317500    82.12%
+  cycles (not contradicted)     309570 / 317500    97.50%
+      EXACT, equal                 252924
+      EXACT, DIFFERS               7930
+      MAXIMUM, corpus within it    4276
+      MAXIMUM, corpus ABOVE it     0   <-- falsifies the maximum
+      CONVENTION (entry cost)      50262   (not comparable)
+      UNAVAILABLE (no data yet)    0
+      QUARANTINED (oracle wrong)   2108
+
+  oracle quarantine register (7 entries):
+      TAS (An)         4AD0/FFF8     402 hit(s)
+      TAS (An)+        4AD8/FFF8     438 hit(s)
+      TAS -(An)        4AE0/FFF8     390 hit(s)
+      TAS (d16,An)     4AE8/FFF8     375 hit(s)
+      TAS (d8,An,Xn)   4AF0/FFF8     406 hit(s)
+      TAS (xxx).W      4AF8/FFFF      43 hit(s)
+      TAS (xxx).L      4AF9/FFFF      54 hit(s)
+      reason: the corpus's own README: TAS "does not model the 5-cycle read-modify-write timing", and TAS is one of only two mnemonics its STATUS line does not verify as good. Table 8-6 gives TAS Byte Memory as 14(2/1)+, which this model publishes; the divergence is a uniform +4 in every memory mode and nowhere else
+  ALL FIVE                      254887 / 317500    80.28%
+
+  most divergent opcodes (form, not just family):
+      4E75    1237 case(s)
+      4E72    1230 case(s)
+      4E77    1215 case(s)
+      4E73     614 case(s)
+      4E5F     310 case(s)
+      4E58     174 case(s)
+      4E5E     169 case(s)
+      4E5A     162 case(s)
+
+  of which took an exception   50262  (state agreed on 1467)
+  NOTE: an exception case publishes its entry CONVENTION cell,
+        not the faulting instruction's cycle count, so `cycles`
+        is not comparable for those - see the Gate 0 record.

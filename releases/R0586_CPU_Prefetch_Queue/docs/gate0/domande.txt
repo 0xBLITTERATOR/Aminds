@@ -1,0 +1,28 @@
+R0586 - DOMANDE PER FRANCESCO (Gate 0, 2026-12-12). Dettagli: t1_source.txt, t2_current_model.txt, t3_titles.txt, t4_dependency_cost.txt.
+
+Cosa ho trovato:
+- La fonte NON c'e': l'MC68000 User's Manual e il Programmer's Reference Manual non dicono nulla sulla coda di prefetch del 68000 liscio (solo del 68010).
+  L'unica frase e' nei documenti Amiga (nodo 000C): il 68000 "carica le istruzioni davanti al PC" e il codice che si modifica "appena davanti al PC" puo' eseguire la parola vecchia.
+  La profondita' (due parole: IRD + IRC) e l'ordine "refill prima o dopo la scrittura" li dicono solo vAmiga (7ae95310) e WinUAE (975a167c), ipotesi.
+- I titoli: King's Quest I e RoboCop 3 hanno il meccanismo (la sonda sul PC lo conferma: una scrittura che cambia la parola di prefetch proprio dove il gioco la modifica) e una prova che toglie il Guru.
+  Master Axe e Harley Davidson NON sono prefetch (0 scritture vicino al PC). Toki non lo e' piu' (R0565).
+- Il rischio: il codice che modifica l'operando dell'istruzione seguente e' comune (circa meta' dei giochi provati, State of the Art e Capricorn One compresi). Se l'ordine "refill / scrittura" e' sbagliato, si rompe cio' che oggi e' giusto.
+- Stato nuovo della CPU, quindi Gate 2 e 3 su Opus (deciso qui, una volta). Tocca il §6.3 (percorso di fetch del core, ADR-0013 D5, ADR-0035) e il §6.4 (regola non da fonte autorizzata). Sarebbe la dodicesima correzione del Riferimento.
+
+Q1. La fonte manca. Come procediamo? (la tua "prima la fonte" ha avuto risposta: non c'e' una fonte autorizzata)
+    a) Convenzione dichiarata e stretta, con la tua deroga al §6.4 come per R0585: due parole (IRD + IRC) e l'ordine delle forme read-modify-write da vAmiga/WinUAE ai commit fissati; gli strumenti
+       di confronto (vettori MAME di R0367) solo come strumento, non come fonte. Tutto il resto resta in riga di registro.  [Raccomandata]
+       Perche': e' il precedente di R0585, il meccanismo e' documentato dall'AHRM in genere, e le due prove sono su due titoli reali; la regola resta piccola.
+    b) Aspetta una fonte vera (un documento Motorola piu' completo, una traccia di bus su un A500 vero): la release non parte; King's Quest I e RoboCop 3 restano KO.
+    c) Chiudi: il prefetch resta il residuo di ADR-0035 e i due titoli restano fuori.
+
+Q2. (vale se a Q1 rispondi a) Quanto grande?
+    a) Solo il valore (S1a): la CPU esegue la parola gia' letta; le forme read-modify-write rileggono dopo, le altre come oggi. Tempi di bus come ADR-0035 livello 1.  [Raccomandata]
+       Perche': copre i due titoli; il livello 2 completo (cicli esatti, prefetch dopo interrupt, errori di refill) non ha titoli che lo chiedano e una fonte che non c'e'.
+    b) Il livello 2 completo (ADR-0035 Decisione 7): una milestone, non una release, e una fonte che non abbiamo.
+    c) Solo il valore, ma per tutte le forme come le emulano vAmiga e WinUAE (tabella per istruzione): piu' fedele, piu' rischio sui golden.
+
+Q3. (vale se a Q1 rispondi a) Cosa conta come "fatto" per RoboCop 3? Con la prova della ricerca esce dal Guru ma non e' mostrato che arrivi al gioco.
+    a) La release e' riuscita se King's Quest I e RoboCop 3 non danno piu' il Guru del prefetch, con Oracolo a epsilon = 0 e i golden dell'insieme di accettazione invariati; se RoboCop 3 poi si ferma per
+       un altro motivo, e' un nuovo difetto fuori da R0586.  [Raccomandata]
+    b) Riuscita solo se RoboCop 3 arriva al gioco vero: puo' richiedere un secondo difetto che oggi non conosciamo.

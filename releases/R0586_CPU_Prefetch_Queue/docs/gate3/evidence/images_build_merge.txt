@@ -1,0 +1,58 @@
+R0586 Gate 3, after the merge of main (R0587 FROZEN; merge commit e0764192, 2026-12-13) - the sitting images rebuilt. Record section 40. Command, from the worktree root:
+  TMPDIR=/home/francesco/aminds-build/tmp CCK_BASE_ELF_DIR=/home/francesco/aminds-build/r0586-g3/cand/r0563_cck_base R0586_J=3 flock -x /home/francesco/aminds-build/.timing.lock \
+  nice -n 19 bash releases/R0586_CPU_Prefetch_Queue/tests/target/build_r0586_images.sh e0764192 /home/francesco/aminds-build/r0586-g3/images/out
+  (the provisional c00ee116 outputs, out/kernel8-r0586-*, out/SHA256SUMS, out/r0586_images.txt, out/cck_shipped_vs_r0585base.txt and out.build/, moved first, not deleted,
+   to out/2026-12-13_c00ee116_provisional/)
+--- the run:
+=== R0586 build_r0586_images.sh from e076419218b0 (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-r0586-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0586-f; disk=spooky_town_fixed.adf; disk-menu=on
+  [PASS] F build-r0586-f-spooky: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19509744 bytes (g_machine 5099392)
+  [PASS] kernel8-r0586-f-spooky/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0586-f-spooky.img), plus the first comment line
+  [PASS] H build-r0586-h-kq1: configure 'R0546 flip: OFF R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON R0522 board hash image: ON'; name r0586-h; disk=Kq.adf; disk-menu=on; board-hash=on id=e076419218b0
+  [PASS] H build-r0586-h-kq1: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 20063216 bytes (g_machine 5099392)
+  [PASS] kernel8-r0586-h-kq1/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0586-h-kq1.img), plus the first comment line
+  [PASS] F build-r0586-shipped: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0586-f; disk=Wb13_1.adf; disk-menu=on
+  [PASS] F build-r0586-shipped: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19509760 bytes (g_machine 5099392)
+  [PASS] kernel8-r0586-shipped/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0586-shipped.img), plus the first comment line
+  [PASS] build-r0586-cmp: refexport_new --version is e076419218b0..., the H images' identity
+  [PASS] build-r0586-cmp: refexport_xd --version is e076419218b0..., the H images' identity
+  [INFO] check_cck_structure.sh strict, the shipped image against R0585's F ELF: rc 1check_cck_structure: FAIL
+  [PASS] SHA256SUMS (relative paths): sha256sum -c OK
+# R0586 board images from e076419218b01f7e61a0439fae6dab918d410e56 (build_r0586_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0586-f-spooky r0586-f "spooky_town_fixed.adf" 1213196 7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46 elf 52b9b2a4db41324b4384084a226dfc0dcc70b6079565fbd19eba86dc7a2d47f1
+H build-r0586-h-kq1 r0586-h "Kq.adf" 1180624 631c33e17a123828154727876e5440cfc33373e70aaaf9b539700bdf8eb5f1d7 elf 36ab9729a9abc030a63ed8a6ad2156b9c798527bb574aba2cf97eb645a300026
+F build-r0586-shipped r0586-f "Wb13_1.adf" 1213180 b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1 elf 9d42bc67dc6f5c9c702e246cf9ebdce48604e32f32908f96a357640dcf6eee0d
+--- SHA256SUMS
+7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46  kernel8-r0586-f-spooky/kernel8-r0586-f-spooky.img
+631c33e17a123828154727876e5440cfc33373e70aaaf9b539700bdf8eb5f1d7  kernel8-r0586-h-kq1/kernel8-r0586-h-kq1.img
+b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  kernel8-r0586-shipped/kernel8-r0586-shipped.img
+33db399805282e35a804fdf0936ae56bfd99f07cbeb3de3c23bdf2e4634ce54f  kernel8-r0586-f-spooky/config.txt
+608d9e66039d5c9ab89a8cd47de4f3f8ef7df4ba8b9ded4dfab1f28a1419b11a  kernel8-r0586-h-kq1/config.txt
+2466df080cfad842d226f46481435135ee164f512a59bf892b9ac6f89b7805c8  kernel8-r0586-shipped/config.txt
+R0586 IMAGES: ALL CHECKS PASS
+rc=0
+--- cmp against the provisional images (out/2026-12-13_c00ee116_provisional/):
+  kernel8-r0586-f-spooky.img  IDENTICAL (cmp)  7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46
+  kernel8-r0586-shipped.img   IDENTICAL (cmp)  b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1
+  kernel8-r0586-h-kq1.img     DIFFERS: 631c33e1... (was 1d4fc58e...), same length 1,180,624; 38 differing bytes, offsets 1177714..1177753, all inside the 40-character
+                              commit id string at 1177714 (c00ee116e56c... -> e076419218b01f7e61a0439fae6dab918d410e56); no other byte differs
+--- the folders' config.txt: src/hal/rpi4/config.txt of e0764192 = origin/main's (diff empty), arm_boost=1 at line 71 of each folder's file; only kernel= changed
+--- check_cck_structure.sh output (out/cck_shipped_vs_r0585base.txt), byte-identical to the provisional run's:
+=== R0563 check_cck_structure: base a95acd53179822ec... /home/francesco/aminds-build/r0586-g3/cand/r0563_cck_base/aminds_rpi4_boot.elf
+                                candidate 9d42bc67dc6f5c9c... /home/francesco/aminds-build/r0586-g3/images/out.build/build-r0586-shipped/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (b1b5ad56c2486c70...) is the candidate ELF's objcopy -O binary, byte for byte
+  [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3644 -> 3604 instructions, 318 in changed regions
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 144 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 132 instructions, the same masked sequence, all 35 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 3068 -> 3624 instructions, 3341 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: 1332 -> 1500 instructions, 256 in changed regions
+check_cck_structure: FAIL

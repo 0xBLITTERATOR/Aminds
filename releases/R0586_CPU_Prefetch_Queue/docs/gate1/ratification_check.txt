@@ -1,0 +1,225 @@
+R0586 Gate 1 - independent check of docs/gate1/ratification_questions.txt (fresh checker, read-only, 2026-12-12; branch r0586-gate0, commit 86af5c5a)
+Checked against: specs/{spec,order_table,reference_correction_plan,goldens_plan}; docs/gate1/{adr_amendments,register_row,citation_check}.txt; docs/gate0/{risposta,risposte_seguito,t1,t3,t4,evidence/pf_exposure.tsv,tools/jobs_r0586.txt};
+docs/gate2/{review,applied}.txt; docs/adr/{0011,0035,0065}; Manifest v2.2 2.3.1 (:435); git history (950a892a); R0457 and R0367 release documents; R0585 ratification record; the emulator copies on disk
+(/home/francesco/aminds-build/r0586-g0/emusrc, /home/francesco/aminds-build/r0586-g1: sha256 prefixes match citation_check.txt: Moira Exec bdb4a70c30076853, WinUAE gencpu.cpp 4f225c7f92167347, vAmiga Memory.cpp 4fbef254dd3b780e);
+SingleStepTests/m68000 GitHub page (one fetch). Nothing was run or edited besides this file. Marks: CONFIRMED / WRONG / UNVERIFIABLE (plus UNCLEAR where a claim is true but overstated or hides something).
+
+RESULT: ONE WRONG figure (Q3: "tutti i 35 titoli"), TWO overstated claims (Q2 "e' spiegata dai documenti"; Q7 "strumento decisivo"), several missing facts (Q7 license/size; Q6 "originali"), and wording that
+a non-developer cannot follow (list at the end). Everything else checks.
+
+====================================================================================================
+2. HIS WORDS (item 2 of the brief)
+====================================================================================================
+CONFIRMED  The only words attributed to him are option labels, all verbatim in risposta.txt / risposte_seguito.txt: "b: tutte le forme come negli emulatori" (Q3). Q3's long quotation
+           "alcune MOVE (verso -(An); verso (xxx).L da memoria); TAS e le altre MOVE restano come oggi" is introduced as "il testo della MIA opzione b" (the option's description text, not his),
+           and is verbatim from risposte_seguito.txt (Q1 option b). Fair and correctly attributed.
+CONFIRMED  Q1 "sotto la tua deroga al 6.4": his label "b: parte con la deroga §6.4". Q8's criterion matches his "a: niente piu' errore" and "a: Spooky + King's Quest I" (no keyboard input: the option text says so).
+UNCLEAR    Q1/Q8 do not say that his earlier criterion was "se una golden cambia mi fermo" and that the extra clause "le righe F degli altri 35 titoli ... se una cambia ti avviso prima del Gate 4" is NEW (from
+           Gate 2 change 10, goldens_plan.md sec. 2 item 3), softer than a stop and not his. It is offered as part of "come scritti"; say so (see Q8).
+
+====================================================================================================
+Q1
+====================================================================================================
+CONFIRMED  "774 punti di lettura": 515 + 142 (+2) + 66 + 18 + 20 + 6 + 7 ext_pc = 774 (spec.md sec. 5; applied.txt). I re-ran grep -c on src/machine/am_cpu.c: 515 read16 and 142 read32 at pc + 2u. The other classes
+           (66/18/20/6/7) were not re-counted by me.
+CONFIRMED  "Nessun ciclo di bus cambia" (adr_amendments A1.3 D7). ADR-0065's "619 bus-coupled sites" exists (docs/adr/0065 :10). ADR-0035 text on the level-1 realization and the MCL68 sentence exists (:72-102).
+CONFIRMED  "L'HRM dice solo che la coda esiste (node000C, node02E3)": node000C has the pre-fetch sentence; node02E3 has the ColdReboot code. (node02E3 is more than "exists": it relies on a held word. Harmless.)
+CONFIRMED  Independence note: Moira and WinUAE both cite the same community document for the special MOVE classes (order_table.md sec. 0, with E:2849-2857, :3065-3075, G:6426-6434).
+CONFIRMED  "quattro annotazioni" = Texts 3-6 of adr_amendments (ADR-0035 D1 note, ADR-0015 D13(i), ADR-0065 scope line, REFERENCE_SCOPE row)... BUT Q1 names them as "ADR-0013 D5, ADR-0015 D13(i), la nota su ADR-0035 D1,
+           la riga di ambito di ADR-0065". adr_amendments has TEXT 2 = ADR-0013 D5 (separate) and Texts 3-6 = ADR-0035 D1 note, ADR-0015 D13(i), ADR-0065, docs/adr/REFERENCE_SCOPE.md row 0035. So the draft's four
+           are NOT the document's four: it swaps REFERENCE_SCOPE for ADR-0013 D5. Total annotations in the document = five (Text 2 + Texts 3-6). WRONG-ish (count/list): fix to "cinque annotazioni" or list all.
+UNCLEAR    Jargon: "PC", "opcode", "parola di estensione", "ciclo di bus", "ADR", "CC-51", "node000C", "ipotesi", "6.4". See wording section.
+UNCLEAR    The header says "il controllo fresco ... lo fa l'orchestratore" and "rivedute dopo il Gate 2": internal text that must be removed before he sees it. Q1 b ("King's Quest I e RoboCop 3 restano fermi") is fair.
+
+====================================================================================================
+Q2 (overlay) - item 5
+====================================================================================================
+CONFIRMED  Commit 950a892a exists (2026-09-02, "wip(cpu): R0425 level-1 opcode-placement shift"). Its diff does read the cold opcode with am_memory_storage_read16 (git show 950a892a, added line
+           `status = am_memory_storage_read16(memory, cpu->pc, &opcode);`) and keeps a stored lookahead (prefetch_ir/pc/valid).
+CONFIRMED  At that commit tests/vectors/vecmem.c wraps read8/16/32 and write8/16/32 and its header says "The storage sextet is NOT wrapped" (git show 950a892a:tests/vectors/vecmem.c :25). So a storage_read16 in
+           MCL68 reads the Amiga map, not the flat image. check_vecmem_wraps.sh (:6-13, EXEMPT="am_memory_set_overlay am_memory_iack_cycle") and R0457's document (:41 "MCL68 has passed vacuously in verify from R0425 to
+           today"; 1,351 instructions, 4 bytes each) are as quoted. $FC0100: AM_MEMORY_ROM_BASE = 0xFC0000 (include/aminds/am_memory.h:156), OVL-clear at ROM offset $100 (citation_check sec. 1). OK.
+CONFIRMED  Emulators (read in the copies on disk): WinUAE m68k_setpc reads no word (newcpu.h:397-401: sets regs.pc_p, pc_oldp, instruction_pc, pc); map_overlay ends with m68k_setpc_normal(m68k_getpc())
+           (memory.cpp:2718-2720); vAmiga Memory.cpp has 0 occurrences of irc/ird/queue.
+UNCLEAR    "La vecchia divergenza ... e' spiegata dai documenti" is OVERSTATED. No document says "the divergence was an artefact". The R0425 design document says the opposite in words
+           (releases/R0425_CPU_Prefetch_Queue/specs/prefetch_implementation_design.md "FINAL model": the stored lookahead "goes STALE across a ROM-overlay dismissal: the tail fetch-ahead reads with the overlay up ->
+           ROM; the next consume reads with it down -> chip RAM ... MCL68 relied on that"), and ADR-0035 D1 says the same. The artefact reading is the Gate 2 reviewer's INFERENCE (review.txt F9) from three
+           facts that ARE documented (storage_read16 unwrapped; MCL68 on flat memory; R0457 vacuous PASSes). It is a good inference (note the vacuous-PASS mechanism of R0457 is the later unwrapped
+           am_memory_prefetch_read16, not the wip commit's storage_read16 - same class, different function), but it is not proven: R0425's original MCL68 failure log is not in the record, and the stale-by-overlay
+           story of the ADR could also have been real on the Amiga map. Nothing is lost by saying so: Gate 3 reruns MCL68 as confirmation, and the Kickstart 1.3 boot is outside the window.
+           Fix: "La spiegazione piu' probabile, ricostruita dal registro (non scritta in nessun documento)".
+UNCLEAR    "il codice ColdReboot dell'HRM ... lo richiede": the HRM code (node02E3) only has the comment "CPU Prefetch executes this" and "the RESET and JMP instructions must share a longword". It relies on a held word
+           across RESET; it does not say anything of the overlay. Say "si appoggia a una parola gia' letta (il reset e il salto nella stessa longword)", not "lo richiede" for the overlay rule.
+UNCLEAR    Option (b) says "(nessuna fonte lo fa)": true for the two emulators (they keep the word); say "ne' WinUAE ne' vAmiga". The consequence of (b) is not stated in the option (which behaviour a title would see);
+           order_table sec. 7 says: a title clearing OVL from low RAM would run the new word. Add it only if short.
+Self-contained? No: "overlay", "$0-$7FFFF", "mcl68_run.c, check_vecmem_wraps.sh", "am_memory_storage_read16", "R0457", "950a892a" mean nothing to him. Keep one sentence: what the overlay is (la ROM vista a $0 all'avvio) and what the choice does.
+
+====================================================================================================
+Q3
+====================================================================================================
+WRONG      "La sonda del Gate 0 ha trovato zero scritture sulla parola successiva in tutti i 35 titoli e nell'insieme di accettazione (solo RoboCop 3 ne ha una)".
+           Facts (docs/gate0/evidence/pf_exposure.tsv, column next_opcode_word = [A]; tools/jobs_r0586.txt; t3_titles.txt sec. 2): the .tsv has 36 rows = 35 distinct titles + the RoboCop 3 9,000-field rerun.
+           The [A] column is 0 everywhere except robocop_3b = 1. BUT the 35 are NOT "the 35 titles" of R0585's regression set: jobs_r0586.txt has 38 jobs = 4 open titles (kings_quest_1, robocop_3, master_axe,
+           harley_davidson) + 34 regression titles (Workbench 1.3, Capricorn One, State of the Art among them); 3 of the 34 did not finish (c_wings_of_fury, c_turbo_outrun, c_impossible_mission_2) and
+           Rainbow Islands (the 35th of R0585's set) is NOT in the job list at all. So the probe covers 31 of the 35 regression titles + the 4 open titles (Q8 and goldens_plan.md speak of "ALL 35 titles of R0585's regression set";
+           the Gate 3 base comparison is where Rainbow Islands and the three unfinished get measured). Correct wording: "in 31 dei 35 titoli di regressione (mancano Rainbow Islands e tre corse non finite) e nei tre titoli di accettazione".
+           Also "la parola successiva" = the next instruction's opcode word [A]; the probe counted only value-changing writes and not DMA writes (t3 sec. 2): say "scritture della CPU".
+CONFIRMED  (1) MOVE to (xxx).L from a memory source = dual refill after the write, equal to today (order_table W17; WinUAE G:6515 dualprefetch, G:6726-6728; Moira Move8 :3057-3116).
+CONFIRMED  (2) The emulators hold [A] for TAS (W14) and the plain MOVE forms (W15); "come oggi" gives [A] new. Both read at the cited cells. Option b "(nessun emulatore lo fa)" follows.
+UNCLEAR    Structure: the title says "Due punti" but point (1) changes nothing; the question really is only point (2). "tutte le forme che scrivono, TAS e le altre MOVE comprese tranne il punto 1" is hard to parse.
+           The draft also does not say why this matters for any title: it does not (no title in hand), so say that the choice is for the principle and is cheap to reverse.
+Fairness   (a) and (b) are exclusive, (c) "Altro" fine. Recommended first; its reason (it is what both emulators do) is accurate.
+
+====================================================================================================
+Q4 (JSR) - item 3, sampled
+====================================================================================================
+CONFIRMED  WinUAE i_JSR: fill_prefetch_1(0) (G:7545, the first target word) BEFORE the stack stores (G:7568-7574), then irc2ir (G:7593) and the second word (G:7597). vAmiga execJsr (E:2458-2490):
+           push<C, Long>(reg.pc) (E:2481) first, then queue.irc = read(ea) (E:2486) and prefetch (E:2487): both words after the push. The disagreement is real as stated.
+CONFIRMED  "Tutte e due dopo" = today's behaviour (both target words read fresh after all earlier writes) and "senza codice nuovo": consistent with order_table D1 and spec sec. 4 flow row.
+CONFIRMED  "Conta solo se la pila e' sopra il codice a cui si salta; nessun titolo in mano lo mostra": a static claim; nothing in the record measures it (the Gate 0 probe is [A]/[B]/[C]-after-instruction, not stack-over-code). Say "nessun titolo e' noto che lo faccia".
+UNCLEAR    Jargon in option b: "una lettura anticipata nel dispatch" - replace with "va aggiunto del codice nuovo". Fair and exclusive otherwise.
+
+====================================================================================================
+Q5 (SR/CCR) - items 3 and 4
+====================================================================================================
+CONFIRMED  WinUAE: i_MV2SR (G:6793-6818) and i_ORSR/i_ANDSR/i_EORSR (G:5550-5578) call fill_prefetch_full_ntx(3) (G:6815, :5574) after the SR update: both words re-read (G:1375-1394: fill_prefetch_1_empty(0), irc2ir,
+           fill_prefetch_1(2)). G:6810 is only the cpu_level >= 2 byte case. vAmiga: execMoveToSr setSR :3853, dummy read(pc+2) :3855, prefetch :3856; execMoveToCcr :3734-3735 (dummy read, prefetch);
+           execAndiccr/execAndisr: the immediate is read by readI (an ordinary extension consume, IRC refilled in the instruction), then setSR, a dummy read, prefetch (IRD := IRC held, only IRC re-read). Moira prefetch() is
+           `ird = irc; irc = read(pc + 2)` (MoiraDataflow :866-878). So "WinUAE rilegge le due parole dopo l'aggiornamento; vAmiga tiene la prima" is accurate.
+CONFIRMED  The value argument: for the immediate/extension-word forms the word after the instruction is read inside the instruction, after earlier writes and with no write of its own between, so both readings return the
+           same value; they differ only where the following word was fetched by the PREVIOUS instruction (MOVE to SR/CCR from Dn, (An), (An)+, -(An): no extension word). The four-form list is exactly the no-extension-word
+           set of MOVE <ea>,SR/CCR (An source is not legal). Q5's claim is CONFIRMED. (The Dn/(An)/(An)+/-(An) forms: vAmiga reads no extension word; WinUAE re-reads.)
+CONFIRMED  UM p.6-3 sentence exists verbatim (um.txt :16174-16177; t1_source.txt 2.2): "The MOVE to SR, ANDI to SR, and EORI to SR instructions fetch all operands in the supervisor mode, perform the appropriate update ..., and then
+           fetch the next instruction ...". It names THREE of the eight forms (not ORI to SR, not the CCR forms): Q5 says "per MOVE/ANDI/EORI a SR" - exact - but option (a) covers all eight; add "(per le altre cinque il manuale tace)"
+           so the reason for (a) is not read as covering eight.
+CONFIRMED  RoboCop 3's encoding of "SR <- $A700" is NOT known: research pass2_C2.txt section 4 says only "(4) key d0.w <- the word at $8d8a, SR <- $a700 (T set)"; no opcode word appears anywhere in the record
+           (grep of the research directory and of R0586 docs). Q5's conditional "se e' un immediato, la scelta non lo tocca" is correct. Note: if it were MOVE D0,SR (no extension word, 46C0) the choice COULD touch it.
+           $A700 as a literal fits an immediate (MOVE #$A700,SR = 46FC A700), but that is a guess; the draft does not guess. Good. Better to say what each case means: "se e' MOVE D0,SR, la scelta conta".
+UNCLEAR    "tutte e otto le forme" is not listed for him (MOVE a SR, MOVE a CCR, ANDI/ORI/EORI a SR, ANDI/ORI/EORI a CCR): list them or say "otto".
+Fairness   Options are exclusive. Recommended (a) reason: WinUAE + the manual for three forms: accurate. The draft doesn't mention that (a) is the costlier option (an on-demand re-read at the next dispatch, spec sec. 4): one clause.
+
+====================================================================================================
+Q6 (Manifest 2.3.1, the twelfth correction) - items 6 and 8
+====================================================================================================
+CONFIRMED  Manifest v2.2 :435 quotes: "only to correct a behaviour shown wrong against the Authorized Technical Ground Truth (4.3.1) - never to follow the new machine". Q6's quotation marks around "mostrato sbagliato" are
+           a paraphrase of "shown wrong", fine.
+CONFIRMED  R0585's caveat is present AND consistent with what he saw: R0585 Q2 (risposte_ratifica.txt) read "Attenzione: il Manifesto non elenca 'un gioco che funziona' tra le fonti di verita', e il vantaggio pratico (far
+           confrontare Rainbow Islands all'Oracle) e' proprio il motivo che il 2.3.1 esclude. E' una tua scelta, non un fatto." Q6 reproduces both points. He answered "a: accetto, undicesima patch (Recommended)".
+CONFIRMED  Twelfth correction: eleven correction patches on main (tags frozen-reference-r0530 ... -r0585 exist; reference/corrections ends with R0585_copper_skip_halt.patch); "frozen-reference-r0586" follows the pattern.
+CONFIRMED  "Senza patch ... la release non passa al Gate 3": reference_correction_plan.md intro (a one-sided change fails the Oracle at epsilon 0).
+UNCLEAR    "due originali che girano su un A500" is NOT in the record as a fact. The dumps used are cracked releases: Robocop 3 (1991)(Ocean)(M3)[cr FLT] etc. (research inputs_sha256.txt). That the games work on a real A500
+           is common knowledge, not evidence in the record; for RoboCop 3 the trace-decrypt was possibly part of the protection of the original, and the crack's behaviour on a real Amiga is not shown. And: unlike R0585 (a game the
+           Reference blocked outright), here NEITHER title is shown to reach play. The reading's premise is thinner than at R0585 and that should be said in one clause. Fix: "(si sa che i giochi girano su un A500 vero; non e' una
+           prova nostra, e nessuno dei due e' mostrato arrivare al gioco)".
+UNCLEAR    The precedent set that R0585's Gate 1 check (U1-U3) found: the "classe" claim should cite only CC-18' (R0458) (adr_amendments A1.4 now names "CC-18', R0584 and R0585"; R0585's own check found R0584 used a different reason).
+           The Q6 text itself does not name R0584 (good); adr_amendments A1.4 and reference_correction_plan.md ("the class of R0458's CC-18', R0584's and R0585's") still do: fix those two documents before ratification.
+UNCLEAR    Q6 does not tell him that the choice was already made at Gate 0 (his "b: parte con la deroga 6.4" implies the patch) and why it is asked again; R0585's check (U3) asked for the opening line "Al Gate 0 hai scelto ...; il Gate 2 ha
+           trovato che serve una lettura esplicita". Add one.
+Fairness   Options exclusive; (a) first and labelled Recommended; its reason is thin ("regge solo se..." is stated). Since the reading is his choice and a recommendation of (a) is the default of a prior precedent, say "(Recommended: come R0585)".
+
+====================================================================================================
+Q7 (vectors) - item 7
+====================================================================================================
+CONFIRMED  Origin: SingleStepTests/m68000, "generated using the microcoded core in MAME" (R0367 document :54-58). Whole corpus ~138 MB, 127 files, ~2,500 cases each (R0367; tests/vectors/am68k_vectors.c:16; tools/fetch_vectors.sh header).
+           Existing tools/fetch_vectors.sh and the am68k_vectors harness exist. R0367's rule: a disagreement is a question, not a verdict (R0367 doc "It is not an oracle").
+           License (not in the draft, not in any project file): the repository states MIT (GitHub page of SingleStepTests/m68000; one fetch). It is a third-party download, never committed (R0367 and the draft agree).
+WRONG      (overstated) "Il Gate 0 le ha chiamate 'lo strumento decisivo'". t3_titles.txt sec. 4 says: "The decisive instrument for the order rule is NOT a title. It is (a) SingleStepTests/m68000 ... and (b) the two emulators' tables."
+           The decisive instrument is the pair (a)+(b), not the vectors alone. Fix: "tra gli strumenti che il Gate 0 indicava come decisivi (insieme alle tabelle dei due emulatori)".
+UNVERIFIABLE "una linea diversa dal documento che i due emulatori seguono, quindi una voce indipendente": MAME's core independence from the 68kPrefetch community document is an assumption, not a documented fact (order_table sec. 4 says
+           "a lineage independent of that document"; no source read). Say "probabilmente indipendente".
+UNCLEAR    Missing for him: (1) size of what he is actually asked to allow: the draft says "solo i file delle forme che scrivono" but gives no number. The corpus is ~138 MB in 127 files; a subset of the writing forms is a fraction
+           (no figure in the record; the per-file size is not stated anywhere: the draft should either say "meno dei 138 MB totali; la dimensione esatta non la so" or measure it before asking). (2) the source (GitHub, SingleStepTests, MIT licence).
+           (3) That the vectors carry only a "prefetch" pair and MAME's own pc (R0367 F-V3: pc runs 4 bytes ahead; the vectors' prefetch[2] state "has no counterpart in this model and is not compared" - the harness needs one
+           comparison added, per order_table sec. 4) - so "a third voice" costs a harness extension; and the README says "Any bugs in MAME's microcoded core will exist here too" and TAS lacks its RMW timing: it is another hypothesis-grade
+           voice, not a source. The draft's "(regola di R0367)" is not self-explanatory.
+UNCLEAR    Recommendation reason ("(a) Scaricale per il Gate 3"): the draft gives no reason at all. A reason that is accurate: it is the only voice not derived from the community document, the download is third-party data kept out of the repository, and it
+           stays a question-asking instrument. Consequence of (b): the table rests on the two emulators and the shared document for the MOVE special cases. Say both.
+Also: "nulla viene scaricato senza tua parola" is the existing rule (order_table sec. 4): state it as the question.
+
+====================================================================================================
+Q8 (rows, criterion)
+====================================================================================================
+CONFIRMED  Rows: CC-51, R-PQ-DISAGREE, R-PQ-DMA are the three new rows of register_row.txt (DMA in two directions: yes). "R-AE-PREFETCH: il suo innesco (ADR-0011 A1) nomina proprio questo lavoro": ADR-0011 :235 and :285 say
+           "Trigger: the prefetch queue's level-2 work (ADR-0035), or an admitted source or measurement": CONFIRMED that it names ADR-0035 level-2 work (scatta con R0586 is the draft's reading; R0586 does only the value half,
+           which is why register_row keeps it open - the draft says so). Kept open: R-AE-FETCHPC, R-AE-IR, X-P16, X-P5/X-P6, ADR-0035 D7: match register_row.txt.
+CONFIRMED  Success criterion matches his Gate 0 answers (nessun errore, Oracolo epsilon 0 su accettazione + 35 + due titoli, golden invariate "se cambiano mi fermo", Spooky Town regola L + Oracolo su KQ1, nessun input).
+UNCLEAR    "35 titoli" (see Q3): R0585's regression set is 35 titles including Rainbow Islands; the Gate 0 probe has only 31 of them. The criterion refers to the Gate 3 measurement, so no figure is wrong, but the sentence "Gate 0 ... 35 titoli"
+           is not what was probed.
+UNCLEAR    The extra clause "se una cambia, ti avviso prima del Gate 4" for the other titles' F lines is new relative to his answers (see above), and the stop rule applies to goldens only (goldens_plan.md sec. 3). Option (a) bundles
+           rows AND this criterion: if he disagrees with either he has only (b). Suggest splitting: Q8a rows (CC-51, R-PQ-DISAGREE, R-PQ-DMA; open rows by name) and Q8b the criterion.
+Fairness   Options exclusive; (a) recommended; reason absent ("come scritti"): add "e' quello che hai gia' scelto al Gate 0".
+Length     Q8 is one 250-word block; split.
+
+====================================================================================================
+GENERAL FAIRNESS (item 8)
+====================================================================================================
+Self-containment: no question is self-contained. They assume he knows what ADR-0035 A1, CC-51, node000C, "Q2", "R0585 Q2", "D1", "D2", "regola L", "Oracolo", "golden" mean, and refer to files he will not open. He decides in one dialog of short Italian text:
+  - Each question body should be at most about 4 short sentences; the proof/trail belongs in this file, not in the dialog.
+  - Cross-references ("Q2", "Q7", "order_table.md D1") must go; he does not see the other questions at once with their numbers unless the dialog is one call.
+Options: each is one line; mostly good. Exclusive: yes in all eight. Recommended first and labelled in all eight. Reasons accurate except Q7 (none) and Q6 (thin, see above).
+Missing for him: Q1 does not say in one sentence what changes for him (two games' errors disappear; neither is promised to reach play); Q2/Q4/Q5 do not say which title is affected (none, or RoboCop 3 conditional); Q6 lacks the "already chosen
+  at Gate 0, why again"; Q7 lacks size/licence/source/cost; Q8 lacks the split.
+Jargon he cannot follow (suggested Italian):
+  "PC" -> "il punto del programma dove la CPU legge"; "opcode" -> "la parola che dice quale istruzione e'"; "parola di estensione" -> "le parole dopo l'istruzione che ne sono parte"; "ciclo di bus" -> "accesso alla memoria";
+  "np before/after", "dispatch", "snapshot", "held", "coda" -> "la CPU ha gia' letto in anticipo due parole; la regola dice quando"; "ADR-0035 A1; CC-51" -> "la decisione scritta (ADR-0035, emendamento A1, nome CC-51)" once, then "la regola";
+  "overlay" -> "la ROM vista all'indirizzo 0 all'avvio"; "Oracolo" is his own project word; "regola L", "epsilon 0", "golden" are his: ok. "innesco" -> "condizione di riapertura".
+Also remove: the header lines ("Bozza: il controllo fresco ... lo fa l'orchestratore", "Ogni premessa ha la sua fonte nei documenti. Nessuna prova su scheda e' stata fatta." if kept, make it "Nessuna prova su scheda: spetta a te al Gate 4").
+
+Suggested replacement sentences (Italian)
+ Q1  "La CPU tiene sempre due parole gia' lette davanti all'istruzione che esegue (come fanno vAmiga e WinUAE); se un'istruzione riscrive quelle parole, la CPU esegue quelle gia' lette. Nessun accesso alla memoria cambia. Il manuale Motorola non lo dice
+      e l'HRM dice solo che la coda esiste: e' una convenzione dichiarata (ipotesi), sotto la tua deroga al 6.4. Toglie l'errore a King's Quest I e RoboCop 3; che arrivino al gioco non e' promesso."
+ Q2  "Quando la ROM scompare da $0 (tolta dalla CPU all'avvio), la parola gia' letta resta quella vecchia, come in WinUAE e vAmiga. Il Kickstart 1.3 non cambia (il codice che la toglie e' in ROM a $FC0100). La vecchia divergenza con MCL68 (ADR-0035) sembra
+      un difetto del banco di prova (ricostruito dal registro, non scritto in nessun documento); MCL68 viene rilanciato come conferma."
+ Q3  "Per TAS e per le MOVE, gli emulatori tengono anche la parola subito dopo l'istruzione (letta prima della scrittura); 'come oggi' la darebbe nuova. Nei titoli esaminati (31 su 35 di regressione e i tre di accettazione) non si e' vista nessuna
+      scrittura della CPU su quella parola, tranne RoboCop 3 (un caso): quindi non cambia nulla sui titoli; conta come principio."
+ Q7  "Le vettorie SingleStepTests/m68000 (da GitHub, licenza MIT, generate dal microcodice di MAME) sono una terza voce probabilmente indipendente. Il Gate 0 le indicava, insieme alle tabelle degli emulatori, come strumento decisivo. L'insieme intero e' circa 138 MB;
+      scaricherei solo i file delle forme che scrivono (dimensione non misurata), fuori dal repository. Un disaccordo e' una domanda per te."
+ Q8  Split into (a) rows, (b) criterion; state that the "righe F degli altri titoli" clause is new (a notice, not a stop).
+
+Unverified items (honest list): (i) I did not re-read the 105-line probe set of citation_check.txt beyond the JSR, MOVE to SR/CCR, ANDI to SR/CCR, map_overlay/setpc and vAmiga Memory samples; (ii) the 66/18/20/6/7 site counts; (iii) the contents of the SingleStepTests
+README beyond the one fetch (licence MIT, m_au four bytes ahead); (iv) KQ1's dump name (not found by grep in the research inputs list).
+
+
+====================================================================================================
+SECONDA STESURA (fresh check of ratification_questions.txt at commit 1830b8c7; 2026-12-12)
+====================================================================================================
+Checked against: ratification_check_applied.txt; docs/gate0/risposte_seguito.txt (his verbatim "a: niente piu' errore (Recommended)" option text); evidence/pf_exposure.tsv; tools/jobs_r0586.txt; R0585's
+evidence/regression_table.txt; order_table.md; goldens_plan.md. Nothing else changed.
+
+RESULT: PASS WITH THREE SMALL FIXES (no WRONG figure; one misattribution, two wording points).
+
+EVERY EARLIER WRONG ITEM: FIXED
+  Q3 figure         "31 dei 35 della regressione (mancano Rainbow Islands e tre corse non finite) + 4 titoli aperti": CONFIRMED. R0585's regression_table.txt has 34 rows (no Rainbow Islands) = exactly the 34 non-open
+                    jobs of jobs_r0586.txt; 3 of them (c_wings_of_fury, c_turbo_outrun, c_impossible_mission_2) did not finish -> 31; the four open titles are kings_quest_1, robocop_3, master_axe, harley_davidson;
+                    the [A] column of pf_exposure.tsv is 0 for all but robocop_3b (1). "la CPU non scrive mai ... tranne un caso in RoboCop 3" is right (value-changing CPU writes only).
+  Q1 annotations    five, all five named (ADR-0013 D5, ADR-0015 D13(i), ADR-0035 D1, ADR-0065, REFERENCE_SCOPE row 0035): CONFIRMED against adr_amendments Texts 2-6.
+  Q6 (vectors)      GitHub / MIT / ~138 MB whole corpus / subset not measured / "probabilmente indipendente" / "insieme alle tabelle degli emulatori" / MAME bugs / harness extension: all CONFIRMED against R0367, t3 sec. 4, the
+                    GitHub page. Reason for (a) is given (third voice, with limits). Fine.
+  Q2, Q5, Q7        "ricostruzione ... non scritta in nessun documento", "ne' WinUAE ne' vAmiga", "originali" dropped, "Al Gate 0 hai scelto ...", R0584 citation removed: CONFIRMED present.
+
+NEW CHECKS
+  Q8 against his option text  His "a: niente piu' errore" (risposte_seguito.txt) says: no more error on both titles ("sul copione della ricerca"); Oracle epsilon 0 on acceptance, the 35 of R0585 (Rainbow Islands included) and the
+                    two titles; golden unchanged "se una cambia mi fermo e ti chiedo"; "se un titolo poi si ferma per un altro motivo e' un difetto nuovo fuori da R0586". Q8 reproduces the first three and the seduta.
+  FIX 1 (misattribution)  Q8 opens "Il criterio e' il tuo, scelto al Gate 0" and its LAST sentence ("Se le righe F di uno qualsiasi dei 37 titoli cambiano fuori dai due ..., mi fermo e ti chiedo") reads as part of it.
+                    It is NOT his: he said "mi fermo" for GOLDENS (three titles). Extending the stop to the F lines of 37 titles is Gate 2's addition (goldens_plan.md sec. 2 item 3, sec. 3), stricter than he asked.
+                    Fix: "Il criterio e' il tuo, scelto al Gate 0: [...] golden invariate (se una cambia mi fermo e ti chiedo). Aggiungo io, per prudenza: lo stesso stop se le righe F di uno dei 37 titoli cambiano fuori
+                    dai due dove la regola deve scattare." Also add his "(sul copione della ricerca)" after "RoboCop 3" and, if room, his last sentence ("se un titolo poi si ferma per un altro motivo e' un difetto nuovo,
+                    fuori da R0586"), which tells him what the criterion does NOT promise.
+  Q4 combined options  The four options are the full 2x2 (JSR after/before x SR reread/hold), mutually exclusive and complete: CONFIRMED. The premises (JSR order, SR value rule, manual names three of eight, UM) match the earlier
+                    check. Wording points: (i) "se e' MOVE D0,SR la scelta lo tocca" is too strong: it matters only if the instruction BEFORE it wrote the word after the SR instruction; the record shows the instruction before
+                    is the one reading $8D8A, not a writer. Fix: "se e' MOVE D0,SR, la scelta potrebbe contare". (ii) Option labels: (c) "JSR come sopra. SR come vAmiga" and (d) "Tutte e due come l'altro emulatore" refer to
+                    other options ("sopra", "l'altro") and are hard to read alone. Fix: (a) "JSR come vAmiga, SR come WinUAE (Recommended)"; (b) "JSR come WinUAE, SR come WinUAE"; (c) "JSR come vAmiga, SR come vAmiga";
+                    (d) "JSR come WinUAE, SR come vAmiga", the explanation of cost (nuovo codice / piu' lavoro) moved into the body. (iii) "SR/CCR" is never explained: "registro di stato (SR) e flag (CCR)".
+  Q1 inconsistency   Q1 states "ADR-0035 D1 (la divergenza con MCL68 era un artefatto)" as a fact; Q2 says it is only a reconstruction. Fix Q1: "(la divergenza con MCL68, che sembra un difetto del banco di prova: vedi la domanda sulla ROM)"
+                    or simply "(nota sulla divergenza con MCL68)". Also "ADR-0015 D13(i) (... vale anche per la prima parola dopo l'istruzione)": the word is extension word 1 (the first word after the opcode), not "after the
+                    instruction" (which in Q3 means the NEXT instruction's opcode). Fix: "vale anche per la prima parola che segue il codice dell'istruzione".
+  Other premises    Q1 "King's Quest I e RoboCop 3 si fermano per questo": probe + scratch trial support it for the error; fine (the next sentence limits it). Q2 facts ($FC0100, nobody rereads, "sotto $80000") CONFIRMED.
+                    Q5 CONFIRMED (Manifest :435 quote, R0585 caveat, "nessuno dei due e' mostrato arrivare al gioco"; the Q5 does not ask again the Gate 0 choice without saying so). Q7 CONFIRMED (R-AE-PREFETCH trigger text in
+                    ADR-0011 :235/:285; option c is a real third choice, offered because the trigger fires). "37 titoli" = 35 + 2: CONFIRMED (goldens_plan sec. 4).
+
+SELF-CONTAINED AND SHORT
+  Self-contained: yes (no cross-references to other questions; the one "vedi" fix above is a suggestion only). Cross-references to files are gone from the dialog text (the header mentions adr_amendments.txt once: fine).
+  Length: Q2, Q3, Q5, Q6, Q7, Q8 are 5-8 lines: acceptable. Q1 (about 190 words, the five-note list) and Q4 (about 170 words, two topics) are the long ones. If he reads one thing slowly it will be these; trim Q1 to the rule
+  plus "cinque note ai documenti gia' esistenti (elencate nel testo, docs/gate1/adr_amendments.txt)" to cut ~60 words, and keep the list in the file. Not blocking.
+  Jargon left: "pila" (Q4: add "la zona dove si salva l'indirizzo di ritorno"), "SR/CCR" (above), "overlay" (explained in Q2), "ADR-... D13(i)" (his project words), "MCL68" (Q2 explains it as "la suite"), "banco di prova" ok.
+  Options: exclusive in all eight; Recommended first and with accurate reason; each one line except Q4(a)/(b)/(d) (long, see fix) and Q2(b) (long but informative).

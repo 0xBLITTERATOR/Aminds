@@ -1,0 +1,11 @@
+R0586 - THE FRESH QUESTION CHECK (docs/gate1/ratification_check.txt) AS APPLIED. 2026-12-12. All edits are in docs/gate1/ratification_questions.txt unless said.
+WRONG items: Q3 "35 titoli" -> "31 dei 35 della regressione (mancano Rainbow Islands e tre corse non finite) piu' i 4 titoli aperti", CPU writes only. Q1: five annotations all named. Q7 (now Q6): "decisivo" kept only as
+ "insieme alle tabelle degli emulatori" (the Gate 0 text), source GitHub SingleStepTests, MIT, ~138 MB whole corpus, subset size not measured, "probabilmente indipendente", caveats, accurate reason.
+Overstated: Q2 "ricostruzione del Gate 2 dal registro, non scritta in nessun documento"; ColdReboot is said to prove only a held word across reset, nothing about the overlay; "ne' WinUAE ne' vAmiga".
+Q6 (now Q5): "originali che girano su un A500" dropped; the R0584 "same class" citation removed from adr_amendments.txt A1.4 and specs/reference_correction_plan.md (CC-18' only); added "al Gate 0 hai scelto ...;
+ il Gate 2 ha trovato che serve una lettura esplicita", and that neither title is shown to reach play.
+Q8: split into Q7 (register rows) and Q8 (criterion). The clause he never chose is removed: any F-line change in the 37 titles outside the two where the rule must fire = "mi fermo e ti chiedo" (spec.md sec. 12,
+ goldens_plan.md sec. 2 aligned). I expect no other title to change legitimately, so there is no extra question. Q5 (SR): the manual names only three of the eight forms; RoboCop 3's encoding case spelled out.
+Self-contained and short: ADR/CC/node names only with plain words; no cross-references between questions; orchestrator header lines removed; the headers "Dialogo 1/2" mark the split.
+Eight questions in two dialogs of four: JSR (old Q4) and SR (old Q5) are ONE question (Q4) with four combined options, to stay within eight. Q7 has a third option (close R-AE-PREFETCH now), added because its trigger fires.
+NOT applied / limits: the check's suggestion "(Recommended: come R0585)" on Q6 was not used (kept short); the 66/18/20/6/7 site counts it could not re-count are my own earlier grep results (re-run, unchanged).

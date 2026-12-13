@@ -1,0 +1,18 @@
+=== R0563 check_cck_structure: base 16230243cce796d1... /home/francesco/aminds-build/r0585-g3/images/out.build/build-r0585-shipped/aminds_rpi4_boot.elf
+                                candidate 02f82242554767bc... /home/francesco/aminds-build/r0586-g3/images/out.build/build-r0586-shipped/aminds_rpi4_boot.elf
+  [PASS] SC0 the candidate image (d8fb8fb067aa583e...) is the candidate ELF's objcopy -O binary, byte for byte
+  [FAIL] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3644 -> 3288 instructions, 3600 in changed regions
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [FAIL] SC2 bus_den_hand_over.lto_priv.0: STRUCTURE DIFFERS; 228 -> 108 instructions, 189 in changed regions
+  [FAIL] SC2 am_memory_read16: STRUCTURE DIFFERS; 144 -> 80 instructions, 129 in changed regions
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 132 instructions, the same masked sequence, all 35 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 3068 -> 2096 instructions, 2568 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: ABSENT from the candidate ELF
+check_cck_structure: FAIL

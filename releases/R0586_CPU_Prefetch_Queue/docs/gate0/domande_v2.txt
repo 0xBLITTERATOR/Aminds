@@ -1,0 +1,31 @@
+R0586 - LA DOMANDA PER FRANCESCO, SECONDA STESURA (2026-12-12), dopo domande_check.txt.
+Sostituisce domande.txt (che resta come prima stesura). Correzioni dal controllo: (A) la sua risposta sul prefetch era condizionata,
+"a: piccole, poi prefetch (Recommended)" con la descrizione "parte solo se la trova" (research-games-campaign, risposta.txt righe 15-17);
+"prima la fonte" era la sua risposta su Impossible Mission II, non sul prefetch; (B) in S1a le forme read-modify-write eseguono la parola
+VECCHIA (il refill precede la scrittura), le altre la nuova come oggi; (C) le golden con S1a non sono provate; (D) la prova e' la scratch
+AM_STALEPF della ricerca, King's Quest I non da' un Guru ma "Software error - task held"; (E) 3 lavori su 38 non finiti; (F) costi omessi.
+Q2 e Q3 della prima stesura (grandezza; cosa conta come fatto) si pongono solo se risponde b, dopo un nuovo controllo.
+
+UNA DOMANDA
+
+"Prefetch" - "R0586, prefetch del 68000: la fonte non c'e'. I manuali Motorola del 68000 non dicono niente sulla coda (ne parlano solo per il
+68010); l'HRM dice solo che esiste (le istruzioni gia' caricate possono non corrispondere a quelle modificate), senza profondita' ne'
+ordine; quelli li danno solo vAmiga e WinUAE (ipotesi). La tua risposta era 'piccole, poi prefetch: parte solo se la trova'. In gioco ci sono
+due titoli: King's Quest I ('Software error - task held') e RoboCop 3 (Guru 0000000B); una prova scratch della ricerca toglie l'errore, ma
+nessuno dei due e' mostrato arrivare al gioco. Il rischio: circa meta' dei giochi provati (18 titoli su 35; 3 lavori non finiti) modifica l'istruzione
+seguente, State of the Art e Capricorn One compresi; che le golden restino uguali non e' provato. Costi se si fa: stato nuovo della CPU, Gate 2
+e 3 su Opus, ADR e tua ratifica prima del codice (riapre ADR-0013 D5, §6.3), dodicesima correzione del Riferimento, una seduta (regola L +
+Oracolo sulla scheda). Cosa faccio?"
+  a: non parte (Recommended)
+     Rispetta la tua condizione: il prefetch resta il residuo dichiarato di ADR-0035; King's Quest I e RoboCop 3 restano KO in registro,
+     finche' non arriva una fonte (una traccia di bus di un 68000 vero). Si perde: i due titoli restano fuori.
+  b: parte con la deroga §6.4
+     Convenzione dichiarata da vAmiga/WinUAE ai commit fissati, stretta (solo il valore); di R0585 ha solo la deroga, non la piccolezza: stato nuovo, Opus, ADR-0013 D5.
+     Poi ti chiedo grandezza e criterio di riuscita. Se le golden cambiano, mi fermo. I due titoli potrebbero comunque non arrivare al gioco.
+  c: prima misura sul PC
+     Nessuna release: costruisco la regola stretta in una copia scratch (stato nuovo e tabella per forma: lavoro da Gate 3 senza Gate 2,
+     durata non stimata) e la provo sull'insieme di accettazione e sui 35 titoli; poi ti richiedo con i numeri. Se le golden cambiano,
+     te lo dico e la risposta a diventa piu' probabile.
+
+TERZA REVISIONE dopo domande_check.txt SECONDA STESURA: 18 su 35 (RoboCop 3 contato due volte), parafrasi dell'HRM senza virgolette,
+analogia con R0585 limitata alla deroga, stima di c tolta, opzioni bilanciate (cosa si perde con a, rischio residuo con b).

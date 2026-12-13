@@ -1,0 +1,8 @@
+R0586, Gate 5: HIS ANSWER (2026-12-13), verbatim, with the question as put (AskUserQuestion, header "Freeze"; draft, check and corrections in ../gate5_domanda.txt, ../gate5_domanda_check.txt).
+
+Question: "R0586: congelo la coda di prefetch e la unisco in main? La seconda seduta, a 1,8 GHz, è passata: Spooky con la regola L su 76 finestre su 76 (peggiore t=325, +2.984 µs) e King's Quest I con l'Oracolo PASS su 14.279 campi. La prima seduta, a 1,5 GHz, era fallita. Rispetto a R0585 con il boost, la coda costa circa 0,3 ms di anticipo in mediana e fino a circa 1 ms nella finestra peggiore."
+Options:
+  "a: congela e unisci (Recommended)" - "Unione in main, verifica completa su un clone pulito, dodicesima correzione del Riferimento con il tag frozen-reference-r0586. La regola viene dagli emulatori, con la tua deroga §6.4, e diventa permanente. Le righe di registro entrano, con R-AE-PREFETCH aperta. L'immagine consegnata diventa kernel8-r0586-shipped (config col boost); primo rollback kernel8-r0587-shipped. Passa solo sulla macchina col boost: una Pi che ignora arm_boost andrebbe a 1,5 GHz, non misurato. RoboCop 3, Workbench 1.3 e gli altri 35 titoli sono decisi sul PC; Workbench 1.3 con questa patch non è stato provato sulla scheda."
+  "b: prima un'altra riga sulla scheda" - "Prima di congelare, un'altra seduta con una riga in più, per esempio Workbench 1.3 o RoboCop 3 sulla scheda. È una scelta legittima, non solo un rinvio, ma costa un'altra seduta."
+
+HIS ANSWER: "a: congela e unisci (Recommended)"

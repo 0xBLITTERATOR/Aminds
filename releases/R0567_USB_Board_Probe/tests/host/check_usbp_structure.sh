@@ -43,6 +43,16 @@ echo "=== R0567 check_usbp_structure.sh: the probe's structure (spec 11, T-STRUC
 out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/rpi4/am_fb_rpi4.c src/hal/rpi4/am_fb_rpi4.h src/hal/rpi4/CMakeLists.txt; do
     git cat-file -e "${BASE}:${f}" 2>/dev/null || { echo "NOBASE ${f}"; continue; }
     git show "${BASE}:${f}" > "${X}/base"; cp "${f}" "${X}/cur"
+    # [Amended by ADR-0035 Amendment A1 (R0586), RATIFIED by Francesco 2026-12-12 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0586's Gate 3, 2026-12-12 (found by R0586's full host ctest,
+    #  CC-51; R0581's, R0582's and R0583's precedent): R0586's edit of main.c (the OFF size assertion at the measured 1,486,112, was 1,486,096, and its history line) is not under an option, so R0586
+    #  is the latest layer (the TWENTY-SIXTH): its pinned declared patch (r0542_frozen_view.py's undo_r0586) comes off FIRST, zero fuzz, before R0583's and R0582's, so that (a) compares R0567's own
+    #  blocks with B as before.]
+    # [R0586's merge of main, 2026-12-13 (R0587 merged first, 65bf8d65): R0586's layer is now the TWENTY-SEVENTH (R0587's, config.txt only, the twenty-sixth); still the first
+    #  to come off. R0587 does not touch main.c, so nothing here changes.]
+    if [ "${f}" = src/hal/rpi4/main.c ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0586(".", sys.argv[2], open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" "${f}" \
+            || { echo "BAD ${f}: R0586's declared patch is missing, differs from its pin or does not reverse-apply"; continue; }
+    fi
     # [Amended by ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08 ("a: ratifico (Recommended)"; form B); AMENDED BY NAME at R0583's Gate 3, 2026-12-08 (found by R0583's development pass over
     #  the verify recipe; NP-10.6 (c) names the frozen-view layer but not this reader, R0581's and R0582's precedent): R0583's edit of src/hal/rpi4/CMakeLists.txt (the option AMINDS_SIMD_NEON, its
     #  refusal, the two .S sources, the definition, the banner token, --expect-simd) is computed from AMINDS_SMP, not under an option this view resolves, so R0583 is the latest layer (the TWENTY-FIFTH):

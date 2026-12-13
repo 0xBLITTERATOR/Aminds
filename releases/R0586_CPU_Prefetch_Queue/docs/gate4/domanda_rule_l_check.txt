@@ -1,0 +1,82 @@
+Fresh check of releases/R0586_CPU_Prefetch_Queue/docs/gate4/domanda_rule_l.txt (2026-12-13)
+Read-only. Nothing modified except this file and the scratch extract check_extract.log.
+
+HOW CHECKED
+- r0585_h_rainbow.log: 2,232,890 bytes. python3 -I sha256 of bytes [0, 2076546) = cedfbe38caa83f52a61f0ed3be7087abb15c1129e93206f767720dee9d3cbbf8,
+  equal to R0585's reading.txt line 8 (main). Tail from 2076546 = fe041f08...ae1d, whole = 8e19c936...5ce0 (both as reading.txt says).
+  The cut falls right after R0585's last "[BH] 10011 ..." line and right before "=== Aminds IMAGE: r0586-f".
+- r0586_f_spooky.log: 0 bytes, sha256 e3b0c442... (the empty file). r0586_h_kq1.log sha256 3084baec...d537 (as recorded).
+- rule_l_reader.py on the extract: table identical, line for line, to docs/gate4/rule_l_r0586_f_spooky.txt. Also run on r0585_f_spooky.log
+  (181 windows, 0 fail, HOLDS) and, as a noise baseline beyond the brief, on r0584_f_spooky.log (93 windows, HOLDS).
+- read_h_kq1_r0586.py run on r0586_h_kq1.log + board_compare_r0586_h_kq1.txt: rc 3, "INVALID INPUT: 1 input record(s), the first:
+  [BI] 0:14 key status 1".
+
+PREMISE, LINE BY LINE
+1. "Riga 1, Spooky: la regola L NON tiene."                                    CONFIRMED ("RULE L (restated) DOES NOT HOLD").
+2. "Due finestre su 78 sotto -5000 us: t=10 -6354 us, t=120 -12739 us."         CONFIRMED (78 windows t=5..390; only those two < -5000).
+3. "throttled 0, ratio 100."                                                     CONFIRMED (78/78 status lines throttled=0x00000000, ratio=100).
+4. "seduta di R0585 (stessa configurazione, 181/181)"                            CONFIRMED. IMAGE banners of r0586-f and r0585-f are identical
+   except the image name (same flags, disk=spooky_town_fixed.adf). R0585: 181 windows, 0 fail. ("Stessa configurazione" = same image flags;
+   the code differs by R0586's change, as intended.)
+5. "il margine e' piu' basso in tutte le 78 finestre in comune"                  CONFIRMED (78 common windows; 78 lower, 0 equal, 0 higher).
+6. "mediana -1,8 ms"                                                             CONFIRMED (median of the 78 deltas -1793 us, the mean of the two
+   middle values -1795/-1791; reading.txt's -1791 is the upper median. Both round to -1,8 ms.)
+7. "da -0,1 a -13,4 ms"                                                          CONFIRMED (-142 us to -13449 us). Spot values t=10 809 -> -6354,
+   t=120 710 -> -12739, t=110 2458 -> 1180, t=125 4617 -> 1992 all CONFIRMED.
+8. "bench host +2,92 % su Spooky"                                                CONFIRMED (bench_host.txt: base 21940.6, candidate 22580.7 ms,
+   ratio 1,0292; digests equal; 7 runs each).
+9. "E' il costo della coda, non un caso"                                         INFERENCE stated as fact (see JUDGEMENT B). "Non un caso" is well
+   supported; "il costo della coda" is plausible but not measured as the cause of the two failing windows.
+10. "Riga 2, King's Quest I: l'Oracolo della scheda passa su 7645 campi (minimo 1304)."  CONFIRMED (board_compare: "PASS over 7645 fields
+   (script 19929 events, host 7647 fields)", BF 7645 equal, EXIT 0; MIN_FIELDS = 1304 = ceil(869*1.5) in the reader).
+11. "Il lettore dice INVALID solo per 'key status 1'"                            CONFIRMED (the only non-idle record before the last [BH];
+   admitting "key status N" in IDLE leaves 0 input records, no [BK] lines).
+12. "al campo 14"                                                                WRONG. The record is "[BI] 0:14 key status 1" and the format is
+   "[BI] <field>:<line>" (src/hal/am_input_record.c put_key: field, ':', line; include/aminds/am_input_record.h:77). It is FIELD 0,
+   LINE 14 - posted at boot, before the first field. Correct text: "al campo 0 (riga 14)" or "all'avvio, campo 0".
+   (reading.txt carries the same slip in its last line: "given this capture's record at field 14" -> field 0.)
+13. "cioe' la tastiera che risulta collegata, uno stato del dispositivo come 'pad status'"  CONFIRMED. am_kbd_model.h:106
+   AM_KBD_EV_STATUS "keyboard attach/detach; code = 1 attached, 0 detached"; am_input_port.c:376 maps it to AM_INREC_KEY_STATUS; the
+   formatter prints " key status <a>". Same class as "pad status N" (a device attach status, no user action).
+14. "il mio lettore lo aveva dimenticato"                                        CONFIRMED (IDLE = mouse btn 0 | joy sw 0 | pad status \d+;
+   key status absent).
+15. "La cattura di Spooky e' finita in coda a logs/r0585_h_rainbow.log (r0586_f_spooky.log e' vuoto)"  CONFIRMED.
+16. "la cattura di R0585 in quel file e' intatta (sha256 controllato)"          CONFIRMED (prefix hash recomputed, equals the recorded value).
+17. Option c: "gli errori di King's Quest I e RoboCop 3 restano"                CONFIRMED (Release Document title and status: only those two
+   titles change against the base, both errors gone with the queue).
+
+OMISSION IN THE PREMISE (material)
+- reading.txt itself says: "Not yet shown on the PC: that the rule-absent machine, given this capture's record at field 14 [read: field 0],
+  still differs at field 869." The minimum 1304 was measured with NO input; the board capture carries the key status record. Until that is
+  shown, the PASS's power to tell the corrected machine from the rule-absent one is an expectation, not a fact. The question presents
+  row 2 as a clean PASS with the reader's INVALID explained away; it should carry this caveat in one line, since the row may have to be
+  re-sat in any case (option a). Low weight for the decision asked (it is about rule L), but the premise reads more settled than reading.txt.
+
+JUDGEMENT A - option a's claim
+- Honest: it promises no result ("Se il costo non scende, torno da te"), keeps behaviour fixed (Oracle eps = 0, reference files unchanged)
+  and names Opus (consistent with R0586's Gate 3 on Opus).
+- Two gaps: (i) it does not say how much must be recovered. The deltas at the failing windows (-7163 us at t=10, -13449 us at t=120) are
+  4-7x the median loss; a cut of the same order as the bench's +2,92 % may not be enough to bring t=120 back above -5000, so "abbasso
+  il costo" may need to be "di quanto" or at least "non so se basta". (ii) "poi nuova seduta" does not say which rows: a new image means
+  row 2 (KQ1) must be re-sat too, and the KQ1 reader's IDLE defect should be fixed before it. One clause each would make it complete.
+
+JUDGEMENT B - "E' il costo della coda, non un caso"
+- "Non un caso": strongly supported, more than the question shows. Baseline: R0585 vs R0584 Spooky sittings (two nearly identical
+  machines, same flags) over the same 78 windows differ by median -4 us, range -200..+144 us, 41 lower / 37 higher - i.e. sitting-to-sitting
+  noise is a few hundred us and random in sign. R0586 vs R0584 is again 78/78 lower, median -1782 us. Adding this one-line baseline would
+  turn the claim from assertion into evidence.
+- "Il costo della coda": an inference, but a reasonable one: between R0585's records (0e37c7ca) and 22eb9491 the machine source differs
+  only by the queue (am_cpu.c, am_cpu.h, the queue's three fields in the line hash, size comments). Not separated: per-instruction work vs.
+  code-layout effects of the 1943-line am_cpu.c rewrite - both are "the queue's cost" in a broad sense. What the data do NOT show is that a
+  uniform ~2,9 % cost explains the two bursts (38 and 81 late fields) - those are an amplification on top of the ~1,8 ms systematic loss.
+  Suggested wording: "Non e' un caso: tra due sedute di R0584 e R0585 la differenza e' di pochi centinaia di us, in un senso o nell'altro;
+  qui e' -1,8 ms in tutte le finestre. La causa probabile e' il costo della coda (bench host +2,92 %)."
+
+JUDGEMENT C - option b's discouragement
+- Fair given the data: the systematic loss is 78/78 and well outside the R0584/R0585 noise, so a repeat would not change the margin; it
+  could only miss the two bursts. "sarebbe fortuna, non una prova" slightly overstates (a pass would meet rule L as written, and S1 repeats
+  have precedent, e.g. R0581's), but the substance - a repeat tests the bursts, not the margin - is right. Could be softened to "passerebbe
+  solo se i due picchi non si ripetono; il margine resterebbe lo stesso".
+
+SUMMARY: 16 figures/premises CONFIRMED, 1 WRONG ("campo 14" -> field 0, line 14), 1 inference stated as fact ("E' il costo della coda"),
+1 material caveat omitted (KQ1 discrimination with the key status record not yet shown on the PC). Options honest; b's wording a touch strong.

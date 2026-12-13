@@ -1,0 +1,76 @@
+R0586 GATE 0 - TASK 2: THE CURRENT MODEL (the machine, the Frozen Reference, and the decisions behind them)
+2026-12-12. Host only. Sonnet 5.5. Read at main 9ebca7a5.
+
+=====================================================================================================
+1. IS THERE A PREFETCH MODEL? YES AT LEVEL 1, WHICH IS A PLACEMENT MODEL WITHOUT STORED STATE
+=====================================================================================================
+ADR-0035 (R0425, RATIFIED 2026-09-02, three blind Opus Gate 2 reviews; Gate 3 on Opus) introduced "the prefetch queue" and then realised it, at
+Gate 3, WITHOUT a stored queue (Decision 1 annotation "Level-1 realization"; Consequences: "No new am_cpu_t state"). What the code does
+(src/machine/am_cpu.c, identical text in reference/src/machine/am_cpu.c: `diff` of the two files is empty; 56,266 lines each):
+  (a) The OPCODE: read at execute time with NO bus cycle through am_memory_prefetch_read16 (am_cpu.c:56115-56128; am_memory.c:1439), overlay-aware,
+      always the CURRENT memory word. A stored lookahead was tried first and removed: it went stale across an overlay dismissal and the MCL68
+      suite exposed that as a divergence (ADR-0035 Decision 1). Note the direction: that "staleness" was a defect against a reference WITHOUT a
+      queue; a real 68000 would hold the old word too (cf. the AHRM sentence, t1_source.txt section 3). The level-1 choice is therefore not an
+      argument that stored words are wrong; it was the cheapest way to keep a corpus that has no queue green.
+  (b) The TAIL FETCH-AHEAD: after a successful instruction, one bus read of the word at the new pc, VALUE DISCARDED (am_cpu.c:56229-56247). It
+      places the CPU's fetch on the R0395 slot grid for the Blitter's contention. Hypothesis-grade note (t1 section 5, Moira prefetch():
+      queue.irc = read(pc+2)): the hardware's tail read is of the word AFTER the next opcode, because the next opcode was already read by the
+      previous instruction; the model reads the next opcode's own address. Same count of reads, same slot grid, address stream shifted by one
+      word. Not observable by software and nothing in the corpus depends on it; it matters only for a level-2 design that must say which word is read.
+  (c) EXTENSION and immediate words: read INLINE at execute time by each handler (about 600 sites reading cpu->pc..., 515 of them
+      `am_memory_read16(memory, cpu->pc + 2u ...)`; 1,123 handlers), each a timed bus read in operand order. Only STOP's immediate is consumed free
+      (am_cpu.c:51706-51731, X-C1). So in the model an extension word is read AFTER the instruction's earlier effects and BEFORE its later ones,
+      from memory as it is at that moment; on hardware it was read earlier, into IRC.
+  (d) A flow change (taken Bcc/BRA/JMP/JSR/RTS/RTR/RTE, exception entry, MOVE/ANDI/ORI/EORI to SR, DBcc) is a count, not a refill (ADR-0035 D4:
+      "two fetch-ahead words at the target" is realised as the SAME single tail read at the new pc, R0487 section 1.2).
+  (e) Reset: the vector reads plus two words at the PC (ADR-0035 D3, X-P15 discharged). Interrupt entry: NOT refilled (ADR-0024 A1 annotation; X-P16
+      stays PARTIAL, the handler-prefetch pair is the remainder, owner "the CPU-validation track"). Address error: ADR-0010/0011, with CC-47 and
+      the rows R-AE-PREFETCH, R-AE-FETCHPC, R-AE-IR open, whose trigger text names "the prefetch queue's level-2 work (ADR-0035)".
+State that exists: `cur_opcode` (the opcode being executed, ADR-0011 A1) and `trace_pending`; NO IRC/IR/IRD, no valid bits, no queue address
+(include/aminds/am_cpu.h, struct am_cpu, lines 19245-19384).
+
+=====================================================================================================
+2. WHICH ADRs AND RELEASES DECIDED THIS (all found by grep over docs/adr/, releases/, the state files)
+=====================================================================================================
+ ADR-0013 D5 + Consequences  : "Reopen if a prefetch queue is ever modelled" (the transient-PC item) and the remedy text: "per-instruction schedule
+                               data and, if the evidence demands it, a modelled two-word prefetch queue as CPU execution state ... every CPU bus
+                               cycle, prefetch included, would still be a timed access through the same path". R0487 noted D5 lacks an annotation
+                               after R0425; for a STORED queue the trigger is real (a stored word is state observable only through behaviour, but D5's
+                               sentence "no participant can observe the CPU between two accesses" must be re-read).
+ ADR-0014 D5 / ADR-0015 D5(iii): published (n,r,w) is an upper bound on cycles performed; S-1 is the root of the X-P family.
+ ADR-0035 (R0425)            : the level-1 model; Decision 7 "Residual - cycle-exact placement (owner: the milestone flow / Visual68000 track)... Trigger
+                               to revisit: the Visual68000 bus-trace track, or a primary cycle-by-cycle statement"; Alternatives: "Go straight to the
+                               cycle-exact pipe (level 2). Rejected for now: it rests on a source not in hand; building it on community lore would
+                               violate No Fabricated Knowledge (6.4)"; Future implications: level 2 "plugs into the same seam ... no re-architecture".
+ ADR-0065 D1 (v2.1/2.2)      : the 68000 in the scanline machine IS the Reference's am_cpu.c with its 619 bus-coupled sites untouched; R0425's prefetch
+                               model is kept as code inside the bus process. docs/adr/REFERENCE_SCOPE.md row 0035: class S ("queue state carries; its bus
+                               timing is Reference-only").
+ ADR-0011 A1 (R0565) + 0024 A1: CC-47; the prefetch dissents; handler-prefetch pair deferred.
+ ADR-0087 (R0565)            : the trace exception (T sampled at the instruction's start; trace_pending); RoboCop 3's protection runs under it.
+ R0487 (MC68000 Temporal Analysis) section 1.2/1.4/2 Finding A: "the model has no stage whose separation from commit would be new ... the two things a
+                               speculative front end would want to do early - read the opcode, decode it - are exactly the two the record shows going wrong
+                               when done early (ADR-0035 D1's stale lookahead)". Read: the model's honesty is about EARLY reads; a queue that is correct
+                               about WHEN the word was read is the opposite thing.
+ R0584 t1_titles.txt / t2_sources.txt : "kings_quest_1, robocop_3 (and master_axe, not decided): the 68000 prefetch queue, ADR-0035 Decision 7, the source
+                               (Visual68000) not in hand; his Q2 a: 'poi prefetch', a later release after a Gate 0 that looks for a source" - this release.
+
+=====================================================================================================
+3. WHAT THE LEVEL-1 MODEL GETS WRONG, EXACTLY (so that scope can be stated)
+=====================================================================================================
+ (1) VALUE: a word the hardware fetched BEFORE memory changed is executed from memory as changed. Two shapes: (i) the next opcode word and the one after
+     it (self-modification just ahead: KQ1 rewrites a DBcc's displacement with NOT.W (A0)+; RoboCop 3's chain rewrites the NEXT instruction's opcode);
+     (ii) an extension word consumed after an earlier write in the same instruction (possible in principle; no title in hand shows it; e.g. a
+     MOVE writing its own extension word). Everything else is value-equal.
+ (2) PLACEMENT of the hardware's reads: the address stream (b) above, the two-word refill at a target, the dummy read of MOVE to SR, DBcc and the
+     exception handler pair. Time-visible only through contention on the slot grid; the Oracle (machine vs Reference) cannot see it either way since both
+     share the code; the sitting evidence for bus placement is R0425's EXACT cells.
+ (3) FAULTS: an address/bus error in a refill, the Group 0 frame's PC and IR fields (R-AE-*).
+ Only (1) is behaviour any title has been shown to depend on (t3_titles.txt). (2) and (3) are residuals recorded in rows, not found in any title.
+
+=====================================================================================================
+4. HOW THE REFERENCE WOULD BE TOUCHED
+=====================================================================================================
+The Reference's CPU is the same file: any change to the opcode/extension consumption is the same text in src/machine/am_cpu.c and
+reference/src/machine/am_cpu.c (and am_memory.c if the memory accessor carries it) = a Frozen Reference correction by base plus patch
+(ADR-0023 A1), the TWELFTH (the eleventh is R0585's, frozen today). The Oracle's two sides then still agree by construction on every title where the
+rule is silent, and on the titles where it fires both sides change together (as R0584/R0585 showed). See t4.

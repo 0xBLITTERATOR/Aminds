@@ -1,0 +1,15 @@
+JSR (An) word1 before word2 after 406
+JSR abs.L word1 before word2 after 40
+JSR abs.W word1 before word2 after 44
+JSR d16(An) word1 before word2 after 375
+JSR d16(PC) word1 before word2 after 44
+JSR d8(An,Xn) word1 before word2 after 386
+JSR d8(PC,Xn) word1 before word2 after 46
+JSR address-error cases (skipped) (An) 312
+JSR address-error cases (skipped) abs.L 50
+JSR address-error cases (skipped) abs.W 35
+JSR address-error cases (skipped) d16(An) 329
+JSR address-error cases (skipped) d16(PC) 41
+JSR address-error cases (skipped) d8(An,Xn) 344
+JSR address-error cases (skipped) d8(PC,Xn) 48
+JSR cases whose push overwrites the target first word: {}

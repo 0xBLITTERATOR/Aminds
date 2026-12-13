@@ -1,0 +1,251 @@
+# R0586 Gate 3 - read the SingleStepTests/m68000 v1 files (untrusted DATA: parsed with struct only, nothing executed) and
+# measure, per order-table row, when the word after the instruction ([A] = P+L) and the word after that ([B] = P+L+2) are read
+# on the bus relative to the instruction's memory writes. Also the JSR row (D1) and the SR family (D2).
+# Usage: python3 -I vec_order.py <dir with v1/*.json.bin> > out.txt
+import os, struct, sys, collections
+
+def u32(b, p): return struct.unpack_from("<I", b, p)[0]
+
+def read_state(b, p):
+    n, magic = struct.unpack_from("<II", b, p); p += 8
+    assert magic == 0x01234567
+    regs = struct.unpack_from("<19I", b, p); p += 76
+    pf = struct.unpack_from("<II", b, p); p += 8
+    nr = u32(b, p); p += 4
+    ram = {}
+    for _ in range(nr):
+        a, d = struct.unpack_from("<IH", b, p); p += 6
+        ram[a & 0xFFFFFE] = d
+    names = ['d0','d1','d2','d3','d4','d5','d6','d7','a0','a1','a2','a3','a4','a5','a6','usp','ssp','sr','pc']
+    st = dict(zip(names, regs)); st['prefetch'] = pf; st['ram'] = ram
+    return p, st
+
+def read_tx(b, p):
+    n, magic = struct.unpack_from("<II", b, p); p += 8
+    assert magic == 0x456789AB
+    ncyc, ntx = struct.unpack_from("<II", b, p); p += 8
+    tx = []
+    for _ in range(ntx):
+        tw, cyc = struct.unpack_from("<BI", b, p); p += 5
+        if tw == 0:
+            tx.append(('n', cyc)); continue
+        fc, addr, data, uds, lds = struct.unpack_from("<IIIII", b, p); p += 20
+        kind = {1: 'w', 2: 'r', 3: 't', 4: 're', 5: 'we'}[tw]
+        tx.append((kind, cyc, fc, addr & 0xFFFFFF, data, uds, lds))
+    return p, tx
+
+def cases(path):
+    b = open(path, 'rb').read()
+    magic, num = struct.unpack_from("<II", b, 0)
+    assert magic == 0x1A3F5D71
+    p = 8
+    for _ in range(num):
+        n, magic = struct.unpack_from("<II", b, p); p += 8
+        assert magic == 0xABC12367
+        n2, m2 = struct.unpack_from("<II", b, p); p += 8
+        assert m2 == 0x89ABCDEF
+        sl = u32(b, p); p += 4
+        name = b[p:p + sl].decode('utf-8', 'replace'); p += sl
+        p, ini = read_state(b, p)
+        p, fin = read_state(b, p)
+        p, tx = read_tx(b, p)
+        yield name, ini, fin, tx
+
+# ---- an independent opcode decoder (written from the PRM encodings for this script; it does not read Aminds' code) ----
+def ext_words(mode, reg, size):
+    if mode in (5, 6): return 1
+    if mode == 7:
+        return {0: 1, 1: 2, 2: 1, 3: 1, 4: (2 if size == 4 else 1)}.get(reg, 0)
+    return 0
+
+def mem_alt(mode, reg):
+    return mode in (2, 3, 4, 5, 6) or (mode == 7 and reg in (0, 1))
+
+SZ = {0: 1, 1: 2, 2: 4}
+
+def row_of(op):
+    """(row id, L bytes) for the order table's rows; None when not a row."""
+    line = op >> 12
+    mode, reg = (op >> 3) & 7, op & 7
+    if line in (1, 2, 3):
+        size = {1: 1, 3: 2, 2: 4}[line]
+        dm, dr = (op >> 6) & 7, (op >> 9) & 7
+        if dm in (0, 1): return None
+        L = 2 + 2 * ext_words(mode, reg, size) + 2 * ext_words(dm, dr, size)
+        if dm == 4: return ('W16', L)
+        if dm == 7 and dr == 1:
+            if mode in (0, 1) or (mode == 7 and reg == 4): return ('W15', L)
+            return ('W17', L)
+        return ('W15', L)
+    if line == 0:
+        if op in (0x003C, 0x007C, 0x023C, 0x027C, 0x0A3C, 0x0A7C): return ('D2', 4)
+        if (op & 0x0100) == 0 and ((op >> 9) & 7) in (0, 1, 2, 3, 5):
+            s = (op >> 6) & 3
+            if s == 3 or not mem_alt(mode, reg): return None
+            size = SZ[s]
+            rid = {0: 'W03', 1: 'W03', 2: 'W02', 3: 'W01', 5: 'W03'}[(op >> 9) & 7]
+            return (rid, 2 + (4 if size == 4 else 2) + 2 * ext_words(mode, reg, size))
+        if (op & 0x0F00) == 0x0800:
+            t = (op >> 6) & 3
+            if t == 0 or not mem_alt(mode, reg): return None
+            return ('W12', 4 + 2 * ext_words(mode, reg, 1))
+        if (op & 0x0100) and mode == 1:
+            if ((op >> 6) & 3) in (2, 3): return ('W19', 4)
+            return None
+        if op & 0x0100:
+            t = (op >> 6) & 3
+            if t == 0 or not mem_alt(mode, reg): return None
+            return ('W12', 2 + 2 * ext_words(mode, reg, 1))
+        return None
+    if line == 4:
+        if (op & 0xFFC0) == 0x40C0: return ('W13', 2 + 2 * ext_words(mode, reg, 2)) if mem_alt(mode, reg) else None
+        if (op & 0xFFC0) in (0x44C0, 0x46C0): return ('D2', 2 + 2 * ext_words(mode, reg, 2))
+        if (op & 0xFF00) in (0x4000, 0x4200, 0x4400, 0x4600):
+            s = (op >> 6) & 3
+            if s == 3 or not mem_alt(mode, reg): return None
+            rid = 'W09' if (op & 0xFF00) == 0x4200 else 'W07'
+            return (rid, 2 + 2 * ext_words(mode, reg, SZ[s]))
+        if (op & 0xFFC0) == 0x4800: return ('W08', 2 + 2 * ext_words(mode, reg, 1)) if mem_alt(mode, reg) else None
+        if (op & 0xFFC0) == 0x4840 and mode != 0:
+            if mode == 7 and reg in (0, 1): return ('W21', 2 + 2 * ext_words(mode, reg, 4))
+            return ('W20', 2 + 2 * ext_words(mode, reg, 4))
+        if (op & 0xFF80) == 0x4880 and mode not in (0, 3) and (mode == 4 or mem_alt(mode, reg)):
+            return ('W18', 4 + 2 * ext_words(mode, reg, 2))
+        if (op & 0xFFC0) == 0x4AC0 and op != 0x4AFC: return ('W14', 2 + 2 * ext_words(mode, reg, 1)) if mem_alt(mode, reg) else None
+        if (op & 0xFFF8) == 0x4E50: return ('W22', 4)
+        if (op & 0xFFC0) == 0x4E80: return ('D1', 2 + 2 * ext_words(mode, reg, 4))
+        if (op & 0xFFF0) == 0x4E40: return ('W24', 2)
+        return None
+    if line == 5:
+        if ((op >> 6) & 3) == 3:
+            if mode == 1: return None
+            return ('W10', 2 + 2 * ext_words(mode, reg, 1)) if mem_alt(mode, reg) else None
+        if not mem_alt(mode, reg): return None
+        return ('W02' if op & 0x0100 else 'W01', 2 + 2 * ext_words(mode, reg, SZ[(op >> 6) & 3]))
+    if line == 6:
+        if (op & 0xFF00) == 0x6100: return ('W23', 4 if (op & 0xFF) == 0 else 2)
+        return None
+    if line in (8, 9, 0xB, 0xC, 0xD):
+        opm = (op >> 6) & 7
+        if line in (9, 0xD) and opm in (4, 5, 6) and mode in (0, 1):
+            if mode == 1: return ('W05' if opm == 6 else 'W04', 2)
+            return None
+        if line in (8, 0xC) and opm == 4 and mode in (0, 1):
+            return ('W06', 2) if mode == 1 else None
+        if line == 0xB and opm in (4, 5, 6) and mode == 1: return None   # CMPM
+        if opm in (4, 5, 6) and mem_alt(mode, reg):
+            if line == 0xB: return ('W03', 2 + 2 * ext_words(mode, reg, SZ[opm - 4]))
+            rid = {8: 'W03', 9: 'W02', 0xC: 'W03', 0xD: 'W01'}[line]
+            return (rid, 2 + 2 * ext_words(mode, reg, SZ[opm - 4]))
+        return None
+    if line == 0xE:
+        if ((op >> 6) & 3) == 3 and (op & 0x0800) == 0 and mem_alt(mode, reg):
+            return ('W11', 2 + 2 * ext_words(mode, reg, 2))
+        return None
+    return None
+
+TABLE = {   # the ratified order_table.md section 1: (A, B) as 'held'/'new'; W05 B 'between'
+    'W01': ('held', 'held'), 'W02': ('held', 'held'), 'W03': ('held', 'held'), 'W04': ('held', 'held'),
+    'W05': ('held', 'between'), 'W06': ('held', 'held'), 'W07': ('held', 'held'), 'W08': ('held', 'held'),
+    'W09': ('held', 'held'), 'W10': ('held', 'held'), 'W11': ('held', 'held'), 'W12': ('held', 'held'),
+    'W13': ('held', 'held'), 'W14': ('held', 'new'), 'W15': ('held', 'new'), 'W16': ('held', 'held'),
+    'W17': ('new', 'new'), 'W18': ('held', 'new'), 'W19': ('held', 'new'), 'W20': ('held', 'held'),
+    'W21': ('held', 'new'), 'W22': ('held', 'new'),
+}
+
+def classify(idx_read, writes):
+    if idx_read is None: return 'unread'
+    if idx_read < writes[0]: return 'held'
+    if idx_read > writes[-1]: return 'new'
+    return 'between'
+
+def main(root):
+    files = sorted(f for f in os.listdir(os.path.join(root, 'v1')) if f.endswith('.json.bin'))
+    stats = collections.defaultdict(collections.Counter)
+    flow = collections.defaultdict(collections.Counter)
+    examples = {}
+    total = 0
+    for f in files:
+        for name, ini, fin, tx in cases(os.path.join(root, 'v1', f)):
+            total += 1
+            op = ini['prefetch'][0] & 0xFFFF
+            r = row_of(op)
+            if r is None:
+                stats[('none', f)]['cases'] += 1
+                continue
+            rid, L = r
+            P = (ini['pc'] - 4) & 0xFFFFFF
+            if any(t[0] in ('re', 'we') for t in tx):
+                stats[(rid, f)]['address-error case (skipped)'] += 1
+                continue
+            prog = [i for i, t in enumerate(tx) if t[0] == 'r' and t[2] in (2, 6)]
+            writes = [i for i, t in enumerate(tx) if t[0] in ('w', 't') and t[2] in (1, 5) and t[0] == 'w']
+            if rid in ('D1', 'W23'):
+                # flow after the push: where is the target's first word read relative to the pushes?
+                tgt = (fin['pc'] - 4) & 0xFFFFFF
+                rt = [i for i in prog if tx[i][3] == tgt]
+                if not writes or not rt:
+                    flow[rid]['no push or no target read'] += 1; continue
+                flow[rid]['target word 1 read ' + classify(rt[0], writes).replace('held', 'BEFORE the push').replace('new', 'AFTER the push')] += 1
+                continue
+            if rid == 'D2':
+                # the SR family: after the last extension word, are BOTH next words read (re-read) or only [B]?
+                rA = [i for i in prog if tx[i][3] == ((P + L) & 0xFFFFFF)]
+                rB = [i for i in prog if tx[i][3] == ((P + L + 2) & 0xFFFFFF)]
+                seq = (fin['pc'] & 0xFFFFFF) == ((P + L + 4) & 0xFFFFFF)
+                if not seq:
+                    flow[rid]['not sequential (exception)'] += 1; continue
+                key = 'L=%d: [A] read %d time(s), [B] read %d time(s)' % (L, len(rA), len(rB))
+                if L == 2 and len(rA) == 0: key += ' -> [A] HELD (vAmiga form)'
+                elif L == 2: key += ' -> [A] RE-READ (WinUAE form)'
+                else: key += ' -> [A] read inside (both emulators equal for L>2)'
+                flow[rid][key] += 1
+                continue
+            if rid == 'W24':
+                tgt = (fin['pc'] - 4) & 0xFFFFFF
+                rt = [i for i in prog if tx[i][3] == tgt]
+                flow[rid]['handler word 1 read ' + ('AFTER the frame writes' if rt and writes and rt[0] > writes[-1] else 'other')] += 1
+                continue
+            if not writes:
+                stats[(rid, f)]['no write (e.g. exception, Scc false?)'] += 1
+                continue
+            seq = (fin['pc'] & 0xFFFFFF) == ((P + L + 4) & 0xFFFFFF)
+            if not seq:
+                stats[(rid, f)]['not sequential (L mismatch or exception)'] += 1
+                if (rid, f) not in examples: examples[(rid, f)] = (name, '%06X' % P, L, '%06X' % fin['pc'])
+                continue
+            aA = (P + L) & 0xFFFFFF; aB = (P + L + 2) & 0xFFFFFF
+            rA = [i for i in prog if tx[i][3] == aA]
+            rB = [i for i in prog if tx[i][3] == aB]
+            if L == 2:
+                ca = 'held' if not rA else classify(rA[0], writes) + '(re-read)'
+            else:
+                ca = classify(rA[0] if rA else None, writes)
+            cb = classify(rB[0] if rB else None, writes)
+            stats[(rid, f)]['A ' + ca + ' / B ' + cb] += 1
+    print('cases read:', total)
+    agree = collections.Counter()
+    for (rid, f), c in sorted(stats.items()):
+        if rid == 'none': continue
+        exp = TABLE.get(rid)
+        for k, v in sorted(c.items()):
+            verdict = ''
+            if k.startswith('A ') and exp:
+                a, b = k[2:].split(' / B ')
+                ok = (a == exp[0]) and (b == exp[1])
+                verdict = 'AGREES' if ok else 'DIFFERS from the table (%s, %s)' % exp
+                agree[(rid, 'AGREES' if ok else 'DIFFERS')] += v
+            print('%-4s %-22s %-48s %6d  %s' % (rid, f, k, v, verdict))
+    for rid, c in sorted(flow.items()):
+        for k, v in sorted(c.items()):
+            print('%-4s %-22s %-48s %6d' % (rid, '(flow/SR)', k, v))
+    print('--- none-row cases per file ---')
+    for (rid, f), c in sorted(stats.items()):
+        if rid == 'none': print('none %-22s %6d' % (f, c['cases']))
+    print('--- examples of non-sequential cases ---')
+    for k, v in sorted(examples.items()): print(k, v)
+    print('--- per-row totals ---')
+    for k, v in sorted(agree.items()): print(k, v)
+
+if __name__ == '__main__':
+    main(sys.argv[1])

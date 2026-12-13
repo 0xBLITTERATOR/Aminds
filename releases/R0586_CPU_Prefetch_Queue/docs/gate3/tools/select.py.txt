@@ -1,0 +1,14 @@
+# R0586 Gate 3: select the writing-form files of the order table from the v1 listing (data only).
+import json, sys
+d = json.load(open(sys.argv[1]))
+want_prefix = ["ADD.", "SUB.", "AND.", "OR.", "EOR.", "ADDX.", "SUBX.", "ABCD", "SBCD", "NEG.", "NEGX.", "NOT.", "NBCD",
+               "CLR.", "Scc", "ASL.w", "ASR.w", "LSL.w", "LSR.w", "ROL.w", "ROR.w", "ROXL.w", "ROXR.w", "BCHG", "BCLR", "BSET",
+               "MOVEfromSR", "TAS", "MOVE.b", "MOVE.w", "MOVE.l", "MOVEM.", "MOVEP.", "PEA", "LINK", "BSR", "JSR",
+               "MOVEtoSR", "MOVEtoCCR", "ANDItoSR", "ANDItoCCR", "EORItoSR", "EORItoCCR", "ORItoSR", "ORItoCCR",
+               "TRAP.", "CHK", "ILLEGAL_LINEA", "ILLEGAL_LINEF"]
+sel = [x for x in d if any(x["name"].startswith(p) for p in want_prefix)]
+tot = 0
+for x in sorted(sel, key=lambda x: x["name"]):
+    print(x["name"], x["size"], x["sha"], x["download_url"])
+    tot += x["size"]
+print("FILES", len(sel), "BYTES", tot, file=sys.stderr)

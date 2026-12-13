@@ -1,0 +1,8 @@
+R0586 Gate 3 - DOMANDA SU JSR (bozza, 2026-12-12; da ricontrollare da un agente nuovo prima di porla). Fonte: gate3_record.txt, evidence/vectors_agreement.txt, evidence/vectors_jsr.txt, evidence/vectors_provenance.txt.
+
+"JSR" - "R0586: i vettori di prova MAME che hai fatto scaricare danno ragione a WinUAE su JSR. Alla ratifica hai scelto 'JSR come vAmiga' (come oggi, nessun codice nuovo). Nei vettori, in 1.341 casi su 1.341 (tutti i sette modi di indirizzamento), la CPU legge la prima parola del punto di arrivo PRIMA di salvare l'indirizzo di ritorno sulla pila e la seconda dopo: e' l'ordine di WinUAE. Su tutto il resto della tabella i vettori sono d'accordo (22 righe, BSR, TRAP, le otto istruzioni sul registro di stato). Conta solo se la pila sta proprio sopra il codice a cui si salta: nessun caso dei vettori e nessun titolo noto lo fa, quindi oggi nessun risultato cambia. Cosa faccio?"
+  a: passo a WinUAE (Recommended)
+     Due voci su tre (WinUAE e MAME, che non segue il documento comune degli emulatori). Costo: le sette varianti di JSR nei due alberi prendono la prima
+     parola prima del salvataggio, piu' un test e una variante sabotata (mutante). Nessun titolo cambia.
+  b: resto con vAmiga
+     Nessun codice nuovo; la riga di registro sul disaccordo annota che i vettori MAME stanno con WinUAE.

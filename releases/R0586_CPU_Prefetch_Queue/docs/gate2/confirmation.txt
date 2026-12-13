@@ -1,0 +1,101 @@
+R0586 GATE 2 - CONFIRMATION READ (the 21 changes of docs/gate2/review.txt, as applied in 86af5c5a). 2026-12-12.
+
+MODEL AND EFFORT (rule 14; read from the settings files, not assumed)
+  Model in force: Opus 5.5 (claude-opus-5-5), the gate-architecture-review subagent (frontmatter model: opus).
+  Effort configured: HIGH, not Max (~/.claude/settings.json modelSettings."claude-opus-5-5".effortLevel = "high"; the repository's
+  .claude/settings.json carries no model or effort key). No fallback observed.
+
+WHAT WAS READ
+  The revised text itself, not only applied.txt: specs/spec.md, order_table.md, goldens_plan.md, reference_correction_plan.md; the Release
+  Document; docs/gate1/adr_amendments.txt, register_row.txt, citation_check.txt, ratification_questions.txt. Spot-checked against the tree:
+  docs/gate0/risposte_seguito.txt:15 (Q3's quoted option text: exact), pf_exposure.tsv (next_opcode_word nonzero only for robocop_3b = 1:
+  exact), docs/adr/0065:10 ("619 bus-coupled sites"), tests/check_bus_discipline.sh:76 ("for ONE access, the OPCODE fetch"), R0585's +50 %
+  margin (gate3_record.txt:118), golden manifest F-line format. No emulator run, no file other than this one written.
+
+=====================================================================================================================================
+PER CHANGE
+=====================================================================================================================================
+ 1 [S] PARTIAL. Done: spec sec. 3 "stored in full, normatively" with both reasons; T-P12 deleted (number not reused); M17 added; the flow
+       row names ONE point (on demand at the target's dispatch and ext-word-1 consume) and "the same value" is gone; order_table D2 and
+       A1.3 D3 match. MISSING: two places still say the opposite point:
+         - spec.md sec. 4, Status-register row: "pq_valid = 0, both words fresh AT THE TAIL (option (a) ...)";
+         - order_table.md sec. 3, branches bullet: "flow after (no write): both target words fresh AT THE TAIL".
+       Under F1(ii) the tail and the dispatch are different moments (the boundary charge, DMA), so these must read "pq_valid = 0; read on
+       demand at the next dispatch and extension-word-1 consume (spec sec. 4, flow row)".
+ 2 [S] APPLIED. The tail formula has the explicit W17 branch (fresh peek at P+L AFTER the write), placed after the L == 2 branch (no
+       conflict: W17 has L >= 6); [B] for W17 falls to "fresh after"; M9 kept.
+ 3 [S] APPLIED. Group 2 after trace_pending (am_machine.c:1619); the five consequences stated; sec. 9 step 1 uses THIS release with the
+       rule disabled, never the base; flip list carries check_hash_coverage.sh and the barrier pins; reference_correction_plan sec. 4 says
+       the Reference gets no line_barrier. goldens_plan's "F lines do not carry the hashed members, compare against the base directly"
+       is consistent (the goldens' F lines are refexport output, not barrier hashes).
+ 4     APPLIED. T-P9a (status != AM_OK, byte-identical, M7) and T-P9b (Address Error entry, Q invalidated, M16); T-P13 re-ranged.
+ 5 [S] APPLIED. The four primitives on their success path only, plus the flow handlers and SR forms; the tail's sequential rule gated by
+       a per-step "invalidated" indicator, never by comparing pc with P+L (reason given: TRAP to P+L, branch to the sequential address);
+       the flag's hash/exclusion stated; T-P6 gains the TRAP-to-P+L case. (Note, not a defect: "in the flow handlers" should be read as
+       "at the handler's commit", which sec. 4's lead paragraph and A1.3 D6 already require; Gate 3 should place it there.)
+ 6     PARTIAL. Done: spec sec. 5 census 774 with every class; read32 HIGH-half variant; run-time address test at every inline read, not a
+       grep subset; ext_pc sites; T-P10 covers read32/ext_pc (stated in sec. 5's F1 text); STOP's immediate takes held w[1] (STOP row
+       corrected); A1.3 D3; sec. 12 step 1. MISSING: docs/gate1/register_row.txt:26 still says "X-P family, X-C1: STOP's immediate stays
+       fresh", which now contradicts spec sec. 4 and A1.3 D3 ("STOP's immediate included"). Correct to: "X-C1: STOP still fetches nothing
+       ahead; its immediate's value follows the extension-word-1 rule (spec sec. 4)". Also stale (residue, not a named file of change 6):
+       the Release Document's Gate 1 table "how the ~600 inline reads" and order_table.md sec. 0 Terms "the ~600 inline reads" -> 774.
+ 7     APPLIED. "No side effect" withdrawn with the reasons (COPJMP strobe, CIA sense refresh, tree difference); peeks only for chip/slow/
+       ROM, otherwise today's behaviour; Gate 3 shows the classes; the fallback test is assigned to T-P3 in sec. 2 and in A1.3 D3 (the T-P3
+       row of the sec. 8 table does not repeat it; harmless, Gate 3 may add it).
+ 8     APPLIED. Trace row restates pass2_C2 sec. 4 correctly (chain before SR <- $A700; trace-decrypt phase needs the invalidation); T-P6
+       has that shape with the NEW word after RTE.
+ 9     APPLIED. spec sec. 7, A1.5, Text 3, Q2 and citation_check sec. 1 all carry the record (950a892a via am_memory_storage_read16; flat
+       memory and the set_overlay exemption; R0457 vacuous PASSes); MCL68 is a confirmation only; $FC0100 everywhere; "il codice che toglie
+       l'overlay" in Q2. No "$F80100" or "spegnimento" remains except the correction note in citation_check.
+10 [S] APPLIED. goldens_plan sec. 2 item 3: ALL 35 + KQ1 + RoboCop 3 against the base, F lines, reported before Gate 4 with sec. 3's
+       decomposition; sec. 4: the held-differs counter on all 37 with first field, and the DMA counter (both directions); spec sec. 12
+       step 5; Q8 names it.
+11     APPLIED. +50 % (R0585's, verified in its gate3 record); sec. 9 step 5 states sitting-detectability per failure; the overlay
+       alternative and a wrong Q at reset are host-only, NOT sitting-detectable.
+12     APPLIED. R-PQ-DMA in both directions (register_row and spec sec. 10); R-AE-PREFETCH's trigger named as firing, the reason it stays
+       open, and the decision put to him in Q8.
+13     PARTIAL. Done: Texts 3-6 in adr_amendments (D1 annotation; D13(i) with the check_bus_discipline.sh comment/echo change; ADR-0065
+       scope line; REFERENCE_SCOPE row 0035; ADR-0069 D2 no amendment). MISSING: Q1 names "quattro annotazioni" (ADR-0013 D5, ADR-0015
+       D13(i), ADR-0035 D1, ADR-0065) and omits REFERENCE_SCOPE row 0035 (Text 6), which the change required named in Q1. Minor also:
+       Text 5 is a description ("annotate that ...") while Texts 2-4 give the quoted annotation he ratifies; give Text 5 its quoted text.
+14     APPLIED. order_table D2 effect correct (identical value for ANDI/ORI/EORI and MOVE-with-extension; differs only for MOVE <ea>,SR/CCR
+       from Dn/(An)/(An)+/-(An)); RoboCop 3's encoding stated as not in the record; Q5 says an immediate is untouched; (a) stays
+       Recommended on UM p.6-3.
+15     APPLIED. T-P15 (sweep over the dispatch index, pc advance observed); M12-M15 present (plus M16, M17).
+16     APPLIED. order_table sec. 0 independence evaluation and disposition of the 68kPrefetch document (not admitted, not read, common
+       upstream of W15-W17); A1.2 same; Q1's "Nota di indipendenza"; citation_check sec. 8 records the AHRM sweep.
+17     APPLIED. Q7's Recommended is "Scaricale per il Gate 3", writing forms only, tools/fetch_vectors.sh, never in the repository, a
+       disagreement is a question; both facts (Gate 0's "decisive instrument", MAME microcoded lineage) stated. (Pre-existing typo, not new:
+       "Le vettorie" -> "I vettori".)
+18     APPLIED. Q3 quotes OUR option text, verified verbatim at risposte_seguito.txt:15; his words are only the label; the probe's zero [A]
+       writes (only robocop_3b = 1) verified in pf_exposure.tsv; point (2) is "tranne il punto 1"; the Release Document's paragraph and
+       order_table sec. 1 say "the option text he was given". Wording suggestion (not blocking): point (2) "Per tutte le forme che scrivono"
+       is literally true only of the forms that continue in sequence (BSR, JSR and exception entries also write and take both words new,
+       A1.3 D4); "tutte le forme che scrivono e proseguono in sequenza" would be exact.
+19     APPLIED. Q6 carries R0585's caveat (the Oracle convenience is the motive 2.3.1 excludes; the reading holds only if "the original that
+       runs" counts as evidence); T-P14: exceed +3 % = STOP and report, no merge.
+20     APPLIED. Flip list: harness contamination, per-case Q reset test-side only, never a src/ change; am68k_vectors becomes a measurement
+       against R0457's ALL FIVE figures.
+21     APPLIED. order_table sec. 1 -> Q3; D1 -> Q4; D2 -> Q5; preamble -> T-P3; sec. 0 -> W17; reference_correction_plan -> Q6 / Q6 b;
+       A1.4 -> Q6. No stale cross-reference found among the questions.
+
+NEW ERRORS INTRODUCED BY THE REVISION
+  None of substance. The two contradictions above (the "at the tail" residue under change 1, the STOP register line under change 6) are
+  residues left un-updated, not new text. Small optional tidying: the Release Document's Gate 1 table row for adr_amendments.txt still
+  lists only ADR-0035 A1 and the ADR-0013 D5 annotation (Texts 3-6 are now there); A1.7's flip list does not repeat check_hash_coverage.sh,
+  the barrier pins and the harness reset (spec sec. 8 has them, which is what binds); spec sec. 3 "both words are stored at every
+  sequential tail" reads better with "(for a storage-class address, sec. 2)".
+
+=====================================================================================================================================
+VERDICT
+=====================================================================================================================================
+  18 APPLIED, 3 PARTIAL (1, 6, 13), 0 WRONG.
+  NOT YET PASS. Remaining before the fresh question check and his ratification (all text edits, no re-review needed beyond a glance):
+    R1 (change 1, [S]) spec.md sec. 4 Status-register row and order_table.md sec. 3 branches bullet: replace "fresh at the tail" with the
+       on-demand point of the flow row.
+    R2 (change 6) register_row.txt:26: STOP's immediate follows the extension-word-1 rule (not "stays fresh"); Release Document and
+       order_table sec. 0: "~600" -> 774.
+    R3 (change 13) Q1: name REFERENCE_SCOPE row 0035 among the annotations (five, not four); give Text 5 a quoted annotation text.
+  With R1-R3 applied: PASS, ready for his ratification. The optional wording items (Q3 point 2, "I vettori", the Release Document table
+  row, A1.7, sec. 3's storage-class qualifier) are recommended, not conditions.
+  This is a recommendation; final approval rests with Francesco.

@@ -1,0 +1,30 @@
+R0586 Gate 5 freeze question: fresh check of gate5_domanda.txt (2026-12-13). Read-only; logs/ not read.
+
+CLAIMS
+1. Spooky 76/76 windows, rule L, none negative: CONFIRMED (rule_l_r0586_f_spooky_2.txt, summary line; min lead 2984).
+2. Worst window t=325 +2.984 us: CONFIRMED (table). Next: t=350 +3089, t=120 +3466, t=10 +3574.
+3. First sitting t=10 -6.354, t=120 -12.739 us: CONFIRMED (reading.txt). Note it was at 1.5 GHz, the second at 1.8 GHz; the text says "boost" but does not say the first sitting was without it. Add that.
+4. Boost active in all windows: CONFIRMED (median 9.0e9 cycles >= 8.25e9, min 8.96e9, 76 windows).
+5. "circa 0,3 ms di anticipo per finestra (mediana)" vs R0585 with boost: CONFIRMED as the median (-311 us, reading_2.txt) but UNVERIFIABLE by recomputation (the R0585 boosted log is in logs/). Fair only with the rest: lower in 75 of 76 windows, worst single window about -1,0 ms (min -1015), and the R0585 capture had 77 windows (76 common). "0,3 ms" is a median, not a bound; write "circa 0,3 ms in mediana, fino a circa 1 ms nella finestra peggiore".
+6. KQ1 PASS over 14.279 fields, no input: CONFIRMED (board_compare_r0586_h_kq1_2.txt; reader: 0 input records). Minimum 1.304 and rule at field 869: CONFIRMED (run_sheet; 869 + 50 %). (Gate 3 sec. 40 cites KQ1's F lines differing from field 871: the two figures are different things, no conflict.)
+7. Twelfth correction, tag frozen-reference-r0586, "come da tua ratifica": CONFIRMED (gate1/risposte_ratifica.txt; CLAUDE.md: eleven so far, latest r0585).
+8. check_cck_structure base moves to R0586's F image at freeze: CONFIRMED (run_sheet row 1; Gate 3 sec. 40.3: "moves at the freeze if row 1 holds"). Row 1 held.
+9. Shipped image becomes kernel8-r0586-shipped "con il config.txt col boost": CONFIRMED in substance (sec. 40: b1b5ad56..., config.txt equal to main's with arm_boost=1; F and shipped share kernel bytes). BUT note: the shipped image was never itself sat; the sat F image has the same kernel bytes. State this.
+10. First rollback becomes kernel8-r0587-shipped: CONFIRMED (main CLAUDE.md: r0587-shipped is the shipped image now; folder exists). Next in order would be r0585-shipped.
+11. Gate 5 on Sonnet: CONFIRMED. CONCURRENT_RELEASE_PROTOCOL.md rule 13: "Gates 0, 1, and 5 stay on Sonnet even in an escalated release" (rule 15: /model sonnet before Gate 5). No deviation.
+
+HONESTY / BALANCE OF THE OPTIONS (what the freeze implies and the text omits)
+- Option a lists the mechanics but not what is NOT covered. Missing: RoboCop 3 never sat on the board (decided on the PC only; the rule removes its error on the PC, Oracle PASS, F lines change from field 1822); Workbench 1.3 not sat on the board; the other 35 titles PC-only (identical F lines to the base). Option b names RoboCop 3 and Workbench 1.3 as the extra rows, but a only implicitly accepts them. Say it in a.
+- The boost caveat (R-ARM-BOOST-REV): the clearing of rule L is a reading on a board that ran at 1.8 GHz. Rule L was measured at 1.5 GHz for this patch and FAILED there. A Pi 4 that ignores arm_boost (older revision, R-ARM-BOOST-REV) would run at 1.5 GHz with this patch, unmeasured; the earlier measurement at 1.5 GHz says it would fail rule L on Spooky. The shipped Workbench image at 1.8 GHz with this patch was not sat. Margin on the boosted board is thin: worst +2,98 ms, versus +3,1 ms for R0585 boosted; the margin consumed (about 0,3 ms median) is small against the 5 ms threshold but the first sitting shows the patch can fail without the boost.
+- The register rows (R-AE-PREFETCH open and the others from ratification) are not mentioned; a freeze records them. Add one line: "restano nel registro i punti aperti (R-AE-PREFETCH ...)".
+- Host cost: Gate 3 measured the bench at +2,92 % (without LTO) and +9,4 % with board options, then reduced; not mentioned. Optional one line, since the board reading is the deciding evidence.
+- "Dodicesima correzione ... come da tua ratifica": add that it is a convention taken from the emulators because the authorized sources are silent (Manifest 6.4 waiver, his "b: parte con la deroga"). He ratified it, but a freeze makes it permanent in the Reference.
+- Option b is reasonable but its text suggests rows "che il piano della seduta non chiedeva" is fine; add the cost: another sitting, and the freeze waits; and say b is a legitimate choice, not just a delay.
+- Recommended tag on a: acceptable, evidence is complete for the plan he chose ("Spooky + King's Quest I").
+
+SUGGESTED CORRECTIONS
+1. Item 5 wording as above (median, worst about 1 ms, 76 of 77 windows common).
+2. Say the first sitting was at 1,5 GHz and the second at 1,8 GHz (boost), so the pass depends on the boost.
+3. Add to option a: not on the board, PC only: RoboCop 3, Workbench 1.3, the other 35 titles; the shipped image has the sat F image's kernel bytes but was not itself sat; a Pi without the boost would run this patch at 1,5 GHz, which failed rule L.
+4. Add the open register rows line.
+5. Keep "Gate 5 su Sonnet" (correct).

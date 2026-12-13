@@ -1,0 +1,22 @@
+R0586 Gate 3 - DOMANDE DOPO LO STOP (bozza, 2026-12-12; da ricontrollare da un agente nuovo prima di porle). Fonti: docs/gate3_record.txt sezioni 6-13,
+docs/gate3/evidence/*, tests/check_bus_discipline.sh, docs/gate1/adr_amendments.txt Text 4, docs/gate3/risposta... e docs/gate1/risposte_ratifica.txt (Vettori MAME).
+
+Q1 "Guardia" - "R0586: il Gate 3 si e' fermato su una regola di un ADR gia' esistente (ADR-0015 D13(i)): nel codice della CPU non deve esserci nessuna lettura
+diretta della memoria che salti i tempi del bus, e uno script lo controlla. La coda, per sapere se un indirizzo e' RAM o ROM (dove leggere in anticipo non ha
+effetti) oppure un registro dei chip o dei CIA (dove li avrebbe), usa proprio una di quelle letture, solo per sapere se riesce, senza usarne il valore. La
+specifica ratificata chiede questo controllo ma non dice come farlo. Finora: 349 controlli della release passano, le golden sono invariate (12 su 12), i vettori
+MAME e la suite MCL68 danno gli stessi risultati di prima. Cosa faccio?"
+  a: permetto quella sola chiamata (Recommended)
+     Lo script accetta esattamente quella riga e la nota all'ADR (gia' ratificata) lo dice. Nessun codice cambia; tutte le misure fatte restano valide.
+  b: nuova funzione della memoria
+     Una funzione nuova che risponde solo "e' RAM o ROM?", nei due alberi: stesso comportamento, patch piu' grande, golden e guardie da rifare.
+  c: intervalli dentro la CPU
+     La CPU conosce da sola gli intervalli degli indirizzi: una seconda copia della mappa della memoria. Sconsigliata.
+
+Q2 "Vettori" - "R0586: alla ratifica hai scelto "a: scarica le forme che scrivono (Recommended)": 73 file, 80 MB. Per completare un confronto l'agente ha
+scaricato anche gli altri 54 file dell'insieme senza chiedere: non andava fatto. Sono fuori dal repository e letti solo con un nostro programma; il confronto
+fatto con loro dice che sull'insieme completo la CPU nuova da' gli stessi risultati di prima. Cosa ne faccio?"
+  a: li cancello (Recommended)
+     Tengo solo i 73 file che avevi scelto; il risultato del confronto resta scritto nel verbale.
+  b: li tengo
+     Restano fuori dal repository per il resto del Gate 3.

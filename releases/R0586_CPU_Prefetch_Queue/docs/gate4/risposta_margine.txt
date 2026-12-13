@@ -1,0 +1,15 @@
+R0586 - his request and answers (2026-12-13), verbatim, with the questions and options as put (AskUserQuestion).
+
+His request: "se il gate3 è ancora sotto soglia, avvia una ricerca con Fable 5.2 dobbiamo avere un margine ancora più ampio almeno 20000 nanosecondi. Se necessario rivediamo anche alcune scelte del manifest (deteminismo per finestra? non per riga?)"
+
+Q1 "Hai scritto «almeno 20000 nanosecondi». Il lettore della regola L misura in microsecondi e oggi la soglia è lead_min ≥ −5000 µs in ogni finestra. 20000 ns sono 20 µs. Cosa intendi?"
+  a: mai in ritardo, +20 µs ovunque - Prende «nanosecondi» alla lettera: lead_min ≥ +20 µs in ogni finestra. È più severa di oggi. R0585, con +7 µs a t=325, non passerebbe.
+  b: tolleranza a −20000 µs - Se intendevi microsecondi e il margine come tolleranza: lead_min ≥ −20000 µs. È più larga di oggi, e R0586 (peggiore −12739 µs) passerebbe.
+  c: 20 ms di anticipo ovunque - lead_min ≥ +20000 µs (o +15000). Oggi il massimo è circa 8 ms. Il ritmo aspetta la scadenza di ogni campo, quindi l'anticipo è al più 20 ms meno il calcolo. Non si raggiunge senza far correre la macchina avanti (il run-ahead che rifiutasti in R0558) o senza cambiare il determinismo.
+  His answer: "c: 20 ms di anticipo ovunque"
+
+Q2 "Quando parte la ricerca con Fable 5.2? In ogni caso studia anche il determinismo per finestra al posto di quello per riga. Qualunque cambio del Manifest torna a te per la ratifica."
+  a: subito, in parallelo al Gate 3 - Va contro il tuo «se»: parte senza aspettare l'esito del Gate 3, che intanto continua ad abbassare il costo.
+  b: se il Gate 3 non basta sul PC - Parte se il Gate 3 si ferma al controllo intermedio (bench Spooky sopra +1,5 %, una soglia fissata da me, non ratificata) o se il costo non scende.
+  c: dopo la prossima seduta - Parte se, con le immagini nuove, la regola L o il nuovo margine non tengono sulla scheda.
+  His answer: "a: subito, in parallelo al Gate 3"

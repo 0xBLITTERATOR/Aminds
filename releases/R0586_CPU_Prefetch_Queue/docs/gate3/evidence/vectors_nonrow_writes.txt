@@ -1,0 +1,6 @@
+('CHK.json.bin', 'writes', 3) 1326
+('ILLEGAL_LINEA.json.bin', 'writes', 3) 2500
+('ILLEGAL_LINEF.json.bin', 'writes', 3) 2500
+example CHK.json.bin 000 CHK D2, D6 4d82
+example ILLEGAL_LINEA.json.bin 000 ILLEGAL_LINEA aff1
+example ILLEGAL_LINEF.json.bin 000 ILLEGAL_LINEF facb

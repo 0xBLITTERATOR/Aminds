@@ -175,6 +175,10 @@ static void test_nop_publishes_the_table_8_12_cell(void)
     /* Executed a second time from its new pc: the field is rewritten,
      * never accumulated. */
     am_memory_write16(&memory, cpu.pc, AM_CPU_OPCODE_NOP);
+    /* R0586: was no queue reset here, CC-51 - the test rewrites the word at
+     * the pc the prefetch queue already holds (harness contamination, spec
+     * section 8, Gate 2 change 20); the queue is emptied test-side. */
+    cpu.pq_valid = 0u;
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "a second NOP executes");
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
           "a second NOP publishes 4(1/0) again - the field describes ONE execution, it does not "
@@ -578,6 +582,10 @@ static void test_the_rollout_posture_has_ended(void)
      * inverted rather than retargeted: the form that was un-attached
      * longest now publishes its own real figure. */
     am_memory_write16(&memory, cpu.pc, (uint16_t)(AM_CPU_OPCODE_MULU_W_AI_MATCH | 0u));
+    /* R0586: was no queue reset here, CC-51 - the test rewrites the word at
+     * the pc the prefetch queue already holds (harness contamination, spec
+     * section 8, Gate 2 change 20); the queue is emptied test-side. */
+    cpu.pq_valid = 0u;
     cpu.a[0] = 0x00000200u;
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (A0),D0 executes");
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 42u, 2u, 0u),
@@ -657,6 +665,10 @@ static void test_a_failing_memory_access_leaves_the_cpu_untouched(void)
      * no trap - a genuine mid-instruction Memory failure. */
     opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH | (1u << 9) | 0u);
     am_memory_write16(&memory, cpu.pc, opcode);
+    /* R0586: was no queue reset here, CC-51 - the test rewrites the word at
+     * the pc the prefetch queue already holds (harness contamination, spec
+     * section 8, Gate 2 change 20); the queue is emptied test-side. */
+    cpu.pq_valid = 0u;
     cpu.a[0] = 0x00000400u;
     memfault_fail_address(0x00000400u);
     before = cpu;

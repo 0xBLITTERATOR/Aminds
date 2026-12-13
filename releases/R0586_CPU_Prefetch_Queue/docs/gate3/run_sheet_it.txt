@@ -1,0 +1,88 @@
+R0586 - SCHEDA DI SEDUTA (due righe sulla scheda). Ritorno al Gate 3, 2026-12-13, DOPO IL MERGE DI main (R0587 congelata). Immagini costruite a e076419218b0
+(il commit del merge, in un clone pulito; il codice della macchina e' quello di 49afc1d4, la riduzione del costo; da main arriva solo il config.txt con arm_boost=1);
+sha256 in fondo.
+La validazione sulla scheda e' solo tua. Le immagini sono in /home/francesco/aminds-build/r0586-g3/images/out/ (una cartella per kernel, con config.txt e SHA256SUMS; SHA256SUMS in
+cima). Spostate, non cancellate: le immagini della seduta fallita in images/out/2026-12-12_22eb9491_sat/, quelle provvisorie (c00ee116) in
+images/out/2026-12-13_c00ee116_provisional/. NIENTE e' stato copiato in /home/francesco/aminds-target-images: la consegna la fa il coordinatore.
+
+R0587 E' IN main, E R0586 CI E' SOPRA (docs/gate3_record.txt sezione 40)
+  - Non un ribasamento ma un merge di main nel ramo (come gia' al Gate 3, sezione 1): i registri di R0586 citano 17 commit del ramo per id (c00ee116, 49afc1d4, ...),
+    che un ribasamento avrebbe reso introvabili.
+  - Il config.txt di ogni cartella e' quello di main (src/hal/rpi4/config.txt, con arm_boost=1, 1,8 GHz) con SOLO la riga kernel= cambiata, piu' una prima riga di
+    commento in italiano che dice quale avvio e'.
+  - Le immagini F e consegnata hanno GLI STESSI BYTE di quelle provvisorie (cmp identico: 7b46b9dd..., b1b5ad56...): R0587 non cambia nessun byte del kernel.
+  - L'immagine H e' stata RICOSTRUITA: porta dentro l'id del commit; rispetto alla provvisoria differiscono 38 byte, tutti dentro la stringa dell'id (c00ee116... ->
+    e0764192...). La riga 2 si fa con QUESTA.
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0586-f-spooky.img (immagine F, la configurazione consegnata, Spooky Town nel drive, fino alla fine; menu chiuso; config.txt della cartella, con arm_boost=1) | r0586_f_spooky_2.log | Regola L su TUTTE le finestre, letta con --expect-boost: lead_min_us >= -5000 in ogni finestra, throttled 0, ratio 100 ("RULE L (restated) HOLDS"), E il boost attivo ("boost active: median pmu cyc ... >= 8250000000" e "EXPECT-BOOST HOLDS"). Se dice BOOST REFUSED la scheda ha girato a 1,5 GHz: la riga non vale (va ripetuta col config.txt giusto), non e' un fallimento della regola L. Il numero di finestre deve coprire la demo intera (una cattura troncata si riconosce dal conteggio e dall'ultima t). Immagine e suono come al solito. Obbligatoria: la riga di luce e di costo. check_cck_structure.sh legge DIFFERS a SC1 (enter_one_cck 3644 -> 3604 istruzioni) e SAME STRUCTURE a ogni SC2. Se tiene, la base di check_cck_structure.sh si sposta all'immagine F di R0586 al freeze. |
+| kernel8-r0586-h-kq1.img (immagine H con l'hash della scheda, King's Quest I nel drive; QUELLA RICOSTRUITA, id e0764192; stesso config.txt con arm_boost=1; NESSUN input: non toccare tastiera, mouse, joystick; lasciare andare un minuto intero dall'accensione, cosi' i campi superano 1304 con largo margine) | r0586_h_kq1_2.log | Oracolo sulla scheda: tools/board_compare_exit.sh PASS e il lettore read_h_kq1_r0586.py dice PASS su almeno 1304 campi senza input (la scheda fa come il PC nel punto in cui la regola nuova scatta, al campo 869 del caricamento; 1304 = 869 + 50 %). Lo stato dell'attacco della tastiera all'avvio ("key status N") va bene: non e' input. Un tasto premuto o rilasciato, un clic, un movimento rendono la riga INVALID. Questa riga NON legge la regola L ne' il boost (la cattura H non ha le righe di finestra con t=): il boost lo attesta la riga 1, con lo stesso config.txt. |
+
+Come si leggono (comandi; dalla radice del repository, ramo r0586-gate0):
+  riga 1:  python3 -I releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --expect-boost logs/r0586_f_spooky_2.log
+           esce 0 solo se la regola L tiene E il boost e' attivo. Le righe da guardare: "RULE L (restated) HOLDS|DOES NOT HOLD" e "EXPECT-BOOST HOLDS|DOES NOT HOLD",
+           con il motivo ("FAIL: lead_min_us ...", "BOOST REFUSED", "BOOST THROTTLED", "BOOST TRUNCATED").
+  riga 2:  D=/home/francesco/aminds-build/r0586-g3/images/out.build/build-r0586-cmp   (costruita con le immagini a e0764192: refexport_new E refexport_xd con quell'id)
+           REFEXPORT_NEW=$D/refexport_new REFEXPORT_XD=$D/refexport_xd ORACLE=$D/oracle \
+           bash tools/board_compare_exit.sh logs/r0586_h_kq1_2.log <ROM> /home/francesco/Amiga_Floppy/Kq.adf > logs/r0586_h_kq1_2.cmp.out
+           python3 -I -B releases/R0586_CPU_Prefetch_Queue/tests/target/read_h_kq1_r0586.py logs/r0586_h_kq1_2.log logs/r0586_h_kq1_2.cmp.out
+  Il lettore dice PASS, FAIL (l'Oracolo trova una differenza: il campo e' nominato) o INVALID (rifiutata: input presente, meno di 1304 campi, immagine o diskette
+  sbagliati, trasmissione danneggiata, niente riga EXIT, build sporca). Un esito INVALID per trasmissione danneggiata si ripete una sola volta.
+
+Nota sull'input: un mouse o un pad USB lasciati collegati mandano solo il loro stato ("pad status"), e la tastiera il suo attacco ("key status"): non sono input e il
+lettore li accetta; un clic, un movimento, una direzione o un tasto rendono la riga INVALID.
+Nota sul tempo: 1304 campi sono circa 26 s a 50 Hz; la regola scatta al campo 869 (circa 17 s). Il lettore chiede almeno 1304 campi confrontati.
+La riga 2 NON guarda il gioco: guarda che la scheda faccia come il PC dove la regola cambia la macchina (sul PC, King's Quest I con la regola: niente "Software error -
+task held" e il gioco carica; senza la regola: la System Request al campo 880).
+Non sono righe (le decide il PC): RoboCop 3 (la regola toglie il suo errore sul PC), Workbench 1.3 sulla scheda, gli altri titoli della regressione (37 titoli; vedi sotto).
+Guasti che le due righe NON possono mostrare (solo host): l'ordine sbagliato in una forma che King's Quest I non esegue; l'alternativa dell'overlay (M5); lo stato
+sbagliato della coda al reset (T-P7, T-P8); la riga di JSR (WinUAE, T-P5j). Sono coperti dai test host e dai mutanti, non dalla seduta.
+
+COSA E' CAMBIATO DALLA SEDUTA FALLITA (docs/gate3_record.txt sezioni 29-37)
+  La causa del costo: con l'LTO della scheda la lettura della parola d'estensione, scritta "static inline", faceva gonfiare il codice dei gestori e spingeva fuori linea
+  funzioni calde della base (resolve_cycle, timed_byte_read, ...). Il banco host del Gate 3 (senza LTO) non lo vedeva: diceva +2,92 % su Spooky, un banco con le opzioni
+  della scheda diceva +9,4 %. La riduzione, senza cambiare il comportamento: la lettura sempre in linea (la forma delle chiamate della base), un'unica risoluzione
+  dell'indirizzo per parola nei due accessori della coda, meno contabilita' dopo la chiamata del gestore.
+  Costo, base 9ebca7a5 contro l'albero finale (stessi digest in ogni corsa):
+    banco host del Gate 3 (7 corse):              wb13 +0,69 %   spooky +0,23 %   sota +0,60 %   (erano +2,57 / +2,92 / +2,47 %)
+    banco con le opzioni della scheda (LTO):      wb13 +2,23 %   spooky +2,53 %   sota +2,86 %   (l'immagine fallita: spooky +9,4 %)
+    per finestra di 250 campi su Spooky (LTO, 5 giri): da -0,79 % a +4,26 %, mediana +2,54 %; t=10 +2,72 % (era +6,66 %), t=120 +0,76 % (era +9,22 %).
+  Una stima grezza, non una misura: se la perdita sulla scheda scala come il banco LTO (circa il 27 % di prima), a 1,5 GHz t=10 sarebbe circa -1,1 ms e t=120 circa
+  -2,9 ms; a 1,8 GHz la tua seduta di R0587 ha portato la finestra peggiore di R0585 da +7 a +3105 us. Decide solo la seduta.
+  Nessun cambiamento di comportamento, misurato: file di riferimento 12/12 invariati; Oracolo a epsilon = 0 seriale e a core PASS; mutanti tutti uccisi nei due alberi;
+  37 titoli: vedi sotto. Il verify dopo il merge: vedi docs/gate3_record.txt sezione 40.
+
+37 TITOLI (docs/gate3_record.txt sezione 36; docs/gate3/evidence/regression_37_return.txt): tutte le 37 righe di risultato IDENTICHE a quelle del Gate 3 (tolto il tempo):
+  Oracolo PASS a epsilon = 0 su tutti, immagine e suono; solo King's Quest I (3629 righe F diverse dalla base, dal campo 871) e RoboCop 3 (7096, dal campo 1822) cambiano
+  rispetto alla base; gli altri 35 hanno righe F identiche alla base. Anche i contatori della coda sono uguali: la riduzione non ha cambiato nessuna parola eseguita.
+  Il merge di main non tocca il codice della macchina (solo config.txt), quindi non si ripetono.
+
+GUASTI PREVISTI, INIETTATI SUL PC DOPO IL MERGE (docs/gate3_record.txt sezione 40; docs/gate3/evidence/inject_sitting_merge.txt):
+  Tutti distinguibili, uscita 0 al primo giro (sotto il lock, 19 s), con gli strumenti di confronto delle immagini nuove (id e0764192).
+  Riga 1, letta con --expect-boost (nuovo, B0-B4, sulle due catture vere di R0587 salvate nel repository e su loro copie modificate):
+    (a) una cattura a 1,8 GHz: "RULE L (restated) HOLDS", "boost active: median pmu cyc 9002728599 >= 8250000000", "EXPECT-BOOST HOLDS", uscita 0;
+    (b) una cattura a 1,5 GHz: "RULE L (restated) HOLDS" MA "BOOST REFUSED: median pmu cyc 7502326989 < 8250000000", "EXPECT-BOOST DOES NOT HOLD", uscita 1: e' il boost,
+        non la regola L (la riga va rifatta col config.txt giusto);
+    (c) una cattura a 1,8 GHz con una finestra a -5001: "RULE L (restated) DOES NOT HOLD" ("FAIL: lead_min_us -5001 < -5000") e "EXPECT-BOOST HOLDS", uscita 1: e' la
+        regola L, non il boost;
+    una cattura tagliata a meta' riga: "BOOST TRUNCATED", uscita 1, e meno finestre.
+  Riga 1, come prima: una finestra a -5001 non tiene, a -5000 tiene; ratio 99 e throttled nominati; una cattura troncata si riconosce dal numero di finestre; la cattura
+  di un'altra immagine e' rifiutata dall'id (ora quello del merge, e0764192).
+  Riga 2: PASS a esattamente 1304 campi; 1303 INVALID; un tasto premuto, un tasto rilasciato, un clic INVALID; lo stato di attacco della tastiera "key status 1" al campo 0
+  ACCETTATO; "FAIL al campo 869" letto come FAIL con il campo; immagine sbagliata, trasmissione danneggiata, niente EXIT, build sporca INVALID, ciascuno nominato.
+  Le macchine a esattamente il minimo (King's Quest I, nessun input, 1306 campi): la macchina SENZA la regola differisce dalla corretta al campo 869 (una scheda senza
+  la regola darebbe FAIL al campo 869, dentro i 1304); la corretta contro il Riferimento: 0 righe diverse, Oracolo PASS; quella senza la regola: 435 righe F diverse
+  (dal campo 871), Oracolo FAIL.
+  Verify dopo il merge: rc 0 al primo giro, 39.548 PASS (i 39.495 di prima piu' i 53 di R0587), 5.770 s.
+
+sha256 delle immagini (costruite a e076419218b0):
+  kernel8-r0586-f-spooky.img   7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46  (uguale alla provvisoria, cmp identico)
+  kernel8-r0586-h-kq1.img      631c33e17a123828154727876e5440cfc33373e70aaaf9b539700bdf8eb5f1d7  (ricostruita, id e0764192; la provvisoria era 1d4fc58e...)
+  kernel8-r0586-shipped.img    b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  (uguale alla provvisoria, cmp identico; non e' una riga)
+  config.txt: quello di main (arm_boost=1), solo kernel= cambiato e la prima riga di commento:
+    kernel8-r0586-f-spooky/config.txt   33db399805282e35a804fdf0936ae56bfd99f07cbeb3de3c23bdf2e4634ce54f
+    kernel8-r0586-h-kq1/config.txt      608d9e66039d5c9ab89a8cd47de4f3f8ef7df4ba8b9ded4dfab1f28a1419b11a
+    kernel8-r0586-shipped/config.txt    2466df080cfad842d226f46481435135ee164f512a59bf892b9ac6f89b7805c8
+
+NOTA DI CONSEGNA (2026-12-13, il coordinatore): i nomi dei log sono diventati r0586_f_spooky_2.log e r0586_h_kq1_2.log, perche' logs/ contiene gia' r0586_f_spooky.log e r0586_h_kq1.log della seduta del 2026-12-13 e picocom aggiunge in coda a un file esistente. Le cartelle in /home/francesco/aminds-target-images hanno la prima riga di commento di config.txt con i nomi nuovi; il resto di config.txt e i kernel sono identici (cmp) a quelli in /home/francesco/aminds-build/r0586-g3/images/out/.

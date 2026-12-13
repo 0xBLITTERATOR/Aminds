@@ -1,0 +1,202 @@
+cases read: 182500
+D1   JSR.json.bin           address-error case (skipped)                       1159  
+D2   MOVEtoCCR.json.bin     address-error case (skipped)                        996  
+D2   MOVEtoSR.json.bin      address-error case (skipped)                        444  
+W01  ADD.b.json.bin         A held / B held                                    1476  AGREES
+W01  ADD.l.json.bin         A held / B held                                     707  AGREES
+W01  ADD.l.json.bin         address-error case (skipped)                        622  
+W01  ADD.w.json.bin         A held / B held                                     720  AGREES
+W01  ADD.w.json.bin         address-error case (skipped)                        629  
+W02  SUB.b.json.bin         A held / B held                                    1494  AGREES
+W02  SUB.l.json.bin         A held / B held                                     731  AGREES
+W02  SUB.l.json.bin         address-error case (skipped)                        621  
+W02  SUB.w.json.bin         A held / B held                                     687  AGREES
+W02  SUB.w.json.bin         address-error case (skipped)                        626  
+W03  AND.b.json.bin         A held / B held                                    1164  AGREES
+W03  AND.l.json.bin         A held / B held                                     654  AGREES
+W03  AND.l.json.bin         address-error case (skipped)                        512  
+W03  AND.w.json.bin         A held / B held                                     579  AGREES
+W03  AND.w.json.bin         address-error case (skipped)                        557  
+W03  EOR.b.json.bin         A held / B held                                    2092  AGREES
+W03  EOR.l.json.bin         A held / B held                                    1126  AGREES
+W03  EOR.l.json.bin         address-error case (skipped)                        966  
+W03  EOR.w.json.bin         A held / B held                                    1144  AGREES
+W03  EOR.w.json.bin         address-error case (skipped)                        985  
+W03  OR.b.json.bin          A held / B held                                    1217  AGREES
+W03  OR.l.json.bin          A held / B held                                     653  AGREES
+W03  OR.l.json.bin          address-error case (skipped)                        539  
+W03  OR.w.json.bin          A held / B held                                     620  AGREES
+W03  OR.w.json.bin          address-error case (skipped)                        548  
+W04  ADDX.b.json.bin        A held / B held                                    1223  AGREES
+W04  ADDX.w.json.bin        A held / B held                                     421  AGREES
+W04  ADDX.w.json.bin        address-error case (skipped)                        817  
+W04  SUBX.b.json.bin        A held / B held                                    1245  AGREES
+W04  SUBX.w.json.bin        A held / B held                                     444  AGREES
+W04  SUBX.w.json.bin        address-error case (skipped)                        854  
+W05  ADDX.l.json.bin        A held / B between                                  426  AGREES
+W05  ADDX.l.json.bin        address-error case (skipped)                        829  
+W05  SUBX.l.json.bin        A held / B between                                  408  AGREES
+W05  SUBX.l.json.bin        address-error case (skipped)                        827  
+W06  ABCD.json.bin          A held / B held                                    1244  AGREES
+W06  SBCD.json.bin          A held / B held                                    1270  AGREES
+W07  NEG.b.json.bin         A held / B held                                    2107  AGREES
+W07  NEG.l.json.bin         A held / B held                                    1141  AGREES
+W07  NEG.l.json.bin         address-error case (skipped)                        951  
+W07  NEG.w.json.bin         A held / B held                                    1143  AGREES
+W07  NEG.w.json.bin         address-error case (skipped)                        957  
+W07  NEGX.b.json.bin        A held / B held                                    2119  AGREES
+W07  NEGX.l.json.bin        A held / B held                                    1152  AGREES
+W07  NEGX.l.json.bin        address-error case (skipped)                        957  
+W07  NEGX.w.json.bin        A held / B held                                    1144  AGREES
+W07  NEGX.w.json.bin        address-error case (skipped)                        963  
+W07  NOT.b.json.bin         A held / B held                                    2112  AGREES
+W07  NOT.l.json.bin         A held / B held                                    1066  AGREES
+W07  NOT.l.json.bin         address-error case (skipped)                       1029  
+W07  NOT.w.json.bin         A held / B held                                    1120  AGREES
+W07  NOT.w.json.bin         address-error case (skipped)                        991  
+W08  NBCD.json.bin          A held / B held                                    2097  AGREES
+W09  CLR.b.json.bin         A held / B held                                    2099  AGREES
+W09  CLR.l.json.bin         A held / B held                                    1130  AGREES
+W09  CLR.l.json.bin         address-error case (skipped)                        971  
+W09  CLR.w.json.bin         A held / B held                                    1098  AGREES
+W09  CLR.w.json.bin         address-error case (skipped)                       1019  
+W10  Scc.json.bin           A held / B held                                    2096  AGREES
+W11  ASL.w.json.bin         A held / B held                                     331  AGREES
+W11  ASL.w.json.bin         address-error case (skipped)                        279  
+W11  ASR.w.json.bin         A held / B held                                     314  AGREES
+W11  ASR.w.json.bin         address-error case (skipped)                        283  
+W11  LSL.w.json.bin         A held / B held                                     350  AGREES
+W11  LSL.w.json.bin         address-error case (skipped)                        262  
+W11  LSR.w.json.bin         A held / B held                                     337  AGREES
+W11  LSR.w.json.bin         address-error case (skipped)                        288  
+W11  ROL.w.json.bin         A held / B held                                     307  AGREES
+W11  ROL.w.json.bin         address-error case (skipped)                        291  
+W11  ROR.w.json.bin         A held / B held                                     337  AGREES
+W11  ROR.w.json.bin         address-error case (skipped)                        297  
+W11  ROXL.w.json.bin        A held / B held                                     329  AGREES
+W11  ROXL.w.json.bin        address-error case (skipped)                        272  
+W11  ROXR.w.json.bin        A held / B held                                     308  AGREES
+W11  ROXR.w.json.bin        address-error case (skipped)                        276  
+W12  BCHG.json.bin          A held / B held                                    2090  AGREES
+W12  BCLR.json.bin          A held / B held                                    2087  AGREES
+W12  BSET.json.bin          A held / B held                                    2111  AGREES
+W13  MOVEfromSR.json.bin    A held / B held                                    1118  AGREES
+W13  MOVEfromSR.json.bin    address-error case (skipped)                        978  
+W14  TAS.json.bin           A held / B new                                     2108  AGREES
+W15  MOVE.b.json.bin        A held / B new                                     1652  AGREES
+W15  MOVE.l.json.bin        A held / B new                                      575  AGREES
+W15  MOVE.l.json.bin        address-error case (skipped)                       1064  
+W15  MOVE.w.json.bin        A held / B new                                      581  AGREES
+W15  MOVE.w.json.bin        address-error case (skipped)                       1086  
+W16  MOVE.b.json.bin        A held / B held                                     418  AGREES
+W16  MOVE.l.json.bin        A held / B held                                     147  AGREES
+W16  MOVE.l.json.bin        address-error case (skipped)                        253  
+W16  MOVE.w.json.bin        A held / B held                                     162  AGREES
+W16  MOVE.w.json.bin        address-error case (skipped)                        245  
+W17  MOVE.b.json.bin        A new / B new                                        46  AGREES
+W17  MOVE.l.json.bin        A new / B new                                         9  AGREES
+W17  MOVE.l.json.bin        address-error case (skipped)                         24  
+W17  MOVE.w.json.bin        A new / B new                                        11  AGREES
+W17  MOVE.w.json.bin        address-error case (skipped)                         25  
+W18  MOVEM.l.json.bin       A held / B new                                      640  AGREES
+W18  MOVEM.l.json.bin       address-error case (skipped)                        585  
+W18  MOVEM.w.json.bin       A held / B new                                      620  AGREES
+W18  MOVEM.w.json.bin       address-error case (skipped)                        595  
+W19  MOVEP.l.json.bin       A held / B new                                     1236  AGREES
+W19  MOVEP.w.json.bin       A held / B new                                     1243  AGREES
+W20  PEA.json.bin           A held / B held                                    2318  AGREES
+W21  PEA.json.bin           A held / B new                                      182  AGREES
+W22  LINK.json.bin          A held / B new                                     2500  AGREES
+W23  BSR.json.bin           address-error case (skipped)                       1271  
+D1   (flow/SR)              target word 1 read BEFORE the push                 1341
+D2   (flow/SR)              L=2: [A] read 1 time(s), [B] read 1 time(s) -> [A] RE-READ (WinUAE form)   1470
+D2   (flow/SR)              L=4: [A] read 2 time(s), [B] read 1 time(s) -> [A] read inside (both emulators equal for L>2)  12036
+D2   (flow/SR)              L=6: [A] read 2 time(s), [B] read 1 time(s) -> [A] read inside (both emulators equal for L>2)     34
+D2   (flow/SR)              not sequential (exception)                         5020
+W23  (flow/SR)              target word 1 read AFTER the push                  1229
+W24  (flow/SR)              handler word 1 read AFTER the frame writes         2500
+--- none-row cases per file ---
+none ABCD.json.bin            1256
+none ADD.b.json.bin           1024
+none ADD.l.json.bin           1171
+none ADD.w.json.bin           1151
+none ADDX.b.json.bin          1277
+none ADDX.l.json.bin          1245
+none ADDX.w.json.bin          1262
+none AND.b.json.bin           1336
+none AND.l.json.bin           1334
+none AND.w.json.bin           1364
+none ASL.w.json.bin           1890
+none ASR.w.json.bin           1903
+none BCHG.json.bin             410
+none BCLR.json.bin             413
+none BSET.json.bin             389
+none CHK.json.bin             2500
+none CLR.b.json.bin            401
+none CLR.l.json.bin            399
+none CLR.w.json.bin            383
+none EOR.b.json.bin            408
+none EOR.l.json.bin            408
+none EOR.w.json.bin            371
+none ILLEGAL_LINEA.json.bin   2500
+none ILLEGAL_LINEF.json.bin   2500
+none LSL.w.json.bin           1888
+none LSR.w.json.bin           1875
+none MOVE.b.json.bin           384
+none MOVE.l.json.bin           428
+none MOVE.w.json.bin           390
+none MOVEM.l.json.bin         1275
+none MOVEM.w.json.bin         1285
+none MOVEP.l.json.bin         1264
+none MOVEP.w.json.bin         1257
+none MOVEfromSR.json.bin       404
+none NBCD.json.bin             403
+none NEG.b.json.bin            393
+none NEG.l.json.bin            408
+none NEG.w.json.bin            400
+none NEGX.b.json.bin           381
+none NEGX.l.json.bin           391
+none NEGX.w.json.bin           393
+none NOT.b.json.bin            388
+none NOT.l.json.bin            405
+none NOT.w.json.bin            389
+none OR.b.json.bin            1283
+none OR.l.json.bin            1308
+none OR.w.json.bin            1332
+none ROL.w.json.bin           1902
+none ROR.w.json.bin           1866
+none ROXL.w.json.bin          1899
+none ROXR.w.json.bin          1916
+none SBCD.json.bin            1230
+none SUB.b.json.bin           1006
+none SUB.l.json.bin           1148
+none SUB.w.json.bin           1187
+none SUBX.b.json.bin          1255
+none SUBX.l.json.bin          1265
+none SUBX.w.json.bin          1202
+none Scc.json.bin              404
+none TAS.json.bin              392
+--- examples of non-sequential cases ---
+--- per-row totals ---
+('W01', 'AGREES') 2903
+('W02', 'AGREES') 2912
+('W03', 'AGREES') 9249
+('W04', 'AGREES') 3333
+('W05', 'AGREES') 834
+('W06', 'AGREES') 2514
+('W07', 'AGREES') 13104
+('W08', 'AGREES') 2097
+('W09', 'AGREES') 4327
+('W10', 'AGREES') 2096
+('W11', 'AGREES') 2613
+('W12', 'AGREES') 6288
+('W13', 'AGREES') 1118
+('W14', 'AGREES') 2108
+('W15', 'AGREES') 2808
+('W16', 'AGREES') 727
+('W17', 'AGREES') 66
+('W18', 'AGREES') 1260
+('W19', 'AGREES') 2479
+('W20', 'AGREES') 2318
+('W21', 'AGREES') 182
+('W22', 'AGREES') 2500
