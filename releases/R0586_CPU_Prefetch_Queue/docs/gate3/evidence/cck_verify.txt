@@ -1,0 +1,18 @@
+=== R0563 check_cck_structure --verify (REPORT-ONLY, D-A3.8 (A3.3) item 4): tree /home/francesco/aminds-build/r0586-gate0-wt; base 9ebca7a59ddc (sat d4d2844f9e9a776e...) ===
+  [PASS] the compiler is the pinned one: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+  [PASS] the base: the cached ELF and kernel8.img in /home/francesco/aminds-build/r0586-g3/cand/r0563_cck_base are the pinned bytes (ELF a95acd53179822ec..., image d4d2844f9e9a776e...)
+  [info] the candidate (name r0563a3-f, spooky_town_fixed.adf): kernel8.img 1f09bdfca0a0acc835f27b9c5a167bd806f4cb35d670753b775c953ada900a23, ELF 4f9e6ac7c05835f64bdb325a30a9ae6c006fe1116220b6b9abff96698ad4e292
+  [DIFFERS] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3644 -> 3288 instructions, 3600 in changed regions
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [DIFFERS] SC2 bus_den_hand_over.lto_priv.0: STRUCTURE DIFFERS; 228 -> 108 instructions, 189 in changed regions
+  [DIFFERS] SC2 am_memory_read16: STRUCTURE DIFFERS; 144 -> 80 instructions, 129 in changed regions
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 132 instructions, the same masked sequence, all 35 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: 3068 -> 2096 instructions, 2568 in changed regions
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: ABSENT from the candidate ELF

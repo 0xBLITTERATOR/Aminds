@@ -1,4 +1,6 @@
-R0586 Gate 3 record - the 68000's held-word queue (ADR-0035 A1, CC-51). STOPPED AT STEP 2 (the vectors disagree with the ratified JSR row).
+R0586 Gate 3 record - the 68000's held-word queue (ADR-0035 A1, CC-51). GATE 3 DONE AT THE HOST LAYER (2026-12-13; section 28): awaiting the two-row sitting (Gate 4).
+History kept as written: it STOPPED at step 2 (section 3: the vectors disagree with the ratified JSR row; his "a: passo a WinUAE (Recommended)") and again at section 12
+(check_bus_discipline.sh check (1); his "Guardia" and "Vettori" answers, section 14). No freeze is declared here (Gate 5 is a separate step).
 2026-12-12. Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent (rule 13, decided once at Gate 0). Worktree /home/francesco/aminds-build/r0586-gate0-wt,
 branch r0586-gate0. Bare-Metal Target Validation is Francesco's alone: nothing here was sat, nothing was copied to /home/francesco/aminds-target-images.
 
@@ -255,3 +257,65 @@ THE SECOND RESUMPTION (2026-12-12, after his answers to the D13(i) stop, docs/ga
   A SLIP OF MINE, HARMLESS, RECORDED: writing inject_sitting_r0586.sh, a nested here-document closed early, and the shell ran the rest of the text as commands: the
   reader on files that did not exist, echo lines, an `if` whose condition was false; nothing was written, deleted or run against the tree (git status clean after it).
   The script was then written from files in the session's scratchpad.
+
+25. check_cck_structure.sh AND THE IMAGES (steps 9 and 10; evidence/cck_verify.txt, cck_shipped_vs_r0585_F_base.txt, cck_shipped_vs_r0585_shipped.txt, images.txt,
+  images_build.txt):
+  --verify (report-only) against the base 9ebca7a5 (R0585's sat F image, ELF a95acd53..., image d4d2844f...; the pinned compiler, Arm GNU 15.2.Rel1):
+    SC1 enter_one_cck.part.0 DIFFERS, 3644 -> 3288 instructions (3600 in changed regions).
+    SC2: bus_den_hand_over.lto_priv.0 DIFFERS 228 -> 108; am_memory_read16 DIFFERS 144 -> 80; the other eight (enter_one_cck.lto_priv.0, enter_one_cck.constprop.0,
+    am_bus_present, am_bus_settle, am_bus_instruction_boundary, am_bus_deliver_rows, cores_spin, am_memory_write16) SAME.
+    SC3 (info): guest_run_kickstart 3068 -> 2096; am_bus_cpu_cycle same; ks_field absent from the candidate ELF.
+  Strict mode, the shipped image's ELF (02f82242...) against R0585's F ELF and against R0585's shipped ELF: FAIL with the same three verdicts.
+  Reading: the per-colour-clock function changes shape (the inliner re-partitions around the new prefetch-word path), so the sitting's row 1 (Spooky rule L) is MANDATORY,
+  as R0585's was; with the host bench at +2.5..+2.9 % (section 23) it is also the arbiter of the cost on the board. If it holds, the base moves to R0586's F image at the freeze.
+  THE IMAGES (tests/target/build_r0586_images.sh, a clean clone of 22eb94919d2f; R0585's recipes; ALL CHECKS PASS, rc 0; g_machine 5,099,392 unchanged):
+    kernel8-r0586-f-spooky.img  9d656d980785c77e71e06d61bbe42d0fdb7e1a9811b3a4a8b4eca39474fad09b  (F, Spooky Town; ELF ba2f7c89...)
+    kernel8-r0586-h-kq1.img     648c5494d173fccc5c8e69e1fa5e4083f735267813eebf09e02655a42b13793f  (H, board hash, Kq.adf; ELF d84616ee...)
+    kernel8-r0586-shipped.img   d8fb8fb067aa583e44c688aa52513236a0067c75de1befc415ae0863307f9e56  (F, Wb13_1.adf; ELF 02f82242...; not a sitting row)
+  In /home/francesco/aminds-build/r0586-g3/images/out/ (one folder per kernel, config.txt and SHA256SUMS); NOTHING copied to /home/francesco/aminds-target-images.
+
+26. THE 37 TITLES (step 7; tests/host/regress_all_r0586.sh; evidence/regression_37.txt):
+  37/37 Oracle frames PASS and audio PASS at epsilon = 0; F_ref_vs_new = 0 and count_vs_new = 0 on all 37.
+  F_base_vs_new nonzero ONLY on the release's two titles: King's Quest I 3629 lines (first field 871; ext_diff 1 at 869, op_diff 0) and RoboCop 3 7096 lines (first field
+  1822; op_diff 17 from 1819). The other 35: F lines identical to the base, op_diff = ext_diff = dma_held = 0. No F-line change elsewhere: NO STOP.
+  THE ERRORS ARE GONE (frames looked at, scratch only): RoboCop 3 at field 2250, base "Software Failure ... Guru Meditation #0000000B.00C01570" (line F), corrected the Ocean
+  logo, and at field 6000 the language menu; King's Quest I at field 4250, base still on the System Request, corrected the game screen ("Score:0 of 158"). MCL68 already PASS
+  (11.5). vec11 = 0 on both titles in the corrected machine.
+
+27. THE FORESEEN SITTING FAILURES, INJECTED (step 11; tests/target/inject_sitting_r0586.sh; evidence/inject_sitting.txt): exit 0 on the first run, 19.8 s.
+  Row 1 (F, Spooky rule L), R0585's G1-G6 verbatim: G1 the good capture HOLDS (222 windows); G2 -5001 DOES NOT HOLD, -5000 HOLDS; G3 ratio 99 and throttled 0x8 named;
+  G4 a truncated capture distinguishable by its window count and last t; G5/G6 another image's capture REFUSED by build id (G6 shadowed by G5, as in R0585).
+  Row 2 (H, King's Quest I, no input), read by read_h_kq1_r0586.py (FIRST_DIFF_FIELD 869, MIN_FIELDS 1304 = ceil(869 x 1.5); selftest PASS):
+    K1 PASS at exactly 1304 fields; K2 1303 -> INVALID SHORT; K3 a key and K4 a click -> INVALID INPUT; K5 "FAIL at field 869" -> FAIL ORACLE-FAIL, the field named;
+    K6 REFUSED, K7 DAMAGED (repeat once), K8 no EXIT line, K9 a dirty build -> INVALID, each named.
+  THE MACHINES AT EXACTLY THE MINIMUM (Kq.adf, no input, replay 1306 fields so that 1304 + 1 fold partitions are complete):
+    X1 the rule-absent machine (this release, the queue filled, never consumed) differs from the corrected one in board_compare.sh's step-5 quantities FIRST AT FIELD 869
+       = FIRST_DIFF_FIELD: a board without the rule reads FAIL at field 869 inside the minimum (K5's reading). The rule-absent image FAILS at exactly that length.
+    X2 the corrected machine holds 1306 fold partitions; X3 corrected machine vs corrected Reference: 0 F lines differ, Oracle frames PASS (the PASS case at the minimum);
+    X4 the rule-absent machine vs the corrected Reference: 435 F lines differ (first 871), Oracle frames FAIL.
+  WHAT THE TWO ROWS CANNOT SHOW (spec 9 item 5): N1 a wrong row order in a form King's Quest I does not execute; N2 the overlay alternative (M5); N3 a wrong queue state at
+  reset (T-P7, T-P8); N5 JSR's row (T-P5j, M18): host tests and mutants only. N4 the hashed members' cost shows only as a rule-L failure on row 1, never as a picture.
+  RoboCop 3 is not a row: the PC decides it (section 26), and a board sitting would need input (the language choice) that row 2's rule forbids.
+
+28. GATE 3 SUMMARY (host layer; for Gate 4)
+  Mechanism: two held prefetch words in am_cpu_t (pq_pc, pq_w[2], pq_valid; am_cpu_t 100 -> 112 bytes, am_machine_t OFF 1,486,096 -> 1,486,112, CORES+XD 5,099,392
+  unchanged), filled per the ratified order table (specs/order_table.md; JSR as WinUAE after his answer, the SR family as WinUAE), consumed at dispatch (opcode) and at
+  extension word 1; hashed in barrier group 2. No new MASK/MATCH row and no CCR formula (none to reuse or derive: the queue changes WHICH word an existing fetch
+  returns, not the decode or the flags). Fallible operations: the handlers' count is unchanged; the snapshot and tail peeks are untimed, made only where the address
+  is a storage class (pq_peek's status-only am_memory_storage_read16 probe, his "Guardia" answer), and any other class falls back to today's read at consume (spec
+  section 1, T-P3). PC advancement unchanged (pq_pc is compared with pc, never written to it). A7 aliasing: not touched (the queue holds program words only).
+  Savestate (spec section 1, re-read as it asks): grep -rn "savestate\|am_cpu_save\|am_cpu_load" include/aminds/*.h and reference/include/aminds/*.h: no hit in either
+  (grep rc 1, 2026-12-13); nothing serializes am_cpu_t, so the queue is not serialized.
+  Both trees, one text: the twelfth Frozen Reference correction, reference/corrections/R0586_cpu_prefetch_queue.patch (2 files, 692 hunks, sha256 d0f313c0...).
+  Results: tests first and mutants (M0..M18 all killed, both trees); goldens unchanged (12/12); the verify rc 0 (run 3, 39,491 PASS, 0 FAIL, 5,787 s); the Oracle at
+  epsilon = 0 serial 21/21 and cores 21/21; the 37 titles PASS with only KQ1 and RoboCop 3 changed and both errors gone; vectors: the order table agrees on every row but JSR
+  (resolved by his answer), am68k_vectors byte-identical to the base (80.28 %, a no-regression check only); host bench +2.57 / +2.92 / +2.47 % (under +3 %, thin);
+  check_cck_structure SC1 DIFFERS, SC2 two DIFFERS; images built; the injection PASS.
+  Sitting (Francesco's alone): row 1 kernel8-r0586-f-spooky, rule L over the capture's windows (73 as the recent sittings); row 2 kernel8-r0586-h-kq1, no input, at least
+  1304 compared fields (a full minute advised). Run sheet: docs/gate3/run_sheet_it.txt.
+  RULES BROKEN IN THIS GATE (all recorded where they happened):
+    - the 54 non-writing vector files fetched outside his Q7 answer (14.1); he answered "a: li cancello (Recommended)"; deleted by the coordinator; nothing more fetched;
+    - a nested here-document of mine closed early and its text ran as commands (24); nothing written, deleted or run against the tree.
+  Not rule breaks, recorded for completeness: a tracked .pyc (R0574's read_s3b) modified by test runs, restored twice with git checkout by literal path; the superseded
+  scratch builds (count-, absent-; kq1 frames) deleted by literal path after looking.
+  Bare-Metal Target Validation was not attempted. No freeze is declared.
