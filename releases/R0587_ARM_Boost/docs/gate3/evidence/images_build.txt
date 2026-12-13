@@ -1,0 +1,17 @@
+=== R0587 build_r0587_images.sh from 57c7f40db57b (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] build-r0587-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0585-f; disk=spooky_town_fixed.adf; disk-menu=on
+  [PASS] build-r0587-f-spooky: tools/check_rpi4_boot_image.sh (44 PASS)
+  [PASS] build-r0587-f-spooky: the kernel is sha256 d4d2844f...0b9d and cmp-IDENTICAL to kernel8-r0585-f-spooky.img (1164044 bytes)
+  [PASS] build-r0587-shipped: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0585-f; disk=Wb13_1.adf; disk-menu=on
+  [PASS] build-r0587-shipped: tools/check_rpi4_boot_image.sh (44 PASS)
+  [PASS] build-r0587-shipped: the kernel is sha256 685a583b...c1a2 and cmp-IDENTICAL to kernel8-r0585-shipped.img (1164028 bytes)
+  [PASS] kernel8-r0587-shipped/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0587-shipped.img), plus the first comment line; exactly one arm_boost=1
+  [PASS] SHA256SUMS (relative paths): sha256sum -c OK
+--- SHA256SUMS
+685a583b4cf20f88f2666074e8e9144038b4c0b9f9edbb2f0cda68ded26bc1a2  kernel8-r0587-shipped/kernel8-r0587-shipped.img
+f1e30de23c1505c630fa75cb6d0368ccfedd802ef6330086e70a43bed2204316  kernel8-r0587-shipped/config.txt
+R0587 IMAGES: ALL CHECKS PASS
+
+real	0m26,576s
+user	0m56,043s
+sys	0m4,069s

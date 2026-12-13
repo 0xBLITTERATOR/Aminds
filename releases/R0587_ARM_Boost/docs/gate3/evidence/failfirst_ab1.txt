@@ -1,0 +1,8 @@
+=== R0587 check_config_r0587 --failfirst: the BASE's config.txt (main fed1f654) ===
+  [FAIL] A1: the full-line anchor ^arm_boost=1$ exactly once, and no other line beginning with arm_boost (0, 0)
+  [PASS] A2: force_turbo=1 exactly once (the R-PO lock)
+  [PASS] A3: no arm_boost=0, arm_freq*, over_voltage*, initial_turbo, core_freq, gpu_freq, and no [section] filter line (none)
+  [FAIL] A4: the comment block above the line (0 lines) names R0587, ADR-0049 A1, the pin and the five paths; its quoted strings are the five vendor sentences and his two answers (missing ['R0587', 'ADR-0049', 'Amendment A1', 'raspberrypi/documentation, commit 20d5b6f5', 'common.adoc:45,49,51', 'overclocking.adoc:9', 'overclocking.adoc:60']; unknown none; absent vendor ['This option applies only to la', 'Some Raspberry Pi devices have', 'To disable, set `arm_boost=0`.', 'The overclock bit sets when `f', 'Forces turbo mode frequencies '])
+  [FAIL] A5: arm_boost=1 is after force_turbo=1 and before hdmi_group=1
+  [FAIL] A6: the only differences from the base are the header sentence and the added block (removed 0, added 0), every option line of the base present unchanged (10)
+check_config_r0587 --failfirst: A1, A4, A5 and A6 FAIL on the base, as the spec says: PASS
