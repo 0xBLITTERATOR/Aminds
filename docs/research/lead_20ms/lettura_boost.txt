@@ -8,7 +8,7 @@ No FATAL/WARNING/panic line. Last status line: dsk_overflows 0, dsk_underruns 0,
 
 RULE L (rule_l_reader.py): HOLDS, 77/77, 0 late fields; full table evidence/rule_l_boost.txt.
 Against R0585's sat capture (r0585_f_spooky.log, the same image bytes without the line), over the 77 common windows:
-  lead_min higher in 77 of 77; median +2,401 us (demo t<=370: 74 windows, median +2,428, from +1,972 to +3,098).
+  lead_min higher in 77 of 77; median +2,401 us (demo t<=370: 74 windows, median +2,425 [2026-12-13 fresh check: first written +2,428, the upper middle value. Fixed, not worked around], from +1,972 to +3,098).
   Worst window: t=325, R0585 +7 -> boost +3,105 us (the boost run's minimum). t=350 +82 -> +3,179; t=120 +710 -> +3,692; t=10 +809 -> +3,739.
   Idle (t>370, 3 windows): median +7,998 -> +9,693.
   The research's upper bound was "up to about +3.3 ms in the worst windows": observed +2.9..+3.1 ms there.

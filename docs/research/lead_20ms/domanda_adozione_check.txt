@@ -1,0 +1,80 @@
+FRESH CHECK of docs/research/lead_20ms/domanda_adozione.txt (worktree research-lead-20ms-wt), 2026-12-13.
+Checker modified nothing but this file. All figures recomputed from the captures (tr -d '\0', own parser) and rule_l_reader.py.
+
+1. FIGURES IN Q2 - recomputed
+  capture r0585_f_spooky_boost.log sha256 7fc125b2...3f09 = the value lettura_boost.txt records. 77 windows t=5..385. Banner IMAGE r0585-f,
+  disk spooky_town_fixed.adf. No FATAL/WARNING/panic line. Last line: dsk_overflows 0, dsk_underruns 0, fmis 0, hfail 0, usb err 0 lost 0,
+  uart_rx_overruns 0.
+  - "pmu cyc circa 9,0e9 a finestra" / "1,8 GHz": boost 8,962,846,143 .. 9,009,278,730 (all 77); R0585 sat 7,473,620,313 .. 7,507,148,319
+    (n=181). 9.0e9 / 5 s = 1.8 GHz. CORRECT.
+  - "throttled 0": 0x00000000 on all 77 (and on all 181 of R0585). ratio 100 everywhere. CORRECT.
+  - "temperatura massima 48,7 C": max temp_mC 48,650 at t=345 (48.65 -> 48.7). CORRECT. (Min 34,525 at t=5.)
+  - "Regola L 77/77": rule_l_reader.py on the boost capture: 77 windows, 0 fail, 0 late fields, "RULE L (restated) HOLDS";
+    on r0585_f_spooky.log: 181/181 HOLDS. CORRECT; evidence/rule_l_boost.txt matches the reader's output.
+  - "margine piu alto in tutte le 77 finestre": 77 common windows, lead_min higher in 77/77. CORRECT.
+  - "mediana +2,4 ms": median delta over the 77 = +2,401 us. CORRECT. (Delta range +1,695 .. +3,098; the +1,695 is an idle window.)
+  - "la finestra peggiore passa da +7 a +3105 us": worst window is t=325 in both captures, 7 -> 3,105. CORRECT.
+  - lettura_boost.txt's other figures: t=350 82->3179, t=120 710->3692, t=10 809->3739, idle median 7,998 -> 9,693: all CORRECT.
+    One trivial nit (not in the question): "demo t<=370 median +2,428" - 74 windows, the two middle values are 2,422 and 2,428, so the
+    median is +2,425 (2,428 is the upper middle). Range +1,972..+3,098 correct.
+  - "R0586 (t=120 a -12739 us)": r0586-gate0-wt/.../docs/gate4/reading.txt line 16: "t=120 lead_min_us -12739 (81 late fields)". CORRECT.
+  - "Da solo non avrebbe salvato R0586": holds as an inference (lettura marks it [inference]; the question states it as fact). Adding
+    the boost's measured per-window gain to R0586's failed run: t=120 -12,739 + 2,982 = -9,757 (still below -5,000: FAIL); but
+    t=10 -6,354 + 2,930 = -3,424 (would PASS). So "alone it would not have saved R0586" is right, because of t=120 only. Caveat for
+    honesty: the additive model is a lower bound for R0586 - its own extra cost would also run 1.2x faster - so the real gain on R0586's
+    worst window is unmeasured and could be larger than +3 ms; it would still need about +7.7 ms at t=120.
+
+2. PREMISES
+  - Release numbering: CLAUDE.md item 1 names R0586 as the latest opened ("Gate 3 running on Opus"); branches go up to r0586-gate0 (local
+    and origin); no R0587+ appears in any branch's .md/.txt or in releases/ (main: up to R0585; r0586-gate0: R0586). Gaps in the sequence
+    (R0423, R0547, R0560) are old. "R0587, numero da confermare in Gate 0" is FAIR.
+  - main:src/hal/rpi4/config.txt (main at fd5339a3): no arm_boost, arm_freq or over_voltage line; force_turbo=1 at line 43. CORRECT.
+  - The boost folder's image is R0585's sat F image (seduta_boost.txt: config differs by comment, kernel= and arm_boost=1 only). Not
+    re-hashed by me on the card folder; banner agrees.
+
+3. WHAT THE QUESTION OMITS THAT HE NEEDS (in order of weight)
+  (a) OPTION a LOWERS R0586's BAR. The question says R0586 "fa la sua seduta con il boost" and "la riduzione del costo serve comunque",
+      but not that the boost's margin would then be spent, in part, on the queue's cost: R0586 as failed needs about +7.7 ms at t=120 at
+      1.5 GHz, about +4.8 ms (or less) at 1.8 GHz, and its t=10 failure would vanish by itself. A rule L PASS on a boosted sitting would
+      not mean R0586 passes at 1.5 GHz. That is the real choice between a and b (b keeps R0586 judged on today's machine and the +3 ms
+      intact as reserve); it should be said in one line in option a (and b).
+  (b) BOARD-REVISION DEPENDENCE. findings.txt D1 quotes the Raspberry Pi doc: "applies only to later Raspberry Pi 4B revisions, which
+      include two-phase power delivery". On an earlier Pi 4B the firmware ignores the line silently and the machine runs at 1.5 GHz. If
+      releases from R0586 on pass rule L only thanks to the boost, the shipped config would not hold the margin on every Pi 4. The
+      question says only "funziona sulla tua Rev. 1.5". The project's own earlier record also listed a higher ARM clock as costing
+      "reproducibility and thermals" and as his to open (research/Platform_Output_Cost/lever_comparison.md:160-163) - Reproducibility is
+      §7.3's fifth priority. Worth one clause.
+  (c) THERMALS: the figure has no comparison. Same image without the line: max 40.4 C over 905 s (r0585_f_spooky.log; the research cites
+      up to 42.8 C over three captures). With the boost: 48.7 C after only 385 s (peak at t=345, still climbing through the demo, 44.8 C in
+      the idle tail). So about +6..8 C, one short run, ambient unknown, steady state not shown. config.txt's own comment puts the concern at
+      ~85 C (fan). Still far from it, but the question should give the 40 C baseline and say "una sola corsa di 6 minuti".
+  (d) SUPPORTED OR NOT (findings.txt quotes only the "later revisions" and "1.5 -> 1.8 GHz" lines; it does not say whether it is a
+      supported setting). I fetched the same doc page (raspberrypi.com/documentation/computers/config_txt.html) today: "By default,
+      Raspberry Pi OS includes a line in /boot/firmware/config.txt that enables this setting on supported devices." It sits in the
+      overclocking-options table ("Increases arm_freq to the highest supported frequency for the board-type and firmware"), but the entry
+      itself does not call it overclocking. The doc's permanent "overclock bit" sets "when force_turbo is set to 1 and any of the
+      over_voltage_* options are set to a value of more than 0" - our config has force_turbo=1 but no over_voltage line, and arm_boost adds
+      none, so by the doc's text the bit is not set. These two facts (Raspberry Pi OS's own default; no overclock bit) are the most useful
+      reassurance for a non-developer owner and are missing; they belong in findings.txt too (the research did not quote them).
+  (e) Minor, for the release, not the question: future board comparisons "against the base's sat capture" (and the noise check, median
+      -4 us between R0584/R0585) assume the same clock; after option a, the 1.5 GHz captures stop being the baseline (the boost capture,
+      77 windows, would be the new one). Cycle-denominated figures in the records (B = 96,450 cycles a line = 64.3 us only at 1.5 GHz) go
+      stale; rule L itself is in microseconds and unaffected. check_cck_structure.sh is a static ELF-structure check and is NOT clock-
+      dependent (findings.txt D1's "tied to 1.5 GHz" overstates it for that tool).
+  (f) Optional, informative: with the boost no demo window is under +2,000 us (minimum +3,105), i.e. the boosted machine meets the
+      example cost target "+2 ms in every window" his Q1 "a" mentioned (R0585 at 1.5 GHz misses it in 10 of 74). He chose no cost target,
+      so this is information only.
+
+4. IS THE RECOMMENDATION FAIR?
+  Recommending adoption is defensible: measured, free, no latency, no throttling, rule L held, the vendor's own OS turns it on. Recommending
+  a (before R0586) over b is the weaker part as written: the question frames a/b as a scheduling choice, when a also decides that R0586
+  is measured on a faster machine and may spend part of the new margin. With (a) above stated in the options, recommending a remains
+  reasonable (the shipped machine would be boosted anyway, and R0586 should be judged on the machine it will ship on); without it, the
+  recommendation hides its main cost. Not misleading in figures; incomplete in consequences.
+
+5. SUGGESTED MINIMAL FIXES
+  - Q2 text: "temperatura massima 48,7 C (senza boost 40,4 C; una corsa di 6 minuti)"; add "Raspberry Pi OS lo attiva di serie sulle schede
+    che lo supportano; non imposta il bit di overclock"; add "sulle Pi 4B piu vecchie la riga e ignorata".
+  - Option a: add "R0586 verrebbe giudicata con il boost: parte dei +3 ms andrebbe a coprire il costo della coda (a t=120 servirebbero
+    circa 4,8 ms di recupero invece di 7,7)". Option b: "R0586 deve passare la regola L a 1,5 GHz; i +3 ms restano di riserva".
+  - Soften "Da solo non avrebbe salvato" to "Da solo, secondo la stima, non avrebbe salvato" (t=10 sarebbe passata, t=120 no).

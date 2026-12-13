@@ -1,0 +1,20 @@
+LEAD-20MS - question after the boost sitting (2026-12-13). Draft, to be fresh-checked.
+
+Q1 (Occhio): "Prova arm_boost: immagine e suono erano normali come sempre?"
+  a: Sì, normali
+  b: No, ho notato qualcosa - (scrivi cosa in "Other")
+Q2 (Adozione): "Il boost funziona sulla tua Rev. 1.5: CPU a 1,8 GHz (pmu cyc circa 9,0e9 a finestra), throttled 0, temperatura massima 48,7 °C. Regola L 77/77, margine più alto in tutte le 77 finestre: mediana +2,4 ms; la finestra peggiore passa da +7 a +3105 µs. Da solo non avrebbe salvato R0586 (t=120 a −12739 µs): la riduzione del costo serve comunque. Lo metto nella configurazione consegnata?"
+  a: Sì, piccola release prima di R0586 (Recommended) - Una riga in src/hal/rpi4/config.txt, release a sé (R0587, numero da confermare in Gate 0), Gate su Sonnet; entra in main prima di R0586, che poi si riallinea e fa la sua seduta con il boost. Seduta: Spooky regola L con l'immagine consegnata nuova.
+  b: Sì, ma dopo R0586 - R0586 fa la sua seduta senza boost, come oggi; il boost arriva dopo.
+  c: No - La configurazione consegnata resta a 1,5 GHz.
+
+His reply before the question was put (verbatim, to my chat message that held both questions in prose): "si". Not interpreted; Q1 and Q2
+put formally.
+CORREZIONI DOPO IL CONTROLLO (domanda_adozione_check.txt), applicate nella versione posta:
+- "Da solo non avrebbe salvato R0586" marcato come stima (t=120 circa -9757 µs, t=10 circa -3424 µs).
+- Detto in a e b: con a, R0586 si giudica sulla macchina con boost e una parte dei ~3 ms la consuma la coda (a t=120 servirebbero circa
+  4,8 ms di recupero invece di 7,7, e t=10 passerebbe da solo); con b, R0586 deve recuperare tutto senza boost.
+- Aggiunto: la documentazione Raspberry Pi dice che Raspberry Pi OS attiva arm_boost di default sulle schede che lo supportano; il bit
+  permanente di overclock si accende solo con force_turbo=1 piu' over_voltage > 0, e noi non abbiamo over_voltage. Le schede piu' vecchie
+  ignorano la riga e restano a 1,5 GHz.
+- Temperatura: 48,7 °C dopo 385 s contro 40,4 °C in 905 s senza boost, una sola corsa breve.
