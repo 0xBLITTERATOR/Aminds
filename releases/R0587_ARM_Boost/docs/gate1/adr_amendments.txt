@@ -1,14 +1,15 @@
 R0587 GATE 1 - THE ADR PLACEMENT AND THE AMENDMENT TEXT (A1 of ADR-0049), PROPOSED. 2026-12-13. Sonnet 5.5.
-Status: PROPOSED, for his ratification (docs/gate1/ratification_questions.txt Q1). NOT PLACED: nothing is in docs/adr/ yet. After ratification, at Gate 3, the text below is placed as
+Status: PROPOSED (revision 2, 2026-12-13, Gate 2's findings applied), for his ratification (docs/gate1/ratification_questions.txt Q1). NOT PLACED: nothing is in docs/adr/ yet. After ratification, at Gate 3, the text below is placed as
 "Amendment A1" at the end of docs/adr/0049-display-16bpp-rgb565.md, and D7 gets the annotation "[Amended by ADR-0049 A1 (R0587), RATIFIED <date> (<his words>); placed <date>.]"
-(frozen text is only annotated, never rewritten).
+(frozen text is only annotated, never rewritten). ADR-0078 D7.2 / R-FLIP-DECL ALSO gets a one-line annotation at the same time (the twenty-sixth layer of the declared-text chain is a "fire" of it; R0583
+annotated it likewise at docs/adr/0078:290), although R0587 touches no C file of src/hal/rpi4 (Gate 2 finding 10b).
 
 WHICH ADR GOVERNS config.txt AND THE CLOCK [read]. No ADR governs config.txt as a whole: its lines were added release by release, each under its own comment (R0123, R0436/ADR-0044 D4, R-PO,
 R0510-A, R0554/ADR-0058 A4, R0581/ADR-0058 A6.D7). force_turbo=1 (R-PO) has no ADR of its own: the Platform Output cost research found it (research/Platform_Output_Cost/findings.md). The ONE decision
 that names the ARM clock as a lever is ADR-0049 D7, "section 4.5.1 fallbacks: recorded, NOT opened": "arm_freq above 1.5 GHz (buys margin at the cost of reproducibility, section 30.11, and of
 thermals)", "They live in the live register with Francesco as owner and 'A + B measured and still short' as the trigger", and Consequences: "The section 4.5.1 ladder (D7) is legible and owned, opened by
 nobody until A + B are measured and short." ADR-0049 has no amendment yet [read: grep shows no Amendment heading]. arm_boost is the same lever (the ARM's clock above the 1.5 GHz of force_turbo) in
-the vendor's supported form; his decision of 2026-12-13 is the opening of that rung. So the placement is: an AMENDMENT (A1) to ADR-0049, annotating D7. Reasons: Smallest Correct Change; the
+the vendor's supported form; his decision of 2026-12-13 is the opening of that rung (A1.2 says it in a sentence). So the placement is: an AMENDMENT (A1) to ADR-0049, annotating D7. Reasons: Smallest Correct Change; the
 decision, its owner and its cost list already live there; a new ADR would repeat D7's context. The alternative (a new ADR-0095, "the host clock") would be the right form if the ARM clock were to carry
 more decisions (arm_freq, over_voltage, thermal policy); today it carries one line. Q1 puts both to him.
 
@@ -17,21 +18,27 @@ ADR-0049 AMENDMENT A1 (R0587) - the section 4.5.1 ladder's clock rung is opened 
 =====================================================================================================================================================
 Status: PROPOSED. D7 of this ADR recorded "arm_freq above 1.5 GHz" among the section 4.5.1 levers, none opened. No other amendment is on the file.
 
-A1.1 Context. The R0586 sitting (2026-12-12) failed rule L at 1.5 GHz; the research lead-20ms (2026-12-13, docs/research/lead_20ms/, branch research-lead-20ms) found config.txt carries no boost line and measured it:
+A1.1 Context (facts only). The R0586 sitting (2026-12-12) failed rule L at 1.5 GHz; the research lead-20ms (2026-12-13, docs/research/lead_20ms/, branch research-lead-20ms) found config.txt carries no boost line and measured it:
 his Pi 4B Rev. 1.5 with arm_boost=1, the same kernel bytes as R0585's sat F image, Spooky Town: pmu cyc 8,962,846,143-9,009,278,730 a 5 s window (7,473,620,313-7,507,148,319 without), throttled 0x00000000
-in all 77 windows, temperature 34.5-48.7 C (40.4 C maximum in 905 s without), rule L 77/77, lead_min_us higher in 77 of 77 windows (median +2,401 us; worst window t=325 from +7 to +3,105 us), picture and
+in all 77 windows, temperature 34.5-48.7 C after 385 s and still climbing at t=345 (no boost, the same image: 40.4 C maximum in 905 s, up to 42.8 C over three earlier captures), rule L 77/77, lead_min_us higher in 77 of 77 windows (median +2,401 us; worst window t=325 from +7 to +3,105 us), picture and
 sound "a: Sì, normali" [measured; his words]. The documentation (Raspberry Pi config.txt page) describes arm_boost as the boost clock 1.5 -> 1.8 GHz for later Raspberry Pi 4B revisions and all Pi 400, enabled
-by Raspberry Pi OS by default on supported devices, with the overclock bit set only when force_turbo=1 and an over_voltage_* option > 0 [quoted in docs/gate0_research.txt section 2].
+by Raspberry Pi OS by default on supported devices, with the overclock bit set only when force_turbo=1 and an over_voltage_* option > 0 [documentation, summarised: the page's bytes were not verified,
+docs/gate0_research.txt section 2 and its note N1; these are paraphrases, not quotations].
 
-A1.2 Decision. src/hal/rpi4/config.txt carries arm_boost=1 after force_turbo=1 (specs/spec.md AB-1). Nothing else of D7 is opened: arm_freq, over_voltage*, a faster board and the other levers stay recorded and
+A1.2 Decision. It was HIS DECISION of 2026-12-13, on the evidence of the R0586 sitting and the lead research, that opened this rung; D7's own trigger ("A + B measured and still short") is NOT what opened it
+(A and B were not the cause), and the lever opened is arm_boost, which D7 does not name (D7 names arm_freq above 1.5 GHz). src/hal/rpi4/config.txt carries arm_boost=1 after force_turbo=1 (specs/spec.md AB-1). Nothing else of D7 is opened: arm_freq, over_voltage*, a faster board and the other levers stay recorded and
 unopened. The reading under section 4.5.1: real-time execution is Historical Fidelity; the boost gives the machine more margin to keep the colour clock's pace; it does not change Amiga time, which is the generic
 timer's (Manifest 17.2).
 
-A1.3 What it costs, and who bears it (D7's own list). (a) Thermals: +6..8 C on one 6-minute run; 85 C is the file's own concern line; a longer run is not on record (R-ARM-BOOST-THERM, a register note).
+A1.3 What it costs, and who bears it (D7's own list). (a) Thermals: 48.7 C after 385 s with boost, still climbing at t=345, against 40.4 C in 905 s without for the same image (up to 42.8 C over three earlier captures): +5.9 to +8.3 C; 85 C is
+the file's own concern line; a longer run or a warm room is not on record (R-ARM-BOOST-THERM, a register note).
 (b) Reproducibility (section 30.11): the artifact is not determined by the image and config alone: a board that does not honour the line runs at 1.5 GHz. Rule L (microseconds) and the Oracle (epsilon = 0) do not
-depend on the clock; a margin does. Declared as R-ARM-BOOST-REV (specs AB-6.2). (c) Records: cycle counts and conversions at 1.5 GHz are history; R-BOOST-CYC.
+depend on the clock; a margin does. Declared as R-ARM-BOOST-REV (specs AB-6.2). (c) Records: cycle counts and conversions at 1.5 GHz are history (the PMU counters' wrap period 1.33 s -> 1.11 s, still about 65 times the polling gap of ADR-0072; ADR-0072/0058/0086 figures); R-BOOST-CYC.
+(d) The count-timed PWM waits (pwm_delay, pwm_space, 301 iterations of a 6-instruction loop) shorten by 1.2: at least 4.5 times the 74 ns required on a pessimistic bound, about 14 times realistically
+[inferred, docs/gate0_research.txt note N3].
 A1.4 What it does not change: the machine, the Reference, the Oracle, rule L's threshold; the support of boards that ignore the line.
-A1.5 Tests: specs/spec.md section 4 (T-AB1..T-AB4).
+A1.5 Tests: specs/spec.md section 4 (T-AB1..T-AB4); the refused-boost reader flag (T-AB4) is invoked by R0586's Gate 4.
 A1.6 Rollback: delete the line or arm_boost=0.
+A1.6b Not covered by the evidence (Q3): the shipped Workbench 1.3 image at 1.8 GHz, USB devices in use, a session longer than 385 s, the delivered file on a card.
 A1.7 Register: R-ARM-BOOST-REV (open; owner Francesco; trigger: a board result at 1.5 GHz that fails a rule L the boosted board passes, or his Pi 4B of an earlier revision), R-ARM-BOOST-THERM (open; trigger:
 throttled != 0 or temp_mC above 70,000 on any capture), R-BOOST-CYC (open; trigger: a record that converts PMU cycles to time after R0587).

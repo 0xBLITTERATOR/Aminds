@@ -1,0 +1,31 @@
+R0587 GATE 2 - FINDINGS APPLIED. 2026-12-13. Model in force: SONNET 5.5 (claude-sonnet-5-5); the commit trailer says "Claude Opus 5.5" because the brief prescribed it, not because that model ran.
+Review: docs/gate2/review.txt (PASS WITH CHANGES). Nothing was implemented, built or run; documents only. One curl was made (finding 11), see below.
+Files: RD = R0587_ARM_Boost.md; SP = specs/spec.md (now revision 2); G0 = docs/gate0_research.txt (Gate 0 text untouched; note block N1-N8 appended, dated); AM = docs/gate1/adr_amendments.txt;
+RR = docs/gate1/register_row.txt; Q = docs/gate1/ratification_questions.txt (revision 2).
+
+1  Two more readers (mutate_smp_bar.sh R0536, mutate_default_flip.sh R0543): SP AB-3.1 (both named, "AMENDED BY NAME" dated note where they live, R0586 adds its own); SP T-AB2 (unmutated copy of both
+   runners run); RD "What reads config.txt", Scope, Dependencies; G0 N4; Q4.
+2  AB-3.2 shape decided: the reverse-apply shape (step 0: R0587's patch pinned by sha256, strict, zero fuzz, then C1-C6 UNCHANGED vs f6cf921e; C4 and C5 both fail today); new-base rejected; delivered-form
+   handling (strip first line, restore kernel=) stated; three new selftest mutants: SP AB-3.2; RD Scope; G0 N4; Q4.
+3  Question numbering: the sitting is Q3, the specification Q4: SP header + section 5 heading + "Q3 option (a)/(b)"; G0 N5 (annotation, no rewrite); RD already said Q3.
+4  Question check still owed: Q header says so; the check is to be run on Q revision 2 (after 3, 5, 8 changed it), not before; Q2 now carries both temperature figures (40.4 C in 905 s no boost, the same image;
+   up to 42.8 C over three earlier captures; boost 48.7 C after 385 s, still climbing at t=345; +5.9..+8.3 C): Q, AM A1.3a, RR R-ARM-BOOST-THERM, G0 N5. Not asked of him yet.
+5  Q3's non-coverage: the shipped Workbench 1.3 image at 1.8 GHz, USB devices in use, a long session (385 s, one run, still rising), the delivered file on a card: Q3 (and "not even under option a");
+   (a) kept as recommendation with its reason; (b) kept as the literal reading; option (a) compares the DELIVERED folder's config.txt and SHA256SUMS (SP AB-5.1); the record says a rule L on the shipped image
+   at 1.8 GHz is not on record (SP AB-5.1, RD Dependencies, RR R-ARM-BOOST-REV, AM A1.6b, G0 N6).
+6  Inventory: PMU wrap 1.33 s -> 1.11 s (0.80 s at 3-issue), polling gap 17 ms, margin about 65 / 47 times; ADR-0072 :184, :291, :317; the pacing-outcome argument and its one exception; the am_engine_profile.h and
+   frozen reference/ copy: no action: G0 N2; RR R-BOOST-CYC; AM A1.3c; SP AB-2.3, AB-2.5, AB-6.2; RD "What depends".
+7  pwm_delay margin: the calculation (602 cycles = 334 ns = 4.5x pessimistic; about 1,800 cycles = 1.0 us = about 14x realistic), marked [inferred], with its method and the ELF used: G0 N3; AM A1.3d; RD.
+8  T-AB1: full-line anchor ^arm_boost=1$ (A1), no [section] line (A3), over_voltage* covering _delta/_min, A4 without double-quoted vendor text, fail-first lists A1, A4, A5, A6, FOURTEEN mutants (adds wrong value,
+   trailing space/CR, leading space, [section] filter, a second over_voltage*): SP section 4; Q4 ("quattordici mutanti").
+9  Refused-boost check: a reader flag --expect-boost (pmu cyc median under 8.5e9, throttled != 0, truncated capture; selftest with three injected captures 7.5e9 / 0x20000 / truncated; threshold the midpoint of
+   7.47-7.51e9 and 8.96-9.01e9), selftest in R0587's own tests/host/, R0586's Gate 4 invokes it (its spec amended at its rebase): SP T-AB4, AB-5.1, AB-7; RD Specifications and Dependencies; G0 N7; Q4.
+10 (a) AM A1.2 states his decision, not D7's trigger, opened this rung, and that the lever (arm_boost) is not the one D7 names; (b) ADR-0078 D7.2 / R-FLIP-DECL IS annotated (one line, as R0583, at Gate 3, with A1):
+   AM header, SP AB-3.1, RD ADR table. Placement (Q1 a) unchanged; Q1 now says it in his words.
+11 Vendor quotations: NOT verified. One curl of https://www.raspberrypi.com/documentation/computers/config_txt.html (to /home/francesco/aminds-build/tmp/r0587page/config_txt.html, read with python3 -I,
+   never executed) returned 5,253 bytes, a "Just a moment..." bot-challenge page; none of the five sentences matched. So quotation marks are DROPPED: SP AB-1.2's comment paraphrases with "[documentation, summarised]";
+   A4 forbids a double-quoted vendor sentence; RD Gate 0 bullet, AM A1.1, G0 N1, Q2 ("riassunta, non citata alla lettera"). force_turbo entry and warranty text remain unread [not verified].
+12 Smallest Correct Change holds: no change needed.
+13 "Blind" claim: RD Model section says Gate 2 was not blind and why its value was met; G0 N8.
+Not done, on purpose: no code, tests, builds, verify, emulator; the question check by a fresh agent; a second Gate 2 read (the review says none needed unless finding 2's shape or 9's flag changed the spec's size;
+both are specified here at the size the review proposed).

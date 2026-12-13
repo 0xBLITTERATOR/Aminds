@@ -157,3 +157,42 @@ quoted in the research]) rebases onto R0587 after R0587 lands (rule 4: serial in
 None expected, decided once here (rule 13): the release changes one configuration line of the host platform; it adds no architecture, no CPU state, no mechanism, and the Frozen Reference is not
 touched (no patch, no twelfth/thirteenth correction). Sonnet for every Gate. The gate-* subagents are not invoked. Gate 2 on Sonnet (main session), blind to this record's conclusions, is his option
 a's text ("Gate su Sonnet").
+
+=====================================================================================================================================================
+FIXED, NOT WORKED AROUND - 2026-12-13, after the Gate 2 read (docs/gate2/review.txt; every item is in docs/gate2/applied.txt). The text above is left as written; it was wrong or incomplete here:
+=====================================================================================================================================================
+N1 (section 2, the quotations; Gate 2 finding 11). The quotations above are what a SUMMARISING fetch returned; they were never diffed against the page. A verification attempt on 2026-12-13 (one
+   curl of https://www.raspberrypi.com/documentation/computers/config_txt.html to /home/francesco/aminds-build/tmp/r0587page/config_txt.html, read with python3 -I) returned 5,253 bytes titled
+   "Just a moment..." - a bot-challenge page, none of the five sentences present [measured]. So the sentences are NOT verified by exact match. The release's file comment therefore carries NO quotation
+   marks; it paraphrases and marks "[documentation, summarised]" (spec AB-1.2). The force_turbo entry and the page's warranty text remain unread [not verified]. If a later gate obtains the raw page,
+   the sentences may be checked then; nothing in the release depends on it.
+N2 (section 3.1, the inventory; finding 6). Missing from the list above:
+   (a) src/hal/rpi4/am_pmu_rpi4.h:19-25: the 32-bit event counters' wrap period "about 1.33 s at IPC 2.16 and 1.5 GHz". At 1.8 GHz: 2^32 / (2.16 x 1.8e9) = 1.105 s (0.795 s at a 3-issue ceiling,
+       2^32 / (3 x 1.8e9)). The polling gap is at most about 17 ms (ADR-0072 :317): margin 1.105 / 0.017 = about 65 times (0.795 / 0.017 = about 47 times at the ceiling) [computed]. No hazard; a
+       clock-dependent bound, now in R-BOOST-CYC.
+   (b) ADR-0072 :317, :184 and :291 carry 1.5 GHz conversions (Gate 0 named ADR-0058 :1549, :1799 and ADR-0086 :172, :565-566, not ADR-0072) [read by Gate 2]. History; R-BOOST-CYC.
+   (c) The pacing-outcome argument was not made above: the governor holds Amiga time to CNTFRQ, so a faster core only adds idle in the steady state; the run exercised it. The one exception is the
+       point of the release: a core that was LATE before (R0586's case) now behaves as an on-time one.
+   (d) include/aminds/am_engine_profile.h:55 and its reference/ copy: reference/ is frozen and annotated only. No action.
+   Nothing else was found by Gate 2's grep over src, include, tools, tests and CMakeLists.txt for arm_freq, force_turbo, 1.5 GHz, 1500000000 and delay/spin loops. FW_PERIOD_US
+   (smp_flip_worker_main.c:65) is the 50 Hz period, not a clock.
+N3 (section 3.3, the pwm_delay margin; finding 7). Above, "a few hundred ns" is the source comment's figure and "no per-iteration cycle count is on record". Gate 2's computation [inferred; method: objdump of an
+   existing ELF of another build, /home/francesco/aminds-build/r0578-dev-f/aminds_rpi4_boot.elf, which carries the same two source files, not R0587's build]: the loop is "ldr w0,[sp,#8]; add; str; ldr;
+   cmp w0,#0x12b; b.ls", 6 instructions, 301 iterations, the counter in memory (volatile). Lower bound: a 6-instruction loop with a taken branch cannot retire in fewer than 2 cycles on a 3-wide core, so
+   >= 602 cycles = 334 ns at 1.8 GHz = 4.5 times the 74 ns (2 PWM cycles at 27 MHz) required. Realistic [inferred; the store-forward latency is Gate 2's figure, not read from a TRM]: the loop-carried
+   dependence goes through store-to-load forwarding, about 5-6 cycles an iteration, so about 1,800 cycles = 1.0 us at 1.8 GHz (1.2 us at 1.5 GHz), about 14 times the requirement. The source comment's
+   "a few hundred ns" understates the delay. Margin more than four-fold even on the pessimistic bound. Both callers (pwm_delay, pwm_space) are the same loop. No source edit.
+N4 (section 3.4, the readers of config.txt; findings 1 and 2). Missing above: the mutation runners' copy lists, releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh (list ends at :128 with
+   "releases/R0583_NEON_Paths/tests/host/declared") and releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh (same list, ends :139): each layer since R0574 was added to both with a dated
+   note; without R0587's directory the unmutated copy fails B12 and the runner stops. Also: check_config_r0581.sh fails on BOTH C4 (the header sentence must name R0581) and C5, not only C5 as the run
+   above showed. Its amendment shape is decided in spec AB-3.2: step 0 reverse-applies R0587's pinned patch, then C1-C6 unchanged.
+N5 (section 5.2, question numbering; finding 3). "Gate 1, Q4" for the sitting is wrong: the sitting is Q3 (Q4 is the specification). Section 5.2's "it goes to him as a question (Gate 1, Q4)" reads Q3.
+   Also: Q2's "40.4 C in 905 s without boost" is that one run; the research's own check (domanda_adozione_check.txt:47-48) records up to 42.8 C over three earlier captures and that the boost's 48.7 C
+   was still climbing at t=345 (so +5.9 to +8.3 C). Both figures are now in Q2.
+N6 (section 5.2, what the run does not cover; finding 5). Incomplete above: (i) the shipped image (Workbench 1.3 diskette, a different workload and boot path) has never run at 1.8 GHz; (ii) whether any
+   pad, keyboard or mouse was in use is not on record ("usb err 0 lost 0" only), so "USB (timer-based) is unaffected" rests on the code reading; (iii) one run of 385 s, one ambient, temperature still
+   rising at t=345; (iv) the delivered FILE from R0587's commit has not been on a card. All four are in Q3.
+N7 (section 5.3, the refused-boost check; finding 9). Above the check is applied "to the capture". It must reach R0586, whose sitting is the one place a refused boost would bite: it is a reader flag
+   (--expect-boost) that R0586's Gate 4 invokes (spec T-AB4).
+N8 (section 6, "blind"; finding 13). Gate 2 was NOT blind to this record's conclusions (the brief had the reviewer read it). The value of the clause was met by the independent re-derivations in findings
+   1, 2, 6 and 7. The Release Document's Model section says so.
