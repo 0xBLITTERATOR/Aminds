@@ -1,0 +1,14 @@
+LEAD-20MS - his answers after the boost sitting (2026-12-13), verbatim, with the questions and options as put (AskUserQuestion).
+
+Q1 "Prova arm_boost: immagine e suono erano normali come sempre?"
+  a: Sì, normali - Niente di diverso dal solito.
+  b: No, ho notato qualcosa - Scrivi cosa hai notato in "Other".
+  His answer: "a: Sì, normali"
+
+Q2 "Il boost funziona sulla tua Rev. 1.5: CPU a 1,8 GHz, throttled 0. Regola L 77/77, margine più alto in tutte le 77 finestre (mediana +2,4 ms), la finestra peggiore passa da +7 a +3105 µs. Temperatura massima 48,7 °C dopo 385 s, contro 40,4 °C in 905 s senza boost (una sola corsa breve). Secondo la documentazione Raspberry Pi, Raspberry Pi OS attiva arm_boost di default sulle schede che lo supportano; il bit permanente di overclock si accende solo con over_voltage, che noi non abbiamo. Le schede più vecchie ignorano la riga e restano a 1,5 GHz. Stima: da solo non avrebbe salvato R0586 (t=120 circa −9757 µs invece di −12739). Lo metto nella configurazione consegnata?"
+  a: Sì, release prima di R0586 (Recommended) - Una riga in src/hal/rpi4/config.txt, in una release a sé (R0587, numero da confermare al Gate 0), Gate su Sonnet. Entra in main prima di R0586. R0586 viene poi giudicata sulla macchina con boost: parte dei ~3 ms la consuma la coda. A t=120 servirebbero circa 4,8 ms di recupero invece di 7,7, e t=10 passerebbe da solo. Seduta: Spooky regola L con l'immagine consegnata nuova.
+  b: Sì, ma dopo R0586 - R0586 deve recuperare tutto senza boost (circa 7,7 ms a t=120) e fa la sua seduta a 1,5 GHz come oggi. Il boost arriva dopo.
+  c: No - La configurazione consegnata resta a 1,5 GHz.
+  His answer: "a: Sì, release prima di R0586 (Recommended)"
+
+Consequence: release R0587 (arm_boost=1 in the shipped config.txt) opens at Gate 0 on Sonnet and lands in main before R0586.
