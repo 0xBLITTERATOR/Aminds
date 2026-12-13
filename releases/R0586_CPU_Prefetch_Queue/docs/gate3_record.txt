@@ -411,3 +411,37 @@ fields, the reader INVALID on the keyboard attach status. The brief: measure fir
   line 14), replayed on the rule-absent machine and the corrected machine of THIS tree (section 30's code), 1306 fields: 3510 events applied in both, none skipped;
   the folds first differ at FIELD 869 (absent ...a5b3983d, new ...6354b9d1; frame, serial, barriers equal); F lines first at 871. The first difference does not move:
   FIRST_DIFF_FIELD 869 and MIN_FIELDS 1304 stand.
+
+32. THE CHECKPOINT (brief step 3) - STOPPED BEFORE THE IMAGES (2026-12-13; evidence/bench_host_return.txt, bench_lto_return.txt, return_checks.txt)
+  32.1 THE TWO INSTRUMENTS ON THIS TREE (49afc1d4), against the base 9ebca7a5, digests equal in every run:
+         bench_host_r0586.sh (section 23's instrument, -O3 without LTO, 7 runs):   wb13 +0.69 %   spooky +0.23 %   sota +0.60 %   (were +2.57 / +2.92 / +2.47 %)
+         the LTO bench (29.1 (b), the board's flags, host gcc, 7 pairs):           wb13 +2.23 %   spooky +2.53 % (6000 fields; ratio of medians +2.49 %)   sota +2.86 %
+         (the candidate as sat, the LTO bench: spooky +9.28 % / +9.43 %; the cut is about 73 % of the cost on the board-shaped instrument, 92 % on section 23's)
+  32.2 THE BOARD COMPILER'S SHAPE (check_cck_structure.sh --verify, report-only, against R0585's base; return_checks.txt): SC1 enter_one_cck.part.0 3644 -> 3604
+       instructions, 318 in changed regions (the sat candidate: 3644 -> 3288, 3600 changed); every SC2 SAME STRUCTURE, among them am_memory_read16 (144) and
+       bus_den_hand_over (228), which the sat candidate had changed (144 -> 80, 228 -> 108). The board ELF's call shape is the base's (am_memory_read16 1062 -> 1060
+       calls, resolve_cycle 0 calls in both, timed_byte_read 11 -> 7, am_bus_cpu_cycle 38 -> 33, derive_ipl/resolve_dbcc/resolve_scc inline in both; the one change
+       of shape: path_word_read out of line with 6 call sites). Finding 1's mechanism is undone on the board's own compiler. The verify still reads DIFFERS at SC1,
+       as it did at Gate 3: a Spooky Town rule-L row stays in the sitting plan (D-A3.8 (A3.3) item 4).
+  32.3 NO BEHAVIOUR CHANGE, MEASURED (return_checks.txt): goldens_r0586_check.sh R0586 GOLDENS UNCHANGED: PASS (13 [PASS] lines, the same lines as
+       evidence/goldens.txt, rc 0); the Oracle at epsilon = 0, serial: R0586 ORACLE: PASS, 21 PASS, 0 FAIL, its PASS/END lines identical to section 19's; cores
+       (ORACLE_MACHINE=refexport_cores): R0586 ORACLE: PASS, 21 PASS, 0 FAIL, identical to section 22's. With 30.5 (the release's ctest entries, the twins, the pins,
+       CS7, the mutants all killed in both trees) and 31 (the replay: first difference still at field 869).
+  32.4 THE DECISION: STOP. The brief's checkpoint reads "if the host bench on Spooky is still above +1.5 % over base, STOP before building images". Taken literally,
+       section 23's bench reads +0.23 % and the release would continue. But section 29 showed that bench blind to the inlining reshuffle that carried most of the
+       sat image's cost (+2.92 % there against +9.4 % on the board's flags), and the board-shaped instrument still reads +2.5 % on Spooky, above +1.5 %. Building
+       images on the reading of the instrument just shown to mislead would be working around the checkpoint, so the release stops here and the two figures go to
+       Francesco. NOT done, by that decision: the verify, the 37 titles, the images, the injections, the run sheet. The first two were run at Gate 3 on the same
+       behaviour (sections 21 and 26); the Oracle and the goldens above are the equivalence on this tree.
+       A CRUDE ESTIMATE, NOT A MEASUREMENT (no board, no PMU here): if the board's loss scales with the board-shaped bench (2.5 / 9.4, about 27 %), the sat windows
+       would read about t=10 -1.1 ms and t=120 -2.9 ms against the -5000 us limit; Gate 4's lateness integrates over consecutive late fields (29.5), so the scaling
+       need not be linear. Only a sitting decides it. Nor does any cut here reach his later margin (docs/gate4/risposta_margine.txt: lead_min >= +20000 us, "c"),
+       which today's base does not reach either (its best window is about +8 ms); that is the Fable research's question, not this Gate's.
+  32.5 WHAT IS LEFT IN THE COST, FROM THE ABLATIONS (29.3, 30.3): the extra probe and value reads per peek (1.04 per instruction; now one resolution per word on the
+       even storage path), the dispatch and tail bookkeeping (about 1-2 points before (b)/(c)), and placement noise of about +-1 point. Tried after V10 with no gain:
+       V11 (pq_peek always_inline), V12 (pq_peek flatten, +1.76 / +2.09 % WORSE against WT, dropped). Further cuts would change the queue's representation or the
+       spec's peek (one probe, one read), which is a Gate 1 matter, not this Gate's smallest change.
+  32.6 RULE BROKEN THIS RETURN, RECORDED: one `rm -rf` with a variable in its path (rm -rf $G/bench2/cand/include, a scratch directory the same command's mkdir had
+       created moments earlier; nothing else was in it and nothing else was deleted, verified by listing). Also: a disassembly written for a moment into the cached
+       base directory r0586-g3/cand/r0563_cck_base (moved out at once by literal path; the pinned ELF and image there untouched, their bytes re-read
+       afterwards: a95acd53179822ec..., d4d2844f9e9a776e...).
