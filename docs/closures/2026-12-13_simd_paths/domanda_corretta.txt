@@ -1,0 +1,9 @@
+LE DOMANDE COME POSTE (2026-12-13), dopo domanda_check.txt. Correzioni applicate a domanda_draft.txt:
+- Oracolo sulla scheda su State of the Art: l'ultimo e' R0563 (2026-11-21, 6.121 campi, circa meta' della demo), non solo R0542.
+- R-COLL-BOARD: "non piu' necessaria" (R0555 ha mostrato che D_1 non supera il limite B in nessuna finestra), non "ha avuto risposta".
+- F-9: risolto il falso DIFFERS; il punto cieco del controllo (non vede i chiamanti dei kernel) resta e passa a State of the Art.
+- Regola L: "provata solo con il boost" (il codice ridotto di R0586 non e' stato provato a 1,5 GHz).
+- Scopo della milestone: il percorso planare-pixel e tavolozza, esempio della Roadmap, e' rimasto in C; R-CORES-INSTR e R-CORES-NOLTO non risultano lette a R0583.
+- Dipendenze dette all'inizio delle domande 2-4; ogni opzione con il suo effetto; "capacita' non misurata sulla macchina di oggi".
+- Le sue parole citate con "(Recommended)".
+Il testo esatto posto e' nel record della risposta (risposte.txt).

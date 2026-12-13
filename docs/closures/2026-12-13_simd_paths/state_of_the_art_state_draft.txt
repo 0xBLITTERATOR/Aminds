@@ -1,0 +1,80 @@
+DRAFT of STATE_OF_THE_ART_MILESTONE_STATE.md (2026-12-13). NOT at the repository root: it becomes that file only at the application, after his answer to domanda_draft.txt.
+Markdown headings are kept so the text can be copied as it is; this draft is .txt because the session writes no .md. Figures trace to proposta.txt (sections cited there).
+Text between <angle brackets> is filled in at the application.
+
+# STATE OF THE ART MILESTONE - Persistent State
+
+**Read this file first.** It is the resumption point for the active milestone. It is not normative: where this file and the Manifest, the Roadmap or an ADR disagree, **they win** (Manifest 11.1), and this file is the one to fix.
+
+**OPENED <date of his approval> at Gate 0**, the last milestone of Roadmap v2.4 section 9B, when Francesco closed SIMD Paths (R0552-R0587, with the NEON release R0583). His words, as received: <his answer to the closure question and to the opening question, verbatim>.
+
+**The predecessor.** `SIMD_PATHS_MILESTONE_STATE.md` is closed history. Its closure (docs/closures/2026-12-13_simd_paths/proposta.txt, applied as he decided) placed the rows below: 8 were already closed, 3 were closed (R-BUS-LAZY, R-COLL-BOARD, finding F-9), 13 went to the games block, 202 came here.
+
+**How this file is kept** (his decision of 2026-11-25): it holds only the current state and is updated in place when the state changes; dated notes are written in the release records, never here.
+
+**Where it stands (<date>).**
+- **What ships.** `kernel8-r0586-shipped.img` (from 2026-12-13: R0585's machine with R0587's `arm_boost=1` in `config.txt` plus the 68000's two held words, ADR-0035 A1, CC-51; sha256 `b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1`; no Pico image). It passes rule L on Spooky Town only on a board that runs at 1.8 GHz (R-ARM-BOOST-REV; R0586's first sitting at 1.5 GHz failed). Rollback order: `kernel8-r0587-shipped`, `kernel8-r0585-shipped`, `kernel8-r0584-shipped`, `kernel8-r0583-shipped`, then the earlier ones named in SIMD_PATHS_MILESTONE_STATE.md.
+- **The Frozen Reference** has been corrected twelve times; the latest tag is `frozen-reference-r0586`. `check_cck_structure.sh`'s base is R0586's F Spooky image (`r0586-f`, ELF `52b9b2a4...`).
+- **The governing texts** are Manifest v2.2 and Roadmap v2.4 (section 9B *State of the Art*, unchanged by the opening; section 14 Completion Criteria).
+- **After the Roadmap (his decision, 2026-12-06):** "Ok fermiamoci alla Amiga 500": no AGA, A1200 or other machine is proposed after State of the Art. Work on the A500 stays in scope. The A500+ (ECS) and a Pi 5 port are not covered: ask him.
+- **What is open here.** Nothing is open yet: R0588 (this milestone's Gate 0) is proposed, not opened. The games research (research-games-campaign; research-games-next) runs in parallel by his "3" and is Roadmap section 6 research.
+
+## What to read, and in what order
+1. `Aminds_Development_Manifest_v2.2.md` (4.4 scanline determinism, 7.3 priority order, 17.2-17.3 the line's processes, 17.8 the Perceptual Oracle, 24.2 the acceptance set) and `Aminds_Strategic_Roadmap_v2.4.md` section 9B *State of the Art* and section 14.
+2. This file, then `SIMD_PATHS_MILESTONE_STATE.md` (closed history: the ledger of R0552-R0587, the rows' full texts, `docs/history/simd_paths_state_until_2026-11-26.md`) and `COMPONENTS_ON_CORES_MILESTONE_STATE.md` (its closure audit: the Oracle on the board, the speedup as a floor, the unpaced capacity left to this milestone).
+3. `docs/adr/0079-cores-allocation-and-schedule-contract.md` (A-Q3 (c), the unpaced harness) and `docs/adr/0083-cores-acceptance-reading.md` (D1.8: the unpaced capacity is this milestone's, no bar; D2: the board Oracle and its first-minute limit).
+4. `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` and `docs/guides/GATE0_RESEARCH_PROTOCOL.md`.
+
+## The objective, from the Roadmap
+*"The acceptance milestone. State of the Art runs on the board fluidly - paced, `ratio` never below 100, with a stated bound on fields dropped or late - and correctly - the Oracle passes on the board's own hash stream. And the answer to the question v2.0 exists for: the machine's capacity above real time, unpaced, for the acceptance set."* (Roadmap v2.4 section 9B.)
+
+## The acceptance: three clauses
+- **F, fluid.** State of the Art on the board, paced: `ratio` never below 100, with a stated bound on fields dropped or late (the bound is Francesco's number; B1 rule L's -5,000 us window, B2 strict none, B3 a count; decided at Gate 0).
+- **C, correct.** The Oracle passes on the board's own hash stream (epsilon = 0 against the Frozen Reference), State of the Art included, on the machine in force at the acceptance sitting; the coverage (first minute or whole run, about 12,770 fields) is a Gate 0 decision.
+- **K, capacity.** The machine's capacity above real time, unpaced, measured on the board in board units for State of the Art, Capricorn One and Workbench 1.3, and recorded. No bar (ADR-0083 D1.8) unless he sets one.
+
+## What exists, and what is missing (proposta.txt section 3.2-3.3)
+- F: `ratio=100` after t=30 on the three titles at R0543 (2026-10-15) and R0555 (2026-11-14); State of the Art clean at R0557 (2026-11-14). Missing: a reading on today's machine, the bound, the reading of the first 30 s.
+- C: the host Oracle at epsilon = 0 on the set at every release; the board Oracle on State of the Art 3,141-3,168 fields (R0542, about a quarter of the run); other titles since. Missing: State of the Art on today's machine and the coverage decision.
+- K: nothing measures it; no unpaced harness exists; Components on Cores read a floor (Capricorn One heavy phase, 1.044) and no figure for State of the Art and Workbench 1.3.
+
+## Standing constraints that bind every release here
+- The Reference is changed only by base plus patch (ADR-0023 A1); a games correction that touches it is the thirteenth, and moves the baseline the acceptance sitting reads (M5).
+- Architecture before implementation: an unpaced harness is a HAL mechanism and a new ADR, a blind Gate 2 and his ratification before code (Manifest 6.3). It never enters the shipped image.
+- Scanline determinism (4.4): the Oracle at epsilon = 0, two runs identical at every barrier.
+- Bare-Metal Target Validation is Francesco's alone: every board step here stops and hands off.
+- Real time on the board is Historical Fidelity: rule L on Spooky Town (every 5 s window `lead_min_us >= -5000`, `ratio=100`, `throttled=0`, his ear) holds at every release.
+- Model policy: Sonnet by default; escalation decided once at Gate 0; each release records its deviations.
+
+## Gate 0 (R0588), proposed
+Items: (1) the board reading of State of the Art on the shipped image (his one sitting, no code); (2) the reading rules for F and C with him, and the bound with B1-B3 filled from that reading; (3) the board Oracle's coverage; (4) the unpaced harness design (what is unpaced, the unit, the clock 1.8 GHz, one arm or two, the Reference board image that no longer builds, R-REF-IMG-SIZE); (5) the releases that follow and the model each needs.
+
+## Release ledger
+| release | scope | state |
+|---|---|---|
+| **R0588** | State of the Art, Gate 0 | proposed; not opened |
+
+## Register - the rows this milestone owns or carries
+Placed by the closure of SIMD Paths, applied <date> as he decided (<his answer>). Owner and trigger are unchanged; an owner that names a closed milestone is read as this milestone, as on 2026-12-03.
+
+| | rows |
+|---|---|
+| Re-homed from SIMD Paths | **202** (196 register rows + 6 findings of R0583: F-4, F-5, F-6, F-7, F-8, F-10) |
+| of which carried by SIMD Paths from Components on Cores, Independent Components, SMP Substrate | 16 + 18 + 2 + 23 + 2 + 26 = 87 |
+| of which Francesco's, Platform Output, performance (F block) | 41 |
+| of which from Disk Menu | 11 |
+| of which from Native USB Input | 44 |
+| of which from External Drives | 13 |
+| The games block (kept together) | **13** + the head R-DM-GAMES (closed for the survey titles) |
+| Closed at the closure | 3 (R-BUS-LAZY, R-COLL-BOARD, F-9), and 8 already closed |
+
+(87 + 41 + 11 + 44 + 13 = 196; plus the six findings = 202.)
+
+### The games block - the R-DM-GAMES family (13 rows)
+R-AUD-DATPEND (Impossible Mission II), R-CIA-CORNER-00, R-CIA-CORNER-11, R-CIA-NODE014B-PATTERN, R-DM-MTR-PREV (R0584); R-COP-SKIP-MOVEONLY, CC-50 (R0585, Rainbow Islands); CC-51, R-PQ-DISAGREE, R-PQ-DMA, R-AE-PREFETCH (R0586, the 68000 prefetch queue); R-TURRICAN-DSKBLK (R0565); R-DM-WPROT. Each new correction is an ordinary release under this block, with the same gates, and does not count toward the acceptance (if he answers Option 1 of proposta.txt section 3.6). The head R-DM-GAMES keeps his question "whether further video games need a milestone of their own".
+
+### The other re-homed rows
+The rows are listed with their texts in `SIMD_PATHS_MILESTONE_STATE.md` (closed), in the blocks A, B, C, D, the ADR-0079/0080/0081/0082/0084 blocks, F, "Re-homed from Disk Menu", "from Native USB Input", "from External Drives"; the application copies each byte-equal into this file under a heading "Re-homed from SIMD Paths at its closure (<date>)" with the note "owner and trigger unchanged", and a tool's verify checks them against base 4a5a15e7. Rows tagged [cap] or [oracle] in proposta.txt section 2.4 are the ones the acceptance reads first.
+
+## Rows closed or re-homed since the opening, for the record
+(empty at the opening; the closure of SIMD Paths is recorded above.)
