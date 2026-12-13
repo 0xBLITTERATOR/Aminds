@@ -1,0 +1,50 @@
+BOZZA DELLA DOMANDA "chiusura di SIMD Paths e apertura di State of the Art" (2026-12-13), da far ricontrollare a una sessione nuova prima di mostrarla (regola delle domande con cifre).
+Le cifre sono di proposta.txt (stessa cartella); ogni cifra rimanda alla sezione indicata in fondo. Sono 4 domande, ciascuna si capisce da sola.
+Nessuna delle quattro parte senza la tua risposta; la risposta "3" di oggi ha autorizzato solo la preparazione (docs/closures/2026-12-13_dopo_r0586/risposta.txt).
+
+---
+
+Domanda 1 - "Chiusura" - Chiudo la milestone SIMD Paths?
+
+I percorsi NEON della Roadmap sono in R0583 (due kernel, la fase degli sprite di Denise e il mix e filtro di Paula; l'Oracolo a epsilon = 0 su quattro titoli, versioni NEON e scalare). Il guadagno dei kernel non e' stato misurato, per tua scelta ("a: un avvio, guadagno non misurato"). Dopo R0586 e R0587 la regola L su Spooky Town regge solo con arm_boost=1 (la prima seduta di R0586 a 1,5 GHz fallì; con il boost 76 finestre su 76). Il resto del periodo (R0561, R0581, R0582, da R0584 a R0587) sono release di prestazioni e di giochi passate sotto il suo registro. La ricerca "dove altro paga la SIMD" e' chiusa senza release (tua "e"). Nulla dello scopo proprio della milestone e' aperto.
+
+a: chiudi (Recommended) -> SIMD Paths diventa storia chiusa; i due limiti (guadagno non misurato, regola L che dipende da arm_boost=1) restano scritti nel registro.
+b: non chiudere ancora -> resta aperta; mi dici tu cosa manca.
+
+---
+
+Domanda 2 - "Righe" - Confermi cosa fare delle righe di registro ancora aperte?
+
+Le righe aperte sono 218: 211 nelle tabelle del registro e 7 rilievi di R0583 (da F-4 a F-10). Propongo:
+- 3 chiuse con la prova: R-BUS-LAZY (i due candidati sono fatti: R0559 e R0561), R-COLL-BOARD (la domanda che poneva ha avuto risposta con R0555), F-9 (risolto di fatto dallo spostamento della base);
+- 13 tenute insieme come "correzioni dei giochi" (Impossible Mission II, gli angoli della CIA, il Copper di Rainbow Islands, il prefetch del 68000, Turrican, la protezione da scrittura);
+- 202 passate al registro di State of the Art, con proprietario e innesco invariati, come il 2026-12-03.
+Altre 8 erano gia' chiuse. Dodici righe sembrano vecchie ma non le ho verificate sul codice: le lascio aperte e le trovi segnate [cand] in proposta.txt; non le chiudo senza di te. Non ho controllato le righe che stanno solo negli ADR e nei documenti di release.
+
+a: tutte come proposto (Recommended) -> 3 chiuse, 13 insieme per i giochi, 202 a State of the Art.
+b: ne cambio alcune -> mi dici tu quali; le altre restano come proposto.
+c: nessuna chiusa -> passano tutte: 13 per i giochi e 205 a State of the Art.
+
+---
+
+Domanda 3 - "State of the Art" - Apro la milestone State of the Art?
+
+E' la milestone di accettazione della Roadmap: State of the Art fluido sulla scheda (ratio mai sotto 100, con un limite dichiarato ai campi persi o in ritardo), corretto (l'Oracolo sulla scheda) e quanta capacita' resta sopra il tempo reale, a macchina senza governatore, per State of the Art, Capricorn One e Workbench 1.3. Oggi: il ratio 100 su State of the Art l'ho letto per l'ultima volta il 2026-11-14 (R0557), prima delle ultime correzioni; l'Oracolo sulla scheda su State of the Art solo con R0542 (3.141-3.168 campi, circa un quarto della demo); la capacita' non e' misurata da nessuna parte. Il primo passo sarebbe R0588, il Gate 0: una ricerca, con una tua seduta sulla scheda e nessun codice. Il limite ai campi persi o in ritardo e' un numero tuo, ma non serve per aprire: lo propongo al Gate 0 con tre opzioni e i numeri letti sulla scheda. Questa domanda vale solo se rispondi "chiudi" alla domanda 1.
+
+a: apri State of the Art con R0588 (Recommended) -> il Gate 0 parte subito; ti porto ogni passo per approvazione.
+b: apri, ma R0588 parte dopo la ricerca sui giochi -> la milestone e' aperta, il Gate 0 aspetta.
+c: non aprire ancora -> la Roadmap resta senza milestone aperta.
+
+---
+
+Domanda 4 - "Giochi" - Dopo la chiusura, dove vivono le correzioni dei giochi?
+
+Le correzioni dei giochi (R0565, R0584, R0585, R0586) sono state release normali sotto il registro di SIMD Paths, per tua scelta ("come R0565"). Chiusa SIMD Paths, l'unica milestone aperta sarebbe State of the Art. Una correzione dei giochi puo' muovere la macchina, quindi la seduta finale di State of the Art va presa sull'immagine che c'e' in quel momento, o ripetuta dopo una correzione. La riga R-DM-GAMES ti lascia la scelta se i giochi abbiano una milestone propria.
+
+a: nel registro di State of the Art, come blocco "giochi", release piccole come finora (Recommended) -> nessuna revisione della Roadmap; non contano per l'accettazione.
+b: una milestone dei giochi -> serve una Roadmap v2.5 e una frase di ambito (la Roadmap oggi non elenca lavoro sui giochi); la scrivo per tua approvazione.
+c: ferme le correzioni finche' State of the Art non e' chiusa -> la macchina non si muove sotto la seduta di accettazione.
+
+---
+
+Fonti delle cifre (proposta.txt): 218 = 211 + 7, 3 / 13 / 202, 8 gia' chiuse, i 12 [cand], 205 = 218 - 13: sezione 2.2 e 2.4; R0583 (due kernel, guadagno non misurato, 54 PASS), R0586 (76 su 76 con il boost, prima seduta fallita) e R0587: sezione 1.2 (C1, C2, C4, C6); R0557 e R0542 (ultima lettura di State of the Art, 3.141-3.168 campi, circa un quarto: 12.770 campi in tutto): sezione 3.2; R0588 e il limite al Gate 0: sezioni 3.4 e 3.5; i giochi: sezione 3.6.
