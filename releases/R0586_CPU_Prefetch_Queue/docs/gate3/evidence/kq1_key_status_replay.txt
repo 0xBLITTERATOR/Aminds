@@ -1,0 +1,24 @@
+R0586 Gate 3's return after the sitting (2026-12-13) - THE KEYBOARD ATTACH STATUS AND THE READER'S MINIMUM (brief step 4; docs/gate3_record.txt section 31).
+
+THE READER. read_h_kq1_r0586.py's IDLE rule now admits "key status N" (the keyboard attach/detach status, AM_KBD_EV_STATUS, include/aminds/am_kbd_model.h:106,
+record spelling include/aminds/am_input_record.h:27), a device status like "pad status N". Fail-first: three selftest checks were added FIRST, on the old rule:
+  [FAIL] the keyboard attach/detach status is a device status, not input: [False, False]          ("0:14 key status 1", "0:14 key status 0")
+  [PASS] a key make and a key break are still input: [True, True, True]                         ("0:14 key make 69", "0:15 key break 69", "0:14 key status")
+  [FAIL] the sat capture's own record, field 0 line 14, is not input: (['[BI] 0:14 key status 1'], 1)
+  read_h_kq1_r0586 selftest: FAIL
+then the rule changed (one alternative added to IDLE): all checks PASS, selftest PASS (with and without R0558's committed H capture).
+The reader on the sat capture (logs/r0586_h_kq1.log, read in place) and the sitting's comparison output (docs/gate4/board_compare_r0586_h_kq1.txt):
+  capture r0586_h_kq1.log: 7645 [BH] lines, 0 input record(s); comparison EXIT 0
+  PASS: PASS over 7645 fields (>= 1304), no input
+(That capture is of the superseded image kernel8-r0586-h-kq1 9d65...; the new image needs its own sitting. This only shows the corrected reader reads it as it should.)
+
+THE MACHINES, WITH THE SAT CAPTURE'S OWN INPUT. Scratch /home/francesco/aminds-build/r0586-g3/kq1key/ (not committed). The script is board_compare.sh step 3's: the [BI] lines of
+logs/r0586_h_kq1.log (NUL bytes removed, tr -d '\0') preceding [BH] 1303, i.e. what a comparison at n = MIN = 1304 fields replays: 3,510 events (3,480 "mouse btn",
+29 "pad status", 1 "key status 1" at field 0 line 14). Two builds of THIS tree (section 30's code): the rule-absent machine (patch_count_r0586.py absent applied to a scratch
+copy, the queue filled and never consumed; absent2-build relinked) and the corrected machine (cand), refexport_new --script, 1306 fields (n + 2, as board_compare.sh), Kq.adf.
+  both runs: 3510 E lines applied, 0 SKIPPED; the key status applied at "E 0 14 3182" in both.
+  oracle barriers --fold-fields, the first 1304 fields, board_compare.sh step 5's five quantities:
+    first differing fold line: absent [869 869 271894 313 a5b3983d1ddbec72] new [869 869 271894 313 6354b9d1e92ff68f]
+  F lines absent != new: 435, the first at field 871.
+READING: with the key status record at field 0 line 14 the first difference does NOT move: FIELD 869, as Gate 3 measured with no input and with R0558's idle records
+(evidence/kq1_first_difference.txt). FIRST_DIFF_FIELD stays 869 and MIN_FIELDS stays 1304 = ceil(869 x 1.5); a board without the rule reads FAIL at field 869, inside the minimum.

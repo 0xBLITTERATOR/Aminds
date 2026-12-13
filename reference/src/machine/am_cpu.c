@@ -56,8 +56,13 @@ static int pq_peek(const am_memory_t *memory, uint32_t address, uint16_t *out_wo
 /* THE EXTENSION-WORD-1 FUNNEL (spec section 5, shape F1, Gate 2's choice). Every inline extension read of the instruction streams calls
  * one of these instead of am_memory_read16/32. The bus read happens exactly as before (same accessor, same address, same slot, same
  * status); only the returned VALUE of the word at P + 2 is replaced by the held pq_w[1], by a run-time address test. For a 32-bit read
- * the held word is the HIGH half. While no word is held for P + 2 these are the identity. */
-static inline am_status_t ext_read16(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint16_t *out_value)
+ * the held word is the HIGH half. While no word is held for P + 2 these are the identity.
+ * always_inline (R0586's return to Gate 3, docs/gate3_record.txt sections 29-30): with plain `static inline`, the board's LTO link inlined
+ * am_memory_read16's body INTO the funnel and the funnel into ~550 handlers; that spent the inliner's unit-growth budget and pushed the
+ * window-table loop (resolve_cycle), timed_byte_read and path_word_read out of line on every memory access (Spooky +9.4 % under LTO).
+ * Inlined into the handler first, each site keeps the base's own call to am_memory_read16/32 plus the address test, and LTO decides
+ * those calls exactly as it did before R0586 (1060 calls, the base's 1062 less two). A compilation attribute: no behaviour changes. */
+static inline __attribute__((always_inline)) am_status_t ext_read16(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint16_t *out_value)
 {
     am_status_t status = am_memory_read16(memory, address, out_value);
 
@@ -67,7 +72,7 @@ static inline am_status_t ext_read16(const am_cpu_t *cpu, am_memory_t *memory, u
     return status;
 }
 
-static inline am_status_t ext_read32(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint32_t *out_value)
+static inline __attribute__((always_inline)) am_status_t ext_read32(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint32_t *out_value)
 {
     am_status_t status = am_memory_read32(memory, address, out_value);
 
@@ -90,8 +95,9 @@ static inline void pq_jsr_commit(am_cpu_t *cpu, uint32_t target, int held, uint1
     cpu->pq_valid = (uint8_t)(AM_CPU_PQ_SET | (held ? AM_CPU_PQ_W0 : 0u));
 }
 
-/* STOP's immediate (ADR-0035 X-C1: read with no bus cycle) is extension word 1 like any other (spec section 4, the STOP row). */
-static inline am_status_t ext_prefetch_read16(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint16_t *out_value)
+/* STOP's immediate (ADR-0035 X-C1: read with no bus cycle) is extension word 1 like any other (spec section 4, the STOP row).
+ * always_inline as the two above. */
+static inline __attribute__((always_inline)) am_status_t ext_prefetch_read16(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint16_t *out_value)
 {
     am_status_t status = am_memory_prefetch_read16(memory, address, out_value);
 
@@ -56323,7 +56329,7 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
     am_status_t status;
     uint16_t opcode;
     uint16_t row;
-    /* R0586 (CC-51): the queue as the step found it (restored on a failed step), what it holds for this P, and the dispatch snapshot */
+    /* R0586 (CC-51): the queue as the step found it (its pq_valid restored on a failed step), what it holds for this P, and the dispatch snapshot */
     uint32_t pq_p;
     uint32_t pq_pc0;
     uint16_t pq_w0;
@@ -56532,11 +56538,12 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
      * contract; ADR-0015 D6's retry). A step that discarded it (an exception entry, a taken Bcc: AM_CPU_PQ_STEP cleared) or wrote it
      * (JSR: AM_CPU_PQ_SET) keeps that. STOP: untouched. A flow form: discarded. Otherwise the sequential tail: the new words at the new pc,
      * from the snapshot where the order table holds them, the L == 2 propagation where the instruction consumed no extension word.
+     * Inside a step pq_pc and pq_w[] are written only by a JSR's commit (which then returns AM_OK) and by this tail; pq_valid is the one
+     * member a failed step can have moved (the dispatch's mark, a primitive's invalidation), so restoring it restores the queue. And while
+     * AM_CPU_PQ_STEP survives, nothing has written the queue since the dispatch: pq_w[1] and pq_valid's W1 bit are the dispatch's own.
+     * Read from cpu after the handler, so no copy of the queue is kept live across the indirect call (R0586's return to Gate 3, record 30).
      */
     if (status != AM_OK) {
-        cpu->pq_pc = pq_pc0;
-        cpu->pq_w[0] = pq_w0;
-        cpu->pq_w[1] = pq_w1;
         cpu->pq_valid = pq_v0;
     } else if ((cpu->pq_valid & AM_CPU_PQ_STEP) == 0u) {
         cpu->pq_valid = (uint8_t)(cpu->pq_valid & (AM_CPU_PQ_W0 | AM_CPU_PQ_W1));
@@ -56574,8 +56581,8 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
             }
             break;
         default:                                           /* PLAIN and DUAL (W17: both words read after the write) */
-            if (pq_kind == PQ_PLAIN && np - pq_p == 2u && (pq_hit & AM_CPU_PQ_W1) != 0u) {
-                nw0 = pq_w1;                               /* no extension word consumed: IRC becomes IRD unchanged */
+            if (pq_kind == PQ_PLAIN && np - pq_p == 2u && (cpu->pq_valid & AM_CPU_PQ_W1) != 0u) {
+                nw0 = cpu->pq_w[1];                        /* no extension word consumed: IRC becomes IRD unchanged */
                 nv = AM_CPU_PQ_W0;
             } else if (pq_peek(memory, np, &nw0)) {
                 nv = AM_CPU_PQ_W0;

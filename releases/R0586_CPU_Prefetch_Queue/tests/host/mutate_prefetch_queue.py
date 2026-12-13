@@ -29,9 +29,11 @@ BEFORE = ("        case PQ_BEFORE:                                    /* [A] and
 AFTER_A = ("        case PQ_AFTER:                                     /* [A] held, [B] read now, after the writes */\n            nw0 = pq_a;\n"
            "            nv = (uint8_t)(pq_snap & AM_CPU_PQ_W0);\n")
 HIT = "    pq_hit = (pq_pc0 == pq_p) ? (uint8_t)(pq_v0 & (AM_CPU_PQ_W0 | AM_CPU_PQ_W1)) : 0u;\n"
-RESTORE = ("    if (status != AM_OK) {\n        cpu->pq_pc = pq_pc0;\n        cpu->pq_w[0] = pq_w0;\n        cpu->pq_w[1] = pq_w1;\n"
-           "        cpu->pq_valid = pq_v0;\n    } else if")
-EXT16 = ("static inline am_status_t ext_read16(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint16_t *out_value)\n{\n"
+# [Gate 3's return after the sitting (docs/gate3_record.txt section 30): RESTORE was the four-member restore (pq_pc, pq_w[0], pq_w[1], pq_valid) and EXT16's
+#  signature was plain `static inline`; a failed step now restores pq_valid alone (the one member it can have moved) and the funnel is always_inline. M3's
+#  anchor reads the W1 bit from cpu. Amended where they live; the mutants mean what they meant.]
+RESTORE = ("    if (status != AM_OK) {\n        cpu->pq_valid = pq_v0;\n    } else if")
+EXT16 = ("static inline __attribute__((always_inline)) am_status_t ext_read16(const am_cpu_t *cpu, am_memory_t *memory, uint32_t address, uint16_t *out_value)\n{\n"
          "    am_status_t status = am_memory_read16(memory, address, out_value);\n\n"
          "    if (status == AM_OK && (cpu->pq_valid & AM_CPU_PQ_W1) != 0u && address == cpu->pq_pc + 2u) {\n")
 EXC = ("     * does not look sequential). */\n    cpu->pq_valid = 0u;\n    return AM_OK;\n")
@@ -48,7 +50,7 @@ MUTANTS = [
              "            return PQ_PLAIN;\n", 1),
             ("            return PQ_FLOW;                                                          /* MOVE to CCR, MOVE to SR (D2) */\n",
              "            return PQ_PLAIN;\n", 1)], "T-P6", "q", "an SR/CCR change keeps the queue"),
-    ("M3", [("if (pq_kind == PQ_PLAIN && np - pq_p == 2u && (pq_hit & AM_CPU_PQ_W1) != 0u) {", "if (0) {", 1)], "T-P4", "q",
+    ("M3", [("if (pq_kind == PQ_PLAIN && np - pq_p == 2u && (cpu->pq_valid & AM_CPU_PQ_W1) != 0u) {", "if (0) {", 1)], "T-P4", "q",
      "the L == 2 propagation removed"),
     ("M4a", [(BEFORE, "        case PQ_BEFORE:\n", 1)], "T-P1 T-P2 T-P3", "q", "the np-before rows treated as np-after ([B] read after the write)"),
     ("M4b", [("        if (pq_kind != PQ_AFTER && pq_peek(memory, pq_p + len + 2u, &pq_b)) {", "        if (pq_peek(memory, pq_p + len + 2u, &pq_b)) {", 1),

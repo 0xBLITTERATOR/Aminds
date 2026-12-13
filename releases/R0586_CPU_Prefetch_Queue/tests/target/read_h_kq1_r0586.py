@@ -22,7 +22,9 @@ THE RULES (each its own name; the first that applies wins, in this order):
                          a mouse move or a pad direction changes what King's Quest I does). [Gate 3, 2026-12-12: the first text admitted only "pad status 0"
                          and read the whole file; the selftest on R0558's committed H capture (periodic "pad status 1", a truncated record after the last
                          [BH]) failed - a test-authoring bug, recorded (docs/gate3_record.txt section 23). With those records as the replay's script the
-                         rule-absent machine still first differs at field 869 (evidence/kq1_first_difference.txt).]
+                         rule-absent machine still first differs at field 869 (evidence/kq1_first_difference.txt).] [2026-12-13, after the sitting: the
+                         keyboard attach/detach status ("key status N", AM_KBD_EV_STATUS) is a device status too and is admitted; the sat capture posts it
+                         at field 0 line 14 (docs/gate4/reading.txt); a key make or break is still INPUT.]
   INVALID SHORT          the comparison passed over n fields with n < MIN_FIELDS (see FIRST_DIFF_FIELD);
   PASS                   EXIT 0, "PASS over n fields", no input, n >= MIN_FIELDS.
 Exit: 0 PASS, 1 FAIL, 3 INVALID, 2 unreadable, 4 usage.
@@ -36,7 +38,9 @@ FIRST_DIFF_FIELD = 869     # measured 2026-12-12 (Gate 3): the fold's first diff
 MARGIN = 1.5
 MIN_FIELDS = 1304          # math.ceil(869 * 1.5) = ceil(1303.5)
 
-IDLE = re.compile(r"^\S+ (mouse btn 0|joy sw (0|0x0+)|pad status \d+)\s*$")
+# [2026-12-13, Gate 4 -> Gate 3: "key status N" added - the keyboard attach/detach status (AM_KBD_EV_STATUS), a device status like "pad status N";
+#  the sitting's capture posts "[BI] 0:14 key status 1" at boot and the first text called it input (docs/gate4/reading.txt). Was without it.]
+IDLE = re.compile(r"^\S+ (mouse btn 0|joy sw (0|0x0+)|pad status \d+|key status \d+)\s*$")
 
 
 def read_capture(path):
@@ -112,6 +116,12 @@ def selftest(real):
     check("idle records and device statuses are not input", IDLE.match("0:1 mouse btn 0") is not None and IDLE.match("1:14 pad status 0") is not None
           and IDLE.match("30:285 pad status 1") is not None and IDLE.match("5:0 joy sw 0") is not None, True)
     check("a click, a move, a direction, a key are input", [IDLE.match(x) is None for x in ("0:1 mouse btn 1", "0:1 mouse dx 3", "0:1 joy sw 0x10", "0:1 key make 40")], [True] * 4)
+    # [Gate 4 -> Gate 3, 2026-12-13: the sat capture logs/r0586_h_kq1.log carries "[BI] 0:14 key status 1" (field 0, line 14: the keyboard attach
+    #  status, AM_KBD_EV_STATUS, include/aminds/am_kbd_model.h:106 "code = 1 attached"; am_input_record.h:27), a device status like "pad status N",
+    #  posted at boot with no user action; the IDLE rule omitted it (docs/gate4/reading.txt). Fail-first: these two checks FAILED on the old rule.]
+    check("the keyboard attach/detach status is a device status, not input", [IDLE.match(x) is not None for x in ("0:14 key status 1", "0:14 key status 0")], [True] * 2)
+    check("a key make and a key break are still input", [IDLE.match(x) is None for x in ("0:14 key make 69", "0:15 key break 69", "0:14 key status")], [True] * 3)
+    check("the sat capture's own record, field 0 line 14, is not input", read_capture_text(["[BI] 0:14 key status 1", "[BH] 0 x"]), ([], 1))
     check("a record after the last [BH] line (a truncated tail) is outside the compared span", read_capture_text(["[BH] 0 x", "[BI] 0:1 mouse btn 0", "[BH] 1 x", "[BI] 1:5 mouse"]), ([], 2))
     check("no EXIT line -> NO-EXIT", judge([], c(exit=None), m)[1], "INVALID NO-EXIT")
     check("FAIL at field k -> ORACLE-FAIL", judge([], c(exit=1, fail=re.search(r"FAIL at field (\d+)", "FAIL at field %d" % (FIRST_DIFF_FIELD or 1))), m)[1], "FAIL ORACLE-FAIL")

@@ -1,0 +1,65 @@
+M0 (unmutated)
+  machine   PASS  (test_prefetch_queue (the machine tree): 349 checks, 0 failed | test_pq_sweep (the machine tree): 2 checks, 0 failed)
+  reference PASS  (test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 0 failed | test_pq_sweep (the FROZEN REFERENCE tree (corrected)): 2 checks, 0 failed)
+M1a  KILLED  (a flow form (BRA, BSR, DBcc, JMP, RTS, RTR, RTE; the SR forms) takes the sequential tail; the spec names T-P5)
+    machine   failing: ['T-P5'] | test_prefetch_queue (the machine tree): 349 checks, 1 failed
+    reference failing: ['T-P5'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 1 failed
+M1b  KILLED  (a TAKEN Bcc keeps the queue (the resolver's invalidation removed); the spec names T-P5)
+    machine   failing: ['T-P5'] | test_prefetch_queue (the machine tree): 349 checks, 2 failed
+    reference failing: ['T-P5'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 2 failed
+M2   KILLED  (an SR/CCR change keeps the queue; the spec names T-P6)
+    machine   failing: ['T-P6'] | test_prefetch_queue (the machine tree): 349 checks, 2 failed
+    reference failing: ['T-P6'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 2 failed
+M3   KILLED  (the L == 2 propagation removed; the spec names T-P4)
+    machine   failing: ['T-P3', 'T-P4'] | test_prefetch_queue (the machine tree): 349 checks, 27 failed
+    reference failing: ['T-P3', 'T-P4'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 27 failed
+M4a  KILLED  (the np-before rows treated as np-after ([B] read after the write); the spec names T-P1 T-P2 T-P3)
+    machine   failing: ['T-P1', 'T-P3', 'T-P4'] | test_prefetch_queue (the machine tree): 349 checks, 28 failed
+    reference failing: ['T-P1', 'T-P3', 'T-P4'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 28 failed
+M4b  KILLED  (the np-after rows treated as np-before ([B] held); the spec names T-P3)
+    machine   failing: ['T-P3', 'T-P8'] | test_prefetch_queue (the machine tree): 349 checks, 11 failed
+    reference failing: ['T-P3', 'T-P8'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 11 failed
+M5   KILLED  (the queue discarded when the overlay changed (the rejected alternative b); the spec names T-P8)
+    machine   failing: ['T-P7', 'T-P8'] | test_prefetch_queue (the machine tree): 349 checks, 2 failed
+    reference failing: ['T-P7', 'T-P8'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 2 failed
+M6   KILLED  (the pq_pc check removed at dispatch; the spec names T-P7)
+    machine   failing: ['T-P7'] | test_prefetch_queue (the machine tree): 349 checks, 1 failed
+    reference failing: ['T-P7'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 1 failed
+M7   KILLED  (the queue changed by a failed step; the spec names T-P9a)
+    machine   failing: ['T-P9a'] | test_prefetch_queue (the machine tree): 349 checks, 2 failed
+    reference failing: ['T-P9a'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 2 failed
+M8   KILLED  (extension word 1 not taken from the queue (16-bit funnel); the spec names T-P1 T-P10)
+    machine   failing: ['T-P1', 'T-P10', 'T-P4'] | test_prefetch_queue (the machine tree): 349 checks, 2 failed | test_pq_sweep (the machine tree): 2 checks, 1 failed
+    reference failing: ['T-P1', 'T-P10', 'T-P4'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 2 failed | test_pq_sweep (the FROZEN REFERENCE tree (corrected)): 2 checks, 1 failed
+M9   KILLED  (the dual MOVE (W17) treated as np-before; the spec names T-P3)
+    machine   failing: ['T-P3'] | test_prefetch_queue (the machine tree): 349 checks, 3 failed
+    reference failing: ['T-P3'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 3 failed
+M10  KILLED  (the np-between ADDX/SUBX.L treated as np-before; the spec names T-P3)
+    machine   failing: ['T-P3'] | test_prefetch_queue (the machine tree): 349 checks, 1 failed
+    reference failing: ['T-P3'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 1 failed
+M11  KILLED  (the np-before snapshot taken after the write; the spec names T-P1 T-P2 T-P3)
+    machine   failing: ['T-P1', 'T-P2', 'T-P3', 'T-P4'] | test_prefetch_queue (the machine tree): 349 checks, 57 failed
+    reference failing: ['T-P1', 'T-P2', 'T-P3', 'T-P4'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 57 failed
+M12  KILLED  (an exception, interrupt or trace entry keeps the queue; the spec names T-P6)
+    machine   failing: ['T-P6'] | test_prefetch_queue (the machine tree): 349 checks, 2 failed
+    reference failing: ['T-P6'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 2 failed
+M13  KILLED  (the RESET instruction clears the queue; the spec names T-P7)
+    machine   failing: ['T-P7'] | test_prefetch_queue (the machine tree): 349 checks, 1 failed
+    reference failing: ['T-P7'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 1 failed
+M14  KILLED  ([A] taken AFTER the write on the np-after rows (ratification Q3 (b)); the spec names T-P3)
+    machine   failing: ['T-P3', 'T-P8'] | test_prefetch_queue (the machine tree): 349 checks, 11 failed
+    reference failing: ['T-P3', 'T-P8'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 11 failed
+M15  KILLED  (L off by two on one row (LINK); the spec names T-P15 T-P3)
+    machine   failing: ['T-P15', 'T-P3'] | test_prefetch_queue (the machine tree): 349 checks, 1 failed | test_pq_sweep (the machine tree): 2 checks, 1 failed
+    reference failing: ['T-P15', 'T-P3'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 1 failed | test_pq_sweep (the FROZEN REFERENCE tree (corrected)): 2 checks, 1 failed
+M16  KILLED  (the queue kept across an Address Error entry; the spec names T-P9b)
+    machine   failing: ['T-P9b'] | test_prefetch_queue (the machine tree): 349 checks, 1 failed
+    reference failing: ['T-P9b'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 1 failed
+M17  KILLED  (the 'store only if it differs' form (Gate 2 change 1); the spec names T-P7)
+    machine   failing: ['T-P3f', 'T-P7', 'T-P9a'] | test_prefetch_queue (the machine tree): 349 checks, 5 failed
+    reference failing: ['T-P3f', 'T-P7', 'T-P9a'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 5 failed
+M18  KILLED  (JSR's first target word taken AFTER the push (vAmiga's order); the spec names T-P5j)
+    machine   failing: ['T-P5j'] | test_prefetch_queue (the machine tree): 349 checks, 2 failed
+    reference failing: ['T-P5j'] | test_prefetch_queue (the FROZEN REFERENCE tree (corrected)): 349 checks, 2 failed
+MUTANTS: ALL KILLED
+MUT rc=0

@@ -56,7 +56,8 @@ PY
 [ -s "${X}/seq.list" ] || { echo "no earlier declared hunk was read from the identity script"; exit 1; }
 while read -r f; do ( cd "${X}/seq" && git apply "${f}" ) || { echo "the earlier hunk ${f} does not apply to the sequence"; exit 1; }; done < "${X}/seq.list"
 echo "the sequence: 09558f1d plus $(wc -l < "${X}/seq.list") earlier declared hunks"
-for REL in src/machine/am_cpu.c src/machine/am_machine.c include/aminds/am_cpu.h; do
+# [Gate 3's return (docs/gate3_record.txt section 30): src/machine/am_memory.c joins - the queue peeks' even-address storage fast paths. Was the three files.]
+for REL in src/machine/am_cpu.c src/machine/am_machine.c include/aminds/am_cpu.h src/machine/am_memory.c; do
     mkdir -p "${X}/ed/$(dirname "${REL}")"
     cp "${X}/seq/${REL}" "${X}/ed/${REL}"
     git -C "${ROOT}" diff "${B}" -- "${REL}" > "${X}/own.patch"

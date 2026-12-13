@@ -15,7 +15,7 @@
 [PASS] stage 2: R0580_right_edge.patch: sha256 1cbafd8853f6266689b74e2b5c2171ac0144471a0c39ce37067acb6e627d715f equals its line in reference/MANIFEST.sha256
 [PASS] stage 2: R0584_games_campaign_corrections.patch: sha256 c4af08916e5e2d42bc9be9adba67c8cac431ec543ab991d2610be8815add217c equals its line in reference/MANIFEST.sha256
 [PASS] stage 2: R0585_copper_skip_halt.patch: sha256 000e7d4a0b5324cd457093055d9b52599b97b6e276e10ea92daecba8367dbd53 equals its line in reference/MANIFEST.sha256
-[PASS] stage 2: R0586_cpu_prefetch_queue.patch: sha256 d0f313c0ecccb880a1bc68f0c7d66a606bc6ec430b194dfcb30b821b54d6ba0d equals its line in reference/MANIFEST.sha256
+[PASS] stage 2: R0586_cpu_prefetch_queue.patch: sha256 e4e8c8fcd47665412adbfa6c8021dc712889ab2f63200b59609262e5c3697a16 equals its line in reference/MANIFEST.sha256
 [PASS] stage 2: 12 patch(es) in name order (R0530_level_latch.patch R0531_last_sector.patch R0549_blitter_idle.patch R0551_scroll_delayed_load.patch R0556_spooky_pictures.patch R0557_sprite_control_line.patch R0563_register_write_latency.patch R0565_games_corrections.patch R0580_right_edge.patch R0584_games_campaign_corrections.patch R0585_copper_skip_halt.patch R0586_cpu_prefetch_queue.patch), as many as the README's correction list
 [PASS] stage 3: the extract directory lies outside every repository
 [PASS] stage 3: 40be259d extracted by git archive (src include third_party tools firmware tests/execution/frozen)
@@ -35,4 +35,4 @@
 [PASS] stage 4: diff -r include/aminds against reference/include/aminds is empty
 [PASS] stage 4: file counts agree: src/machine 11 = 11, include/aminds 17 = 17
 [PASS] stage 4: every one of the 28 extracted files hashes to its line in reference/MANIFEST.sha256
-IDENTITY: PASS named=8aa205e5 hal=40be259d patches=f2baed22,aa855b40,960cbd5d,f827ead5,7f06f2bc,e58ffb3a,6411b260,c4b45fe8,1cbafd88,c4af0891,000e7d4a,d0f313c0 machine_files=11 include_files=17 manifest=ok
+IDENTITY: PASS named=8aa205e5 hal=40be259d patches=f2baed22,aa855b40,960cbd5d,f827ead5,7f06f2bc,e58ffb3a,6411b260,c4b45fe8,1cbafd88,c4af0891,000e7d4a,e4e8c8fc machine_files=11 include_files=17 manifest=ok

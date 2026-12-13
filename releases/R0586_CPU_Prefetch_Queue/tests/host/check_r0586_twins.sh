@@ -37,7 +37,10 @@ SIG = (
     ("the JSR commits", "am_cpu.c", "    cpu->pc = address;\n    pq_jsr_commit(cpu, address, pq_held, pq_first);", 7),
     ("the invalidations (reset, the two primitives, the taken Bcc, the flow tail)", "am_cpu.c", "pq_valid = 0u;", 5),
     ("the held opcode at dispatch", "am_cpu.c", "    if ((pq_hit & AM_CPU_PQ_W0) != 0u) {\n        opcode = pq_w0;", 1),
-    ("the L == 2 propagation", "am_cpu.c", "if (pq_kind == PQ_PLAIN && np - pq_p == 2u && (pq_hit & AM_CPU_PQ_W1) != 0u) {", 1),
+    # [R0586's return to Gate 3 (docs/gate3_record.txt section 30): was "(pq_hit & AM_CPU_PQ_W1) != 0u) {" - the tail now reads the W1 bit
+    #  and the held word from cpu, which no successful sequential step writes (the same value); amended where it lives.]
+    ("the L == 2 propagation", "am_cpu.c", "if (pq_kind == PQ_PLAIN && np - pq_p == 2u && (cpu->pq_valid & AM_CPU_PQ_W1) != 0u) {", 1),
+    ("the propagated word", "am_cpu.c", "                nw0 = cpu->pq_w[1];                        /* no extension word consumed: IRC becomes IRD unchanged */", 1),
 )
 for tree, pre in (("machine", ""), ("reference", "reference/")):
     T = {"am_cpu.c": rd(pre + "src/machine/am_cpu.c"), "am_cpu.h": rd(pre + "include/aminds/am_cpu.h")}

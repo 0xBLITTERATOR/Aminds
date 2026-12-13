@@ -1,0 +1,56 @@
+R0586 Gate 3's return (2026-12-13) - THE LTO BENCH (scratch instrument, docs/gate3_record.txt 29.1 (b): R0584's runner and the twelve machine sources as one program, -O3 -mcpu=cortex-a72 -flto, host gcc 14.2; A = base 9ebca7a5, B = the variant; interleaved, taskset -c 3, alone under flock -x; med-ratio = ratio of medians, pair-ratio-med = median of per-pair ratios, min-ratio = ratio of minima; digests = the runner's final state and stream).
+-- the candidate as sat (22eb9491) and the ablations (Spooky; record 29.2-29.3):
+spooky_V3_2000x5: A 6408.7  B 6484.7  B/A +1,19 %  digests [state 39b8bde54b80ef14 stream 14650fb0739d0383] [state 39b8bde54b80ef14 stream 14650fb0739d0383]
+spooky_V6_2000x5: A 6442.8  B 6595.0  B/A +2,36 %  digests [state 39b8bde54b80ef14 stream 14650fb0739d0383] [state 39b8bde54b80ef14 stream 14650fb0739d0383]
+spooky_V7_2000x5: A 6438.2  B 6552.3  B/A +1,77 %  digests [state 39b8bde54b80ef14 stream 14650fb0739d0383] [state 39b8bde54b80ef14 stream 14650fb0739d0383]
+spooky_V1_2000x5: A 6481.9  B 6673.6  B/A +2,96 %  digests [state 39b8bde54b80ef14 stream 14650fb0739d0383] [state 39b8bde54b80ef14 stream 14650fb0739d0383]
+s_V8_9: A med 6438.4 min 6370.7 | B med 6667.2 min 6608.8 | med-ratio +3.55 % pair-ratio-med +2.85 % min-ratio +3.74 % | digests EQUAL
+s_V9_9: A med 6426.2 min 6329.1 | B med 6574.1 min 6542.3 | med-ratio +2.30 % pair-ratio-med +2.25 % min-ratio +3.37 % | digests EQUAL
+spooky_V8_2000x5: A 6439.2  B 6621.9  B/A +2,84 %  digests [state 39b8bde54b80ef14 stream 14650fb0739d0383] [state 39b8bde54b80ef14 stream 14650fb0739d0383]
+n_V10_9: A med 6961.9 min 6925.3 | B med 7007.6 min 6993.9 | med-ratio +0.66 % pair-ratio-med +0.49 % min-ratio +0.99 % | digests EQUAL
+l_V10_9: A med 6650.2 min 6494.3 | B med 6834.9 min 6668.0 | med-ratio +2.78 % pair-ratio-med +1.46 % min-ratio +2.67 % | digests EQUAL
+l_V9_9b: A med 6670.1 min 6432.0 | B med 6806.2 min 6661.4 | med-ratio +2.04 % pair-ratio-med +2.51 % min-ratio +3.57 % | digests EQUAL
+-- non-LTO, the official shape rebuilt in scratch (n_*):
+n_cand_9: A med 7035.0 min 6922.0 | B med 7250.0 min 7090.2 | med-ratio +3.06 % pair-ratio-med +2.43 % min-ratio +2.43 % | digests EQUAL
+n_V8_9: A med 6941.7 min 6915.9 | B med 7120.0 min 7100.5 | med-ratio +2.57 % pair-ratio-med +2.57 % min-ratio +2.67 % | digests EQUAL
+n_V9_9: A med 6937.0 min 6918.6 | B med 7025.7 min 7001.1 | med-ratio +1.28 % pair-ratio-med +1.35 % min-ratio +1.19 % | digests EQUAL
+-- V11 against V10:
+l_V11vsV10_6000: A med 21019.8 min 20779.0 | B med 20985.1 min 20851.8 | med-ratio -0.17 % pair-ratio-med +0.60 % min-ratio +0.35 % | digests EQUAL
+-- THIS TREE (WT), the three titles at the official lengths, and V12 against WT:
+L_WT_wb13: A med 5166.7 min 4948.4 | B med 5284.1 min 5243.1 | med-ratio +2.27 % pair-ratio-med +2.23 % min-ratio +5.96 % | digests EQUAL
+L_WT_spooky: A med 20234.3 min 20195.6 | B med 20738.9 min 20515.0 | med-ratio +2.49 % pair-ratio-med +2.53 % min-ratio +1.58 % | digests EQUAL
+L_WT_sota: A med 7362.5 min 7309.1 | B med 7581.8 min 7484.7 | med-ratio +2.98 % pair-ratio-med +2.86 % min-ratio +2.40 % | digests EQUAL
+L_V12vsWT_spooky: A med 20935.1 min 20744.6 | B med 21304.2 min 21178.9 | med-ratio +1.76 % pair-ratio-med +2.09 % min-ratio +2.09 % | digests EQUAL
+-- the first runs (3 pairs, runpair.sh: ratio of medians), recomputed from their run directories:
+spooky_lto_2000 the candidate as sat (22eb9491): A med 6437.9 B med 7035.1  +9.28 %
+spooky_V1_2000 V1: A med 6453.6 B med 6634.4  +2.80 %
+spooky_V2_2000 V2 (ablation): A med 6487.6 B med 6661.4  +2.68 %
+spooky_V3_2000 V3 (ablation): A med 6443.1 B med 6589.0  +2.26 %
+spooky_AA_2000 base against itself: A med 6407.5 B med 6435.1  +0.43 %
+spooky_V5_2000 V5 (members + hash only): A med 6415.6 B med 6417.3  +0.03 %
+-- per 250-field window over 6000 Spooky fields (3 rounds, medians; t = the rule-L window): base ms, candidate (22eb9491) %, V10 %:
+  totals: base 20564, candidate +9.43 %, V10 +2.74 %
+  t=  5 fields     0-  250 base   454.1 cand +10.26 % V10  +3.15 %
+  t= 10 fields   250-  500 base   615.8 cand  +6.66 % V10  +3.23 %
+  t= 15 fields   500-  750 base   792.2 cand  +7.75 % V10  +2.25 %
+  t= 20 fields   750- 1000 base   821.7 cand +14.20 % V10  +3.76 %
+  t= 25 fields  1000- 1250 base   806.4 cand  +9.49 % V10  +2.01 %
+  t= 30 fields  1250- 1500 base   922.9 cand  +5.50 % V10  +0.61 %
+  t= 35 fields  1500- 1750 base  1065.8 cand  +5.54 % V10  +0.13 %
+  t= 40 fields  1750- 2000 base  1086.1 cand  +3.97 % V10  -0.75 %
+  t= 45 fields  2000- 2250 base   986.4 cand  +5.91 % V10  -0.08 %
+  t= 50 fields  2250- 2500 base   972.4 cand  +9.67 % V10  +1.67 %
+  t= 55 fields  2500- 2750 base   936.7 cand +11.74 % V10  +4.27 %
+  t= 60 fields  2750- 3000 base   849.2 cand +10.50 % V10  +3.89 %
+  t= 65 fields  3000- 3250 base   757.3 cand  +4.65 % V10  -0.57 %
+  t= 70 fields  3250- 3500 base   780.2 cand +10.82 % V10  +3.06 %
+  t= 75 fields  3500- 3750 base   838.3 cand +16.08 % V10  +4.59 %
+  t= 80 fields  3750- 4000 base   851.5 cand +14.36 % V10  +4.42 %
+  t= 85 fields  4000- 4250 base   835.5 cand  +9.91 % V10  +2.47 %
+  t= 90 fields  4250- 4500 base   841.6 cand +13.14 % V10  +4.21 %
+  t= 95 fields  4500- 4750 base   841.2 cand +13.91 % V10  +3.89 %
+  t=100 fields  4750- 5000 base   901.6 cand +13.18 % V10  +4.13 %
+  t=105 fields  5000- 5250 base   978.9 cand +11.36 % V10  +2.60 %
+  t=110 fields  5250- 5500 base   983.3 cand  +9.76 % V10  +1.57 %
+  t=115 fields  5500- 5750 base   823.2 cand +11.19 % V10  +3.86 %
+  t=120 fields  5750- 6000 base   771.3 cand  +9.22 % V10  +2.62 %
