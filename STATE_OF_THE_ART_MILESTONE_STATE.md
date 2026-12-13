@@ -39,7 +39,7 @@
 - Architecture before implementation: an unpaced harness is a HAL mechanism and a new ADR, a blind Gate 2 and his ratification before code (Manifest 6.3). It never enters the shipped image.
 - Scanline determinism (4.4): the Oracle at epsilon = 0, two runs identical at every barrier. FP/SIMD may appear only where R-FLIP-SCAN's scan allows it (ADR-0078). Frozen text is only annotated.
 - Bare-Metal Target Validation is Francesco's alone: every board step here stops and hands off.
-- Real time on the board is Historical Fidelity: rule L on Spooky Town (every 5 s window `lead_min_us >= -5000`, `ratio=100`, `throttled=0`, his ear) holds at every release; today only with `arm_boost=1`.
+- Real time on the board is Historical Fidelity: rule L on Spooky Town (every 5 s window `lead_min_us >= -5000`, `ratio=100`, `throttled=0`, his ear) holds at every release; today it is proven only with `arm_boost=1` (R0586's cheaper code was not sat at 1.5 GHz).
 - Model policy: Sonnet by default; escalation decided once at Gate 0; each release records its deviations.
 
 ## Gate 0 (R0588), proposed
