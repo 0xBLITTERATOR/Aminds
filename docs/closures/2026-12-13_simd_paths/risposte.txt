@@ -1,0 +1,24 @@
+RISPOSTE DI FRANCESCO (2026-12-13) alle quattro domande sulla chiusura di SIMD Paths e l'apertura di State of the Art, poste con AskUserQuestion dopo il controllo fresco (domanda_check.txt) e le correzioni (domanda_corretta.txt). Domande e opzioni come poste; risposte come ricevute.
+
+Q1 "Chiusura" - "Chiudo la milestone SIMD Paths? I percorsi NEON sono in R0583: la fase degli sprite di Denise e il mix con filtro di Paula, con l'Oracolo esatto su quattro titoli. Il guadagno non è stato misurato, per tua scelta ("a: un avvio, guadagno non misurato (Recommended)"). Il percorso planare→pixel e tavolozza, citato come esempio dalla Roadmap, è rimasto in C. La regola L su Spooky è provata solo con il boost a 1,8 GHz. La ricerca "dove altro paga la SIMD" è chiusa senza release."
+  a: chiudi (Recommended) - "SIMD Paths diventa storia chiusa. I limiti (guadagno non misurato, planare→pixel in C, regola L provata solo col boost) restano scritti nel registro."
+  b: non chiudere ancora - "Resta aperta finché non si fa qualcosa in più, per esempio il percorso NEON planare→pixel o la misura del guadagno. Le domande 2-4 allora non si applicano."
+  SUA RISPOSTA: "a: chiudi (Recommended)"
+
+Q2 "Righe" - "Se chiudi SIMD Paths: cosa faccio delle 218 righe di registro ancora aperte? Propongo di chiuderne 3: R-BUS-LAZY (fatta da R0559 e R0561), R-COLL-BOARD (non più necessaria dopo R0555) e F-9 (il falso allarme è sparito). Ne terrei 13 insieme come blocco "correzioni dei giochi". Le altre 202 passerebbero a State of the Art, con proprietario e innesco invariati, come alle chiusure del 3 dicembre. 12 righe sembrano vecchie ma non le ho verificate sul codice: restano aperte."
+  a: tutte come proposto (Recommended) - "3 chiuse, 13 nel blocco giochi, 202 a State of the Art."
+  b: ne cambio alcune - "Mi dici tu quali; le altre come proposto."
+  c: nessuna chiusa - "13 nel blocco giochi e 205 a State of the Art; nessuna riga si chiude."
+  SUA RISPOSTA: "a: tutte come proposto (Recommended)"
+
+Q3 "SotA" - "Se chiudi SIMD Paths: apro State of the Art, la milestone di accettazione della Roadmap? Chiede tre cose su State of the Art, Capricorn One e Workbench 1.3: fluido sulla scheda (ratio mai sotto 100, con un limite dichiarato ai frame persi o in ritardo), corretto (l'Oracolo sulla scheda) e la capacità sopra il tempo reale. Oggi: l'ultimo ratio 100 letto su State of the Art è del 14 novembre (R0557); l'ultimo Oracolo sulla scheda è di R0563 (6.121 campi, circa metà demo); la capacità non è misurata sulla macchina di oggi. Primo passo: R0588, un Gate 0 di sola ricerca con una tua seduta, senza codice. Il limite ai frame persi lo decidi tu al Gate 0, su tre opzioni con i numeri letti sulla scheda."
+  a: apri con R0588 (Recommended) - "Il Gate 0 parte subito, in parallelo alla ricerca sui giochi. Ogni passo te lo porto per approvazione."
+  b: apri, R0588 dopo i giochi - "La milestone è aperta, ma il Gate 0 parte quando finisce la ricerca sui giochi (stima: domani)."
+  c: non aprire ancora - "Nessuna milestone aperta; le righe di registro passate restano in attesa."
+  SUA RISPOSTA: "a: apri con R0588 (Recommended)"
+
+Q4 "Giochi" - "Se chiudi SIMD Paths: dove continuano le correzioni dei giochi? Finora (R0565, R0584, R0585, R0586) erano release normali sotto il registro di SIMD Paths, per tua scelta ("a: come R0565 (Recommended)"). Una correzione dei giochi può cambiare la macchina: in quel caso la seduta finale di State of the Art va fatta sull'immagine di quel momento, o ripetuta."
+  a: in State of the Art (Recommended) - "Release piccole come finora, nel registro di State of the Art come blocco "giochi". Nessuna revisione della Roadmap; non contano per l'accettazione."
+  b: una milestone dei giochi - "Serve una Roadmap v2.5 con la sua frase di ambito; la scrivo per tua approvazione."
+  c: ferme fino all'accettazione - "Nessuna correzione dei giochi finché State of the Art non è chiusa: la macchina non cambia sotto l'accettazione, ma i giochi aspettano per un tempo che oggi non so stimare."
+  SUA RISPOSTA: "a: in State of the Art (Recommended)"
