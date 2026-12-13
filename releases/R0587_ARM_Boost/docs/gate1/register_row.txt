@@ -1,0 +1,10 @@
+R0587 GATE 1 - REGISTER ROWS (proposed; they go in the milestone state file at the freeze, as R0583's rows did). 2026-12-13.
+R-ARM-BOOST-REV (new). The shipped configuration asks for 1.8 GHz with arm_boost=1; Raspberry Pi's documentation limits the option to later Pi 4B revisions and the Pi 400; an earlier board ignores the line
+  and runs at the 1.5 GHz force_turbo holds [documentation; the earlier-board behaviour is [not measured] - he has one board]. Rule L and the Oracle do not depend on the clock; the margin does (+3 ms at the
+  worst Spooky window on the boosted board). From R0586 on, a rule L reading on his board is a reading on the boosted machine; a release that passes only by that margin passes on boards that honour the line.
+  Owner: Francesco. Trigger: a board of an earlier revision, or a result at 1.5 GHz that fails a rule L the boosted board passes. Not closed by this release.
+R-ARM-BOOST-THERM (new). One run of 385 s read 34.5-48.7 C with throttled 0 (against 40.4 C maximum in 905 s without the line); steady state, a long session and a warm room are not on record. The file's
+  own concern line is ~85 C. Owner: the sitting's reader. Trigger: throttled != 0 or temp_mC above 70,000 on any capture.
+R-BOOST-CYC (new). Cycle-to-time conversions at 1.5 GHz exist in a diagnostic (src/hal/rpi4/main.c:5831 under AM_ENGINE_PROFILE: "/1.5 GHz -> milli-ns"), in comments, and in the cycle-denominated figures of
+  older records (R0532, R0579, R0581, R0583 NP-9, ADR-0058/0086 cost tables). Not edited (frozen text is annotated; Smallest Correct Change). Owner: the next release that prints or records a PMU-derived time.
+  Trigger: any record that converts cycles to time after R0587: it states the clock (the status line's pmu cyc= is the witness).

@@ -1,0 +1,65 @@
+# R0587 — ARM Boost (arm_boost=1 in the shipped config.txt)
+
+**Status (2026-12-13): Gate 0 DONE and the Gate 1 draft written, on Sonnet 5.5; awaiting the Gate 2 read and his ratification.** Nothing is implemented. Branch `r0587-gate0` from main `fed1f654`.
+
+**Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), as R0584 and R0585 opened "under this register": a host-platform correction beside the milestone's board work, no Reference change. Opened on his
+answer of 2026-12-13, verbatim: *"a: Sì, release prima di R0586 (Recommended)"* (`docs/gate0/risposte.txt`), after the research `lead-20ms` (branch `research-lead-20ms`, `docs/research/lead_20ms/`) and its board
+sitting (`logs/r0585_f_spooky_boost.log`).
+
+## Model
+
+- **The model actually in force: Sonnet 5.5** (`claude-sonnet-5-5`, stated by the session; this repository's `.claude/settings.json` carries no model key). Commits carry the trailer the opening brief gave,
+  "Co-Authored-By: Claude Opus 5.5", which names the model family the brief chose, not the model that ran; the run was Sonnet.
+- **Escalation decided once (rule 13): none.** One configuration line of the host platform; no new architecture, no CPU state, no mechanism; the Frozen Reference is not touched. His option text: "Gate su Sonnet".
+
+## What opens it
+
+R0586 (the 68000 prefetch queue) failed rule L on the board at 1.5 GHz (t=120 -12,739 us). The lead research found that `config.txt` holds the ARM at 1.5 GHz (`force_turbo=1`) and no `arm_boost` line; his Pi 4B
+Rev. 1.5 honoured `arm_boost=1`: 1.8 GHz, throttled 0, rule L 77/77, the worst window from +7 to +3,105 us, picture and sound normal. He chose to ship it, in a release of its own, before R0586.
+
+## Scope
+
+**One line** in `src/hal/rpi4/config.txt` (`arm_boost=1`, after `force_turbo=1`, with its comment and the header sentence), plus what keeps the verify true: the declared layer (twenty-sixth) and the amendment of
+`check_config_r0581.sh`'s C4/C5. **Out, named:** `arm_freq`, `over_voltage*`, a fan, any source edit (the 1.5 GHz conversions and comments are recorded, R-BOOST-CYC), R0586's work.
+
+## What Gate 0 found (`docs/gate0_research.txt`)
+
+- **Number:** R0587 is the next free id (no ref carries it). **Source:** Raspberry Pi's own config.txt documentation, quoted; it is not in the Authorized Technical Ground Truth and need not be: this is host
+  configuration, not Amiga behaviour. The page's warranty text and the `force_turbo` entry were not read by the one fetch (stated, not claimed).
+- **What depends on the ARM clock:** the `pmu cyc` figures and every cycle-to-time conversion at 1.5 GHz (one diagnostic under `AM_ENGINE_PROFILE`, comments, older records); the two `pwm_delay` loops count
+  iterations and shorten by 1.2 (a few hundred ns against 74 ns required; the sitting's audio was normal). **What does not:** Amiga time (CNTFRQ), rule L (microseconds), the Oracle, the Reference, the UART, EMMC2, USB
+  (timer-based), `check_cck_structure.sh` (static).
+- **What reads `config.txt`:** `check_config_r0581.sh` (in the verify; fails on ANY other added line: run, C5 FAIL), `tests/check_smp_barrier.sh` B12 through `tests/r0542_frozen_view.py` (needs a layer), the image
+  build scripts (copy the file from the built commit: follow it by construction).
+- **The kernel does not embed `config.txt`** and carries no commit id outside hash images, so the shipped image's kernel bytes stay `685a583b…`; the delivery is the same bytes with a new config.
+- **The sitting evidence** (`docs/gate0_research.txt` 5.2): the made sitting's kernel bytes are the sat F image's (`d4d2844f…`), its option lines equal the release's plus the one line (diff run); it does not cover the
+  release's own file text or a run from the release's commit. Put to him as Q3.
+
+## ADRs touched
+
+| ADR | amendment | what | row |
+|---|---|---|---|
+| 0049 (display 16-bpp; D7 the §4.5.1 ladder) | **A1 (proposed; or a new ADR, Q1)** | D7's `arm_freq` lever opened in its supported form `arm_boost=1` | R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC (proposed) |
+
+## Authority
+
+Manifest v2.2 → this document → the ratified amendment → `specs/spec.md` → the tests → the implementation (§11.1). The Manifest is unchanged (§4.5.1 classes real-time execution as Historical Fidelity; §17.2: the host
+clock does not define Amiga time; §30.11 reproducibility is the cost declared in R-ARM-BOOST-REV).
+
+## Dependencies
+
+- **Base:** main `fed1f654`. **R0587 integrates before R0586** (his answer; release numbers are one sequence, integration serial, rule 4). **R0586** (branch `r0586-gate0`, Gate 3 reopened on Opus) does not edit
+  `config.txt`; it edits `tests/r0542_frozen_view.py`, `tests/check_smp_barrier.sh` and `CMakeLists.txt` as R0587 will, so it rebases mechanically and renumbers its frozen-view layer to the twenty-seventh. After the
+  rebase R0586 must: build its images from the rebased commit (their `config.txt` then carries the line; the kernel bytes do not depend on it); read rule L on the boosted machine and say so; compare against the boost
+  capture, not R0585's 1.5 GHz capture. The boost's measured gain would put R0586's failed t=120 at about -9,757 us (needs about +4.8 ms of recovery instead of +7.7) and t=10 at about -3,424 us (passes): an estimate.
+  A rule L PASS on the boosted machine is not a PASS at 1.5 GHz; this is his option a, recorded here.
+- **Rollback:** delete the line or `arm_boost=0` (no rebuild); the card folder `kernel8-r0585-shipped` (same kernel bytes, 1.5 GHz).
+- No other release is open besides R0586.
+
+## Specifications, tests, sitting
+
+`specs/spec.md` (AB-1..AB-7); host tests T-AB1..T-AB4 fail-first (`specs/spec.md` §4); the sitting by his Q3 (`docs/gate0_research.txt` §5). Bare-Metal Target Validation is Francesco's alone: Gate 4 stops and hands off.
+
+## Files
+
+`docs/gate0/risposte.txt` (his words), `docs/gate0_research.txt` (Gate 0), `docs/gate1/adr_amendments.txt`, `docs/gate1/ratification_questions.txt`, `docs/gate1/register_row.txt`, `specs/spec.md`.
