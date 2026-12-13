@@ -1,0 +1,136 @@
+LEAD-20MS - CHECK OF domande_poste.txt (fresh checker, read-only; 2026-12-13)
+Checked against domanda_draft.txt, findings.txt, question_check.txt, evidence/ (research-lead-20ms-wt), and primary sources on main fd5339a3:
+src/hal/rpi4/main.c, releases/R0546_Flip_Core/R0546_Flip_Core.md, docs/adr/0084-flip-core.md, Manifest v2.2, the two R0585 image folders,
+logs/r0585_f_spooky.log, releases/R0585_Copper_Skip_Halt/docs/gate3/evidence/images_build.txt, R0558's sitting_2026-11-15 files, and the
+Raspberry Pi config.txt documentation (fetched once).
+
+VERDICT: no figure is wrong. The coordinator's correction (header) is right. The "(Recommended)" labels match the draft. Several caveats
+were dropped in the condensing; two of them change what a reader takes from the question (items D1 and D2 below).
+
+======================================================================================================
+A. HEADER - THE COORDINATOR'S CORRECTION
+======================================================================================================
+A1. kernel8-r0585-shipped carries Workbench 1.3, not Spooky Town: CONFIRMED.
+    - config.txt line 1: "# R0585: kernel8-r0585-shipped.img, l'immagine consegnata (configurazione F), Workbench 1.3; non e' un avvio della seduta".
+    - images_build.txt:8 and :18: build-r0585-shipped, name r0585-f, disk=Wb13_1.adf, sha 685a583b... (= CLAUDE.md's shipped sha).
+    - strings in the .img: "Wb13_1.adf".
+A2. kernel8-r0585-f-spooky is the R0585 sitting image with Spooky Town: CONFIRMED.
+    - config.txt line 1: "R0585 riga 1: kernel8-r0585-f-spooky.img, immagine F ..., Spooky Town fino alla fine ...; log r0585_f_spooky.log".
+    - images_build.txt:2 and :16: disk=spooky_town_fixed.adf, sha d4d2844f... (= the folder's SHA256SUMS).
+    - Banner in logs/r0585_f_spooky.log: "=== Aminds IMAGE: r0585-f [... disk=spooky_town_fixed.adf] ===".
+    NUANCE: "banner r0585-f" alone does not tell the two apart. The shipped image is ALSO built under the name r0585-f
+    (images_build.txt:8). Only the banner's disk= field tells them apart. The two .img files also differ in bytes (ELF a95acd53... against
+    16230243...): same configuration, different diskette. So "stessa immagine della seduta R0585" is right. Calling it "the shipped kernel",
+    as the draft's D2 did, would not be.
+A3. Both config.txt files hold force_turbo=1 and no arm_boost / arm_freq / over_voltage line: CONFIRMED (they differ only in line 1 and
+    kernel=). "Senza immagine nuova" holds: the f-spooky folder is still present in aminds-target-images.
+
+======================================================================================================
+B. Q1 (Latenza)
+======================================================================================================
+B1. "l'anticipo e' al massimo 20 ms meno il calcolo del campo": CONFIRMED. main.c:1436-1445 (gov_deadline, absolute from t0/cck0) and
+    1684-1732 (lead = deadline - now read after present; then spin until now >= deadline before the next field). Strictly the period is 20.03 ms.
+B2. "a demo finito il massimo e' circa +8 ms": CONFIRMED (R0585 idle windows median 7,983, range 7,832-8,069; evidence/captures_reading.txt).
+B3. "Un margine vero di 20 ms c'e' solo mostrando l'immagine con un ritardo fisso P (margine = anticipo + P)": CONFIRMED as the draft's and
+    findings' claim (findings 1.6 (iii), A2). It is an [inference]. The draft's own label "per come e' abbozzato non cambia il determinismo
+    ne' l'Oracolo (e' un mio ragionamento: il meccanismo non e' progettato)" is gone. Harmless here, because poste makes no claim about determinism.
+B4. "il Manifest mette la latenza dell'input nella Fedelta' Storica (4.5.1, 17.7, 21.2)": CONFIRMED.
+    - 4.5.1 lists "input latency constraints" and says they "are classified as requirements of Historical Fidelity".
+    - 17.7 says "input responsiveness" (not "latency") is part of historical fidelity.
+    - 21.2 says "Input responsiveness must be evaluated as a historical fidelity requirement".
+    DROPPED from the draft: "la prima priorita'" and "nessuna frase andrebbe riscritta, ma se uno o due campi in piu' siano compatibili con
+    quei paragrafi lo dici tu". Poste asks only "Accetti latenza in cambio di margine?", so the Manifest-reading part of the question is now implicit.
+B5. (b) "Immagine circa 22-28 ms piu' tardi di oggi": CONFIRMED as computed (P + lead, with lead 2..8 ms; findings A2). Note: on the worst
+    fields, where lead is about 0, the added latency is about P itself. "circa" covers this.
+B6. (b) "R0585 arriverebbe a +20,0 ms (7 us di riserva)": CONFIRMED (lead_min +7 us, so 20,007 us).
+B7. (b) "R0586 come fallita +7,3 ms": CONFIRMED (-12,739 + 20,000 = 7,261).
+B8. (c) "Circa 27-33 ms piu' tardi; R0585 +25,0, R0586 +12,3": CONFIRMED (25,007; 12,261).
+B9. (c) "'Margine >= +20 ms' diventa la regola L di oggi con un altro nome": CONFIRMED (slack >= 20 with P = 25 means lead_min >= -5,000,
+    which is rule L). The draft's "esattamente" and "(lead_min >= -5 ms)" were dropped. Fine.
+B10. (d) "Due campi: circa 42-48 ms piu' tardi; R0585 +40,0, R0586 +27,3": CONFIRMED (40,007; 27,261).
+B11. "Riapre le tue risposte di R0546 (A-Q4 b e Q5)": CONFIRMED.
+    - A-Q4 = (b), "cadence recorded, not judged", ratified 2026-10-15 (R0546 doc :3 and :127; ADR-0084 Ratification). Its option (c), the
+      fixed-lag queue, "not taken".
+    - Q5 = "sì" (R0546 doc :64, :69). The question read "on average half a period (10 ms) later than today, at most one (20 ms)" (:50).
+    DISTORTION (placement): the draft states this note "per (b), (c), (d)", together with "serve una release con Gate 2 alla cieca su Opus".
+    Poste puts both under (b) only, so a reader of (c) or (d) does not see that they reopen his R0546 answers and need an Opus Gate 2.
+    "alla cieca" was dropped.
+B12. "(in tutte: i margini valgono se il ritardo non costa niente al core 0, non misurato)": CONFIRMED, and kept (question_check correction 3).
+B13. No "(Recommended)" on Q1: MATCHES the draft ("Non do un consiglio tra (a) e (b)-(d)"). No recommendation was added.
+B14. CAVEATS OF D1 DROPPED IN THE CONDENSING (judge which must come back):
+    - D1 (substantive): "non nasconde un rallentamento lungo (assorbe solo ritardi fino a P)", and "perche' non si sentano serve anche una
+      piccola modifica al regolatore dell'audio (oggi l'intonazione scende dello 0,054 % per ogni ms di ritardo: 0,74 % nel punto peggiore
+      di R0586)". Without these, (b)-(d) read as a picture-only change. Findings A2 says the release also touches ADR-0056 (the controller on
+      q_dl) and other ADRs.
+    - D2 (substantive, for option a): the draft's example cost target "anticipo minimo >= +2 ms in ogni finestra", and its warning that the
+      shipped R0585 does NOT meet it (10 of 74 demo windows under 2,000). This matters if he picks (a) and then sets a cost target.
+      Figure CONFIRMED: R0585 "<2000: 10" of n=74, captures_reading.txt.
+    - Minor: "La colonna R0586 com'era fallita viene da una build del Gate 3 non congelata". The word "fallita" stays; "non congelata" was dropped.
+    - Minor: "Oggi l'immagine arriva in media circa 10 ms dopo che e' pronta; il suono e' gia' circa 40 ms dietro" (the context for the latency
+      figures). CONFIRMED: fage mean 9,882-9,923 us; TARGET_FILL 2,304 pairs = 41.6 ms.
+    - Minor: the draft's closing pointer "la misura piu' piccola che da' '+20 ms' su una macchina che passa la regola L di oggi e' (c)".
+      Dropped. It was not a recommendation, so dropping it is neutral.
+    - Minor: the R0584 figures (+19.9 / +24.9 / +39.9). Dropped. Fine.
+
+======================================================================================================
+C. Q2 (arm_boost)
+======================================================================================================
+C1. "arm_boost=1 in config.txt (CPU da 1,5 a 1,8 GHz sulle Pi 4B recenti, dice la documentazione Raspberry Pi)": CONFIRMED (fetched
+    2026-12-13): "applies only to later Raspberry Pi 4B revisions, which include two-phase power delivery"; "increases the default
+    turbo-mode clock from 1.5 GHz to 1.8 GHz".
+C2. "Al massimo +3 ms nelle finestre peggiori": ROUNDED DOWN.
+    - Findings 0 (4) and D1: "upper bound +3.3 ms" (a 20 ms field becomes 16.7 ms).
+    - A ceiling should not be rounded down: "circa +3 ms" or "al massimo circa +3,3 ms" would be right. The error is inherited from the
+      draft's "In breve" ("al massimo +3 ms"), whose table says "FINO A 2-3 ms".
+    - Fields heavier than 20 ms would gain more under the same scaling. That does not apply to R0585, whose worst windows are about 0.
+C3. "Non so se la tua Rev. 1.5 la accetta": CONFIRMED as unknown (findings 5).
+C4. (a) "kernel8-r0585-f-spooky con la riga arm_boost=1 aggiunta al suo config.txt; log r0585_f_spooky_boost.log": CONFIRMED as the right
+    image (see A). The image's config.txt line-1 comment names log r0585_f_spooky.log. That is cosmetic; the new log name keeps the runs apart.
+C5. "pmu cyc circa 9,0e9 a finestra invece di 7,5e9 (boost attivo)": CONFIRMED. r0585_f_spooky.log reads cyc 7,473,620,313-7,507,148,319 per
+    5 s window (1.5 GHz x 5 s = 7.5e9; 1.8 GHz x 5 s = 9.0e9).
+C6. "throttled 0, ratio 100": CONFIRMED as today's baseline (181/181 status lines throttled=0x00000000, 181/181 ratio=100).
+C7. "lead_min piu' alto di r0585_f_spooky.log": CONFIRMED as the direction. DROPPED from the draft's table:
+    - "FINO A 2-3 ms per t<=370 e fino a circa +10000 a demo finito (limiti superiori: anche +1 ms e' un esito valido)". This is the
+      upper-bound framing that question_check correction 4 asked for. "Al massimo +3 ms" in the question keeps some of it, but the
+      expected-outcome line no longer says "even +1 ms passes".
+    - "parte" (boots), "suono e immagine come sempre", "temperatura".
+    - The failure-mode readings. If the boost is refused, cyc stays about 7.5e9 and the idle windows read about +8000. If the 1.8 GHz clock
+      moves something else, audio, UART or SD would show it.
+    FORMAT: his standing rule asks that every board sitting proposal lead with a table (kernel / nome log / esito da verificare). The draft
+    had the table; poste inlines it in option (a). Restore the table when it is put to him.
+C8. "(Recommended)" on (a): MATCHES the draft ("(a) Si', la provo. (Consigliata ...)"). The draft's reason, "unica voce che rende la macchina
+    davvero piu' veloce senza latenza", is folded into the question text ("Unica velocita' in piu' senza latenza"). Fine.
+
+======================================================================================================
+D. Q3 (Manifest 4.4)
+======================================================================================================
+D1. "nell'ultima misura per core (seduta S1 di R0558, 15 novembre) il core 0 non aspettava mai gli altri core (77 finestre su 77)": CONFIRMED.
+    - s1_map_reading.txt, dated 15 Nov: W_P = 0 in all 77 P windows. reading_row1.md:13: "W_P = 0 in every window".
+    - Dropped from the draft: "immagine sonda" and "l'immagine spedita non stampa questo contatore, quindi per oggi e' una misura vecchia,
+      non una lettura" (question_check correction 5). The date survives, so it is partly kept. The "not readable on today's image" caveat is gone.
+    - UNMENTIONED ANYWHERE (findings, draft, poste): s1_map_reading.txt prints "banner ... NO (not an S1 capture)" and "S1 reading: NOT
+      MADE, exit 1". reading_row1.md:5-7 records that as a deviation: the capture starts after the banner, and the image was identified by
+      probe-only tokens. The figures are the reader's table, accepted under that recorded deviation. Not an error, but "misura" rests on a
+      reading the reader formally refused.
+D2. "guadagno stimato 0,2-0,4 ms a campo": CONFIRMED as findings' [estimate] (1-2 % of B per line, over a 20 ms field).
+D3. "e si perderebbe il confronto riga per riga": DISTORTED. The draft says "il confronto riga per riga DELLO STATO". Findings, Option B:
+    the Oracle's frames and audio "would still be compared line by line and sample by sample". What coarsens is the per-line whole-machine
+    barrier hash and the localisation of a defect (4.4's published-state-at-every-scanline contract; Manifest 4.4 lists debugging, regression
+    testing, architectural validation and AI-assisted development). As condensed, it suggests the line-by-line output comparison would be
+    lost. Suggest: "si perderebbe il confronto dello stato della macchina riga per riga".
+D4. (b) "Apri comunque una revisione v2.3": the draft's "per la barriera a finestra" was dropped (minor). v2.3 is the next number after the
+    current v2.2: CONFIRMED.
+D5. "(Recommended)" on (a): MATCHES the draft ("(a) Resta com'e'. (Consigliata ...)").
+
+======================================================================================================
+E. SUMMARY OF CONDENSING DEFECTS (in order of weight)
+======================================================================================================
+1. Q1 (b)-(d): the audio-regulator change and "does not hide a sustained slowdown" were dropped. The R0546-reopening and Opus Gate 2 note
+   now sits under (b) only, but applies to (c) and (d) too.
+2. Q3: "si perderebbe il confronto riga per riga" lost "dello stato". It now suggests the output comparison is lost, which findings deny.
+3. Q1 (a): the example cost target "+2 ms" and "R0585 today does not meet it (10/74)" were dropped.
+4. Q2: "al massimo +3 ms" is a 3.3 ms upper bound rounded down (inherited from the draft). The expected-outcome table, the "+1 ms is valid
+   too" framing and the refusal/failure readings were dropped. The sitting is not in his table form.
+5. Q3: the "old measurement, not readable on today's shipped image / probe image" label was dropped (the date stays).
+6. Header: "banner r0585-f" is shared by the shipped image. The disk= field is what distinguishes them.
+No figure is wrong. No recommendation was added. No "(Recommended)" label was moved.

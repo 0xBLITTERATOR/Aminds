@@ -1,0 +1,24 @@
+LEAD-20MS - le domande nella forma che gli porto (2026-12-13), condensate da domanda_draft.txt. Bozza, da ricontrollare.
+Correzione del coordinatore a domanda_draft.txt D2: la tabella diceva kernel8-r0585-shipped, ma quell'immagine ha Workbench 1.3 nel drive,
+non Spooky Town; per confrontare con r0585_f_spooky.log serve kernel8-r0585-f-spooky (stessa immagine della seduta R0585, banner r0585-f).
+
+Q1 (Latenza): "Ricerca: +20 ms di anticipo non si raggiungono rendendo la macchina più veloce: l'anticipo è al massimo 20 ms meno il calcolo del campo (a demo finito il massimo è circa +8 ms). Un margine vero di 20 ms c'è solo mostrando l'immagine con un ritardo fisso P (margine = anticipo + P), che costa latenza tra tasto e schermo; il Manifest mette la latenza dell'input nella Fedeltà Storica (4.5.1, 17.7, 21.2). Accetti latenza in cambio di margine?"
+  a: No, niente ritardo - "+20 ms" si ritira o diventa un obiettivo di costo; si continua a ridurre il costo release per release.
+  b: Sì, P = 20 ms - Immagine circa 22-28 ms più tardi di oggi. R0585 arriverebbe a +20,0 ms (7 µs di riserva), R0586 come fallita +7,3 ms. Riapre le tue risposte di R0546 (A-Q4 b e Q5); release con Gate 2 su Opus.
+  c: Sì, P = 25 ms - Circa 27-33 ms più tardi. "Margine ≥ +20 ms" diventa la regola L di oggi con un altro nome. R0585 +25,0, R0586 come fallita +12,3.
+  d: Sì, P = 40 ms - Due campi: circa 42-48 ms più tardi. R0585 +40,0, R0586 come fallita +27,3.
+  (in tutte: i margini valgono se il ritardo non costa niente al core 0, non misurato)
+Q2 (arm_boost): "Unica velocità in più senza latenza: la riga arm_boost=1 in config.txt (CPU da 1,5 a 1,8 GHz sulle Pi 4B recenti, dice la documentazione Raspberry Pi). Al massimo +3 ms nelle finestre peggiori. Non so se la tua Rev. 1.5 la accetta. La provi sulla scheda, senza immagine nuova?"
+  a: Sì, la provo (Recommended) - kernel8-r0585-f-spooky con la riga arm_boost=1 aggiunta al suo config.txt; log r0585_f_spooky_boost.log; si legge pmu cyc circa 9,0e9 a finestra invece di 7,5e9 (boost attivo), throttled 0, ratio 100, lead_min più alto di r0585_f_spooky.log.
+  b: No
+Q3 (Manifest 4.4): "Determinismo per finestra invece che per riga: nell'ultima misura per core (seduta S1 di R0558, 15 novembre) il core 0 non aspettava mai gli altri core (77 finestre su 77); guadagno stimato 0,2-0,4 ms a campo, e si perderebbe il confronto riga per riga. Cosa faccio del 4.4?"
+  a: Resta com'è (Recommended)
+  b: Apri comunque una revisione v2.3
+
+CORREZIONI DOPO IL CONTROLLO (domande_poste_check.txt), applicate nella versione posta:
+- Q1 b-d: la nota (riapre R0546 A-Q4 b e Q5, release con Gate 2 alla cieca su Opus, non nasconde un rallentamento lungo, serve una
+  modifica al regolatore dell'audio) vale per tutte e tre: spostata nel testo della domanda.
+- Q1 a: aggiunto l'esempio di obiettivo di costo "+2 ms in ogni finestra" e che la R0585 di oggi non lo raggiunge (10 finestre su 74 sotto 2000).
+- Q2: "+3 ms" -> "fino a circa +3,3 ms (limite superiore)"; aggiunto che boost rifiutato = cyc resta 7,5e9; la tabella della seduta la do a parte.
+- Q3: "confronto riga per riga" -> "confronto riga per riga dello stato della macchina (immagine e suono restano confrontati)"; detto che e'
+  una misura vecchia di un'immagine sonda, non leggibile sull'immagine di oggi.
