@@ -128,6 +128,14 @@
 #    windows to t = 905, none negative, worst t = 325 +7 us; both readers). This base IS the sat F-spooky image's bytes; the shipped bytes are the Wb13_1.adf-named F
 #    (685a583b..., kernel8-r0585-shipped.img), which differ from it only in the disk name's string (16 bytes shorter), and this script run in strict mode,
 #    shipped ELF 16230243... against this base's ELF, reads PASS. There is no P base. releases/R0585_Copper_Skip_Halt/docs/gate5_freeze.txt section 6.]
+#   [2026-12-13, R0586's freeze: moved again, to R0586's own F Spooky Town image, name r0586-f, disk spooky_town_fixed.adf, built from the merged
+#    commit 16660507 (its src/ include/ tools/ third_party/ are the code commit e0764192's, and the sat F-spooky image's): kernel8.img 7b46b9dd..., ELF 52b9b2a4...
+#    (item 4 (g) (ii): this check read DIFFERS for R0586's F image against R0585's base, strict, SC1 enter_one_cck.part.0 3,644 -> 3,604 instructions, 318 in changed
+#    regions (the 68000's two held words, ADR-0035 A1, CC-51), SC2 SAME STRUCTURE on all ten functions; the second sitting (arm_boost=1, 1.8 GHz) carried the Spooky Town
+#    rule-L row on this code and rule L held: 76 windows to t = 380, none negative, worst t = 325 +2,984 us; the first sitting at 1.5 GHz had failed it). This base IS
+#    the sat F-spooky image's bytes; the shipped bytes are the Wb13_1.adf-named F (b1b5ad56..., kernel8-r0586-shipped.img), which differ from it only in the disk
+#    name's string (16 bytes shorter), and this script run in strict mode, shipped ELF 9d42bc67... against this base's ELF, reads PASS. There is no P base.
+#    releases/R0586_CPU_Prefetch_Queue/docs/gate5_freeze.txt section 6.]
 # Usage: bash check_cck_structure.sh [--img <candidate kernel8.img>] <shipped-base.elf> <candidate.elf>     (strict: exit 1 on a difference)
 #        bash check_cck_structure.sh --verify                                                                 (report-only, above)
 #        bash check_cck_structure.sh --selftest     (1) the comparator on synthetic listings; (2) the mutant: in a scratch copy of the tree,
@@ -155,10 +163,13 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # [2026-12-12, R0585's freeze: these were 79cbfd52b06955d1590d221e1ccc94637b446be6 (R0584's merged commit),
 #  107932e5ac16515ba006599c836be567e97652de20c5d62a8ac718af5bbb14cd (R0584's F Spooky image), d27969dca293afacca0651dbaa9770556f8fb9305c1488e557193fcdc9ca3b2b
 #  (its ELF) and the name r0584-f. Moved by D-A3.8 item 4 (g) (header).]
-BASE_COMMIT=9ebca7a59ddcd85e29ed146456437ccca7898e72   # R0585's merged commit; its src/ include/ tools/ third_party/ are the code commit 21c2826c's
-BASE_IMG=d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d      # R0585's F recipe on spooky_town_fixed.adf, built from 9ebca7a5 (= the sat F-spooky image)
-BASE_ELF=a95acd53179822ecf99b47dee600e3a8806c1d69f60dbd571cdeb51f15af2294      # its ELF
-BASE_NAME=r0585-f                                                               # the base's F recipe's name (R0585's shipped recipe)
+# [2026-12-13, R0586's freeze: these were 9ebca7a59ddcd85e29ed146456437ccca7898e72 (R0585's merged commit),
+#  d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d (R0585's F Spooky image), a95acd53179822ecf99b47dee600e3a8806c1d69f60dbd571cdeb51f15af2294
+#  (its ELF) and the name r0585-f. Moved by D-A3.8 item 4 (g) (header).]
+BASE_COMMIT=1666050794b4b2eb936867e55efd2645472f0ab5   # R0586's merged commit; its src/ include/ tools/ third_party/ are the code commit e0764192's
+BASE_IMG=7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46      # R0586's F recipe on spooky_town_fixed.adf, built from 16660507 (= the sat F-spooky image)
+BASE_ELF=52b9b2a4db41324b4384084a226dfc0dcc70b6079565fbd19eba86dc7a2d47f1      # its ELF
+BASE_NAME=r0586-f                                                               # the base's F recipe's name (R0586's shipped recipe)
 BASE_GCC="aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203"
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0563_cck.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 

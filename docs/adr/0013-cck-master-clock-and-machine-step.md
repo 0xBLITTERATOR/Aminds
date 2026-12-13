@@ -309,7 +309,7 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
    prefetch queue is ever modelled, if any bus-originated exception (Bus
    Error) is ever modelled, or if ADR-0011's Group 0 pushed-PC convention
    is ever changed.
-   [Amended by ADR-0035 A1 (R0586), RATIFIED 2026-12-12 ("a: ratifico (Recommended)"); placed 2026-12-12: the reopen trigger is met for the VALUE half of the queue. Re-read: the held words are CPU-owned state, written and read only inside the bus process in program order; the sentence 'no participant can observe the CPU between two accesses of the same instruction' stands, because no held word is read or written by any other participant and no bus cycle is added or moved (ADR-0035 A1 D7). DMA writes into the words a held queue covers are not tracked (A1, named).]
+   [Amended by ADR-0035 A1 (R0586), RATIFIED 2026-12-12 ("a: ratifico (Recommended)"); placed 2026-12-12; FROZEN 2026-12-13 (R0586, his "a: congela e unisci (Recommended)"): the reopen trigger is met for the VALUE half of the queue. Re-read: the held words are CPU-owned state, written and read only inside the bus process in program order; the sentence 'no participant can observe the CPU between two accesses of the same instruction' stands, because no held word is read or written by any other participant and no bus cycle is added or moved (ADR-0035 A1 D7). DMA writes into the words a held queue covers are not tracked (A1, named).]
 6. **ADR-0012's composed interrupt entry is re-examined at design level
    and stands; structural confirmation is owed at R0327.** The bus path
    carries no CPU state — participants see bus cycles (time, address,
