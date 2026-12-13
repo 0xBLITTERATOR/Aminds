@@ -554,3 +554,80 @@ fields, the reader INVALID on the keyboard attach status. The brief: measure fir
   into the cached base directory (32.6); heavy batches run outside the timing lock before the instruction of 35b (the goldens/Oracle, the first 18 titles, the image builds),
   one of them overlapping R0587's verify (35b).
   NOT DONE HERE: the board (Francesco's alone); the rebase onto R0587 and what follows it (the H rebuild, the F/shipped byte check, the boosted config.txt); the freeze.
+
+40. AFTER R0587'S FREEZE: THE MERGE OF main, THE IMAGES, THE VERIFY, THE INJECTIONS (2026-12-13; the coordinator's brief "rebase onto R0587, prepare the sitting images";
+    model in force: Opus 5.5, the gate-new-mechanism-implementation subagent, as at Gate 3)
+  40.1 MERGE, NOT REBASE, AND WHY. Old branch head 23d59923 (pushed). main at 94d86116 (R0587 ARM Boost FROZEN 2026-12-13, merge 65bf8d65, records 4e1dc70b; 16 commits
+       past the branch's merge base fd5339a3). The brief allowed a merge "if the release's history makes a rebase unsafe": it does. This release's records cite 17 of
+       the branch's 38 own commits by id (c00ee116 the provisional images in 4 files, 49afc1d4 the code in 7, 22eb9491 the sat images in 9, 0a8c220d the first merge in
+       8, ...); a rebase would rewrite every one of them and leave those citations pointing at commits no longer on the branch. The branch also already carries a merge
+       of main (0a8c220d, section 1: "plain merge, no rebase, no force push"). So: `git merge --no-ff origin/main`, merge commit e0764192 (e076419218b01f7e61a0439fae6dab918d410e56).
+       The push is a fast-forward of the branch (the force-with-lease form the brief names is used, with the lease at 23d59923).
+  40.2 CONFLICTS (4 files) AND HOW EACH WAS RESOLVED - both releases' intent kept, no check weakened:
+       (a) tests/r0542_frozen_view.py: BOTH releases had added "a TWENTY-SIXTH LAYER, the very first" (R0586: main.c and mmu.h; R0587: config.txt). R0587 landed first
+           and keeps the twenty-sixth; R0586's becomes the TWENTY-SEVENTH and still comes off first - R0579's precedent at its own merge of main (line 62 of that file:
+           R0578's layer the twenty-first, R0579's renumbered the twenty-second, still first). The two patch DISJOINT files, so the order changes no byte; R0587 edits
+           neither main.c nor mmu.h, so R0586's patches and pins (0a9654eb..., 15dcea88...) are unchanged and R0587's (06f93908...) too. Kept: both annotation blocks
+           (R0587's, then R0586's as written, then a merge note), both DECLARED tables and undo functions (the try/finally tail the two shared textually duplicated so
+           each function is whole), and in pre_r0542 R0586's undo first then R0587's then R0583's. R0586's own pre_r0542 comment is renumbered in place ("a TWENTY-SEVENTH
+           LAYER (the twenty-sixth at Gate 3; renumbered at R0586's merge of main, 2026-12-13)", R0579's form); R0587's text, frozen, is not touched. `git diff origin/main
+           -- tests/r0542_frozen_view.py` shows additions only.
+       (b) CMakeLists.txt (2 hunks): R0587's add_test lines and verify steps (T-AB1, T-AB2, T-AB4) kept as on main, R0586's (T-P1..T-BUSDISC) after them - the landing order.
+       (c) releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh and releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh: each release added its
+           declared directory as the LAST entry of the same copy tuple. Both entries kept (R0587's, then R0586's closing the tuple), with a bracketed merge note; without
+           either, the unmutated copy fails B11/B12 (each release's own finding).
+       Merged automatically and read: tests/check_smp_barrier.sh (R0587 a comment at B12, R0586 the pins at R0549_PINS - disjoint). Also amended in the merge commit,
+       comments only: R0586's own notes naming its layer the twenty-sixth get a renumbering line in releases/R0567_USB_Board_Probe/tests/host/check_usbp_structure.sh,
+       releases/R0568_USB_Enumeration/tests/host/check_usbh_structure.sh and releases/R0586_CPU_Prefetch_Queue/tests/host/recut_declared_r0586.sh (these read main.c
+       only, never config.txt: no behaviour changes). Resolution method, recorded: the conflict blocks were replaced by small Python scripts doing EXACT-string block
+       replacement with an assertion that each block matched once (no sed, no regex substitution on a test script); every edited script passed bash -n / ast.parse.
+       Read before committing: check_smp_barrier.sh 19/19, check_layer_r0587.sh PASS, check_config_r0587.sh PASS, check_usbp_structure.sh and check_usbh_structure.sh
+       PASS, check_expect_boost_r0587.py --selftest PASS.
+       NOT in the conflict set, checked: SIMD_PATHS_MILESTONE_STATE.md, rule_l_reader.py, check_config_r0581.sh (R0586 does not edit them); the other two scripts that
+       copy declared directories (tests/check_cores_default.sh, R0541's off_preprocessed_identity.sh) read no config.txt, so R0587's layer is not needed there.
+       What main brings into the tree under src/, reference/, include/: src/hal/rpi4/config.txt only (`git diff 49afc1d4 e0764192 -- src reference include`: 1 file).
+  40.3 THE IMAGES (tests/target/build_r0586_images.sh, unchanged; evidence/images_build_merge.txt). The provisional c00ee116 outputs MOVED, not deleted, to
+       /home/francesco/aminds-build/r0586-g3/images/out/2026-12-13_c00ee116_provisional/ (the three folders, SHA256SUMS, r0586_images.txt, the cck file and out.build/).
+       Built from e0764192 in a clean clone, under the timing lock: R0586 IMAGES: ALL CHECKS PASS (rc 0): configure witnesses, names, disks, disk-menu, H id e0764192,
+       check_rpi4_boot_image.sh 44 PASS each, each folder's config.txt = src/hal/rpi4/config.txt with only kernel= changed plus the Italian first comment line, and that
+       config.txt is origin/main's byte for byte (arm_boost=1, line 71 of the folder file); refexport_new and refexport_xd --version = e0764192; SHA256SUMS per folder
+       and at the top, sha256sum -c OK.
+         kernel8-r0586-f-spooky.img  7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46  cmp IDENTICAL to the provisional (ELF 52b9b2a4...)
+         kernel8-r0586-h-kq1.img     631c33e17a123828154727876e5440cfc33373e70aaaf9b539700bdf8eb5f1d7  rebuilt (was 1d4fc58e...); same length 1,180,624; 38 bytes differ,
+                                     offsets 1177714..1177753, all inside the embedded 40-character commit id (c00ee116... -> e0764192...); ELF 36ab9729...
+         kernel8-r0586-shipped.img   b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  cmp IDENTICAL to the provisional (ELF 9d42bc67...)
+         config.txt: f-spooky 33db3998..., h-kq1 608d9e66..., shipped 2466df08... (each differs only in its first comment line and kernel=)
+       As section 37 predicted: F and shipped depend on the source alone, and R0587 changes no kernel byte. The H image carries e0764192, the merge commit, not the
+       records commit that follows it (as the provisional ones carried c00ee116); its comparison build is images/out.build/build-r0586-cmp at the same id.
+       check_cck_structure.sh strict (run by the script), the shipped image against R0585's F ELF a95acd53... (the pinned base, unchanged, sha256 checked): rc 1,
+       SC0 PASS, SC1 enter_one_cck.part.0 STRUCTURE DIFFERS 3644 -> 3604 instructions, 318 in changed regions; SC2 all ten SAME STRUCTURE (enter_one_cck.lto_priv.0,
+       .constprop.0, am_bus_present, am_bus_settle, am_bus_instruction_boundary, am_bus_deliver_rows, cores_spin, bus_den_hand_over, am_memory_read16, am_memory_write16);
+       the output is byte-identical to the provisional run's. Information only, never re-based (the base moves at the freeze if row 1 holds).
+       Nothing was placed in /home/francesco/aminds-target-images: delivery is the coordinator's.
+  40.4 THE VERIFY, RUN 5 (evidence/verify_summary.txt): the cand tree (builds this worktree) re-configured with -DCMAKE_BUILD_TYPE=Release
+       -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized, then `flock -x .timing.lock nice -n 19 cmake --build . --target verify -j3`, TMPDIR=/home/francesco/aminds-build/tmp:
+       rc 0 after 5,770 s on the FIRST run (none of the known flakes fired; nothing rerun). 39,548 [PASS] lines = run 4's 39,495 + 53, all R0587's (T-AB1 25, T-AB2 4,
+       T-AB4 20; R0581's config.txt check, amended by R0587, 11 -> 15); every other step's count equals run 4's. Two lines start with [FAIL]: both inside R0587 T-AB2
+       (check_layer_r0587.sh cases (2) and (3), B12 required to fail without the layer and with it tampered), each followed by its [PASS] - expected negatives, as on main.
+       R0586's steps all PASS; T-BUSDISC "PASS (F1, F2, G0, G1-G8 as expected)"; sizeof(am_machine_t) 1,486,112 asserted.
+  40.5 THE INJECTIONS (tests/target/inject_sitting_r0586.sh; evidence/inject_sitting_merge.txt): AMENDED FIRST, where it lives, with B0-B4 - row 1 read with
+       --expect-boost, the flag R0587 gave rule_l_reader.py (section 38 had left it for after the rebase). Inputs: R0587's COMMITTED fixtures (releases/R0587_ARM_Boost/
+       tests/target/fixtures/, the "[R0449 KS] t=" status lines of two real R0585 F Spooky captures, the project's own text, no ADF or ROM byte), read in place, sha256
+       checked against R0587's pins (B0); the edited copies only in the scratch directory. Run under the timing lock (queued behind the verify, acquired 20:39:48), against
+       the new images' comparison build (e0764192), R0586_ABSENT = absent2-build (49afc1d4's source with the rule absent - still the right machine: the merge changes no
+       code), R0586_HOST = cand: exit 0 on the first run, 19 s.
+         B1 (a) the boosted capture: RULE L HOLDS, "boost active: median pmu cyc 9002728599 >= 8250000000", EXPECT-BOOST HOLDS, rc 0.
+         B2 (b) the 1.5 GHz capture: RULE L HOLDS but "BOOST REFUSED: median pmu cyc 7502326989 < 8250000000", EXPECT-BOOST DOES NOT HOLD, rc 1 - the boost, not rule L.
+         B3 (c) the boosted capture with one window (#38 of 77) at lead -5001: RULE L DOES NOT HOLD ("FAIL: lead_min_us -5001 < -5000"), EXPECT-BOOST HOLDS, rc 1 - rule L,
+            not the boost.
+         B4 the boosted capture cut at half its bytes: "BOOST TRUNCATED: status lines cut or incomplete at t=195", rc 1.
+       The three outcomes the run sheet names read apart by their two verdict lines. G1-G6, K1-K11, X1-X4 as in section 38 (G5/G6 now refused by the build id e0764192;
+       X1 first difference 869 = FIRST_DIFF_FIELD; X3 0 F lines, Oracle PASS; X4 435 F lines from field 871, Oracle FAIL); N1-N5 unchanged.
+  40.6 THE RUN SHEET (docs/gate3/run_sheet_it.txt, rewritten in Italian): row 1 kernel8-r0586-f-spooky, log r0586_f_spooky.log, rule L on all windows read with
+       --expect-boost (BOOST REFUSED = the row does not count and is repeated with the right config.txt, not a rule-L failure); row 2 kernel8-r0586-h-kq1 (the rebuilt
+       one), log r0586_h_kq1.log, board Oracle PASS over at least 1304 fields with no input (the keyboard attach "key status N" is not input); row 2's boost attested by
+       row 1 (same config.txt). New sha256s at its end.
+  40.7 RULES: none broken knowingly. Recorded for audit: the conflict resolution used Python exact-block replacement on four test files (40.2), not sed; four redundant
+       background until-grep waiters on the verify log were started (harmless, each exited when the rc line appeared); no rm used; the only things moved were this release's own
+       provisional outputs (40.3).
+  NOT DONE HERE: the board (Francesco's alone); delivery into /home/francesco/aminds-target-images (the coordinator's); the freeze (Gate 5, a separate step).

@@ -1,33 +1,34 @@
-R0586 - BOZZA DELLA SCHEDA DI SEDUTA (due righe sulla scheda). Ritorno al Gate 3, 2026-12-13. Immagini PROVVISORIE costruite a c00ee116e56c (un clone pulito; il codice e'
-quello di 49afc1d4, la riduzione del costo); sha256 in fondo.
+R0586 - SCHEDA DI SEDUTA (due righe sulla scheda). Ritorno al Gate 3, 2026-12-13, DOPO IL MERGE DI main (R0587 congelata). Immagini costruite a e076419218b0
+(il commit del merge, in un clone pulito; il codice della macchina e' quello di 49afc1d4, la riduzione del costo; da main arriva solo il config.txt con arm_boost=1);
+sha256 in fondo.
 La validazione sulla scheda e' solo tua. Le immagini sono in /home/francesco/aminds-build/r0586-g3/images/out/ (una cartella per kernel, con config.txt e SHA256SUMS; SHA256SUMS in
-cima). Le immagini della seduta fallita sono state spostate, non cancellate, in images/out/2026-12-12_22eb9491_sat/. NIENTE e' stato copiato in /home/francesco/aminds-target-images.
+cima). Spostate, non cancellate: le immagini della seduta fallita in images/out/2026-12-12_22eb9491_sat/, quelle provvisorie (c00ee116) in
+images/out/2026-12-13_c00ee116_provisional/. NIENTE e' stato copiato in /home/francesco/aminds-target-images: la consegna la fa il coordinatore.
 
-PERCHE' SONO PROVVISORIE (decisione del coordinatore, docs/gate3_record.txt sezione 33)
-  R0587 (arm_boost=1, 1,8 GHz nel config.txt consegnato) entra in main PRIMA di R0586 (tua risposta "a: Si', release prima di R0586 (Recommended)"). R0586 poi si ribasa su
-  R0587 e la sua seduta si fa a 1,8 GHz. Quindi:
-  - l'immagine H porta dentro l'id del commit e verra' RICOSTRUITA dopo il ribasamento (la riga 2 si fa con quella, non con questa);
-  - le immagini F e shipped dovrebbero restare con gli stessi byte del kernel (R0587 cambia solo config.txt): si controlla dopo il ribasamento. Due costruzioni da due
-    commit diversi (a6fb4900 e c00ee116) hanno gia' dato gli stessi byte F e shipped: dipendono solo dal sorgente;
-  - il config.txt nelle cartelle di oggi e' quello del repository SENZA arm_boost (non l'ho costruito io: R0587 non e' congelata). Per la seduta il config.txt viene da main
-    DOPO il freeze di R0587, con solo la riga kernel= cambiata. Quello di oggi NON va usato per la seduta.
+R0587 E' IN main, E R0586 CI E' SOPRA (docs/gate3_record.txt sezione 40)
+  - Non un ribasamento ma un merge di main nel ramo (come gia' al Gate 3, sezione 1): i registri di R0586 citano 17 commit del ramo per id (c00ee116, 49afc1d4, ...),
+    che un ribasamento avrebbe reso introvabili.
+  - Il config.txt di ogni cartella e' quello di main (src/hal/rpi4/config.txt, con arm_boost=1, 1,8 GHz) con SOLO la riga kernel= cambiata, piu' una prima riga di
+    commento in italiano che dice quale avvio e'.
+  - Le immagini F e consegnata hanno GLI STESSI BYTE di quelle provvisorie (cmp identico: 7b46b9dd..., b1b5ad56...): R0587 non cambia nessun byte del kernel.
+  - L'immagine H e' stata RICOSTRUITA: porta dentro l'id del commit; rispetto alla provvisoria differiscono 38 byte, tutti dentro la stringa dell'id (c00ee116... ->
+    e0764192...). La riga 2 si fa con QUESTA.
 
 | kernel | nome log | esito da verificare |
 |---|---|---|
-| kernel8-r0586-f-spooky.img (immagine F, la configurazione consegnata, Spooky Town nel drive; menu chiuso; config.txt di main dopo il freeze di R0587, con arm_boost=1) | r0586_f_spooky.log | Regola L sulla macchina a 1,8 GHz: lead_min_us >= -5000 in OGNI finestra (rule_l_reader.py sulla cattura); throttled 0; ratio 100; e il controllo del boost --expect-boost che la specifica di R0587 prevede (T-AB4): la mediana di pmu cyc sopra 8,25e9 (sotto = boost rifiutato: la riga non vale). Immagine e suono come al solito. Obbligatoria: la riga di luce e di costo. check_cck_structure.sh legge ancora DIFFERS a SC1 (enter_one_cck 3644 -> 3604 istruzioni, erano 3288 nell'immagine fallita), mentre a SC2 ora tutto e' SAME STRUCTURE (nell'immagine fallita bus_den_hand_over e am_memory_read16 erano DIFFERS). Se tiene, la base di check_cck_structure.sh si sposta all'immagine F di R0586 al freeze. |
-| kernel8-r0586-h-kq1.img (immagine H con l'hash della scheda, King's Quest I nel drive; QUELLA RICOSTRUITA dopo il ribasamento; config.txt di main dopo il freeze di R0587; NESSUN input: non toccare tastiera, mouse, joystick; lasciare andare un minuto intero dall'accensione, cosi' i campi superano 1304 con largo margine) | r0586_h_kq1.log | Oracolo sulla scheda: tools/board_compare_exit.sh PASS e il lettore read_h_kq1_r0586.py dice PASS su almeno 1304 campi senza input (la scheda fa come il PC nel punto in cui la regola nuova scatta, al campo 869 del caricamento; 1304 = 869 + 50 %). Il lettore ora accetta lo stato della tastiera "key status N" (il record dell'attacco della tastiera all'avvio, che ha reso INVALID la seduta passata; un tasto premuto o rilasciato resta input). Misurato sul PC con lo script d'ingresso della tua seduta: la macchina senza la regola differisce dalla corretta al campo 869, dentro il minimo. Questa riga NON puo' leggere la regola L ne' il boost: la cattura H non ha le righe di finestra (misurato sulla cattura passata: 34 righe [R0449 KS], nessuna con t=); il boost lo attesta la riga 1 con lo stesso config.txt. |
+| kernel8-r0586-f-spooky.img (immagine F, la configurazione consegnata, Spooky Town nel drive, fino alla fine; menu chiuso; config.txt della cartella, con arm_boost=1) | r0586_f_spooky.log | Regola L su TUTTE le finestre, letta con --expect-boost: lead_min_us >= -5000 in ogni finestra, throttled 0, ratio 100 ("RULE L (restated) HOLDS"), E il boost attivo ("boost active: median pmu cyc ... >= 8250000000" e "EXPECT-BOOST HOLDS"). Se dice BOOST REFUSED la scheda ha girato a 1,5 GHz: la riga non vale (va ripetuta col config.txt giusto), non e' un fallimento della regola L. Il numero di finestre deve coprire la demo intera (una cattura troncata si riconosce dal conteggio e dall'ultima t). Immagine e suono come al solito. Obbligatoria: la riga di luce e di costo. check_cck_structure.sh legge DIFFERS a SC1 (enter_one_cck 3644 -> 3604 istruzioni) e SAME STRUCTURE a ogni SC2. Se tiene, la base di check_cck_structure.sh si sposta all'immagine F di R0586 al freeze. |
+| kernel8-r0586-h-kq1.img (immagine H con l'hash della scheda, King's Quest I nel drive; QUELLA RICOSTRUITA, id e0764192; stesso config.txt con arm_boost=1; NESSUN input: non toccare tastiera, mouse, joystick; lasciare andare un minuto intero dall'accensione, cosi' i campi superano 1304 con largo margine) | r0586_h_kq1.log | Oracolo sulla scheda: tools/board_compare_exit.sh PASS e il lettore read_h_kq1_r0586.py dice PASS su almeno 1304 campi senza input (la scheda fa come il PC nel punto in cui la regola nuova scatta, al campo 869 del caricamento; 1304 = 869 + 50 %). Lo stato dell'attacco della tastiera all'avvio ("key status N") va bene: non e' input. Un tasto premuto o rilasciato, un clic, un movimento rendono la riga INVALID. Questa riga NON legge la regola L ne' il boost (la cattura H non ha le righe di finestra con t=): il boost lo attesta la riga 1, con lo stesso config.txt. |
 
-Come si leggono (comandi; dalla radice del repository, dopo il ribasamento su R0587):
+Come si leggono (comandi; dalla radice del repository, ramo r0586-gate0):
   riga 1:  python3 -I releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --expect-boost logs/r0586_f_spooky.log
-           (il flag --expect-boost lo aggiunge R0587 al lettore; in questo ramo non c'e' ancora: c'e' dopo il ribasamento)
-  riga 2:  D=/home/francesco/aminds-build/r0586-g3/images/out.build/build-r0586-cmp   (la cartella dell'immagine H ricostruita: deve avere refexport_new E refexport_xd con il suo id)
+           esce 0 solo se la regola L tiene E il boost e' attivo. Le righe da guardare: "RULE L (restated) HOLDS|DOES NOT HOLD" e "EXPECT-BOOST HOLDS|DOES NOT HOLD",
+           con il motivo ("FAIL: lead_min_us ...", "BOOST REFUSED", "BOOST THROTTLED", "BOOST TRUNCATED").
+  riga 2:  D=/home/francesco/aminds-build/r0586-g3/images/out.build/build-r0586-cmp   (costruita con le immagini a e0764192: refexport_new E refexport_xd con quell'id)
            REFEXPORT_NEW=$D/refexport_new REFEXPORT_XD=$D/refexport_xd ORACLE=$D/oracle \
            bash tools/board_compare_exit.sh logs/r0586_h_kq1.log <ROM> /home/francesco/Amiga_Floppy/Kq.adf > logs/r0586_h_kq1.cmp.out
            python3 -I -B releases/R0586_CPU_Prefetch_Queue/tests/target/read_h_kq1_r0586.py logs/r0586_h_kq1.log logs/r0586_h_kq1.cmp.out
   Il lettore dice PASS, FAIL (l'Oracolo trova una differenza: il campo e' nominato) o INVALID (rifiutata: input presente, meno di 1304 campi, immagine o diskette
   sbagliati, trasmissione danneggiata, niente riga EXIT, build sporca). Un esito INVALID per trasmissione danneggiata si ripete una sola volta.
-  Nota: nella seduta passata board_compare.sh rifiuto' la cattura H perche' mancava refexport_xd (la tua scheda ha un drive esterno configurato, riga [XD]); ora lo
-  script delle immagini lo costruisce (docs/gate3_record.txt sezione 37).
 
 Nota sull'input: un mouse o un pad USB lasciati collegati mandano solo il loro stato ("pad status"), e la tastiera il suo attacco ("key status"): non sono input e il
 lettore li accetta; un clic, un movimento, una direzione o un tasto rendono la riga INVALID.
@@ -49,25 +50,37 @@ COSA E' CAMBIATO DALLA SEDUTA FALLITA (docs/gate3_record.txt sezioni 29-37)
     per finestra di 250 campi su Spooky (LTO, 5 giri): da -0,79 % a +4,26 %, mediana +2,54 %; t=10 +2,72 % (era +6,66 %), t=120 +0,76 % (era +9,22 %).
   Una stima grezza, non una misura: se la perdita sulla scheda scala come il banco LTO (circa il 27 % di prima), a 1,5 GHz t=10 sarebbe circa -1,1 ms e t=120 circa
   -2,9 ms; a 1,8 GHz la tua seduta di R0587 ha portato la finestra peggiore di R0585 da +7 a +3105 us. Decide solo la seduta.
-  Nessun cambiamento di comportamento, misurato: file di riferimento 12/12 invariati; Oracolo a epsilon = 0 seriale e a core PASS; verify rc 0 al primo giro (39.495
-  PASS, 0 FAIL); mutanti tutti uccisi nei due alberi; 37 titoli: vedi sotto.
+  Nessun cambiamento di comportamento, misurato: file di riferimento 12/12 invariati; Oracolo a epsilon = 0 seriale e a core PASS; mutanti tutti uccisi nei due alberi;
+  37 titoli: vedi sotto. Il verify dopo il merge: vedi docs/gate3_record.txt sezione 40.
 
 37 TITOLI (docs/gate3_record.txt sezione 36; docs/gate3/evidence/regression_37_return.txt): tutte le 37 righe di risultato IDENTICHE a quelle del Gate 3 (tolto il tempo):
   Oracolo PASS a epsilon = 0 su tutti, immagine e suono; solo King's Quest I (3629 righe F diverse dalla base, dal campo 871) e RoboCop 3 (7096, dal campo 1822) cambiano
   rispetto alla base; gli altri 35 hanno righe F identiche alla base. Anche i contatori della coda sono uguali: la riduzione non ha cambiato nessuna parola eseguita.
-  (Tre cartelle di lavoro con gli script d'ingresso erano state cancellate da questa macchina dopo il Gate 3; le ho rifatte da git, dalle copie di R0584 e con link
-  ai dischi; il fatto che tutte le 37 righe tornino identiche conferma che sono gli stessi ingressi.)
+  Il merge di main non tocca il codice della macchina (solo config.txt), quindi non si ripetono.
 
-GUASTI PREVISTI, INIETTATI SUL PC (docs/gate3_record.txt sezione 38; docs/gate3/evidence/inject_sitting_return.txt): tutti distinguibili, uscita 0 al primo giro.
-  Riga 1: una finestra a -5001 non tiene, a -5000 tiene; ratio 99 e throttled nominati; una cattura troncata si riconosce dal numero di finestre; la cattura di
-  un'altra immagine e' rifiutata dall'id. Il controllo del boost (--expect-boost, cyc sotto 8,25e9) e' di R0587 e ha il suo selftest la' (T-AB4): arriva col ribasamento.
+GUASTI PREVISTI, INIETTATI SUL PC DOPO IL MERGE (docs/gate3_record.txt sezione 40; docs/gate3/evidence/inject_sitting_merge.txt):
+  Tutti distinguibili, uscita 0 al primo giro (sotto il lock, 19 s), con gli strumenti di confronto delle immagini nuove (id e0764192).
+  Riga 1, letta con --expect-boost (nuovo, B0-B4, sulle due catture vere di R0587 salvate nel repository e su loro copie modificate):
+    (a) una cattura a 1,8 GHz: "RULE L (restated) HOLDS", "boost active: median pmu cyc 9002728599 >= 8250000000", "EXPECT-BOOST HOLDS", uscita 0;
+    (b) una cattura a 1,5 GHz: "RULE L (restated) HOLDS" MA "BOOST REFUSED: median pmu cyc 7502326989 < 8250000000", "EXPECT-BOOST DOES NOT HOLD", uscita 1: e' il boost,
+        non la regola L (la riga va rifatta col config.txt giusto);
+    (c) una cattura a 1,8 GHz con una finestra a -5001: "RULE L (restated) DOES NOT HOLD" ("FAIL: lead_min_us -5001 < -5000") e "EXPECT-BOOST HOLDS", uscita 1: e' la
+        regola L, non il boost;
+    una cattura tagliata a meta' riga: "BOOST TRUNCATED", uscita 1, e meno finestre.
+  Riga 1, come prima: una finestra a -5001 non tiene, a -5000 tiene; ratio 99 e throttled nominati; una cattura troncata si riconosce dal numero di finestre; la cattura
+  di un'altra immagine e' rifiutata dall'id (ora quello del merge, e0764192).
   Riga 2: PASS a esattamente 1304 campi; 1303 INVALID; un tasto premuto, un tasto rilasciato, un clic INVALID; lo stato di attacco della tastiera "key status 1" al campo 0
-  ACCETTATO (nuovo); "FAIL al campo 869" letto come FAIL con il campo; immagine sbagliata, trasmissione danneggiata, niente EXIT, build sporca INVALID, ciascuno nominato.
+  ACCETTATO; "FAIL al campo 869" letto come FAIL con il campo; immagine sbagliata, trasmissione danneggiata, niente EXIT, build sporca INVALID, ciascuno nominato.
   Le macchine a esattamente il minimo (King's Quest I, nessun input, 1306 campi): la macchina SENZA la regola differisce dalla corretta al campo 869 (una scheda senza
-  la regola darebbe FAIL al campo 869, dentro i 1304); la corretta contro il Riferimento: 0 righe diverse, Oracolo PASS.
+  la regola darebbe FAIL al campo 869, dentro i 1304); la corretta contro il Riferimento: 0 righe diverse, Oracolo PASS; quella senza la regola: 435 righe F diverse
+  (dal campo 871), Oracolo FAIL.
+  Verify dopo il merge: rc 0 al primo giro, 39.548 PASS (i 39.495 di prima piu' i 53 di R0587), 5.770 s.
 
-sha256 delle immagini (PROVVISORIE):
-  kernel8-r0586-f-spooky.img   7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46
-  kernel8-r0586-h-kq1.img      1d4fc58eb390fef1511e1b0ca1fe0eb01353d59b5bb5ce9d27cefba22b4385b3  (id c00ee116; da ricostruire dopo il ribasamento)
-  kernel8-r0586-shipped.img    b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  (non e' una riga)
-  config.txt (tutte e tre): quello del repository senza arm_boost, solo kernel= cambiato e la prima riga di commento; NON per la seduta.
+sha256 delle immagini (costruite a e076419218b0):
+  kernel8-r0586-f-spooky.img   7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46  (uguale alla provvisoria, cmp identico)
+  kernel8-r0586-h-kq1.img      631c33e17a123828154727876e5440cfc33373e70aaaf9b539700bdf8eb5f1d7  (ricostruita, id e0764192; la provvisoria era 1d4fc58e...)
+  kernel8-r0586-shipped.img    b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1  (uguale alla provvisoria, cmp identico; non e' una riga)
+  config.txt: quello di main (arm_boost=1), solo kernel= cambiato e la prima riga di commento:
+    kernel8-r0586-f-spooky/config.txt   33db399805282e35a804fdf0936ae56bfd99f07cbeb3de3c23bdf2e4634ce54f
+    kernel8-r0586-h-kq1/config.txt      608d9e66039d5c9ab89a8cd47de4f3f8ef7df4ba8b9ded4dfab1f28a1419b11a
+    kernel8-r0586-shipped/config.txt    2466df080cfad842d226f46481435135ee164f512a59bf892b9ac6f89b7805c8

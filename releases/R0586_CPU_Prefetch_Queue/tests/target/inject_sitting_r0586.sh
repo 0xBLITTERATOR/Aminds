@@ -45,6 +45,36 @@ echo "$out" | grep -q "RULE L (restated) HOLDS" && [ "$n" != "$(rd "$GOOD" | sed
     && ok "G4 truncated capture: the reader HOLDS on what it read but prints windows/t range '$n' (the good capture: '$(rd "$GOOD" | sed -n 1p | sed 's/.*: \([0-9]*\) windows (t = \([0-9]*\)\.\.\([0-9]*\)).*/\1 \2 \3/')'): distinguishable by the count and the last t, which the Gate 4 threshold (the demo's length) refuses" || bad "G4 truncated"
 out="$(REFEXPORT_NEW="$RX" ORACLE="$OR" bash "$ROOT/tools/board_compare.sh" "$HCAP" "$ROM" "$WB" 2>&1 | tail -3)"; echo "$out" | grep -q "^REFUSED" && ok "G5 another image's H capture: board_compare.sh $(echo "$out" | grep -m1 '^REFUSED' | cut -c1-170)" || bad "G5 board_compare did not refuse: $out"
 out="$(REFEXPORT_NEW="$RX" ORACLE="$OR" bash "$ROOT/tools/board_compare.sh" "$HCAP" "$ROM" "/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf" 2>&1 | tail -3)"; echo "$out" | grep -q "^REFUSED" && ok "G6 the wrong diskette (shadowed by G5, see the header): board_compare.sh $(echo "$out" | grep -m1 '^REFUSED' | cut -c1-170)" || bad "G6 board_compare did not refuse the wrong diskette: $out"
+# ---- B1-B4: row 1 read WITH --expect-boost (R0586's merge of main, 2026-12-13: R0587, ADR-0049 A1, FROZEN 2026-12-13, puts arm_boost=1 in the shipped config.txt and gives
+# rule_l_reader.py the flag; R0586 sits at 1.8 GHz). The good captures are R0587's COMMITTED fixtures (the "[R0449 KS] t=" status lines of two real R0585 F Spooky captures,
+# the project's own text, no ADF or ROM bytes; releases/R0587_ARM_Boost/tests/target/fixtures/README.txt), read in place, their sha256 checked against R0587's pins. The three
+# outcomes the run sheet names must read apart: (a) HOLDS on a boosted capture, (b) BOOST REFUSED on a 1.5 GHz capture whose rule L holds, (c) a rule-L failure on a boosted
+# capture; B4 a capture cut mid-line. Edited copies in the scratch directory only. ----
+FX="$ROOT/releases/R0587_ARM_Boost/tests/target/fixtures"; FB="$FX/r0585_f_spooky_boost_status.txt"; FU="$FX/r0585_f_spooky_status.txt"
+rdb() { python3 -I "$READER" --expect-boost "$1" 2>&1; echo "rc=$?"; }
+[ "$(sha256sum "$FB" 2>/dev/null | cut -d' ' -f1)" = a433c45abf6a0fc648e6a64238470c7ddeb0a9d62006f9b0aa22bb572890b5ff ] \
+  && [ "$(sha256sum "$FU" 2>/dev/null | cut -d' ' -f1)" = 8ffe38466588d0e204c6d50da2b9e2f861af73f14c48ed8aeb35752c756c3021 ] \
+  && ok "B0 R0587's two fixtures present at their pinned sha256 (boosted a433c45a..., 1.5 GHz 8ffe3846...)" || bad "B0 R0587's fixtures missing or not at their pins"
+out="$(rdb "$FB")"; echo "$out" | grep -q "RULE L (restated) HOLDS" && echo "$out" | grep -q "^boost active: " && echo "$out" | grep -q "^EXPECT-BOOST HOLDS" && echo "$out" | grep -q "^rc=0" \
+  && ! echo "$out" | grep -q "BOOST REFUSED\|BOOST THROTTLED\|BOOST TRUNCATED" \
+  && ok "B1 (a) a boosted capture, --expect-boost: RULE L HOLDS, $(echo "$out" | grep -m1 '^boost active' | cut -c1-60)..., EXPECT-BOOST HOLDS (rc 0)" || bad "B1: $out"
+out="$(rdb "$FU")"; echo "$out" | grep -q "RULE L (restated) HOLDS" && echo "$out" | grep -q "^BOOST REFUSED: " && echo "$out" | grep -q "^EXPECT-BOOST DOES NOT HOLD" && echo "$out" | grep -q "^rc=1" \
+  && ! echo "$out" | grep -q "BOOST THROTTLED\|BOOST TRUNCATED" \
+  && ok "B2 (b) a 1.5 GHz capture, --expect-boost: RULE L HOLDS but $(echo "$out" | grep -m1 '^BOOST REFUSED' | cut -c1-58)...; EXPECT-BOOST DOES NOT HOLD (rc 1): the boost, not rule L" || bad "B2: $out"
+python3 -I - "$FB" "$S" <<'PYB'
+import re, sys
+fb, S = sys.argv[1], sys.argv[2]
+raw = open(fb, "rb").read(); L = raw.decode("latin-1").split("\n")
+idx = [i for i, l in enumerate(L) if l.startswith("[R0449 KS] t=") and " aw: " in l]
+M = list(L); w = len(idx) // 2; M[idx[w]] = re.sub(r"lead_min_us=\S+", "lead_min_us=-5001", M[idx[w]])
+open(S + "/b3_boost_lead5001.log", "w", encoding="latin-1").write("\n".join(M))
+open(S + "/b4_boost_cut.log", "wb").write(raw[: len(raw) // 2])
+print("B: %d windows in the boosted fixture; edited window #%d" % (len(idx), w))
+PYB
+out="$(rdb "$S/b3_boost_lead5001.log")"; echo "$out" | grep -q "RULE L (restated) DOES NOT HOLD" && echo "$out" | grep -q "FAIL: lead_min_us -5001 < -5000" && echo "$out" | grep -q "^EXPECT-BOOST HOLDS" && echo "$out" | grep -q "^rc=1" \
+  && ok "B3 (c) a boosted capture with one window at lead -5001, --expect-boost: RULE L DOES NOT HOLD ('FAIL: lead_min_us -5001 < -5000'), EXPECT-BOOST HOLDS (rc 1): rule L, not the boost" || bad "B3: $out"
+out="$(rdb "$S/b4_boost_cut.log")"; echo "$out" | grep -q "^BOOST TRUNCATED: " && echo "$out" | grep -q "^EXPECT-BOOST DOES NOT HOLD" && echo "$out" | grep -q "^rc=1" \
+  && ok "B4 the boosted capture cut mid-line, --expect-boost: $(echo "$out" | grep -m1 '^BOOST TRUNCATED' | cut -c1-70)... (rc 1), and its window count is short (G4)" || bad "B4: $out"
 
 
 # ---- R0586's own cases: the King's Quest I H row (no input) and the machine WITHOUT the rule ----

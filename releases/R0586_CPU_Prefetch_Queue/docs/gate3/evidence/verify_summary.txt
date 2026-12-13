@@ -11,3 +11,9 @@ run 3 (2f6ad477): rc 0 after 5,787 s, 39,491 [PASS] lines, 0 [FAIL] lines. R0586
 run 4 (Gate 3's return, 49afc1d4 plus records; 2026-12-13, alone under the flock): rc 0 after 5,911 s, 39,495 [PASS] lines, 0 [FAIL] lines, on the first run (no
        flake reran). T-BUSDISC "R0586 BUS DISCIPLINE ALLOWANCE: PASS (F1, F2, G0, G1-G8 as expected)"; sizeof(am_machine_t) 1,486,112 asserted (unchanged from run 3:
        the return adds no member). Record section 35.
+run 5 (after the merge of main, R0587 FROZEN; merge commit e0764192 plus the uncommitted B0-B4 edit of inject_sitting_r0586.sh, which no verify step reads; 2026-12-13,
+       alone under the flock, started 19:03:38): rc 0 after 5,770 s, 39,548 [PASS] lines, on the FIRST run (no flake fired, nothing rerun). 39,548 = run 4's 39,495 + 53,
+       all R0587's: its three verify steps T-AB1 25, T-AB2 4, T-AB4 20, and R0581's config.txt check (amended by R0587) 11 -> 15; every other step's [PASS] count equals run 4's.
+       Two lines start with [FAIL], both inside R0587 T-AB2 (check_layer_r0587.sh cases (2) and (3): B12 MUST fail without the layer and with a tampered patch; each is
+       followed by its [PASS] line, and the step ends "check_layer_r0587: PASS") - expected negatives, as on main. R0586's steps all PASS (T-BUSDISC "R0586 BUS DISCIPLINE
+       ALLOWANCE: PASS (F1, F2, G0, G1-G8 as expected)"); sizeof(am_machine_t) 1,486,112 asserted. Record section 40. Log: /home/francesco/aminds-build/r0586-g3/verify_merge1.log.
