@@ -319,3 +319,50 @@ THE SECOND RESUMPTION (2026-12-12, after his answers to the D13(i) stop, docs/ga
   Not rule breaks, recorded for completeness: a tracked .pyc (R0574's read_s3b) modified by test runs, restored twice with git checkout by literal path; the superseded
   scratch builds (count-, absent-; kq1 frames) deleted by literal path after looking.
   Bare-Metal Target Validation was not attempted. No freeze is declared.
+
+=====================================================================================================================================================
+THE RETURN TO GATE 3 AFTER THE SITTING (2026-12-13, his "a: torno al Gate 3, abbasso il costo (Recommended)", docs/gate4/risposta_rule_l.txt)
+Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent. The sitting (docs/gate4/reading.txt): row 1 Spooky rule L FAIL
+(t=10 -6354 us, t=120 -12739 us; lead_min lower than R0585's in all 78 common windows, median -1.79 ms); row 2 King's Quest I board Oracle PASS over 7645
+fields, the reader INVALID on the keyboard attach status. The brief: measure first, then reduce with no behaviour change, then the checkpoint (+1.5 %).
+
+29. WHERE THE QUEUE COSTS - MEASURED BEFORE ANY CODE CHANGE (scratch only: copies of the tree under the session scratchpad, nothing written in the worktree)
+  29.1 THE INSTRUMENTS. (a) The Gate 3 bench, section 23 (bench_host_r0586.sh: host gcc 14.2.0, the library at -O3 WITHOUT LTO, R0584's runner at -O2).
+       (b) NEW, scratch: the same runner (R0584's tools/bench_bus_r0584.c) and the same twelve machine sources compiled as ONE program with the board's own
+       optimisation flags (src/hal/rpi4/CMakeLists.txt:76-77: -O3 -mcpu=cortex-a72 -flto), host gcc. It reproduces the board ELF's inlining shape: the base
+       has 1062 calls to am_memory_read16 and no resolve_cycle symbol in both the board ELF (Arm GNU 15.2) and this build; the candidate has 515/580 calls,
+       timed_byte_read and resolve_cycle called from hundreds of sites in both. This VM has no PMU (perf_event_paranoid 3, no armv8_pmu event source; a
+       perf_event_open probe returns EACCES), so only wall-clock: taskset -c 3, alone under flock -x .timing.lock, base and variant interleaved. Noise measured:
+       base against itself +0.43 % at 3 pairs; between two builds of nearly the same code about +-1 point (code placement), so only effects well above one
+       point are read as findings; the decisive ones were rerun at 9 pairs and over 6000 fields.
+  29.2 FINDING 1 - THE GATE 3 BENCH COULD NOT SEE MOST OF THE BOARD'S COST. Spooky, LTO (the board's compile): candidate +9.28 % (2000 fields, 3 pairs),
+       +9.43 % (6000 fields, 3 rounds), against section 23's +2.92 % without LTO. CAUSE, read in the sat F ELF (ba2f7c89..., against R0585's base a95acd53...):
+       the extension-word-1 funnel ext_read16 is `static inline` around am_memory_read16, and GCC's LTO inliner, seeing one small caller, inlined
+       am_memory_read16's body into it and then the funnel into the handlers: 1062 calls to am_memory_read16 became 515 calls plus 283 inlined bus cycles
+       (am_bus_cpu_cycle called from 283 sites, was 38). That spent the inliner's unit-growth budget, and functions the base had inline went out of line on
+       the hot path: resolve_cycle (the window table loop; 0 calls in the base, 280 in the candidate - every memory access that resolves through it pays a
+       call), timed_byte_read (11 call sites -> 545), path_word_read (inline -> a 192-instruction function), derive_ipl out of enter_one_cck, resolve_dbcc and
+       resolve_scc out of their handlers. CPU handler code grew from 393,500 to 437,808 bytes (+44 KB, the A72's L1 I-cache is 48 KB). This is what
+       check_cck_structure.sh saw (section 25: SC1 3644 -> 3288, SC2 am_memory_read16 144 -> 80 and bus_den_hand_over 228 -> 108: smaller because things moved
+       OUT, not because work went away), the same mechanism as R0584's record 11b (lost inlining, there of resolve_cycle).
+  29.3 FINDING 2 - THE DECOMPOSITION (ablations; each a scratch copy, the digest equal to the base's unless the ablation changes behaviour; Spooky 2000 fields, LTO):
+         V1  ext_read16/32 noinline (behaviour identical)                                   +2.80 % (3 pairs), +2.96 % (5)
+         V8  ext_read16/32 and ext_prefetch_read16 always_inline (behaviour identical)      +2.84 % (5), +2.85..3.55 % (9); the base's call shape EXACTLY
+             (1060 calls to am_memory_read16, enter_one_cck.part.0 the base's size, 0x27d8)
+         V2  no funnel at all (ablation: behaviour changes)                                 +2.68 % (3)  -> the funnel's check itself is about 0.1 point
+         V7  as V1, pq_peek without its storage-class probe (ablation)                      +1.77 % (5)  -> the probe is about 1.2 points
+         V3  no funnel, nothing ever held (ablation)                                        +1.19 % (5) / +2.26 % (3) -> the dispatch and tail bookkeeping, about 1-2
+         V5  the BASE source plus only the three am_cpu_t members and their hash line       +0.03 % (3)  -> am_cpu_t 100 -> 112 bytes and the group-2 hash cost nothing
+       So: about 6.3 points the inlining reshuffle; about 1.2 the probe; about 0.6 the extra value reads; the rest the bookkeeping.
+  29.4 FINDING 3 - THE COUNTS (a counting build, scratch, Spooky 2000 fields): 17,573,273 instructions executed; 18,288,463 peeks (1.04 per instruction; 0
+       refused by the probe: all of Spooky's code is in storage); the held opcode used at 77 % of dispatches (FLOW forms are 15 % of instructions, so 23 %
+       read the opcode fresh as the base always did); the L == 2 propagation 45 %; the classes PLAIN 73.4 %, AFTER 9.4 %, BEFORE 2.2 %, DUAL 0.04 %, FLOW 15.0 %.
+       A peek is two accessor calls with a full window resolution each (am_memory_storage_read16: resolve_cycle three times, once per byte and once for the
+       status; am_memory_prefetch_read16: the custom-register clause, then two timed byte reads, each with the CIA test and an overlay-aware resolution).
+  29.5 FINDING 4 - THE TWO SPIKES ARE NOT WHERE THE QUEUE COSTS MORE. A rule-L window is 250 fields (5 s): t=10 is fields 250-500, t=120 fields 5750-6000.
+       Per-window cost over 6000 fields (LTO, 3 rounds, medians): the candidate costs +4.0 .. +16.1 % in every window, +6.7 % at t=10 and +9.2 % at t=120,
+       neither above the run's +9.4 %. Gate 3's bench (non-LTO, 7 runs) agrees: +2.72 % at 250-500, +1.04 % at 5750-6000. In R0585's sat capture these are the
+       two windows with the thinnest margin (809 and 710 us): where the base already runs at the field's budget, a uniform per-field cost accumulates over
+       consecutive late fields (81 late fields at t=120), so a uniform +9 % reads as 4-7 times the median loss there. The remedy is the uniform cost.
+  29.6 WHAT WAS NOT MEASURED: the board itself (Francesco's alone); the board compiler's exact inlining for a variant is read from a board ELF build
+       (check_cck_structure.sh), section 30.
