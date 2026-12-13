@@ -1,0 +1,4 @@
+R0587 - le domande nella forma posta (2026-12-13): revisione 3 (ratification_questions.txt) condensata dal coordinatore applicando il
+terzo controllo (ratification_questions_check3.txt): tagliati i dettagli di processo (Q4), aggiunta la frase common.adoc:47 (Raspberry
+Pi OS attiva arm_boost di default), tolto "solo" dalla garanzia, Q3 c aggiuntiva ad a, costo di a esplicito, margine come intervallo
++1,7..+3,1 ms, righe di R0586 "come oggi". Il testo esatto posto e' quello registrato in risposte_ratifica.txt.

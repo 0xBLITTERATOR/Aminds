@@ -237,6 +237,9 @@ of thermals); or a faster reference board (Roadmap §12's platform
 boundary). They live in the live register with Francesco as owner and
 "A + B measured and still short" as the trigger.
 
+[Amended by ADR-0049 A1 (R0587), RATIFIED by Francesco 2026-12-13 ("a: emendamento di ADR-0049 (Recommended)"); placed 2026-12-13: the clock rung is opened as
+`arm_boost=1`, not as `arm_freq`, by his decision and not by this paragraph's trigger. See Amendment A1 below. The text above is not rewritten.]
+
 ### D8 — Bounds
 
 `src/hal/rpi4/am_fb_rpi4.c/.h` (the `expand_12_to_rgb565` function
@@ -295,3 +298,55 @@ boundary.** `sizeof(am_machine_t)` unchanged by construction.
 - A Pi 5 (Cortex-A76, RP1) framebuffer path is a different platform
   (Roadmap §12); the RGB565 mapping is board-agnostic arithmetic and
   carries over, the mailbox/format specifics do not.
+
+---
+
+## Amendment A1 (R0587) — the section 4.5.1 ladder's clock rung is opened as `arm_boost=1`
+
+- **Status:** **RATIFIED by Francesco, 2026-12-13** ("a: emendamento di ADR-0049 (Recommended)" for the placement, Q1; "a: sì, tre righe di rischio (Recommended)" for the register rows, Q2;
+  "a: vale la prova già fatta (Recommended)" for the sitting, Q3; "a: ratifico (Recommended)" for the specification, Q4). Placed at R0587's Gate 3, 2026-12-13. D7 above is annotated, not rewritten.
+  Specification: `releases/R0587_ARM_Boost/specs/spec.md` revision 3. ADR-0049 is the ADR of R0441, which was not shipped ("non spediamo R0441", 2026-09-08); D7 survives as the ladder's record (cited by
+  ADR-0051 and two closed state files' registers), and this amendment sits beside it because the decision, its owner and its cost list live there; a new ADR would repeat D7's context.
+
+**A1.1 Context (facts only).** The R0586 sitting (2026-12-12) failed rule L at 1.5 GHz; the research lead-20ms (2026-12-13, `docs/research/lead_20ms/`, branch `research-lead-20ms`) found that
+`config.txt` carries no boost line and measured it: his Pi 4B Rev. 1.5 with `arm_boost=1`, the same kernel bytes as R0585's sat F image (`kernel8-r0585-f-spooky.img`, sha256 `d4d2844f...0b9d`), Spooky Town:
+pmu cyc 8,962,846,143-9,009,278,730 a 5 s window (7,473,620,313-7,507,148,319 without), throttled 0x00000000 in all 77 windows, temperature 34.5 C at the first window (the run started warm), peak 48.7 C at t=345,
+44.8 C at the last window t=385 (the demo ends about t=370; the tail is idle; no steady state under sustained load is shown). Without boost, the same image: 24.8 C at the first window, 40.4 C at most in 905 s
+(+13.1 C by t=340, +15.6 C by t=895), rule L 77/77, lead_min_us higher in 77 of 77 windows (median +2,401 us; worst window t=325 from +7 to +3,105 us), picture and sound "a: Sì, normali" [measured; his words].
+The documentation, quoted from its source at a pin (raspberrypi/documentation, commit 20d5b6f5, `documentation/asciidoc/computers/config_txt/common.adoc:45,49,51`; `overclocking.adoc:9` and `:60`; verified byte for byte
+2026-12-13, `releases/R0587_ARM_Boost/docs/gate0_research.txt` note N9): "This option applies only to later Raspberry Pi 4B revisions, which include two-phase power delivery, and all revisions of Raspberry Pi 400."
+"Some Raspberry Pi devices have a second switch-mode power supply for the SoC voltage rail. When enabled, increases the default turbo-mode clock from 1.5 GHz to 1.8 GHz." "To disable, set `arm_boost=0`."
+"The overclock bit sets when `force_turbo` is set to `1` and any of the `over_voltage_*` options are set to a value of more than `0`." And the force_turbo entry: "Forces turbo mode frequencies even when the Arm
+cores are not busy. Enabling this might set the warranty bit if `over_voltage_*` is also set."
+
+**A1.2 Decision.** It was his decision of 2026-12-13, on the evidence of the R0586 sitting and the lead research, that opened this rung; D7's own trigger ("A + B measured and still short") is NOT what opened it
+(A and B were not the cause), and the lever opened is `arm_boost`, which D7 does not name (D7 names `arm_freq` above 1.5 GHz). `src/hal/rpi4/config.txt` carries `arm_boost=1` after `force_turbo=1`
+(spec AB-1). Nothing else of D7 is opened: `arm_freq`, `over_voltage*`, a faster board and the other levers stay recorded and unopened. The reading under Manifest section 4.5.1: real-time execution is
+Historical Fidelity; the boost gives the machine more margin to keep the colour clock's pace; it does not change Amiga time, which is the generic timer's (Manifest 17.2).
+
+**A1.3 What it costs, and who bears it (D7's own list).**
+(a) Thermals: with boost 34.5 C at the first window, peak 48.7 C at t=345, 44.8 C at t=385; without, the same image: 24.8 C at the first window, 40.4 C maximum in 905 s. The rise from the first window is similar
+(+14.1 C boosted by t=345, +13.1 C unboosted by t=340-345), so these captures cannot separate the boost's own heat from the board's starting state (the boosted run started 9.7 C warmer; why is not on record; the
+readings step by about 0.49 C). 85 C is the file's own concern line; a longer run, a steady state or a warm room is not on record (register row R-ARM-BOOST-THERM).
+(b) Reproducibility (section 30.11): the artifact is not determined by the image and config alone: a board that does not honour the line runs at 1.5 GHz. Rule L (microseconds) and the Oracle (epsilon = 0) do not
+depend on the clock; a margin does (register row R-ARM-BOOST-REV).
+(c) Records: cycle counts and conversions at 1.5 GHz are history (the PMU counters' wrap period 1.33 s to 1.11 s, still about 65 times the polling gap of ADR-0072; ADR-0072, ADR-0058 and ADR-0086 figures)
+(register row R-BOOST-CYC).
+(d) The count-timed PWM waits (`pwm_delay`, `pwm_space`, 300 iterations of a short loop) shorten by 1.2: at least 4.5 times the 74 ns required on a pessimistic bound, about 14 times realistically [inferred,
+`docs/gate0_research.txt` note N3].
+
+**A1.4 What it does not change.** The machine, the Frozen Reference, the Oracle, rule L's threshold, every golden; the kernel images' bytes (the shipped image's kernel stays sha256 `685a583b...c1a2`, R0585's);
+the support of boards that ignore the line.
+
+**A1.5 Tests.** `releases/R0587_ARM_Boost/specs/spec.md` section 4: T-AB1 (`check_config_r0587.sh`, its selftest and fourteen mutants), T-AB2 (the twenty-sixth layer, `check_layer_r0587.sh`, the amended
+`check_config_r0581.sh`, the two mutation runners), T-AB3 (`build_r0587_images.sh`, `cmp` with R0585's images), T-AB4 (the reader flag `--expect-boost`, invoked by R0586's Gate 4).
+
+**A1.6 Rollback.** Delete the line or write `arm_boost=0` (no rebuild); or the card folder `kernel8-r0585-shipped` as it stands (the same kernel bytes, 1.5 GHz).
+
+**A1.6b Not covered by the evidence (Q3, option a).** The shipped Workbench 1.3 image at 1.8 GHz (no run of it is planned anywhere), USB input events (the devices were enumerated and the pad polled, 47,058
+reports, err 0 lost 0, at 1.8 GHz; no keyboard or pointer report, no pad state change: nothing was used), a session longer than 385 s, the delivered file on a card (the Gate 4 script compares its option lines with
+the sitting's).
+
+**A1.7 Register.** R-ARM-BOOST-REV (open; owner Francesco; trigger: a board result at 1.5 GHz that fails a rule L the boosted board passes, or his Pi 4B of an earlier revision); R-ARM-BOOST-THERM (open; owner:
+the sitting's reader; trigger: throttled != 0 or temp_mC above 70,000 on any capture); R-BOOST-CYC (open; owner: the next release that prints or records a PMU-derived time; trigger: any record that converts cycles
+to time after R0587, stating the clock, the status line's `pmu cyc=` being the witness). Their text is in `SIMD_PATHS_MILESTONE_STATE.md` and in `releases/R0587_ARM_Boost/docs/gate1/register_row.txt`.

@@ -1,0 +1,49 @@
+diff --git a/src/hal/rpi4/config.txt b/src/hal/rpi4/config.txt
+index 552df22..48b489b 100644
+--- a/src/hal/rpi4/config.txt
++++ b/src/hal/rpi4/config.txt
+@@ -1,8 +1,8 @@
+ # config.txt for the Raspberry Pi 4 bare-metal build.
+ #
+ # The boot mechanism is R0123's. Later releases added the lines below,
+-# each under its own comment; the last change is R0581's (the virtual
+-# framebuffer's height, at the end of the file).
++# each under its own comment; the last change is R0587's (the ARM boost
++# clock, after force_turbo).
+ #
+ # Copy this file, together with the kernel8.img produced by this
+ # directory's own build, onto the FAT32 boot partition of the target
+@@ -42,6 +42,33 @@ hdmi_force_hotplug=1
+ # is needed, but at 600 MHz it sat at 39 C so there is thermal headroom.
+ force_turbo=1
+ 
++# R0587 (ADR-0049 Amendment A1, RATIFIED 2026-12-13; his answer "a: Si',
++# release prima di R0586 (Recommended)"): ask the firmware for the Pi 4's
++# boost clock, 1.8 GHz instead of the 1.5 GHz that force_turbo=1 holds.
++# Source: raspberrypi/documentation, commit 20d5b6f5,
++# documentation/asciidoc/computers/config_txt/common.adoc:45,49,51 -- "This
++# option applies only to later Raspberry Pi 4B revisions, which include
++# two-phase power delivery, and all revisions of Raspberry Pi 400." "Some
++# Raspberry Pi devices have a second switch-mode power supply for the SoC
++# voltage rail. When enabled, increases the default turbo-mode clock from 1.5
++# GHz to 1.8 GHz." "To disable, set `arm_boost=0`." On an earlier board the
++# line is not honoured and the ARM stays at 1.5 GHz [inferred from the first
++# sentence; not measured]. overclocking.adoc:9, same commit -- "The overclock
++# bit sets when `force_turbo` is set to `1` and any of the `over_voltage_*`
++# options are set to a value of more than `0`." -- and overclocking.adoc:60,
++# the force_turbo entry: "Forces turbo mode frequencies even when the Arm
++# cores are not busy. Enabling this might set the warranty bit if
++# `over_voltage_*` is also set." No over_voltage line is added here. Board
++# reading (2026-12-13, his Pi 4B Rev. 1.5, Spooky Town, 77 windows): pmu cyc
++# about 9.0e9 a 5 s window instead of 7.5e9, throttled=0x00000000 in every
++# window, temp_mC 34.5 C at the first window (a run that started warm), peak
++# 48.7 C at t=345, 44.8 C at the last window; rule L held with the worst
++# margin +3,105 us instead of +7 us, picture and sound normal (his "a: Si',
++# normali"). A host-platform setting, not Amiga behaviour: the machine's time
++# is the generic timer's (Manifest 17.2). To return to 1.5 GHz, delete this
++# line or write arm_boost=0.
++arm_boost=1
++
+ # R0510-A (2026-10-02): scan out at 50 Hz so that each PAL field is shown
+ # once - removes the 50-on-60 Hz cadence beat ADR-0052 M1 names.
+ # R0554 (ADR-0058 Amendment A4, RATIFIED 2026-11-08, D1-A4): CEA mode 31,

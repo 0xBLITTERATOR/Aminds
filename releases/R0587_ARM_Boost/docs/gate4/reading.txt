@@ -1,0 +1,11 @@
+R0587 Gate 4 - the reading (2026-12-13). No new board run: his Q3 "a: vale la prova già fatta (Recommended)" (docs/gate1/risposte_ratifica.txt).
+The row is the boost sitting of 2026-12-13 (logs/r0585_f_spooky_boost.log, sha256 7fc125b2...3f09; folder
+/home/francesco/aminds-target-images/kernel8-r0585-f-spooky-boost), read in research-lead-20ms docs/research/lead_20ms/lettura_boost.txt.
+check_boost_delivery_r0587.sh on the delivered folder /home/francesco/aminds-build/r0587-g3/images/out/kernel8-r0587-shipped (built from
+57c7f40d in a clean clone; config.txt sha256 f1e30de2...4316): PASS, rc 0 (check_boost_delivery_out.txt):
+  (i) the sat image bytes = kernel8-r0585-f-spooky.img (d4d2844f...0b9d); (ii) the sat config's option lines = the delivered config's
+  (arm_boost=1 once), A1-A7 pass; (iii) the capture: rule L 77/77, throttled 0, pmu cyc median 9,002,728,599 >= 8.25e9 (--expect-boost
+  HOLDS); (iv) the delivered kernel = 685a583b...c1a2, cmp-identical to kernel8-r0585-shipped.img.
+Verify (Gate 3): run 2 rc 0, 38,781 PASS, 5,631 s (run 1 stopped on the r0542 bf timing flake under another release's load; record).
+Not covered (as ratified, Q3): the delivered Workbench image at 1.8 GHz; USB input events; a long session; the release's file on a card.
+Gate 4: PASS. Next: his freeze answer.

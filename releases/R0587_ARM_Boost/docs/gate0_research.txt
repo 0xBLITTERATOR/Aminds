@@ -1,0 +1,206 @@
+R0587 GATE 0 - RESEARCH RECORD (2026-12-13). Model in force: Sonnet 5.5 (claude-sonnet-5-5), stated by the session; this repository's .claude/settings.json carries no model key.
+Per docs/guides/GATE0_RESEARCH_PROTOCOL.md: every claim is marked [read] (a file or page read for this record), [measured] (a board capture, read by tool), [inferred] or [not verified].
+His decision that opens the release is in docs/gate0/risposte.txt. This record answers the six points of the opening brief.
+
+=====================================================================================================================================================
+1. THE RELEASE NUMBER
+=====================================================================================================================================================
+R0587 is the next free id. [read] releases/ on main (fed1f654) ends at R0585_Copper_Skip_Halt; branch r0586-gate0 (local and origin) holds R0586_CPU_Prefetch_Queue; no
+other local or remote branch carries a releases/R0587* or R0588+ folder (git ls-tree over every ref under refs/heads and refs/remotes). The only appearances of "R0587" are the
+research branch's own records and main's CLAUDE.md item 1 (commit fed1f654), which already names it. The gaps R0423, R0547, R0560 are old and are not reused (Manifest 10.1).
+Branch r0587-gate0 was fast-forwarded to main fed1f654 (only CLAUDE.md item 1 differs from the fd5339a3 it was cut from).
+
+=====================================================================================================================================================
+2. THE SOURCE FOR arm_boost
+=====================================================================================================================================================
+The source is Raspberry Pi's own config.txt documentation, https://www.raspberrypi.com/documentation/computers/config_txt.html, fetched once on 2026-12-13 for this record.
+It is NOT in the Authorized Technical Ground Truth (Manifest 4.3.1: the Amiga Hardware Reference Manual, the ROM Kernel Reference Manuals, the MC68000 Programmer's Reference
+Manual). It does not need to be: arm_boost is HOST-PLATFORM configuration (which clock the Raspberry Pi 4's firmware sets the ARM cores to), not Amiga behaviour. Nothing here is
+a statement about the Amiga, and Manifest 17.2 already says "The host processor clock does not define Amiga time" (quoted by the research, findings.txt D1 [read there]).
+Source weighting (the protocol's second family): a vendor's own documentation, for a vendor's own firmware option: authoritative for what the option is documented to do;
+it does not say what the firmware does on every board (that is the part the sitting read, section 5).
+
+Quotations as the fetch returned them (the fetch tool passes the page through a summarising model; the sentences below match what the research's findings.txt D1 and
+domanda_adozione_check.txt section 3(d) quote from their own fetches of the same page, but the exact bytes of the page were not diffed):
+  arm_boost entry ("Common hardware configuration options"):
+    "This option applies only to later Raspberry Pi 4B revisions, which include two-phase power delivery, and all revisions of Raspberry Pi 400."
+    "Some Raspberry Pi devices have a second switch-mode power supply for the SoC voltage rail. When enabled, increases the default turbo-mode clock from 1.5 GHz to 1.8 GHz."
+    "To disable, set arm_boost=0."
+    "By default, Raspberry Pi OS includes a line in /boot/firmware/config.txt that enables this setting on supported devices."
+  "Overclocking options", the warning callout:
+    "Setting any overclocking parameters to values other than those used by raspi-config might set a permanent bit within the SoC. This makes it possible to detect that your
+    Raspberry Pi was once overclocked. The overclock bit sets when force_turbo is set to 1 and any of the over_voltage_* options are set to a value of more than 0."
+  What the fetch did NOT return, and the record does not claim: the page's text on "warranty" (the fetch found none in what it read), and the force_turbo entry itself (the read
+  stopped at character 100,000 of 135,348). [not verified]: the force_turbo entry's wording, and the last 35,348 characters. The documentation's own words on warranty are
+  therefore not quoted here. Gate 1's spec says only what is quoted.
+Reading for our file [inferred from the quotations]: config.txt has force_turbo=1 and no over_voltage* line, and arm_boost=1 adds none; by the quoted rule the permanent overclock
+bit is not set. arm_boost is in the documentation's "common" options and is enabled by the vendor's own OS, so it is a supported setting, not an overclock in the documentation's terms.
+The first check of the research (domanda_adozione_check.txt 3(d)) read the same two facts. The board-revision limit ("later Raspberry Pi 4B revisions") is a documented property
+of the option; his board (Rev. 1.5) honoured it [measured, section 5].
+
+=====================================================================================================================================================
+3. EVERYTHING IN THE REPOSITORY THAT DEPENDS ON THE ARM CLOCK
+=====================================================================================================================================================
+Method: git grep over src, include, tools, tests, CMakeLists.txt and releases for arm_freq, arm_boost, over_voltage, force_turbo, 1.5 GHz / 1500000000 and its spellings; for
+spin loops and cycle-counted waits in src/hal/rpi4; for every reader of config.txt. [read]
+
+3.1 What changes (by the clock itself):
+  (a) src/hal/rpi4/config.txt is the one file edited.
+  (b) The 5-second status window's "pmu cyc=" reads about 9.0e9 instead of 7.5e9 [measured: 8,962,846,143-9,009,278,730 over 77 windows, against 7,473,620,313-7,507,148,319 over
+      181]. Every record or tool that converts PMU cycles to time at 1.5 GHz now reads 1.2 times too long on a boosted board. The ones found [read]:
+        src/hal/rpi4/main.c:5831  "put_milli((net_m * 2u) / 3u); /* /1.5 GHz -> milli-ns */" - inside #ifdef AM_ENGINE_PROFILE (the PMU profile image only, not a shipped image);
+          a printed ns column that would be 1.2 times high on a boosted board. Not edited here (Smallest Correct Change, 6.5): recorded as a register note (R-BOOST-CYC).
+        include/aminds/am_engine_profile.h:55 and reference/include/... (a comment "at the force_turbo-locked 1.5 GHz"), src/hal/rpi4/am_pmu_rpi4.h:20 (a comment on IPC at ~1.5 GHz),
+          am_audio_rpi4.c:163 (a comment "far slower than the ~1.5 GHz CPU"): comments, no behaviour. Frozen text is only annotated; nothing is edited.
+        Records whose cycle figures are denominated at 1.5 GHz: R0532's specs (Y_C = 1.0e10 = 1.5 GHz x 5 s / 0.75), R0579's/R0581's us-a-field figures (W-a 165-187 us "at 1.5 GHz"),
+          R0583's NP-9, ADR-0058 A5/A6 and ADR-0086 A1 cost tables, tests/*k_spooky_reading.py (cycles per line "at 1.5 GHz"), research/Platform_Output_Cost. These are history: a
+          figure is true of the machine it was measured on. From R0587 on a board record states which clock it was taken at (the status line's pmu cyc= is the witness).
+        tools/check_cck_structure.sh and releases/R0563.../check_cck_structure.sh: static comparison of ELF function bodies; NOT clock-dependent (the research's findings.txt D1 says
+          "tied to 1.5 GHz"; its own fresh check, domanda_adozione_check.txt 3(e), corrects that: the tool is static). [read: the script compares instruction sequences].
+        The B = 96,450 cycles a line constant of R0558's map: a cycle count, correct at its clock; 64.3 us at 1.5 GHz, 53.6 us at 1.8 GHz (computed).
+  (c) The board's measured margins (rule L's lead_min_us) rise: the boost sitting read +3,105 us at the worst window (t=325) against +7 [measured].
+
+3.2 What does not change:
+  - Amiga time. The governor's deadline is t0 + (cck_now - cck0) * freq / 3,546,895 with freq read from CNTFRQ_EL0 (src/hal/rpi4/main.c:1436-1445, gov_deadline [read]): the generic timer
+    (54 MHz here), not the ARM clock. The Frozen Reference, the Oracle (epsilon = 0), every golden, every host test: host-side, no ARM-clock input. [read]
+  - Rule L itself is in microseconds (lead_min_us >= -5000). [read: rule_l_reader.py as quoted in lettura_boost.txt]
+  - The PWM audio's output clock (27 MHz osc/div) and the PWM-DMA's pacing: independent of the ARM PLL. [read: am_audio_rpi4.c:163-168 comment; the boost sitting's audio was "normali"]
+  - The USB host: waits are on a timer (usb_boot.c:1033 "the 1 ms delay with the link watched" uses usbp_hw_now(); [read]). The boost sitting's last status line: usb err 0 lost 0.
+  - The SD/EMMC2 clock is read from the firmware mailbox (main.c:2244, AM_KS_MBOX_CLOCK_EMMC2), not derived from the ARM clock. [read] fmis 0, hfail 0 on the boost capture.
+  - The UART: baud from init_uart_clock=48000000, set explicitly by config.txt; unrelated to the ARM clock. uart_rx_overruns 0 on the boost capture [measured].
+  - Core 1/2/3 spins on the system counter (smp_den_worker_main_fw.c: CNTPCT_EL0 ticks, "1 tick = 27.91 cycles" is a comment that is 23 cycles at 1.8 GHz: a comment about a delay length, not a
+    correctness bound; the code spins on ticks). [read]
+  - tools/check_rpi4_boot_image.sh: static ELF checks; config.txt is not an input. [read]
+
+3.3 The one place a count of iterations, not time, is the wait: pwm_delay() (am_audio_rpi4.c:169) and pwm_space() (am_pwm_dma_rpi4.c:~698), "for (d = 0; d < 300; d++)" on a volatile,
+    "at least 2 PWM clock cycles" at 27 MHz = 74 ns. The delay is in CPU iterations, so it SHORTENS by 1.2 at 1.8 GHz. The comment gives "a few hundred ns, comfortably > 2 PWM cycles": a
+    margin well above 74 ns [read]; no per-iteration cycle count is on record here [not verified]. Evidence that it holds: the boost image booted, the PWM audio started (no BERR line), and his ear
+    ("a: Sì, normali"). Two other bounded spins use iteration counts as a guard only (am_audio_rpi4.c:358,365 guard < 100000; am_pmu_rpi4.c:284,447 spin < 10000), not as timing.
+    Stated risk: a count-timed wait is the one mechanism by which a faster clock could break a thing silently; the sitting is its test, and nothing else was found.
+
+3.4 Readers of config.txt, and what each does when the file gains a line [read, and for the first row RUN: check_config_r0581.sh with the file plus an added line prints "[FAIL] C5 ... (removed 2, added 21)"]:
+  - releases/R0581_Full_Height/tests/host/check_config_r0581.sh, in the verify (CMakeLists.txt:5150-5151 and 6432-6433): C5 requires the file to differ from the base f6cf921e ONLY by R0581's
+    header sentence and block; C4 requires the header sentence to name R0581. ANY other edit of config.txt FAILS it. R0587 must amend it (the rule of CLAUDE.md "Where things live": amending an
+    older release's assertion because a ratified rule changed belongs where the assertion lives).
+  - tests/r0542_frozen_view.py and tests/check_smp_barrier.sh B12 (line 969-982): config.txt is compared with the base through the declared-patch layers (R0581_DECLARED takes R0581's patch off,
+    then R0554's pinned hunk). An edit of config.txt that no layer declares FAILS B12. R0587 needs a TWENTY-SIXTH LAYER (R0587_DECLARED) for config.txt, first in pre_r0542, with a patch
+    cut against main and a re-cut script (R0581's recut_declared_r0581.sh is the pattern; R0572-R0583's rule). releases/R0568_USB_Enumeration/tests/host/check_usbh_structure.sh reads R0581_DECLARED but excludes config.txt
+    (line 94); not affected.
+  - releases/R0581_Full_Height/tests/host/mutate_full_height.sh (MT CFG mutant) and recut_declared_r0581.sh: R0581's own, read against the base commit f6cf921e and R0581's pinned patch. The pinned patch
+    still reverse-applies once R0587's layer comes off first. Unchanged. [inferred from the layer order; Gate 3 shows it by running B12]
+  - Every release's image build script (build_rNNNN_images.sh, R0553 to R0586): copies src/hal/rpi4/config.txt of the BUILT COMMIT with only kernel= changed plus a first comment line, and asserts it
+    ("diff ... = 2"). They follow the file by construction; no edit needed. [read: build_r0585_images.sh deliver(); build_r0586_images.sh:58-62]
+  - Nothing in CMakeLists.txt, src/hal/rpi4/CMakeLists.txt or tools/ embeds config.txt into an image. [read: git grep "config.txt" -- src tools finds no build rule]
+
+3.5 The kernel does not embed config.txt, and carries no commit id except in hash images: AM_BUILD_ID appears in src/hal/rpi4/main.c only at :4454, " board-hash=on id=" (H images). So an F or shipped
+    image's bytes do not depend on the commit that built it: R0585's freeze rebuilt the shipped image from main cmp-identical to the one of Gate 3 (gate5_freeze.txt line 28) and the sat F
+    image rebuilt to the sat bytes exactly (line 29). [read] Consequence in section 5.
+
+=====================================================================================================================================================
+4. THE DEPENDENCY ON R0586
+=====================================================================================================================================================
+R0586 (branch r0586-gate0; the 68000 prefetch queue; ratified 2026-12-12; Gate 3 reopened after its sitting failed rule L: t=120 lead_min -12,739 us, t=10 -6,354 us [read: its gate4/reading.txt as
+quoted in the research]) rebases onto R0587 after R0587 lands (rule 4: serial integration; his option a). This worktree did not touch R0586's. From the diff of main..r0586-gate0 [read]:
+  - R0586 does NOT edit config.txt (git diff --stat shows no src/hal/rpi4/config.txt). No textual conflict from the line.
+  - R0586 DOES edit tests/r0542_frozen_view.py (33 lines: its own R0586_DECLARED layer), tests/check_smp_barrier.sh and CMakeLists.txt, as R0587 will. The rebase merges two additions to the same
+    files: mechanical. Layer numbering: R0587's layer is the twenty-sixth and R0586's becomes the twenty-seventh: an annotation renumbering, the R0579 precedent ("renumbered at R0579's merge of main").
+  - R0586 must redo, after the rebase: (1) its sitting's config.txt: its build script reads the config from the built commit, so images BUILT FROM THE REBASED COMMIT carry arm_boost=1 with no edit
+    to the script; images already built (r0586-g3/images/out/*, and kernel8-r0586-f-spooky, kernel8-r0586-h-kq1 in aminds-target-images) carry the old config and are the 1.5 GHz machine; (2) its
+    reading of rule L is a reading on the boosted machine; its record must say so (the status line's pmu cyc ~9.0e9 is the witness) and must NOT compare its windows against R0585's 1.5 GHz capture
+    as if the clock were the same: the comparison base for "against the base" becomes the boost capture (logs/r0585_f_spooky_boost.log, the same kernel bytes as the base), or a fresh capture;
+    (3) any figure of R0586's Gate 3 denominated in microseconds from cycles at 1.5 GHz restated. (4) The kernel bytes of its images do not depend on config.txt (3.5); but its Gate 3 is
+    reopened and the code changes anyway, so its images are rebuilt on their own account, not because of R0587.
+  - What R0586 gains and loses [from the research's check, computed there and re-read here]: with the boost's measured per-window gain (about +2.9..+3.0 ms at the worst windows) the failed run's
+    t=120 would read about -9,757 us (still under -5,000: needs about +4.8 ms of cost recovery instead of +7.7) and t=10 about -3,424 us (would pass). That is an estimate, additive (a lower
+    bound for the gain: the queue's own extra cost would also run faster). A rule L PASS on the boosted machine does not mean the same code passes at 1.5 GHz: the margin the boost buys is
+    spent in part on the queue. That is the real content of his option a, and the Release Document says it in its Dependencies.
+  - The rollback to the 1.5 GHz machine, for either release, is one line (delete arm_boost=1, or arm_boost=0) with no rebuild.
+
+=====================================================================================================================================================
+5. THE SITTING
+=====================================================================================================================================================
+5.1 Does the shipped image need rebuilding? The shipped image is kernel8-r0585-shipped.img (sha256 685a583b...; the F recipe with Wb13_1.adf). If only config.txt changes, the kernel bytes are the same
+    (3.5; AM_BUILD_ID only in H images). So R0587's shipped delivery is the SAME kernel bytes with a new config.txt. Gate 3 proves it (not Gate 0): build the shipped recipe from R0587's commit in a clean
+    clone with the R0585 recipe and cmp it with 685a583b (the R0585 freeze did exactly that for a different commit). The delivery folder: kernel8-r0587-shipped (the image under that name, the
+    new config.txt, SHA256SUMS). The first rollback after R0587 is kernel8-r0585-shipped as it stands (1.5 GHz config, the same kernel bytes).
+
+5.2 Can the sitting already made count as the row? The evidence [read: the folder /home/francesco/aminds-target-images/kernel8-r0585-f-spooky-boost, the SHA256SUMS of the card folders, the capture's
+    reading in lettura_boost.txt]:
+      - kernel bytes: kernel8-r0585-f-spooky-boost.img sha256 d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d = kernel8-r0585-f-spooky.img (the sat F image, the one in R0585's rule L
+        row, 181/181). IDENTICAL.
+      - config: the OPTION lines of the folder's config.txt are, in order, arm_64bit, kernel, enable_uart, init_uart_clock, hdmi_force_hotplug, force_turbo, arm_boost, hdmi_group, hdmi_mode,
+        scaling_kernel, max_framebuffer_height. The same lines as src/hal/rpi4/config.txt plus arm_boost=1 immediately after force_turbo=1: diff of the non-comment, non-kernel= lines gives exactly
+        one added line, arm_boost=1 [RUN 2026-12-13]. What differs: the first comment line, kernel=, and the comment text above arm_boost (the research's Italian prova comment, not R0587's English
+        release comment). Comments are not read by the firmware.
+      - the run: Spooky Town, 77 windows t=5..385, rule L 77/77 (0 late fields, worst +3,105 us at t=325), throttled 0x00000000 in all 77, ratio 100, temp 34.5-48.7 C, no FATAL/WARNING/panic,
+        last status dsk_overflows 0, dsk_underruns 0, fmis 0, hfail 0, usb err 0 lost 0, uart_rx_overruns 0; "a: Sì, normali" on picture and sound [measured; his words].
+      - what the run does NOT cover: it is a capture of a folder built from the research branch's file, not an image delivered from R0587's commit; the config comment text is not the release's; the
+        run is 385 s against R0585's 905 s (the demo ends at about t=370, so the 77 windows hold the whole demo and 3 idle windows); one run, one board, one ambient.
+      - his own sentence for the sitting (docs/gate0/risposte.txt, option a): "Seduta: Spooky regola L con l'immagine consegnata nuova." That wording can be read as a NEW run on the image delivered from R0587's
+        commit. It is his to say which he meant; it goes to him as a question (Gate 1, Q4), with the evidence above, not decided here.
+    The minimal sittings that exist: (a) NONE NEW: the made sitting is the row, on the condition that Gate 4 shows by script that the R0587 shipped config's option lines equal the sat folder's (a
+    mechanical diff) and the kernel bytes equal d4d2844f / 685a583b as stated; (b) ONE ROW: kernel8-r0587-f-spooky (the F image built from R0587's commit, Spooky Town, config.txt of the commit), rule L on a
+    capture of the demo and the idle tail (>= 77 windows), throttled 0, pmu cyc ~9.0e9, his eye and ear; about 6.5 minutes of his time.
+    No H row: no change in what the machine computes (ARM clock only; Oracle epsilon = 0 does not read it); no Rainbow row; no second Spooky row.
+
+5.3 Foreseen failures of the row (his rule: each foreseen failure is injected on the PC and shown distinguishable BEFORE an image is delivered). Under (a) no image is delivered and the table is for the
+    reading of the made capture; under (b) the same table applies, injected into rule_l_reader.py as R0585 did (Gate 4):
+      - the firmware refuses the boost: pmu cyc stays ~7.5e9 a window; rule L as R0585's; the reader must print the cyc range and FAIL a boost row whose cyc median is under 8.5e9;
+      - throttled != 0 or ratio != 100: rule_l_reader.py FAILs on both [read in lettura_boost.txt];
+      - no boot: no IMAGE banner; the reader refuses a capture with no banner;
+      - sound or picture changed: his ear and eye (the only instrument for that);
+      - a window under -5,000: rule L FAIL.
+
+=====================================================================================================================================================
+6. MODEL ESCALATION
+=====================================================================================================================================================
+None expected, decided once here (rule 13): the release changes one configuration line of the host platform; it adds no architecture, no CPU state, no mechanism, and the Frozen Reference is not
+touched (no patch, no twelfth/thirteenth correction). Sonnet for every Gate. The gate-* subagents are not invoked. Gate 2 on Sonnet (main session), blind to this record's conclusions, is his option
+a's text ("Gate su Sonnet").
+
+=====================================================================================================================================================
+FIXED, NOT WORKED AROUND - 2026-12-13, after the Gate 2 read (docs/gate2/review.txt; every item is in docs/gate2/applied.txt). The text above is left as written; it was wrong or incomplete here:
+=====================================================================================================================================================
+N1 (section 2, the quotations; Gate 2 finding 11). The quotations above are what a SUMMARISING fetch returned; they were never diffed against the page. A verification attempt on 2026-12-13 (one
+   curl of https://www.raspberrypi.com/documentation/computers/config_txt.html to /home/francesco/aminds-build/tmp/r0587page/config_txt.html, read with python3 -I) returned 5,253 bytes titled
+   "Just a moment..." - a bot-challenge page, none of the five sentences present [measured]. So the sentences are NOT verified by exact match. The release's file comment therefore carries NO quotation
+   marks; it paraphrases and marks "[documentation, summarised]" (spec AB-1.2). The force_turbo entry and the page's warranty text remain unread [not verified]. If a later gate obtains the raw page,
+   the sentences may be checked then; nothing in the release depends on it.
+N2 (section 3.1, the inventory; finding 6). Missing from the list above:
+   (a) src/hal/rpi4/am_pmu_rpi4.h:19-25: the 32-bit event counters' wrap period "about 1.33 s at IPC 2.16 and 1.5 GHz". At 1.8 GHz: 2^32 / (2.16 x 1.8e9) = 1.105 s (0.795 s at a 3-issue ceiling,
+       2^32 / (3 x 1.8e9)). The polling gap is at most about 17 ms (ADR-0072 :317): margin 1.105 / 0.017 = about 65 times (0.795 / 0.017 = about 47 times at the ceiling) [computed]. No hazard; a
+       clock-dependent bound, now in R-BOOST-CYC.
+   (b) ADR-0072 :317, :184 and :291 carry 1.5 GHz conversions (Gate 0 named ADR-0058 :1549, :1799 and ADR-0086 :172, :565-566, not ADR-0072) [read by Gate 2]. History; R-BOOST-CYC.
+   (c) The pacing-outcome argument was not made above: the governor holds Amiga time to CNTFRQ, so a faster core only adds idle in the steady state; the run exercised it. The one exception is the
+       point of the release: a core that was LATE before (R0586's case) now behaves as an on-time one.
+   (d) include/aminds/am_engine_profile.h:55 and its reference/ copy: reference/ is frozen and annotated only. No action.
+   Nothing else was found by Gate 2's grep over src, include, tools, tests and CMakeLists.txt for arm_freq, force_turbo, 1.5 GHz, 1500000000 and delay/spin loops. FW_PERIOD_US
+   (smp_flip_worker_main.c:65) is the 50 Hz period, not a clock.
+N3 (section 3.3, the pwm_delay margin; finding 7). Above, "a few hundred ns" is the source comment's figure and "no per-iteration cycle count is on record". Gate 2's computation [inferred; method: objdump of an
+   existing ELF of another build, /home/francesco/aminds-build/r0578-dev-f/aminds_rpi4_boot.elf, which carries the same two source files, not R0587's build]: the loop is "ldr w0,[sp,#8]; add; str; ldr;
+   cmp w0,#0x12b; b.ls", 6 instructions, 301 iterations, the counter in memory (volatile). Lower bound: a 6-instruction loop with a taken branch cannot retire in fewer than 2 cycles on a 3-wide core, so
+   >= 602 cycles = 334 ns at 1.8 GHz = 4.5 times the 74 ns (2 PWM cycles at 27 MHz) required. Realistic [inferred; the store-forward latency is Gate 2's figure, not read from a TRM]: the loop-carried
+   dependence goes through store-to-load forwarding, about 5-6 cycles an iteration, so about 1,800 cycles = 1.0 us at 1.8 GHz (1.2 us at 1.5 GHz), about 14 times the requirement. The source comment's
+   "a few hundred ns" understates the delay. Margin more than four-fold even on the pessimistic bound. Both callers (pwm_delay, pwm_space) are the same loop. No source edit.
+N4 (section 3.4, the readers of config.txt; findings 1 and 2). Missing above: the mutation runners' copy lists, releases/R0536_Barrier_Instrument/tests/host/mutate_smp_bar.sh (list ends at :128 with
+   "releases/R0583_NEON_Paths/tests/host/declared") and releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh (same list, ends :139): each layer since R0574 was added to both with a dated
+   note; without R0587's directory the unmutated copy fails B12 and the runner stops. Also: check_config_r0581.sh fails on BOTH C4 (the header sentence must name R0581) and C5, not only C5 as the run
+   above showed. Its amendment shape is decided in spec AB-3.2: step 0 reverse-applies R0587's pinned patch, then C1-C6 unchanged.
+N5 (section 5.2, question numbering; finding 3). "Gate 1, Q4" for the sitting is wrong: the sitting is Q3 (Q4 is the specification). Section 5.2's "it goes to him as a question (Gate 1, Q4)" reads Q3.
+   Also: Q2's "40.4 C in 905 s without boost" is that one run; the research's own check (domanda_adozione_check.txt:47-48) records up to 42.8 C over three earlier captures and that the boost's 48.7 C
+   was still climbing at t=345 (so +5.9 to +8.3 C). Both figures are now in Q2.
+N6 (section 5.2, what the run does not cover; finding 5). Incomplete above: (i) the shipped image (Workbench 1.3 diskette, a different workload and boot path) has never run at 1.8 GHz; (ii) whether any
+   pad, keyboard or mouse was in use is not on record ("usb err 0 lost 0" only), so "USB (timer-based) is unaffected" rests on the code reading; (iii) one run of 385 s, one ambient, temperature still
+   rising at t=345; (iv) the delivered FILE from R0587's commit has not been on a card. All four are in Q3.
+N7 (section 5.3, the refused-boost check; finding 9). Above the check is applied "to the capture". It must reach R0586, whose sitting is the one place a refused boost would bite: it is a reader flag
+   (--expect-boost) that R0586's Gate 4 invokes (spec T-AB4).
+N8 (section 6, "blind"; finding 13). Gate 2 was NOT blind to this record's conclusions (the brief had the reviewer read it). The value of the clause was met by the independent re-derivations in findings
+   1, 2, 6 and 7. The Release Document's Model section says so.
+N9 (2026-12-13, the question check; Fixed, not worked around; Gate 0 text above untouched). (i) Section 2 / N1: the vendor sentences ARE verifiable. Raspberry Pi's documentation SOURCE at commit 20d5b6f5
+   (raw.githubusercontent.com/raspberrypi/documentation/20d5b6f5/documentation/asciidoc/computers/config_txt/common.adoc and overclocking.adoc, one curl each into /home/francesco/aminds-build/tmp/r0587_rpidoc/,
+   read with python3 -I, never executed; sha256 b038debb...0e4b0 and b19ff813...a5b9c): the five sentences (common.adoc:45, :49, :51; overclocking.adoc:9, :60) each occur exactly once, byte for byte. The
+   force_turbo entry (overclocking.adoc:60), unread above, reads "Forces turbo mode frequencies even when the Arm cores are not busy. Enabling this might set the warranty bit if `over_voltage_*` is also set."
+   (ii) Section 5.2, "his own sentence for the sitting": it is not his; it is the last sentence of option a's text, which he chose (docs/gate0/risposte.txt). (iii) The boost run's USB state, from
+   logs/r0585_f_spooky_boost.log (NULs stripped; 77 status windows): hub 2109:3431, Logitech receiver 046d:c542, pad 0079:181c and keyboard 3151:4011 enumerated; st=run in every window; pd rep=47,058 and ev=47,127 at t=385,
+   err 0, lost 0; kb rep=0 and pt rep=0 in all 77 windows, pd chg=0 in all 77: nothing was used. (iv) Temperature: first window 34.5 C (boost) vs 24.8 C (no boost, same image); peak 48.7 C at t=345; 44.8 C at t=385;
+   +14.1 C vs +13.1 C from the first window; the 42.8 C is R0586's image (a different kernel). (v) The section 5.3 threshold "8.5e9" is not the midpoint of 7.47-7.51e9 and 8.96-9.01e9; spec T-AB4 now says 8.25e9.

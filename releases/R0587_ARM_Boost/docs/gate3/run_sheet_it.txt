@@ -1,0 +1,21 @@
+R0587 - SCHEDA DI SEDUTA: NESSUNA NUOVA SEDUTA (Gate 3, 2026-12-13). Modello: Sonnet 5.5.
+La validazione sulla scheda e' solo tua. Per R0587 non ce n'e' una nuova: la tua risposta a Q3 e' stata "a: vale la prova gia' fatta (Recommended)" (docs/gate1/risposte_ratifica.txt).
+
+Cosa significa: la seduta gia' fatta oggi (ricerca lead-20ms, 2026-12-13, Spooky Town, kernel8-r0585-f-spooky-boost) e' la riga. Non c'e' nessuna immagine da copiare sulla scheda per una prova e nessun log da produrre.
+Niente e' stato copiato in /home/francesco/aminds-target-images.
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| (nessuna riga nuova) | (nessun log nuovo; vale r0585_f_spooky_boost.log, gia' fatto) | letto dallo script del Gate 4, sotto |
+
+Cosa legge lo script del Gate 4 (releases/R0587_ARM_Boost/tests/target/check_boost_delivery_r0587.sh <cartella consegnata>), senza toccare la scheda:
+  (i)   il kernel della seduta gia' fatta (kernel8-r0585-f-spooky-boost.img) ha sha256 d4d2844f...0b9d, lo stesso di kernel8-r0585-f-spooky.img, e il SHA256SUMS della sua cartella e' d'accordo;
+  (ii)  le righe di opzione del config.txt di quella cartella sono uguali a quelle del config.txt della cartella CONSEGNATA (il file che va sulla scheda, controllato con il suo SHA256SUMS; kernel= a parte), e quel file passa check_config_r0587.sh nella forma consegnata;
+  (iii) la cattura logs/r0585_f_spooky_boost.log (sha256 7fc125b2...3f09) si legge: regola L 77/77, throttled 0, cyc 8,96-9,01e9 per finestra, con rule_l_reader.py --expect-boost;
+  (iv)  il kernel consegnato ha sha256 685a583b...c1a2 ed e' cmp-identico a kernel8-r0585-shipped.img.
+Ogni guasto previsto e' stato iniettato sul PC e mostrato distinguibile (check_boost_delivery_r0587.sh --selftest, e check_expect_boost_r0587.py --selftest per il lettore: boost rifiutato, throttled, cattura troncata).
+
+Cartella consegnata (non una riga di seduta; la scheda la riceve solo se la vuoi, dopo il freeze): kernel8-r0587-shipped, in /home/francesco/aminds-build/r0587-g3/images/out/ (config.txt = src/hal/rpi4/config.txt con la riga arm_boost=1 e solo kernel= cambiato, piu' una prima riga di commento; SHA256SUMS).
+Il kernel e' lo stesso di kernel8-r0585-shipped.img byte per byte: cambia solo config.txt. Per tornare indietro: togli la riga arm_boost=1 (o scrivi arm_boost=0), oppure usa la cartella kernel8-r0585-shipped cosi' com'e'.
+
+NON coperto (dichiarato nella spec AB-5.1 e nei registri R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC): l'immagine consegnata (Workbench 1.3) a 1,8 GHz; tasti e mouse premuti a 1,8 GHz (il pad e' stato letto, 47.058 rapporti, ma nessun input usato); una sessione piu' lunga di 385 s; il file della release su una scheda; una scheda Pi 4B di revisione precedente (che ignora la riga e resta a 1,5 GHz).

@@ -967,6 +967,9 @@ rule("B11", not bad, "the eight edited files have no removed line; the seven C/h
 
 # ---------------------------------------------------------------- B12
 R0554_CONFIG_PATCH_SHA256 = "7f1abe4bab18b61f0c5bcdf7572f704da9f444527b613946d5bff1dee2399529"   # R0554 (ADR-0058 A4): the declared config.txt hunk
+# [Amended by ADR-0049 Amendment A1 (R0587), RATIFIED by Francesco 2026-12-13 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0587 Gate 3, 2026-12-13 (specs/spec.md AB-3.1): annotation only, no code change here.
+#  config.txt now carries R0587's header sentence and arm_boost=1; unflip() below reads it through tests/r0542_frozen_view.py, whose TWENTY-SIXTH layer reverse-applies R0587's declared patch first
+#  (releases/R0587_ARM_Boost/tests/host/declared, pinned there by sha256), so the base comparison and R0554's hunk below see the file as before. T-AB2 (check_layer_r0587.sh) shows B12 failing without the layer.]
 bad = []
 for f in ("boot.S", "mmu.c", "mmu.h", "link.ld", "uart0.c", "uart0.h", "config.txt", "smp_layout.h", "substrate_probe.c", "substrate_probe.h"):
     p = "src/hal/rpi4/" + f

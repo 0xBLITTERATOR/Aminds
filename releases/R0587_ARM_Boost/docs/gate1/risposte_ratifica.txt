@@ -1,0 +1,29 @@
+R0587 - his ratification answers (2026-12-13), verbatim, with the questions and options exactly as put (AskUserQuestion).
+
+Q1 "R0587, Q1: dove scrivo la decisione del boost? L'unica decisione esistente che nomina la frequenza della CPU come leva è ADR-0049 D7, con te come proprietario e i costi già scritti: riproducibilità e temperatura. Ma ADR-0049 è l'ADR di R0441, che non abbiamo spedito (tuo "non spediamo R0441")."
+  a: emendamento di ADR-0049 (Recommended) - Un paragrafo accanto a D7, dove decisione, proprietario e costi stanno già. Contro: la sua sede è l'ADR di una release non spedita.
+  b: ADR nuovo (0095) - Un ADR "La frequenza della CPU", senza legami con R0441; ripete il contesto di D7.
+  c: nessun ADR - Solo il commento nel file e il documento di release: nessuna traccia nel registro delle decisioni.
+  His answer: "a: emendamento di ADR-0049 (Recommended)"
+
+Q2 "R0587, Q2: dichiaro nel registro i limiti del boost? La documentazione Raspberry Pi dice che arm_boost vale solo per le Pi 4B più recenti; su una scheda più vecchia la CPU resta a 1,5 GHz. Raspberry Pi OS lo attiva già di default, e noi non tocchiamo la tensione. Il guadagno è da +1,7 a +3,1 ms per finestra: da R0586 in poi una seduta che passa solo grazie a quei ms passa solo sulle schede che onorano la riga. Temperatura: picco 48,7 °C con boost, 40,4 °C senza, ma la corsa con boost è partita già calda (34,5 contro 24,8 °C), quindi queste corse non isolano il calore del boost. Non sono misurate una sessione lunga né una stanza calda."
+  a: sì, tre righe di rischio (Recommended) - Revisione della scheda, temperatura, misure in cicli a 1,5 GHz: restano scritte, ciascuna con il suo grilletto.
+  b: no - Nessuna traccia: chi rilegge R0586 non sa che è misurata a 1,8 GHz.
+  His answer: "a: sì, tre righe di rischio (Recommended)"
+
+Q3 "R0587, Q3: serve una corsa nuova sulla scheda? La prova già fatta oggi aveva gli stessi byte di kernel dell'immagine Spooky di R0585 e le stesse righe di configurazione più arm_boost=1. Risultato: regola L 77/77, throttled 0, finestra peggiore +3105 µs, immagine e suono normali; hub, ricevitore Logitech, pad e tastiera funzionavano, ma nessun input è stato usato. Non copre: l'immagine consegnata (Workbench) a 1,8 GHz, che nessuna seduta prevista mostra, nemmeno quelle di R0586 come sono oggi; tasti e mouse premuti; una sessione lunga; il file della release su una scheda."
+  a: vale la prova già fatta (Recommended) - Nessuna corsa nuova; al Gate 4 uno script confronta il config.txt consegnato con quello della prova. Costo: Workbench a 1,8 GHz non lo vede nessuno, né prima né dopo il freeze.
+  b: una riga Spooky nuova - Spooky con il file vero della release, circa 6,5 minuti tuoi. Copre solo il file su scheda.
+  c: a + una riga Workbench - La prova fatta vale per Spooky, in più l'immagine consegnata (Workbench) a 1,8 GHz con il file vero, pochi minuti. Si legge: boost attivo, throttled 0, nessun campo in ritardo; tasti e mouse se li usi. Non prova il margine sotto carico né il calore di una sessione lunga.
+  d: nessuna riga - La release si congela senza seduta.
+  His answer: "a: vale la prova già fatta (Recommended)"
+
+Q4 "R0587, Q4: ratifichi la specifica? Una riga arm_boost=1 dopo force_turbo=1, con un commento che cita la documentazione Raspberry Pi alla lettera; niente tensione né frequenza. I controlli del progetto che oggi rifiutano qualunque riga di opzione in più vengono aggiornati, e un test nuovo controlla che la riga ci sia, una sola volta e scritta giusta. Un lettore per la seduta di R0586 rifiuta una cattura in cui il boost non è attivo. Il kernel consegnato resta identico byte per byte: cambia solo config.txt. Per tornare indietro basta togliere la riga."
+  a: ratifico (Recommended) - Si passa al Gate 3: implementazione, verifica completa, poi il freeze, e R0586 si riallinea.
+  b: ratifico con una modifica - La scrivi in "Other".
+  c: non ratifico - Si torna al Gate 1.
+  His answer: "a: ratifico (Recommended)"
+
+R0587 is RATIFIED (2026-12-13): ADR-0049 A1 (annotating D7; ADR-0078 D7.2 / R-FLIP-DECL one-line annotation per the spec), register rows
+R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC, the made boost sitting counts as the row (Gate 4 script compares the delivered config.txt with
+the sitting's option lines and the kernel bytes with d4d2844f / 685a583b), the spec revision 3 as written.

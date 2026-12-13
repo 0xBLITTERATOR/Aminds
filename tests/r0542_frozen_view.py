@@ -73,6 +73,10 @@
 # TWENTY-FIFTH LAYER, the very first. pre_r0542 now takes R0583's declared patch off first for src/hal/rpi4/CMakeLists.txt ONLY (R0583_DECLARED below: the option AMINDS_SIMD_NEON
 # following AMINDS_SMP, its refusal, the two kernels and AM_SIMD_NEON on the image target, the banner token ' simd=neon', --expect-simd on the verify target - none under an option
 # a frozen-view reader can turn off), then R0582's. main.c is not edited (N-4). No caller changes. The text above is not removed.]
+# [Annotated by ADR-0049 Amendment A1 (R0587), RATIFIED by Francesco 2026-12-13 ("a: emendamento di ADR-0049 (Recommended)", "a: ratifico (Recommended)"); specs/spec.md AB-3.1: a
+# TWENTY-SIXTH LAYER, the very first. pre_r0542 now takes R0587's declared patch off first for src/hal/rpi4/config.txt ONLY (R0587_DECLARED below: the header sentence and arm_boost=1 with
+# its comment - not under an option a frozen-view reader can turn off), then R0583's (which has no config.txt entry), R0581's and the rest. A "fire" of ADR-0078 D7.2 / R-FLIP-DECL although no
+# C file is touched. No caller changes. The text above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -523,6 +527,29 @@ def undo_r0571(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0587_DECLARED = {   # [ADR-0049 Amendment A1 (R0587), RATIFIED by Francesco 2026-12-13 ("a: emendamento di ADR-0049 (Recommended)", "a: ratifico (Recommended)"); releases/R0587_ARM_Boost/specs/spec.md revision 3, AB-3.1] rel path -> sha256 of releases/R0587_ARM_Boost/tests/host/declared/<rel with / as __>.patch
+    # [R0587 Gate 3, 2026-12-13: R0587 edits ONE file a frozen-view reader reads, src/hal/rpi4/config.txt (tests/check_smp_barrier.sh B12 reads it through pre_r0542). Cut by
+    #  releases/R0587_ARM_Boost/tests/host/recut_declared_r0587.sh (git diff --abbrev=7 against fed1f654, main, R0587's base). A TWENTY-SIXTH LAYER, the very first - R0587's patch comes off
+    #  before R0583's, R0582's and R0581's, zero fuzz. It must be RE-CUT in any commit that edits the file again (recut_declared_r0587.sh --pin); the pin moves with it.]
+    "src/hal/rpi4/config.txt": "06f93908cae17086f7a0ba1935f7eec064d990298ad237f9d8292c75ff24b9bf",
+}
+
+
+def undo_r0587(root, rel, data):
+    """R0587's declared patch (the header sentence and arm_boost=1 with its comment in src/hal/rpi4/config.txt) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0587_ARM_Boost/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0587_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0587_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 R0583_DECLARED = {   # [ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08 ("a: ratifico (Recommended)"); releases/R0583_NEON_Paths/specs/neon_paths.md revision 4, NP-5.4-NP-5.7; Amends row 4] rel path -> sha256 of releases/R0583_NEON_Paths/tests/host/declared/<rel with / as __>.patch
     # [R0583 Gate 3, 2026-12-08: R0583 edits ONE file a frozen-view reader reads, src/hal/rpi4/CMakeLists.txt. Cut by releases/R0583_NEON_Paths/tests/host/recut_declared_r0583.sh
     #  (git diff --abbrev=7 against 67965c5d, R0583's base after its merge of origin/main). A TWENTY-FIFTH LAYER, the very first - R0583's patch comes off before R0582's (which has no
@@ -845,6 +872,10 @@ def undo_r0568(root, rel, data):
 
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0587_DECLARED:   # [Annotated by ADR-0049 A1 (R0587), RATIFIED by Francesco 2026-12-13] a TWENTY-SIXTH LAYER, the very first: R0587's config.txt edit (the header sentence, arm_boost=1) comes off before R0583's
+        data = undo_r0587(root, rel, data)
+        if data is None:
+            return None
     if rel in R0583_DECLARED:   # [Annotated by ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08] a TWENTY-FIFTH LAYER, the very first: R0583's board CMakeLists edit comes off before R0582's
         data = undo_r0583(root, rel, data)
         if data is None:

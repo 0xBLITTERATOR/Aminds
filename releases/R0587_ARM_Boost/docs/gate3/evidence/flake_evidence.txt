@@ -1,0 +1,4 @@
+mutate_bf flake evidence (2026-12-13), cores schedule, tools/board_compare.sh [BF] line count under CPU contention
+ R0587 tree (758ac357): test_cores_bf_e2e --title sota --fields 400 -> cores schedule "BF: 398 lines equal" (FAIL, expects 399) in 5 of 5 runs while another release's refexport_new ran at ~80% CPU (outside the lock).
+ main fed1f654 (no R0587 change), same test, same load: 398 in 3 of 4 runs (FAIL), 399 in 1 (PASS). mutate_bf.sh alone on main passed once earlier under lower load.
+ Conclusion: the failure is the known timing flake (r0542_bf_e2e), independent of R0587.
