@@ -136,7 +136,11 @@ def fresh():
               # [Amended by ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08 ("a: ratifico (Recommended)"; form B); AMENDED BY NAME at R0583 Gate 3, 2026-12-08: the twenty-fifth layer's
               #  declared directory is copied too (the frozen view and CD1 take R0583's board CMakeLists patch off first; without it the unmutated copy fails CD1). Found by R0583 Gate 3's
               #  development pass over the verify recipe (R0543's runner stopped on the unmutated copy). Nothing else changes.]
-              "releases/R0583_NEON_Paths/tests/host/declared"):
+              "releases/R0583_NEON_Paths/tests/host/declared",
+              # [Amended by ADR-0049 Amendment A1 (R0587), RATIFIED by Francesco 2026-12-13 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0587 Gate 3, 2026-12-13 (specs/spec.md AB-3.1, Gate 2 finding 1): the
+              #  twenty-sixth layer's declared directory is copied too (the frozen view takes R0587's config.txt patch off first; without it the unmutated copy fails check_smp_barrier.sh B12 and the
+              #  runner stops). Nothing else changes.]
+              "releases/R0587_ARM_Boost/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))

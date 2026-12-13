@@ -1,6 +1,6 @@
 # R0587 — ARM Boost (arm_boost=1 in the shipped config.txt)
 
-**Status (2026-12-13): Gate 0 DONE, the Gate 1 draft written and Gate 2's PASS WITH CHANGES APPLIED (`docs/gate2/review.txt`, `docs/gate2/applied.txt`), on Sonnet 5.5; the question check by a fresh agent was DONE on revision 2 (`docs/gate1/ratification_questions_check.txt`: items 1-10 WRONG or MISLEADING, all fixed, `docs/gate2/applied.txt` section "Question check"); revision 3 of the questions is next, for his ratification.** Nothing is implemented. Branch `r0587-gate0` from main `fed1f654`.
+**Status (2026-12-13): RATIFIED (his four "a", `docs/gate1/risposte_ratifica.txt`: ADR-0049 A1, three register rows, the sitting already made counts as the row, the specification revision 3 as written); Gate 3 on Sonnet 5.5 DONE (tests first and fail-first, then the implementation, then the host evidence: `docs/gate3_record.txt`, `docs/gate3/run_sheet_it.txt`); Gate 4 is by script (`tests/target/check_boost_delivery_r0587.sh`), no new sitting (his Q3 "a"); Gate 5, the freeze, is next.** Branch `r0587-gate0` from main `fed1f654`.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), as R0584 and R0585 opened "under this register": a host-platform correction beside the milestone's board work, no Reference change. Opened on his
 answer of 2026-12-13, verbatim: *"a: Sì, release prima di R0586 (Recommended)"* (`docs/gate0/risposte.txt`), after the research `lead-20ms` (branch `research-lead-20ms`, `docs/research/lead_20ms/`) and its board

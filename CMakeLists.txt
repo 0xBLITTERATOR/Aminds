@@ -3897,6 +3897,13 @@ add_test(NAME copper_skip_halt COMMAND test_copper_skip_halt)
 add_test(NAME copper_skip_halt_ref COMMAND test_copper_skip_halt_ref)
 add_test(NAME skip_halt_twins COMMAND bash ${R0585_TESTS}/check_r0585_twins.sh)
 add_test(NAME skip_halt_refguard COMMAND bash ${R0585_TESTS}/check_reference_correction_r0585.sh)
+# R0587 (ADR-0049 Amendment A1, RATIFIED by Francesco 2026-12-13, "a: ratifico (Recommended)"; releases/R0587_ARM_Boost/specs/spec.md revision 3, section 4): ONE configuration line, arm_boost=1 in the shipped
+# config.txt - no source file, no machine code, no golden. T-AB1 the line, its comment and its fourteen mutants, T-AB2 the twenty-sixth layer of the declared-text chain, T-AB4 the reader flag --expect-boost.
+set(R0587_TESTS ${CMAKE_SOURCE_DIR}/releases/R0587_ARM_Boost/tests/host)
+add_test(NAME r0587_config COMMAND bash ${R0587_TESTS}/check_config_r0587.sh)
+add_test(NAME r0587_config_selftest COMMAND bash ${R0587_TESTS}/check_config_r0587.sh --selftest)
+add_test(NAME r0587_layer COMMAND bash ${R0587_TESTS}/check_layer_r0587.sh)
+add_test(NAME r0587_expect_boost_selftest COMMAND python3 -I -B ${R0587_TESTS}/check_expect_boost_r0587.py --selftest)
 # DISABLED, run by name at Gate 3 (it builds two trees, as R0578's does)
 add_test(NAME camp_exporter_identity COMMAND bash ${R0584_TESTS}/exporter_identity_r0584.sh)
 set_tests_properties(camp_exporter_identity PROPERTIES DISABLED TRUE)
@@ -5860,6 +5867,13 @@ add_custom_target(verify
     COMMAND bash ${R0585_TESTS}/check_r0585_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-REFGUARD - check_reference_frozen.sh passes on the tree with eleven patches and fails on each tampered copy of the eleventh, the Copper skipped MOVE, ADR-0027 A2..."
     COMMAND bash ${R0585_TESTS}/check_reference_correction_r0585.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0587 T-AB1 - the config.txt line arm_boost=1 once, its comment quoting the vendor at a pin, no other clock line, and the fourteen selftest mutants, ADR-0049 A1..."
+    COMMAND bash ${R0587_TESTS}/check_config_r0587.sh
+    COMMAND bash ${R0587_TESTS}/check_config_r0587.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0587 T-AB2 - the twenty-sixth layer of the declared-text chain, B12 passes with it and fails without it or with a patch that differs from its pin..."
+    COMMAND bash ${R0587_TESTS}/check_layer_r0587.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0587 T-AB4 - the reader flag --expect-boost on the two real captures and the injected ones, a refused boost and a throttled or truncated capture fail apart..."
+    COMMAND python3 -I -B ${R0587_TESTS}/check_expect_boost_r0587.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
