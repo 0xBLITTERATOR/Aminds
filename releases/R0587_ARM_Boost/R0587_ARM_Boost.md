@@ -1,6 +1,6 @@
 # R0587 — ARM Boost (arm_boost=1 in the shipped config.txt)
 
-**Status (2026-12-13): Gate 0 DONE, the Gate 1 draft written and Gate 2's PASS WITH CHANGES APPLIED (`docs/gate2/review.txt`, `docs/gate2/applied.txt`), on Sonnet 5.5; the question check by a fresh agent is next, then his ratification.** Nothing is implemented. Branch `r0587-gate0` from main `fed1f654`.
+**Status (2026-12-13): Gate 0 DONE, the Gate 1 draft written and Gate 2's PASS WITH CHANGES APPLIED (`docs/gate2/review.txt`, `docs/gate2/applied.txt`), on Sonnet 5.5; the question check by a fresh agent was DONE on revision 2 (`docs/gate1/ratification_questions_check.txt`: items 1-10 WRONG or MISLEADING, all fixed, `docs/gate2/applied.txt` section "Question check"); revision 3 of the questions is next, for his ratification.** Nothing is implemented. Branch `r0587-gate0` from main `fed1f654`.
 
 **Milestone.** *SIMD Paths* (`SIMD_PATHS_MILESTONE_STATE.md`), as R0584 and R0585 opened "under this register": a host-platform correction beside the milestone's board work, no Reference change. Opened on his
 answer of 2026-12-13, verbatim: *"a: Sì, release prima di R0586 (Recommended)"* (`docs/gate0/risposte.txt`), after the research `lead-20ms` (branch `research-lead-20ms`, `docs/research/lead_20ms/`) and its board
@@ -22,22 +22,22 @@ Rev. 1.5 honoured `arm_boost=1`: 1.8 GHz, throttled 0, rule L 77/77, the worst w
 ## Scope
 
 **One line** in `src/hal/rpi4/config.txt` (`arm_boost=1`, after `force_turbo=1`, with its comment and the header sentence), plus what keeps the verify true: the declared layer (twenty-sixth, copied also by the two mutation runners) and the amendment of
-`check_config_r0581.sh` (a step 0 that reverse-applies R0587's pinned patch, then C1-C6 unchanged; C4 and C5 both fail today). **Out, named:** `arm_freq`, `over_voltage*`, a fan, any source edit (the 1.5 GHz conversions and comments are recorded, R-BOOST-CYC), R0586's work.
+`check_config_r0581.sh` (a step 0 that reverse-applies R0587's pinned patch, then C1-C6 unchanged; an added line fails C5, and the new header sentence fails C4). **Out, named:** `arm_freq`, `over_voltage*`, a fan, any source edit (the 1.5 GHz conversions and comments are recorded, R-BOOST-CYC), R0586's work.
 
 ## What Gate 0 found (`docs/gate0_research.txt`)
 
 - **Number:** R0587 is the next free id (no ref carries it). **Source:** Raspberry Pi's own config.txt documentation, paraphrased and marked "[documentation, summarised]" (the sentences were not verified by exact match: a verification fetch returned a bot-challenge page; `docs/gate0_research.txt` note N1); it is not in the Authorized Technical Ground Truth and need not be: this is host
-  configuration, not Amiga behaviour. The page's warranty text and the `force_turbo` entry were not read (stated, not claimed).
+  configuration, not Amiga behaviour. The page's warranty text and the `force_turbo` entry were not read (stated, not claimed). **[Fixed 2026-12-13, not worked around (question check, new item): the sentences match Raspberry Pi's documentation SOURCE byte for byte at commit `20d5b6f5` (`documentation/asciidoc/computers/config_txt/common.adoc:45,49,51` and `overclocking.adoc:9,60`; raw files read into `/home/francesco/aminds-build/tmp/r0587_rpidoc/` with `python3 -I`, never executed); the file's comment now quotes them with that pin (spec AB-1.2), including the `force_turbo` entry's warranty-bit sentence.]**
 - **What depends on the ARM clock:** the `pmu cyc` figures and every cycle-to-time conversion at 1.5 GHz (one diagnostic under `AM_ENGINE_PROFILE`, comments, older records); the two `pwm_delay` loops count
   iterations and shorten by 1.2 (at least 4.5 times the 74 ns required on a pessimistic bound, about 14 times realistically: Gate 2's computation, [inferred], note N3; the sitting's audio was normal); the PMU
   counters' wrap period (1.33 s -> 1.11 s, about 65 times the 17 ms polling gap: no hazard) and ADR-0072's 1.5 GHz figures. **What does not:** Amiga time (CNTFRQ), rule L (microseconds), the Oracle, the Reference, the UART, EMMC2, USB
   (timer-based), `check_cck_structure.sh` (static).
-- **What reads `config.txt`:** `check_config_r0581.sh` (in the verify; fails on ANY other added line: C4 and C5 both fail), `tests/check_smp_barrier.sh` B12 through `tests/r0542_frozen_view.py` (needs a layer), and the two mutation runners
+- **What reads `config.txt`:** `check_config_r0581.sh` (in the verify; any added line fails its C5, and C4 fails because R0587 itself rewrites the header sentence), `tests/check_smp_barrier.sh` B12 through `tests/r0542_frozen_view.py` (needs a layer), and the two mutation runners
   `mutate_smp_bar.sh` (R0536) and `mutate_default_flip.sh` (R0543), whose copy lists need R0587's declared directory, the image
   build scripts (copy the file from the built commit: follow it by construction).
 - **The kernel does not embed `config.txt`** and carries no commit id outside hash images, so the shipped image's kernel bytes stay `685a583b…`; the delivery is the same bytes with a new config.
 - **The sitting evidence** (`docs/gate0_research.txt` 5.2): the made sitting's kernel bytes are the sat F image's (`d4d2844f…`), its option lines equal the release's plus the one line (diff run); it does not cover the
-  release's own file text or a run from the release's commit. Put to him as Q3, with what it does not cover: the shipped Workbench 1.3 image at 1.8 GHz, USB devices in use, a long session, the delivered file on a card.
+  release's own file text or a run from the release's commit. Put to him as Q3, with what it does not cover: the shipped Workbench 1.3 image at 1.8 GHz (no run of it at 1.8 GHz is planned anywhere unless Q3 adds a row), USB input events (the hub, the receiver, the pad and the keyboard were enumerated at 1.8 GHz and the pad polled all run, 47,058 reports; no keyboard or pointer report, no pad state change: nothing was used), a long session, the delivered file on a card.
 
 ## ADRs touched
 
@@ -58,7 +58,7 @@ clock does not define Amiga time; §30.11 reproducibility is the cost declared i
   rebase R0586 must: build its images from the rebased commit (their `config.txt` then carries the line; the kernel bytes do not depend on it); read rule L on the boosted machine and say so; compare against the boost
   capture, not R0585's 1.5 GHz capture. The boost's measured gain would put R0586's failed t=120 at about -9,757 us (needs about +4.8 ms of recovery instead of +7.7) and t=10 at about -3,424 us (passes): an estimate.
   A rule L PASS on the boosted machine is not a PASS at 1.5 GHz; this is his option a, recorded here.
-- **Not on record:** a rule L on the shipped image (Workbench 1.3) at 1.8 GHz; R0586's board run is the first.
+- **Not on record:** a run of the shipped image (Workbench 1.3) at 1.8 GHz. *[Fixed 2026-12-13, not worked around (question check item 1): this said "R0586's board run is the first"; R0586's sitting rows are an F Spooky image and an H King's Quest I image, and its Workbench image is "NOT a sitting row" (its `build_r0586_images.sh`). R0586's F row will be the first rule L from a release commit on the boosted machine, with the shipped configuration and another diskette; the Workbench image stays uncovered unless Q3's row c is chosen.]*
 - **Rollback:** delete the line or `arm_boost=0` (no rebuild); the card folder `kernel8-r0585-shipped` (same kernel bytes, 1.5 GHz).
 - No other release is open besides R0586.
 

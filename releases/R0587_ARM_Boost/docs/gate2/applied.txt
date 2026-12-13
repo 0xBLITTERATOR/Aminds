@@ -29,3 +29,28 @@ RR = docs/gate1/register_row.txt; Q = docs/gate1/ratification_questions.txt (rev
 13 "Blind" claim: RD Model section says Gate 2 was not blind and why its value was met; G0 N8.
 Not done, on purpose: no code, tests, builds, verify, emulator; the question check by a fresh agent; a second Gate 2 read (the review says none needed unless finding 2's shape or 9's flag changed the spec's size;
 both are specified here at the size the review proposed).
+
+=====================================================================================================================================
+QUESTION CHECK - ITEMS APPLIED (revision 3 of the questions). 2026-12-13. Model in force: SONNET 5.5; the trailer "Claude Opus 5.5" names the brief's model, not the one that ran.
+Check: docs/gate1/ratification_questions_check.txt (fresh Opus 5.5 agent, on revision 2). Files: RD, SP, AM, RR, Q as above; G0 = docs/gate0_research.txt (Gate 0 text untouched; note N9 appended).
+One curl each of two raw files (documentation source at commit 20d5b6f5) into /home/francesco/aminds-build/tmp/r0587_rpidoc/, read with python3 -I; the figures of item 2 were re-derived from logs/r0585_f_spooky_boost.log.
+=====================================================================================================================================
+1  "R0586's board run is the first" at 1.8 GHz on the Workbench image: FALSE (R0586's rows are F Spooky and H KQ1; its Workbench image is not a sitting row). Removed in Q3 (option a, the not-covered bullet), SP AB-5.1,
+   RD Dependencies, RR R-ARM-BOOST-REV; said plainly: uncovered unless a row is added. New option c in Q3 (a Workbench row on kernel8-r0587-shipped with the new config; whether rule L reads there is not established);
+   SP AB-5.2b; the old (c) became (d). Q3's recommendation of (a) is now reasoned with its cost (Workbench unseen at 1.8 GHz before the freeze).
+2  USB in the boost run: stated precisely in Q3, SP AB-5.1, RD, AM A1.6b, G0 N9: hub, receiver, pad and keyboard enumerated; pad polled all run (47,058 reports, err 0, lost 0); kb rep 0, pt rep 0, pd chg 0 in all 77
+   windows. Figures verified by me from the log (tr -d '\0' | grep -a).
+3  "Hai scritto": now "L'opzione che hai scelto ... finiva con". G0 N9 (ii) records that the Gate 0 line 139 "his own sentence" is the option's text.
+4  T-AB4 threshold: 8.25e9 (midpoint of the medians 7.50e9 and 9.00e9; margins about 0.74e9 above the unboosted maximum and 0.71e9 below the boosted minimum); SP T-AB4 (with the revision-2 error named), Q4, G0 N9 (v).
+   (applied.txt finding 9 above keeps its historical 8.5e9: it records revision 2.)
+5  Temperature: "+6..8 C" withdrawn everywhere (Q2, AM A1.3a, RR R-ARM-BOOST-THERM, SP AB-1.2's comment); replaced by first-window, peak and end readings and the similar rises (+14.1 vs +13.1 C), and the statement that
+   the captures cannot separate the boost's heat from the starting state.
+6  "42.8 C over three earlier captures": dropped (R0586's image, a different kernel; the three included the 40.4 C run): Q2, AM, RR, G0 N9 (iv).
+7  "still rising at t=345": replaced by peak 48.7 C at t=345, 44.8 C at t=385 (idle tail), no steady state shown: Q2, Q3, AM, RR, SP comment.
+8  Q3 option b: no longer "la tua frase alla lettera" and no longer "l'immagine consegnata": it says it is an F image with Spooky and the release's real file; the literal-reading candidate is option c.
+9  check_config_r0581.sh: an added line fails C5 only; C4 fails because R0587 rewrites the header sentence (verified by the checker on scratch copies): Q4, SP AB-3.2, RD Scope and "What reads config.txt".
+10 Q1: ADR-0049 is R0441's ADR, R0441 not shipped (his "non spediamo R0441", ADR-0049 header, releases/R0441_Display_16bpp/R0441_Display_16bpp.md:3, quoted in AM); D7's literal words quoted in place of "ultime risorse"; the
+   arm_freq/arm_boost difference stated; options a and b carry the home's weakness: Q1, AM.
+NEW  Vendor sentences: verified byte for byte at the pin; QUOTED again with commit, path and line (as ADR-0058 A4 did), including the force_turbo entry's warranty-bit sentence: SP AB-1.2 (the comment text) and A4 (the
+   test checks the pin and a fixed list of the five sentences; it does not fetch), AM A1.1, RD Gate 0 bullet (dated note), Q2 and Q4, G0 N9 (i). Supersedes finding 11 above.
+Not done, on purpose: no builds, verify or emulators; the question check of revision 3 by another fresh agent (the rule asks for it before the questions reach him).

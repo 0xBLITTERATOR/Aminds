@@ -1,43 +1,59 @@
-R0587 - DOMANDE DI RATIFICA DEL GATE 1 (revisione 2, 2026-12-13, dopo il Gate 2: PASS WITH CHANGES, tutti i punti applicati: docs/gate2/applied.txt). Per Francesco. Quattro domande.
-NON ancora controllate da un agente nuovo (regola "Question check before him"): il controllo si fa su QUESTO testo, prima di porle.
-Le cifre vengono da docs/gate0_research.txt e da docs/research/lead_20ms/ (ramo research-lead-20ms). Testo esatto: specs/spec.md; emendamento: docs/gate1/adr_amendments.txt.
+R0587 - DOMANDE DI RATIFICA DEL GATE 1 (revisione 3, 2026-12-13). Per Francesco. Quattro domande.
+Storia: la revisione 2 e' stata controllata da un agente nuovo (docs/gate1/ratification_questions_check.txt): dieci punti sbagliati o fuorvianti, tutti corretti (docs/gate2/applied.txt, sezione "Question check").
+NON ancora ricontrollata: la revisione 3 cambia cifre e frasi, quindi la regola "Question check before him" chiede un nuovo controllo su QUESTO testo prima di porla.
+Le cifre vengono da docs/gate0_research.txt, da docs/research/lead_20ms/ (ramo research-lead-20ms) e da logs/r0585_f_spooky_boost.log. Testo esatto: specs/spec.md; emendamento: docs/gate1/adr_amendments.txt.
 Hai gia' deciso: arm_boost in una release a se', R0587, prima di R0586, Gate su Sonnet ("a: Sì, release prima di R0586 (Recommended)"); immagine e suono normali ("a: Sì, normali").
 
 Q1  Dove si scrive la decisione
-    L'unica decisione che nomina la frequenza della CPU come leva e' ADR-0049 D7 (le "ultime risorse" del 4.5.1: "arm_freq oltre 1,5 GHz"; costo: riproducibilita' e temperatura; proprietario
-    Francesco). Nessun ADR governa config.txt nel suo insieme. Il grilletto di D7 ("A + B misurate e ancora corte") non e' cio' che ha aperto questo gradino: l'ha aperto la tua decisione di oggi.
-      a) Emendamento A1 di ADR-0049, annota D7 (Recommended) - la decisione, il proprietario e i costi stanno gia' li'; costa un paragrafo e si sposta dopo se serve.
-      b) ADR nuovo (0095, "la frequenza della CPU") - giusto se la frequenza avra' altre decisioni (arm_freq, tensione, ventola); oggi ha una sola riga.
+    L'unica decisione che nomina la frequenza della CPU come leva e' ADR-0049 D7 (le leve di riserva del 4.5.1): "arm_freq above 1.5 GHz (buys margin at the cost of reproducibility, §30.11, and of
+    thermals)", con Francesco proprietario. Ma ADR-0049 e' l'ADR di R0441 (il framebuffer a 16 bit), che non abbiamo spedito (tua decisione 2026-09-08, "non spediamo R0441"): di quell'ADR e' rimasta viva
+    solo D7, come registro della scala. D7 nomina arm_freq; la release imposta arm_boost, un'altra chiave con lo stesso effetto (la documentazione: da 1,5 a 1,8 GHz). Il grilletto di D7 ("A + B measured
+    and still short") non e' cio' che ha aperto questo gradino: l'ha aperto la tua decisione di oggi. Nessun ADR governa config.txt nel suo insieme.
+      a) Emendamento A1 di ADR-0049, annota D7 (Recommended) - la decisione, il proprietario e i costi stanno gia' li'; costa un paragrafo e si sposta dopo se serve. Contro: la casa e' l'ADR di una release non
+         spedita e il titolo parla di display.
+      b) ADR nuovo (0095, "la frequenza della CPU") - titolo giusto, nessun legame con R0441; ripete il contesto di D7; oggi ha una sola riga.
       c) Nessun ADR: solo il commento nel file e il documento di release - nessuna traccia nel registro delle decisioni.
 
 Q2  La dipendenza dalla scheda e il caldo, dichiarati
-    La documentazione Raspberry Pi (riassunta, non citata alla lettera) limita arm_boost alle Pi 4B piu' recenti e a tutte le Pi 400; su una scheda piu' vecchia la riga non e' onorata e la CPU resta
-    a 1,5 GHz (non misurato: hai la sola Rev. 1.5, che la onora). Regola L e Oracolo non dipendono dalla frequenza; il margine si'. Da R0586 la tua seduta e' sulla macchina con boost: un risultato che
-    passa solo per quei ~3 ms passa solo sulle schede che onorano la riga.
-    Il caldo: con boost, 385 s hanno letto da 34,5 a 48,7 C, throttled 0, e a t=345 saliva ancora. Senza boost: massimo 40,4 C in 905 s per la stessa immagine, fino a 42,8 C su tre corse precedenti.
-    Dunque circa +6..8 C su una corsa di 6 minuti; una sessione lunga o una stanza calda non sono misurate.
+    La documentazione Raspberry Pi, citata dalla sua fonte con il commit fissato (raspberrypi/documentation, 20d5b6f5, common.adoc:45): "This option applies only to later Raspberry Pi 4B revisions, which
+    include two-phase power delivery, and all revisions of Raspberry Pi 400." Su una scheda piu' vecchia la riga non e' onorata e la CPU resta a 1,5 GHz (dedotto, non misurato: hai la sola Rev. 1.5, che la
+    onora). Regola L e Oracolo non dipendono dalla frequenza; il margine si': circa +3 ms (peggiore finestra da +7 a +3105 us; migliore in 77 finestre su 77, mediana +2,4 ms). Da R0586 la tua seduta e' sulla
+    macchina con boost: un risultato che passa solo per quei ~3 ms passa solo sulle schede che onorano la riga. Garanzia: il bit permanente di overclock si accende solo con force_turbo=1 e un over_voltage_* sopra 0
+    (overclocking.adoc:9, stesso commit); noi non abbiamo nessuna riga over_voltage.
+    Il caldo (385 s con boost): 34,5 C alla prima finestra (la corsa e' partita gia' calda), picco 48,7 C a t=345, 44,8 C a t=385 (la demo finisce verso t=370, la coda e' inattiva), throttled 0 sempre.
+    Senza boost, stessa immagine: 24,8 C alla prima finestra, massimo 40,4 C in 905 s. Dalla prima finestra la salita e' simile (+14,1 C con boost, +13,1 C senza, a t=340-345): queste corse NON separano il
+    caldo del boost da quello di partenza. Non misurati: regime stazionario sotto carico, sessione lunga, stanza calda.
       a) Dichiarata con tre righe di registro: R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC (Recommended) - dipendenza, caldo e conversioni a 1,5 GHz restano scritti, ciascuno col suo grilletto.
       b) Non dichiarata: la riga e' una configurazione - nessuna traccia; chi legge R0586 tra un anno non sa che e' misurata a 1,8 GHz.
 
 Q3  La seduta: serve una corsa nuova?
-    Hai scritto "Seduta: Spooky regola L con l'immagine consegnata nuova". La corsa gia' fatta (2026-12-13): stessi byte di kernel dell'immagine F di R0585 (sha256 d4d2844f...0b9d), stesse righe di
-    configurazione piu' arm_boost=1 dopo force_turbo=1 (diff: una riga in piu'), 77/77 regola L, throttled 0 in ogni finestra, margine peggiore +3105 us, immagine e suono normali.
+    L'opzione che hai scelto ("a: Sì, release prima di R0586 (Recommended)") finiva con: "Seduta: Spooky regola L con l'immagine consegnata nuova." La corsa gia' fatta (2026-12-13): stessi byte di kernel
+    dell'immagine F di R0585 (sha256 d4d2844f...0b9d), stesse righe di configurazione piu' arm_boost=1 dopo force_turbo=1 (diff: una riga in piu'), 77/77 regola L, throttled 0 in ogni finestra, margine
+    peggiore +3105 us, immagine e suono normali. A 1,8 GHz erano enumerati hub, ricevitore Logitech, pad e tastiera, e il pad e' stato letto per tutta la corsa (47.058 rapporti, errori 0, persi 0); ma nessun
+    rapporto di tastiera o mouse e nessun cambio di stato del pad: nessun input e' stato usato.
     Cosa NON copre (e non copre in nessun caso l'opzione a):
-      - l'immagine consegnata (Workbench 1.3): non ha mai girato a 1,8 GHz; un'altra demo, un altro avvio;
-      - dispositivi USB in uso: non risulta se pad, tastiera o mouse fossero usati (il log dice solo "usb err 0 lost 0"); "l'USB non cambia" poggia sulla lettura del codice, non su una prova;
-      - una sessione lunga: una sola corsa di 385 s, una sola scheda, una sola stanza, temperatura ancora in salita;
+      - l'immagine consegnata (Workbench 1.3) a 1,8 GHz: non ha mai girato cosi', e nessuna corsa e' prevista altrove (le righe della seduta di R0586 sono un'immagine F con Spooky e una H con King's Quest I;
+        la sua immagine Workbench non e' una riga di seduta); la riga c la aggiunge;
+      - gli eventi di input USB (nessun tasto, nessun movimento): "l'USB non cambia" poggia sulla lettura del codice per gli eventi, ed e' provato solo per enumerazione e lettura del pad;
+      - una sessione lunga: una sola corsa di 385 s, una sola scheda, una sola stanza, nessun regime stazionario;
       - il file consegnato dalla release su una scheda: della corsa fatta e' uguale solo l'elenco delle opzioni, non il file della release.
-      a) La corsa gia' fatta vale come riga (Recommended) - nessuna corsa nuova; al Gate 4 uno script confronta il config.txt della CARTELLA CONSEGNATA (e il suo SHA256SUMS) con le opzioni della corsa e
-         i byte con d4d2844f / 685a583b. E' il "ridurre al minimo"; i quattro punti sopra restano scritti come non coperti. La prima prova su una scheda dell'immagine Workbench a 1,8 GHz sara' quella di R0586.
-      b) Una riga nuova: kernel8-r0587-f-spooky, dal commit della release, Spooky regola L; circa 6,5 minuti tuoi - la tua frase alla lettera, col file vero della release. Copre l'ultimo punto, non gli altri tre.
-      c) Nessuna riga: ne' la corsa fatta ne' una nuova; la release si congela sul resto.
+      a) La corsa gia' fatta vale come riga (Recommended) - nessuna corsa nuova; al Gate 4 uno script confronta il config.txt della CARTELLA CONSEGNATA (e il suo SHA256SUMS) con le opzioni della corsa e i byte
+         con d4d2844f / 685a583b. E' il "ridurre al minimo": il kernel e' lo stesso, cambia solo il file, e il file lo controlla lo script. Costo: Workbench non e' mai visto a 1,8 GHz prima del congelamento;
+         i quattro punti restano scritti come non coperti.
+      b) Una riga nuova: kernel8-r0587-f-spooky, un'immagine F dal commit della release, Spooky regola L; circa 6,5 minuti tuoi. Non e' "l'immagine consegnata": e' Spooky col file vero della release.
+         Copre l'ultimo punto, non gli altri tre.
+      c) Una riga Workbench: kernel8-r0587-shipped (l'immagine consegnata, config nuovo), Workbench 1.3; letta per boost attivo, throttled 0 e nessun campo in ritardo. Se la regola L si legga su Workbench non
+         e' stabilito (lo dice il Gate 3). Copre l'immagine consegnata e il file su scheda, e anche l'input se premi tasti o muovi il mouse. Il tempo tuo si fissa al Gate 4.
+      d) Nessuna riga: ne' la corsa fatta ne' una nuova; la release si congela sul resto.
 
 Q4  La specifica, come scritta
-    Una riga arm_boost=1 dopo force_turbo=1 col suo commento, senza citazioni alla lettera della documentazione (spec AB-1); nessuna riga di tensione o frequenza; intestazione del file aggiornata.
-    Per tenere vera la verifica: un livello nuovo nella "vista congelata" (il ventiseiesimo) copiato anche dai due script di mutazione (R0536 e R0543); check_config_r0581.sh, che oggi fallisce per
-    qualunque altra riga (C4 e C5), toglie prima la modifica di R0587 con una patch fissata dal suo hash e poi esegue C1-C6 invariati. Un test nuovo con il suo selftest (quattordici mutanti, riga
-    intera ^arm_boost=1$, nessuna intestazione [sezione]); un lettore con --expect-boost che il Gate 4 di R0586 userà (rifiuta un boost non onorato). Nessun cambio al Riferimento Congelato, nessuna patch,
-    nessun tag; l'immagine consegnata cambia solo nel config.txt. Rollback: cancellare la riga o arm_boost=0, senza ricostruire. R0586 si riallinea dopo e rifa' la sua seduta con la configurazione nuova.
+    Una riga arm_boost=1 dopo force_turbo=1 col suo commento, che CITA alla lettera le frasi della documentazione con il commit fissato e path:riga, compresa la frase del bit di garanzia di force_turbo (spec AB-1);
+    nessuna riga di tensione o frequenza; intestazione del file aggiornata. Per tenere vera la verifica: un livello nuovo nella "vista congelata" (il ventiseiesimo) copiato anche dai due script di mutazione
+    (R0536 e R0543); check_config_r0581.sh, che oggi fallisce per qualunque altra riga (C5) e per la frase d'intestazione nuova che R0587 stessa scrive (C4), toglie prima la modifica di R0587 con una patch fissata dal
+    suo hash e poi esegue C1-C6 invariati. Un test nuovo con il suo selftest (quattordici mutanti, riga intera ^arm_boost=1$, nessuna intestazione [sezione]); un lettore con --expect-boost che il Gate 4 di R0586
+    usera' e rifiuta un boost non onorato: mediana dei cicli sotto 8,25e9 (meta' fra 7,50e9 senza boost e 9,00e9 con, circa 0,7e9 per parte; la revisione 2 diceva 8,5e9, che non e' la meta'). Nessun cambio al
+    Riferimento Congelato, nessuna patch, nessun tag; l'immagine consegnata cambia solo nel config.txt. Rollback: cancellare la riga o arm_boost=0, senza ricostruire. R0586 si riallinea dopo e rifa' la sua seduta
+    con la configurazione nuova.
       a) Ratifico come scritta (Recommended) - e' il minimo che tiene la verifica verde e il boost verificabile.
       b) Ratifico con una modifica che indico io
       c) Non ratifico: torna al Gate 1

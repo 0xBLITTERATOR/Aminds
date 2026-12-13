@@ -196,3 +196,11 @@ N7 (section 5.3, the refused-boost check; finding 9). Above the check is applied
    (--expect-boost) that R0586's Gate 4 invokes (spec T-AB4).
 N8 (section 6, "blind"; finding 13). Gate 2 was NOT blind to this record's conclusions (the brief had the reviewer read it). The value of the clause was met by the independent re-derivations in findings
    1, 2, 6 and 7. The Release Document's Model section says so.
+N9 (2026-12-13, the question check; Fixed, not worked around; Gate 0 text above untouched). (i) Section 2 / N1: the vendor sentences ARE verifiable. Raspberry Pi's documentation SOURCE at commit 20d5b6f5
+   (raw.githubusercontent.com/raspberrypi/documentation/20d5b6f5/documentation/asciidoc/computers/config_txt/common.adoc and overclocking.adoc, one curl each into /home/francesco/aminds-build/tmp/r0587_rpidoc/,
+   read with python3 -I, never executed; sha256 b038debb...0e4b0 and b19ff813...a5b9c): the five sentences (common.adoc:45, :49, :51; overclocking.adoc:9, :60) each occur exactly once, byte for byte. The
+   force_turbo entry (overclocking.adoc:60), unread above, reads "Forces turbo mode frequencies even when the Arm cores are not busy. Enabling this might set the warranty bit if `over_voltage_*` is also set."
+   (ii) Section 5.2, "his own sentence for the sitting": it is not his; it is the last sentence of option a's text, which he chose (docs/gate0/risposte.txt). (iii) The boost run's USB state, from
+   logs/r0585_f_spooky_boost.log (NULs stripped; 77 status windows): hub 2109:3431, Logitech receiver 046d:c542, pad 0079:181c and keyboard 3151:4011 enumerated; st=run in every window; pd rep=47,058 and ev=47,127 at t=385,
+   err 0, lost 0; kb rep=0 and pt rep=0 in all 77 windows, pd chg=0 in all 77: nothing was used. (iv) Temperature: first window 34.5 C (boost) vs 24.8 C (no boost, same image); peak 48.7 C at t=345; 44.8 C at t=385;
+   +14.1 C vs +13.1 C from the first window; the 42.8 C is R0586's image (a different kernel). (v) The section 5.3 threshold "8.5e9" is not the midpoint of 7.47-7.51e9 and 8.96-9.01e9; spec T-AB4 now says 8.25e9.
