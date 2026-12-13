@@ -99,10 +99,15 @@ himg kernel8-r0586-h-kq1 build-r0586-h-kq1 "${KQ1}" "R0586 riga 2: kernel8-r0586
 fimg kernel8-r0586-shipped build-r0586-shipped "${WB13}" "R0586: kernel8-r0586-shipped.img, l'immagine consegnata (configurazione F), Workbench 1.3; non e' un avvio della seduta"
 # the comparison tools (the H rows' board_compare reads refexport_new at the same id); kept after the sitting
 D="${B}/build-r0586-cmp"; safe_rmtree "${D}"
-cmake -S "${T}" -B "${D}" -DCMAKE_BUILD_TYPE=Release > "${D}.cfg.log" 2>&1 && cmake --build "${D}" -j"${R0586_J:-3}" --target refexport_new oracle > "${D}.build.log" 2>&1 \
+# [R0586 Gate 3's return, 2026-12-13: refexport_xd added. Gate 4's reading found board_compare.sh REFUSING the sat H capture with this build ("no exporter at
+#  .../refexport_xd"): a capture carrying an [XD] line (a board with an external drive configured) is replayed by refexport_xd (tools/board_compare.sh, R0571
+#  spec 8.2), which this script did not build - a test-authoring defect of Gate 3, recorded in docs/gate3_record.txt section 37. Its id is checked like refexport_new's.]
+cmake -S "${T}" -B "${D}" -DCMAKE_BUILD_TYPE=Release > "${D}.cfg.log" 2>&1 && cmake --build "${D}" -j"${R0586_J:-3}" --target refexport_new refexport_xd oracle > "${D}.build.log" 2>&1 \
     || { echo "  [FAIL] the comparison tools did not build"; FAIL=1; }
-XID="$("${D}/refexport_new" --version 2>/dev/null | sed -n 's/^refexport id=//p')"
-[ "${XID}" = "${CC}" ] && echo "  [PASS] build-r0586-cmp: refexport_new --version is ${XID:0:12}..., the H images' identity" || { echo "  [FAIL] build-r0586-cmp: refexport_new --version is '${XID}', not ${CC}"; FAIL=1; }
+for x in refexport_new refexport_xd; do
+    XID="$("${D}/${x}" --version 2>/dev/null | sed -n 's/^refexport id=//p')"
+    [ "${XID}" = "${CC}" ] && echo "  [PASS] build-r0586-cmp: ${x} --version is ${XID:0:12}..., the H images' identity" || { echo "  [FAIL] build-r0586-cmp: ${x} --version is '${XID}', not ${CC}"; FAIL=1; }
+done
 CCK_BASE_DIR="${CCK_BASE_ELF_DIR:-/home/francesco/aminds-build/r0585-g3/images/out.build/build-r0585-f-spooky}"
 CCK_BASE_ELF_SHA="a95acd53179822ecf99b47dee600e3a8806c1d69f60dbd571cdeb51f15af2294"   # check_cck_structure.sh's BASE_ELF since R0585's freeze (R0585's sat F Spooky image r0585-f; the base MOVED from R0584's d27969dc...)
 if [ -f "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" ] && [ "$(sha256sum "${CCK_BASE_DIR}/aminds_rpi4_boot.elf" | cut -d' ' -f1)" = "${CCK_BASE_ELF_SHA}" ]; then
