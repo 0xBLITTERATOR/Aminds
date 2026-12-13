@@ -1,0 +1,33 @@
+R0586 Gate 4 - the reading of Francesco's two-row sitting (2026-12-13). Read after his "ok avii completati".
+Images: kernel8-r0586-f-spooky.img sha256 9d656d98...d09b, kernel8-r0586-h-kq1.img sha256 648c5494...793f (built at 22eb9491).
+
+WHERE THE CAPTURES ARE
+  logs/r0586_f_spooky.log   0 bytes (sha256 e3b0c442..., the empty file), 08:49.
+  logs/r0586_h_kq1.log      sha256 3084baecd48a29cc9867736e12b54f3a06f3eaad9e757d9aa99a70f39f15d537, 09:03.
+  The Spooky boot is in logs/r0585_h_rainbow.log instead, APPENDED after R0585's row 2 capture (08:57; whole file now sha256
+  8e19c936...5ce0). R0585's capture is intact: the file's first 2,076,546 bytes have sha256 cedfbe38...bbf8, the value
+  R0585's reading.txt recorded. The bytes from offset 2,076,546 on (sha256 fe041f08...ae1d; banner "IMAGE: r0586-f",
+  disk spooky_town_fixed.adf, the same flags as r0585-f and r0584-f) were extracted to a scratch file and read.
+  Nothing in logs/ was changed.
+
+ROW 1 - kernel8-r0586-f-spooky, rule L: FAIL
+  rule_l_reader.py (releases/R0558_Spooky_Core0/tests/target/): 78 windows (t = 5..390); 2 fail rule L, both on lead_min_us:
+    t=10   lead_min_us  -6354  (38 late fields)
+    t=120  lead_min_us -12739  (81 late fields)
+  ratio 100 and throttled 0 in every window; 123 late fields in all; full table rule_l_r0586_f_spooky.txt.
+  Against R0585's sat F capture (the same image flags, rule L 181/181): in all 78 windows both captures have, R0586's lead_min is
+  LOWER; median -1791 us, from -142 to -13449 us. At t=10: 809 -> -6354; at t=120: 710 -> -12739; t=110 2458 -> 1180; t=125
+  4617 -> 1992. A systematic loss of margin, not one event: it agrees with the host bench (+2.92 % on Spooky, Gate 3 sec. 23)
+  and with check_cck_structure's SC1/SC2 DIFFERS. This is a Gate 3 STOP point (rule L), carried to Francesco.
+
+ROW 2 - kernel8-r0586-h-kq1, board Oracle: PASS over 7645 fields; the reader says INVALID on one device status
+  Exporters built from a detached worktree at 22eb9491 (/home/francesco/aminds-build/r0586-cmp-xd; refexport_xd and
+  refexport_new --version id = 22eb94919d2fd308e36c9c1cbfee4d8133121b8d = the banner's id); the first attempt with the
+  Gate 3 cmp build REFUSED for want of refexport_xd, as the tool requires.
+  tools/board_compare_exit.sh: "PASS over 7645 fields (script 19929 events, host 7647 fields)"; BF 7645 equal, 0 not
+  compared; EXIT 0 (board_compare_r0586_h_kq1.txt). 7645 >= 1304 (the minimum).
+  read_h_kq1_r0586.py: "INVALID INPUT: 1 input record(s), the first: [BI] 0:14 key status 1". That record is the keyboard
+  attach status (AM_INREC_KEY_STATUS, include/aminds/am_kbd_model.h:106 "keyboard attach/detach; code = 1 attached"), a
+  device status like "pad status N", which the reader admits; the reader's IDLE rule omits it. A test-authoring defect in
+  the reader, recorded, not fixed here; the comparison replayed the record on the PC and still agrees field by field.
+  Not yet shown on the PC: that the rule-absent machine, given this capture's record at field 14, still differs at field 869.
