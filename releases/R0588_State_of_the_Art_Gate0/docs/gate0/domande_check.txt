@@ -1,0 +1,75 @@
+R0588 - CONTROLLO FRESCO di domande_draft.txt (verdetto per affermazione)
+Fonti riaperte: gate0_research.txt, run_sheet_it.txt, evidence/, readers in tests/target, STATE_OF_THE_ART_MILESTONE_STATE.md, Roadmap v2.4, ADR-0083,
+R0563 (sitting_notes.md, gate5_freeze.md), COMPONENTS_ON_CORES_MILESTONE_STATE.md (R-UART-RX-DAMAGE, R-REF-IMG-SIZE), CONCURRENT_RELEASE_PROTOCOL.md rule 10-14,
+r0547_sota_music_tempo/findings.md, la fixture R0587 (r0585_f_spooky_boost_status.txt). Nessun log in logs/ letto.
+
+CONFERMATE
+ 1. Spooky a 1,8 GHz: 0 campi in ritardo su 17.971; cdrop 321, fdrop 44, frep 388. RICALCOLATO a mano (script separato dal lettore) sulla fixture (72 finestre, t=30..385):
+    17.971 campi, late 0, lead_min piu' basso +3.105, cdrop +321, fdrop +44, frep +388. Mai mostrato = 321+44 = 365 = 2,03 %; mostrato due volte = 388 = 2,16 %. OK "circa 2 %".
+ 2. 12.770 campi = 255,0 s = 4 min 15 s: findings.md riga 38 ("12,770 ... 255.0 s"), a 50,08 campi/s. A 50,00 Hz esatti sarebbero 255,4 s (4 min 15,4 s): la
+    differenza e' trascurabile e l'arrotondamento tiene.
+ 3. Il tetto di 6.121 (R0563, boot 5, State of the Art, "PASS over 6,121 fields, then DAMAGED at [BH] 6121 (lost UART lines)"): sitting_notes.md; accettato dal suo "a: valgono".
+ 4. "nessun momento fisso": R-UART-RX-DAMAGE: S3 dopo t=215, S3b dopo t=235, State of the Art ~122 s (6.121/50), Capricorn One a 230 s senza perdite, KQ1 14.279 campi (285 s) senza danno.
+ 5. 3.100: ADR-0083 D2.1 (stop a "almeno 3.100 righe [BH]"); 3.100 campi = 62 s. Il lettore lo usa come FLOOR.
+ 6. Oracolo del PC a epsilon = 0 a ogni rilascio: confermato (R0559, R0583, R0586 nel record).
+ 7. Circa 10 minuti di scheda: due avvii freddi da ~5 minuti (F fino a t>=270 s; H circa 5 min). Q1 b "altri 10 minuti" = due avvii in piu'. Coerente.
+ 8. Tabella della scheda (run sheet) = Q1 a: due righe, F con la configurazione consegnata (arm_boost=1) e H con l'hash della scheda, nell'ordine e con i nomi dichiarati. CORRISPONDE.
+ 9. B1/B2/B3: coerenti col file di stato (B1 finestra di rule L -5.000 us, B2 "nessuno", B3 un conteggio N/M). Nota: il file di stato non dice che B2 conta cdrop/fdrop/frep;
+    lo dice la ricerca (1.1.1). La bozza dice "nessun campo perso", coerente con quella lettura.
+10. Escalation: rule 13 = Gate 2 e Gate 3 su Opus, Gate 0, 1 e 5 su Sonnet; "nuova architettura" = meccanismo HAL nuovo (governatore) e ADR nuovo + Manifest 6.3. Q4 a la applica
+    bene; "Escalation di QUESTA release: nessuna" (R0588 tutto Sonnet) e' coerente. Rule 14: la decisione si prende una volta a Gate 0: la domanda e' al posto giusto.
+11. Q3: la Roadmap §9B chiede "capacity above real time, unpaced" senza confronto col Riferimento (il confronto col Riferimento e' di Components on Cores, Roadmap riga 328).
+    R-REF-IMG-SIZE e' reale, OPEN, "HAL edit, Francesco's call (Manifest 6.3)" (COMPONENTS_ON_CORES_MILESTONE_STATE.md riga 377).
+
+ERRATE O SOVRASTATE (da correggere)
+ W1. Q1 a (e il run sheet): "gli ultimi Oracoli sulla scheda con questo codice sono andati bene" e' SOVRASTATO. "Questo codice" = main e884ae3e (coda di prefetch di R0586 + boost
+     R0587). Oracoli di scheda: Workbench 1.3 (R0584) e Rainbow Islands (R0585) sono PRIMA della coda di prefetch; solo King's Quest I (R0586, 14.279 campi) e' sulla macchina con la
+     coda. Nessun Oracolo di scheda su State of the Art, Capricorn One o Workbench 1.3 con la coda (State of the Art ultimo: R0563 su macchina molto piu' vecchia; Capricorn One: R0563,
+     prima di NEON e coda). Nessuno col boost a 1,8 GHz (il clock non cambia l'hash: argomento inferito, non misurato). Il file di stato lo dice giusto ("King's Quest I at R0586");
+     la ricerca (sez. 3) scrive "tre righe ... esercitate sui nuclei di oggi": per due di loro e' falso quanto alla coda.
+     Correzione: "l'unico Oracolo sulla scheda con la coda di prefetch e' King's Quest I (14.279 campi, R0586); Workbench 1.3 e Rainbow Islands sono anteriori. Nessuno e' stato fatto su Capricorn
+     One o Workbench 1.3 dopo la coda."  Cio' indebolisce un po' l'argomento di Q1 a: dillo e lascia a lui scegliere (b resta onesta alternativa).
+ W2. Q2: "il cavo seriale ... e' il cavo": NON stabilito. R-UART-RX-DAMAGE dice "USB-serial adapter, driver or host tty", non riprodotto ne' confutato, un solo adattatore. "Non e' la macchina"
+     e' sostenuto solo dai contatori della scheda puliti (tx_stalls 0, bh_drops 0). Correzione: "il collegamento seriale verso il PC (adattatore USB, driver o PC: non e'
+     stabilito quale) a volte perde byte; i contatori della scheda sono puliti".
+ W3. Q2: "Finora la scheda ne ha coperti 6.121 al massimo" vale solo per State of the Art. Su altri titoli la scheda ha coperto 9.523 (WB1.3, R0563), 11.769 (Capricorn One), 13.109, 14.279 (KQ1).
+     Questo e' proprio il dato che dice che "tutta la demo" e' raggiungibile (b). Aggiungere: "su altri titoli sono stati coperti anche 14.279 campi (285 s) senza danno".
+ W4. Intro: "e' un fatto di presentazione, non di velocita'": la causa e' [inferred] nella ricerca (1.1.2: "l'ipotesi: i 50,000 Hz esatti del display contro la cadenza della macchina; non stabilito").
+     Correzione: "sembra un fatto di presentazione (causa non ancora verificata)". "Mai in ritardo" e' vero per la riga late contata, e "17.971" e' il numero DOPO i primi 30 s (da t=30);
+     in tutta la fixture sono 19.219 campi. Aggiungere "dopo i primi 30 s".
+ W5. Intro: i numeri vengono da SPOOKY TOWN, non da State of the Art: lo dice, ma la frase finale "per State of the Art si vedra' nella seduta" va bene. Spiegare perche' un dato di un altro
+     titolo serve (esempio che il bound B2 e' troppo rigido gia' in un caso reale).
+ W6. Q2 a/c: la bozza e il lettore usano 3.100 come minimo; l'ADR-0083 D2.2 fa passare a n >= 3.000 e usa 3.100 come punto di STOP. Per la bozza e' equivalente (R0563 stesso usava >= 3.100), ma
+     non dire che 3.100 "e' un minimo dell'ADR": e' il punto di arresto (62 s). Q2 c "il piu' debole" e' quasi identico al pavimento di a: dire che a contiene c.
+ W7. Q2 b: "al massimo 3 volte, poi si torna ad a" e' una regola NUOVA della bozza (la ricerca dice "N avvii"); va bene, ma e' una proposta: dichiararla tale. "5 minuti a corsa" ok;
+     costo di un'esportazione PC di 12.770 campi NON misurato (stimato "qualche minuto"): va detto anche li' (il run sheet lo dice).
+
+NON VERIFICABILI
+ U1. Che il boost non cambi l'hash della scheda: argomento di principio (tempo di macchina, non muro), nessuna misura con boost.
+ U2. Che la demo riesca a coprire 12.770 campi puliti in uno dei 3 avvii: non misurato su State of the Art (solo altri titoli lo hanno fatto).
+
+GERGO PER UN NON SVILUPPATORE (da tradurre o spiegare in una riga)
+ - "epsilon = 0": "il PC e la copia congelata dell'Amiga danno risultati identici bit per bit". 
+ - "Oracolo", "hash della scheda": spiegare la prima volta: "il confronto tra cio' che la scheda calcola e cio' che calcola il PC, campo per campo".
+ - "braccio" (Q3 a/b): non e' italiano chiaro: "una sola macchina misurata" / "due macchine (la consegnata e il Riferimento)".
+ - "governatore": "il freno che tiene la macchina a velocita' reale (attesa a fine campo)".
+ - "R-REF-IMG-SIZE": togliere il codice dal testo per Francesco, o tradurre: "oggi l'immagine del Riferimento congelato non si costruisce piu' (e' cambiata una dimensione interna)".
+ - "Manifest 6.3", "ADR", "Gate 2 alla cieca": spiegare: "un revisore su Opus che non vede le conclusioni di chi ha scritto il progetto".
+ - "ratio", "campi", "lead": ratio = velocita' vs reale; "campo" = un fotogramma a 50 al secondo (in Q2 si capisce, in intro no).
+ - "B1, B2, B3" compaiono nell'intro senza dire cosa sono: aggiungere in una riga ciascuna (B1: finestra -5 ms come Spooky; B2: nessuno; B3: un numero).
+
+EQUILIBRIO DELLE OPZIONI
+ - Q1: a e' raccomandata, ma l'argomento "ultimi Oracoli andati bene" e' sovrastato (W1). L'opzione c ("solo F, Oracolo dopo") non dichiara il costo (una seconda seduta). Aggiungere il costo di c.
+ - Q2: ok in struttura; vedi W2-W3 (le due frasi iniziali orientano verso a). b va dichiarata come praticabile (KQ1 ha coperto 14.279 campi).
+ - Q3: a e b sono ben separate; d "rimandalo" non ha costo ne' motivo dichiarati. Il rischio di b e' descritto, il vantaggio (confronto col Riferimento) solo per accenno: dirlo.
+ - Q4: b e' presentata con un argomento a proprio svantaggio ("rischia un errore che solo Opus vedrebbe"), non bilanciata; dire anche che R0589 esiste solo se Q3 dice si' (altrimenti Q4 non ha oggetto) e
+   che Gate 4 resta Sonnet (rule 13: Opus per Gate 2 e 3).
+ - Dipendenza: Q4 vale solo se Q3 != c; la bozza non lo dice.
+
+CORREZIONI SUGGERITE (sintesi)
+ 1. W1: riscrivere la frase su "gli ultimi Oracoli" (solo KQ1 ha la coda; WB1.3 e Rainbow la precedono).
+ 2. W2: "collegamento seriale ... non stabilito quale".
+ 3. W3: aggiungere che altri titoli hanno coperto 9.523-14.279 campi.
+ 4. W4/W5: "dopo i primi 30 s", "causa da verificare", dire che il dato e' di Spooky.
+ 5. Tradurre braccio / governatore / epsilon / R-REF-IMG-SIZE / Gate 2 alla cieca; definire B1-B3.
+ 6. Q1 c e Q3 d: dichiarare costo; Q4: dire "se Q3 e' si", "Gate 4 resta Sonnet", bilanciare b.
