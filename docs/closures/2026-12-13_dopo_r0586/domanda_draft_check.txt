@@ -1,0 +1,25 @@
+CONTROLLO FRESCO - domanda "dopo R0586" (2026-12-13)
+
+CONFIRMED
+- Roadmap v2.4 §9B: dopo SIMD Paths restano solo GPU Presentation (ricerca §6, "non puo' aprirsi senza due decisioni": fonte per il V3D, codice Mesa) e State of the Art. Disk Menu, Native USB Input, External Drives sono chiuse (docs/closures/closure_answers.txt, 2026-12-03). Descrizione di State of the Art fedele (fluido, ratio mai sotto 100, limite dichiarato ai campi persi/in ritardo, Oracolo sulla scheda, capacita' sopra il tempo reale).
+- Ricerca research-simd-more chiusa senza release, sua "e: niente, chiudo la ricerca" (risposta.txt, 2026-12-09).
+- NEON paths in R0583 (FROZEN 2026-12-09).
+- SIMD Paths: nel registro/ledger non risulta altra release o ricerca in corso oltre R0586 (R0587 e' gia' FROZEN). Restano righe di registro aperte (da riassegnare alla chiusura), non lavoro in corso.
+- Una chiusura di milestone ha richiesto la sua approvazione: il 2026-12-03 chiusura USB/Drive esterni con domanda "a: applica (Recommended)" (docs/closures/closure_answers.txt). Quindi "ogni passo te lo porto per approvazione" e' coerente.
+- 17 titoli protezione/disco: coerente col conteggio dopo il giro D (master_axe spostato fra gli aperti), r0584 t1_titles.txt.
+- IM2: R-AUD-DATPEND aperta, fuori da R0584 (la sua "a: prima la fonte"; la fonte non l'ha confermata).
+
+WRONG / STALE
+1. "13 titoli aperti ... Master Axe ... Impossible Mission II" conta due volte. Dopo il giro D (risposta.txt): 105 OK, 6 KO-MODEL, 17 protezione/disco, 13 aperti, 1 non-gioco = 142. Master Axe e' DENTRO i 13 (e' "passato tra gli aperti"); IM2 e' fra i 6 KO-MODEL, non fra i 13. L'elenco del sommario.txt §4 (che nomina IM2 e non Master Axe) e' precedente al giro D. Corretto: "13 aperti (fra cui Master Axe), piu' Impossible Mission II a parte". Fonti: risposta.txt "Conteggio dopo il giro D"; r0586 gate0/t3_titles.txt (master_axe "refuted": Guru 3 persiste con la prova, Address Error a $1F0B58, 0 hit di prefetch).
+2. Il testo non dice cosa hanno cambiato R0584-R0586 sui KO-MODEL. Stato attuale: crazy_cars_2 (motore) e overlander (specchi CIA) corretti da R0584; rainbow_islands da R0585 (Oracolo PASS 10.011 campi); King's Quest I da R0586 (Guru sparito, schermo di gioco, Oracolo scheda PASS 14.279 campi); RoboCop 3 da R0586 (Guru sparito, arriva al menu lingua, ma il gioco vero NON e' dimostrato: "NOT claimed to reach play"). Quindi RoboCop 3 resta da verificare: manca dalla frase "dalla campagna restano". Da aggiungere. R0586 sul PC cambia solo KQ1 e RoboCop 3 su 37 titoli (regression_37: F_base_vs_new diverso solo su quei due).
+3. Premessa "Con R0586 si chiude": R0586 NON e' ancora unita in main (main = 94d86116; ultimo commit di main non la contiene). Sulla branch origin/r0586-gate0 ha la sua "a: congela e unisci" (Gate 5, 2026-12-13) ma freeze/merge/verify pulito/tag frozen-reference-r0586 sono ancora da fare. Dire "con il freeze di R0586" o attendere il merge prima di porre la domanda.
+4. "le correzioni della campagna giochi (R0584, R0585, R0586) sono passate sotto il suo registro come R0565": R0584 e R0585 si' (frozen); R0586 e' congelata solo se il freeze e' fatto (vedi 3). R0586 e' anche passata con la deroga §6.4 (regola dagli emulatori), non da fonte autorizzata: l'onesta' lo chiede.
+
+UNVERIFIABLE / NOTE
+- "GPU Presentation: due tue decisioni" e' fedele a §9B; non ho verificato altre ricerche in corso fuori da quelle citate.
+- Le opzioni: a (Recommended) e b/c sono bilanciate nella forma. Pero' l'opzione b dice "SIMD Paths resta aperta" senza dire che e' aperta senza lavoro in corso (solo righe di registro): aggiungerlo. L'opzione c non dice cosa costa il parallelo (la ricerca sui giochi non ha uno scopo di release chiaro: "piu' del 90% degli aperti erano copioni, non il modello", sommario §4): dichiararlo in b e c per onesta'.
+
+CORREZIONI SUGGERITE
+- Frase: "Dalla campagna giochi restano: 13 titoli aperti (fra cui Master Axe, dove la prova del prefetch non toglie il Guru; causa non trovata; la maggior parte erano problemi di copione, non del modello), Impossible Mission II a parte (R-AUD-DATPEND aperta), RoboCop 3 (il Guru e' sparito con R0586 ma il gioco vero non e' dimostrato), e 17 titoli fuori campo."
+- Sostituire "Con R0586 si chiude" con "Appena R0586 e' congelata e unita" (o porre la domanda dopo il merge).
+- Nelle opzioni b e c ricordare che SIMD Paths non ha altro lavoro in corso, solo righe aperte.

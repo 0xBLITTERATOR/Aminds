@@ -1,0 +1,8 @@
+RISPOSTA DI FRANCESCO (2026-12-13) alla domanda "ok cosa facciamo dopo?" (sua), dopo il freeze di R0586 avviato.
+Le opzioni come gli sono state poste (testo in chat, prima che il controllo fresco della bozza domanda_dopo.txt finisse):
+  "1. Chiudere SIMD Paths e aprire State of the Art, la milestone di accettazione della Roadmap: State of the Art fluido sulla scheda, controllato con l'Oracolo, e quanta capacità resta sopra il tempo reale. È quella che raccomando."
+  "2. Proseguire prima la campagna giochi: una ricerca sui titoli che ancora non arrivano al gioco per cause non trovate (Master Axe, Impossible Mission II e altri)."
+  "3. Fare le due cose in parallelo."
+  "Né la chiusura né l'apertura partono senza la tua parola."
+SUA RISPOSTA: "3"
+Nota: la risposta autorizza a preparare tutte e due le strade in parallelo; la chiusura di SIMD Paths e l'apertura di State of the Art restano proposte da approvare (ultima riga del testo posto).

@@ -1,0 +1,14 @@
+BOZZA DELLA DOMANDA "dopo R0586" (2026-12-13), prima del controllo fresco.
+
+Testo:
+Con R0586 si chiude quello che SIMD Paths aveva in corso: i percorsi NEON sono in R0583, la ricerca "dove altro paga la SIMD" è chiusa senza release (tua "e"), e le correzioni della campagna giochi (R0584, R0585, R0586) sono passate sotto il suo registro come R0565. Nella Roadmap v2.4 restano due cose: State of the Art, la milestone di accettazione (State of the Art fluido sulla scheda, ratio mai sotto 100, un limite dichiarato ai campi persi o in ritardo, l'Oracolo sulla scheda, e la capacità della macchina sopra il tempo reale), e GPU Presentation, una ricerca che non può aprirsi senza due tue decisioni (fonte per il V3D, codice Mesa). Dalla campagna giochi restano: 13 titoli aperti (causa non trovata), Master Axe (la prova del prefetch non toglie il Guru), Impossible Mission II (R-AUD-DATPEND aperta), e 17 titoli fuori campo (protezioni o dischi, servono copie tue).
+
+Q "Dopo" - "Cosa facciamo dopo R0586?"
+  a: chiudo SIMD Paths e apro State of the Art (Recommended)
+     Propongo la chiusura di SIMD Paths (con le righe di registro da riassegnare, come alle chiusure del 2026-12-03) e il Gate 0 di State of the Art; ogni passo te lo porto per approvazione.
+  b: prima la campagna giochi
+     Una ricerca sui 13 titoli aperti, Master Axe e Impossible Mission II, per trovare i prossimi difetti; SIMD Paths resta aperta.
+  c: tutte e due in parallelo
+     La chiusura di SIMD Paths e l'apertura di State of the Art, e intanto la ricerca sui giochi.
+
+Fonti: Aminds_Strategic_Roadmap_v2.4.md §9B (SIMD Paths, GPU Presentation, State of the Art); CLAUDE.md item 1; SIMD_PATHS_MILESTONE_STATE.md (registro, R-DM-GAMES, R-AUD-DATPEND); research-games-campaign branch docs/research/games_campaign/risposta.txt e sommario.txt; docs/research/simd_more/risposta.txt (branch research-simd-more); docs/closures/closure_answers.txt.
