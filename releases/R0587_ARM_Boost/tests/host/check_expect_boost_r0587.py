@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """R0587 Gate 3, T-AB4 (ADR-0049 Amendment A1, RATIFIED by Francesco 2026-12-13, "a: ratifico (Recommended)"; specs/spec.md section 4, T-AB4 and AB-5.3). Model in force: Sonnet 5.5.
 SELFTEST of the reader flag --expect-boost of releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py: the reader is run as a program (the flag as R0586's Gate 4 invokes it)
-on (a) the TWO REAL CAPTURES of the research lead-20ms (logs/r0585_f_spooky.log = 1.5 GHz, the refused-boost shape; logs/r0585_f_spooky_boost.log = 1.8 GHz, active; root-owned, with NUL
-bytes; directory AMINDS_LOGS_DIR, default /home/francesco/projects/Aminds/logs; the sha256 of each is checked) and (b) the INJECTED captures of AB-5.3: cyc 7.5e9; throttled 0x20000;
+on (a) the status lines of the TWO REAL CAPTURES of the research lead-20ms (1.5 GHz, the refused-boost shape; 1.8 GHz, active), committed as fixtures in tests/target/fixtures (README.txt: sources,
+sha256, extraction command; the verify depends on no untracked file; AMINDS_LOGS_DIR, if set, additionally checks the fixtures against the source captures) and (b) the INJECTED captures of AB-5.3: cyc 7.5e9; throttled 0x20000;
 truncated (three shapes); and the two edges of the threshold. Each must read exactly its own verdict line and no other, so the three failures are distinguishable.
 usage: check_expect_boost_r0587.py --selftest     exit 0 iff every case reads as declared
 """
@@ -11,9 +11,12 @@ import hashlib, os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "../../../.."))
 READER = os.environ.get("R0587_READER", os.path.join(ROOT, "releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py"))   # R0587_READER: the fail-first run points it at the base's reader
-LOGS = os.environ.get("AMINDS_LOGS_DIR", "/home/francesco/projects/Aminds/logs")
-REAL = {"r0585_f_spooky.log": "ddcbeaf96f4c2b2879ebd124827d3d1715d328d14c83bf9704bc6789233fa41a",
-        "r0585_f_spooky_boost.log": "7fc125b2f7020f07152b6bc6f05e07b96e26da94a7800c05ce42a24cf7823f09"}
+LOGS = os.environ.get("AMINDS_LOGS_DIR")   # OPTIONAL extra: when set, the untracked source captures are checked against the fixtures too (never required)
+FIX = os.path.join(HERE, "../target/fixtures")   # tracked: the status lines of the two real captures (README.txt there: sources, sha256, extraction command)
+REAL = {"r0585_f_spooky_status.txt": "8ffe38466588d0e204c6d50da2b9e2f861af73f14c48ed8aeb35752c756c3021",
+        "r0585_f_spooky_boost_status.txt": "a433c45abf6a0fc648e6a64238470c7ddeb0a9d62006f9b0aa22bb572890b5ff"}
+SOURCE = {"r0585_f_spooky_status.txt": ("r0585_f_spooky.log", "ddcbeaf96f4c2b2879ebd124827d3d1715d328d14c83bf9704bc6789233fa41a"),
+          "r0585_f_spooky_boost_status.txt": ("r0585_f_spooky_boost.log", "7fc125b2f7020f07152b6bc6f05e07b96e26da94a7800c05ce42a24cf7823f09")}
 VERDICTS = ("BOOST REFUSED", "BOOST THROTTLED", "BOOST TRUNCATED")
 
 
@@ -60,15 +63,21 @@ def synth(n=6, **kw):
 print("=== R0587 T-AB4 check_expect_boost_r0587 --selftest: the reader flag --expect-boost ===")
 # the two real captures
 for name, want in REAL.items():
-    p = os.path.join(LOGS, name)
+    p = os.path.join(FIX, name)
     if not os.path.exists(p):
-        bad += 1; print("  [FAIL] real capture %s is not at %s (AMINDS_LOGS_DIR)" % (name, LOGS)); continue
+        bad += 1; print("  [FAIL] fixture %s is not at %s" % (name, FIX)); continue
     raw = open(p, "rb").read()
     h = hashlib.sha256(raw).hexdigest()
     if h != want:
         bad += 1; print("  [FAIL] %s sha256 %s is not the pinned %s" % (name, h[:12], want[:12])); continue
-    print("  [PASS] %s: sha256 %s..., %d bytes, %d NUL bytes" % (name, h[:12], len(raw), raw.count(b"\0")))
-    if name.endswith("_boost.log"):
+    print("  [PASS] fixture %s: sha256 %s..., %d bytes" % (name, h[:12], len(raw)))
+    if LOGS:   # optional extra, never required
+        sp = os.path.join(LOGS, SOURCE[name][0])
+        if os.path.exists(sp):
+            sh = hashlib.sha256(open(sp, "rb").read()).hexdigest(); lines = [l for l in open(sp, "rb").read().replace(b"\0", b"").split(b"\n") if l.startswith(b"[R0449 KS] t=")]
+            good = sh == SOURCE[name][1] and b"\n".join(lines) + b"\n" == raw
+            print("  [%s] optional: %s sha256 %s... and its status lines equal the fixture" % ("PASS" if good else "FAIL", SOURCE[name][0], sh[:12])); bad += 0 if good else 1
+    if name.endswith("_boost_status.txt"):
         rc, out = run(raw); case("REAL boost capture (cyc 8.96-9.01e9), --expect-boost", rc, out, 0, [], "boost active: median pmu cyc 9002728599")
         rc0, out0 = run(raw, flag=False); case("REAL boost capture without the flag (the reader as it was)", rc0, out0, 0, [])
         half = raw[: len(raw) // 2]
