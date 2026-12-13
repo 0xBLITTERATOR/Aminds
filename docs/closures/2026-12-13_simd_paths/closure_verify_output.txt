@@ -1,0 +1,7 @@
+base rows by disposition: HOME 196, GAMES 13, CLOSE 2, DONE 8, DUP 1 (total 220 lines, 219 distinct ids)
+SIMD file: HOME rows annotated 196 of 196; GAMES annotated 13 of 13; CLOSED marks 2 of 2; DONE/DUP unchanged 9 of 9
+State of the Art: table rows byte-equal to source 196 of 196, games rows 13 of 13, findings 6 of 6, F-9B 1 of 1
+COUNT CHECK: old open set 218 (211 table rows + 7 findings) = closed 3 (R-BUS-LAZY, R-COLL-BOARD, F-9) + games 13 + re-homed 202 (196 table rows + 6 findings, of which 12 [cand] kept open)  -> 218
+ledger rows added: R0578 R0579 R0580 R0581 R0582 R0587 (none existed at base)
+CLAUDE.md: item 1 replaced, the rest byte-equal; old item 1 in docs/history/claude_md_item1_until_2026-12-13.md
+FAILURES: 0

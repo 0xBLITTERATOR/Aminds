@@ -461,3 +461,27 @@ Precedents followed: Disk Menu's closure (commit d87bc84f) and the closure of Na
   5. The exact "worst window" of R0587's boost sitting: the record says "from +7 to +3,105 us" (the worst at t=325 changed with the clock); I cite it as recorded. R0586's second sitting worst was +2,984 us.
   6. CLAUDE.md in my context named kernel8-r0585-shipped as the shipped image while SIMD_PATHS_MILESTONE_STATE.md and the main head commit name kernel8-r0586-shipped; I used the state file.
   7. The release number R0588 is the next free number on main and on the branches I listed (git branch -a); another session could take it before this is approved.
+
+
+CORRECTIONS AFTER THE CHECK (appended 2026-12-13, at the application; the text above is left as it was written)
+================================================================================================================
+The fresh check of the question (domanda_check.txt) and the question as put (domanda_corretta.txt) corrected what follows; these corrections ALSO apply to this proposal
+(sections 1.2 C6, 1.4, 2.3, 3.2 and 3.3 M3), and where they differ from the text above they win:
+ 1. The last board Oracle on State of the Art is R0563's (2026-11-21, "A3 boots 5-7", accepted by his "a: valgono (Recommended)"): PASS over 6,121 fields, about half of the
+    demo (12,770 fields, "circa"), with Capricorn One 11,769 and Workbench 1.3 9,523; R0542's 3,141-3,168 fields (about a quarter) is the EARLIER one. Section 3.2 and 3.3 M3
+    carried only R0542; the conclusion (never the whole run; not on today's machine) stands. 12,770 is the field where the dancer leaves and the picture ends
+    (`docs/research/r0547_sota_music_tempo/findings.md`), not an official length.
+ 2. R-COLL-BOARD closes as NO LONGER NEEDED, not as "answered": R0555's K sitting read D_1 <= B in every window (Denise is no longer the limit), but the split of D_1 by parts
+    on the board is not found done. Section 2.3's "the question the row asked has its answer" is withdrawn.
+ 3. F-9 closes because it has no owner and its false DIFFERS is gone since the base moved. Its blind spot stays known: the check does not see the kernels' callers. That
+    blind spot is re-homed to State of the Art as a row (F-9B), so the register keeps it.
+ 4. R-BUS-LAZY: closing it drops the note that the CIA half's gain is not measured on the board; the gain stays State of the Art's capacity work (clause K).
+ 5. Rule L on Spooky Town is "proven only with arm_boost=1": the first sitting of R0586 at 1.5 GHz failed on the earlier, costlier code; R0586 then cut the queue's cost, and the
+    cheaper code was never run at 1.5 GHz (R0586 freeze: "not measured for this code"; R-ARM-BOOST-REV). Section 1.2 C6 and 1.4 (ii) are read so, not "holds only with the boost".
+ 6. The Roadmap's list is not all done: the planar-to-pixel and palette path stayed in plain C (R0581 round 2, "no NEON"), by evidence and by his choice. R-CORES-INSTR and
+    R-CORES-NOLTO ("read at the first Denise release's Gate 0") were not found read at R0583. Section 1.4's "nothing in the milestone's own scope is open" is read with this.
+ 7. The capacity is "not measured on today's machine" (there are old partial figures, section 3.2), not "never measured".
+ 8. His quoted words carry "(Recommended)" as he received them ("a: un avvio, guadagno non misurato (Recommended)").
+ 9. The ledger of SIMD_PATHS_MILESTONE_STATE.md lacked rows for R0578, R0579, R0580, R0581, R0582 and R0587 (checked at the application: the ledger table has none of them);
+    the application adds them.
+His answers (risposte.txt): Q1 "a: chiudi (Recommended)"; Q2 "a: tutte come proposto (Recommended)"; Q3 "a: apri con R0588 (Recommended)"; Q4 "a: in State of the Art (Recommended)".

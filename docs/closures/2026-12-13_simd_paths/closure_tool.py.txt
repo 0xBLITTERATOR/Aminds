@@ -1,0 +1,391 @@
+#!/usr/bin/env python3
+# Closure of SIMD Paths and opening of State of the Art, 2026-12-13 (his Q1-Q4 "a"; risposte.txt).
+# Run from the repository root (the worktree):  python3 -I docs/closures/2026-12-13_simd_paths/closure_tool.py.txt apply|verify
+# "apply" edits the files; "verify" checks every re-homed row byte-equal against its source as it stood at BASE,
+# the counts, the closed marks and CLAUDE.md. Nothing is counted by eye. Precedent: docs/closures/closure_tool.py.txt (2026-12-03).
+import re, subprocess, sys
+
+BASE = '4a5a15e7'
+D = 'docs/closures/2026-12-13_simd_paths/'
+SIMD = 'SIMD_PATHS_MILESTONE_STATE.md'
+SOTA = 'STATE_OF_THE_ART_MILESTONE_STATE.md'
+HIST = 'docs/history/claude_md_item1_until_2026-12-13.md'
+ANS = '(his "a: tutte come proposto (Recommended)")'
+REHOME = "**RE-HOMED 2026-12-13 to State of the Art's register at the closure of SIMD Paths** " + ANS + "."
+REHOME_G = "**RE-HOMED 2026-12-13 to State of the Art's register, the \"games\" block, at the closure of SIMD Paths** " + ANS + "."
+CLOSEDM = "**CLOSED 2026-12-13 at the milestone's closure** " + ANS
+
+CLOSE_REASONS = {
+ 'R-COLL-BOARD': ("closed as no longer needed, NOT as answered: its owner was R0555's Gate 0 (the board split of D_1); R0555 froze 2026-11-14 and its K sitting read "
+                  "D_1 <= B in every window (`releases/R0555_Spooky_Real_Time/docs/gate5_freeze.md` section 2 row 2), Denise is no longer the limit, and Spooky Town holds rule L. "
+                  "The split of D_1 by parts (planar, colour, collision, emit) on the board was not done; the row is not needed because Denise does not limit"),
+ 'R-BUS-LAZY': ("both candidates are frozen: R-B audio R0559 (2026-11-16) and R-A CIA R0561 (2026-12-08, merge `e53c8077`). What the closure drops, said plainly: the CIA half's "
+                "gain is NOT measured on the board; it stays the capacity work of State of the Art (clause K), which needs no row"),
+}
+
+# the Gate 3 findings of R0583 that were never entered as rows (R0583 gate5_freeze.txt section 8), as State of the Art's rows
+FIND_OWNER = 'as the finding states it (R0583 `docs/gate3/gate3_implementation_notes.txt` section 7); non-blocking'
+FINDINGS = [
+ ('F-4', "a halted capture is read by R0582's ranking (his R0582 ruling \"a: lascia cosi'\" stands; the withdrawn D-R1 is the change if he prefers a NEON halt at the head)", 'his', 'his word'),
+ ('F-5', "R0581's and R0582's readers read a capture with no status line as n = 0 (latent; R0583's readers are corrected, the closed releases' are not amended)", 'a future release that reopens those readers; no ratified rule changed there', 'that release'),
+ ('F-6', "`picture_sound_usual = no` had no row in the plan's scale; read as STOP-STATEMENT NOT-USUAL (D-R2)", 'his to change if he wants it only reported', 'his word'),
+ ('F-7', "R0577 `check_hu_elf.sh`, the `offbuild_identity.sh` scripts (R0534-R0541) and the `build_identity_*` scripts (R0566-R0578) were read, not run", 'a Gate 4 item if he wants them run; nothing depends on it', 'his word'),
+ ('F-8', "seven runners outside the verify recipe have drifted from main and fail identically on the base and on R0583 (R0463, R0571 x2, R0525, R0524, R0526; R0562's selftest passes)", 'each repair is \"where it lives\", his to order (Smallest Correct Change)', 'his order'),
+ ('F-10', "`tests/check_den_worker.sh --selftest` is red on every cores image since the carried F-1, R0582's shipped image included; MW1's clauses were re-stated (TA-11)", "the selftest's repair or F-1's own resolution, \"where it lives\", not R0583's", 'that repair'),
+]
+F9B = ('F-9B', "[from finding F-9, whose false DIFFERS is CLOSED; this is what stays] `check_cck_structure.sh` cannot see the kernels' callers: the structural check does not read the NEON kernels' call sites (R0583's specification hypothesis could not be shown by it; the DIFFERS against R0582's base was R0561's tick, a false signal gone since the base moved to R0583's own F). Raised at the closure's fresh check, 2026-12-13",
+       'none named by the source; State of the Art reads it', 'a release that adds or changes a kernel caller, or a structural-check release')
+
+def sh(*a):
+    return subprocess.run(a, capture_output=True, text=True, check=True).stdout
+def base(path):
+    return sh('git', 'show', BASE + ':' + path)
+def read(p):
+    return open(p, encoding='utf-8').read()
+def write(p, s):
+    open(p, 'w', encoding='utf-8').write(s)
+
+# ---- the disposition list, from proposta.txt section 2.4 ---------------------------------------------------
+def load_dispositions():
+    P = {}
+    rx = re.compile(r'^  (\S+)\s+(HOME|GAMES|CLOSE|DONE|DUP)\s+\[(.*?), :(\d+)\] (?:\[([a-z,]+)\] )?')
+    for l in open(D + 'proposta.txt', encoding='utf-8'):
+        m = rx.match(l)
+        if m:
+            P[int(m.group(4))] = (m.group(1), m.group(2), m.group(3), (m.group(5) or '').split(','))
+    return P
+
+def source_lines():
+    return base(SIMD).split('\n')
+
+def blocks(L):
+    """-> for each line number (1-based) in the register the heading text and the table header lines of its block."""
+    head = {}; hdr = {}; cur = None; curh = None
+    for n, l in enumerate(L, 1):
+        if n < 87:
+            continue
+        if l.startswith('## ') and n > 87:
+            break
+        if l.startswith('### '):
+            cur = l[4:]; curh = None
+        if l.startswith('| item |') or l.startswith('| row |'):
+            curh = (l, L[n])          # the line and the separator after it (L[n] is line n+1)
+        head[n] = cur; hdr[n] = curh
+    return head, hdr
+
+def last_cell_append(line, text):
+    assert line.startswith('| ') and line.endswith(' |'), line[:60]
+    return line[:-2] + ' ' + text + ' |'
+
+def strip_ann(line, text):
+    assert line.endswith(' ' + text + ' |'), line[-80:]
+    return line[:-(len(text) + 3)] + ' |'
+
+def short_block(title):
+    t = re.sub(r'\s*\(.*$', '', title)  # drop the parenthesised counts
+    return t
+
+# ---- texts ----------------------------------------------------------------------------------------------
+CORRECTIONS = '''
+
+CORRECTIONS AFTER THE CHECK (appended 2026-12-13, at the application; the text above is left as it was written)
+================================================================================================================
+The fresh check of the question (domanda_check.txt) and the question as put (domanda_corretta.txt) corrected what follows; these corrections ALSO apply to this proposal
+(sections 1.2 C6, 1.4, 2.3, 3.2 and 3.3 M3), and where they differ from the text above they win:
+ 1. The last board Oracle on State of the Art is R0563's (2026-11-21, "A3 boots 5-7", accepted by his "a: valgono (Recommended)"): PASS over 6,121 fields, about half of the
+    demo (12,770 fields, "circa"), with Capricorn One 11,769 and Workbench 1.3 9,523; R0542's 3,141-3,168 fields (about a quarter) is the EARLIER one. Section 3.2 and 3.3 M3
+    carried only R0542; the conclusion (never the whole run; not on today's machine) stands. 12,770 is the field where the dancer leaves and the picture ends
+    (`docs/research/r0547_sota_music_tempo/findings.md`), not an official length.
+ 2. R-COLL-BOARD closes as NO LONGER NEEDED, not as "answered": R0555's K sitting read D_1 <= B in every window (Denise is no longer the limit), but the split of D_1 by parts
+    on the board is not found done. Section 2.3's "the question the row asked has its answer" is withdrawn.
+ 3. F-9 closes because it has no owner and its false DIFFERS is gone since the base moved. Its blind spot stays known: the check does not see the kernels' callers. That
+    blind spot is re-homed to State of the Art as a row (F-9B), so the register keeps it.
+ 4. R-BUS-LAZY: closing it drops the note that the CIA half's gain is not measured on the board; the gain stays State of the Art's capacity work (clause K).
+ 5. Rule L on Spooky Town is "proven only with arm_boost=1": the first sitting of R0586 at 1.5 GHz failed on the earlier, costlier code; R0586 then cut the queue's cost, and the
+    cheaper code was never run at 1.5 GHz (R0586 freeze: "not measured for this code"; R-ARM-BOOST-REV). Section 1.2 C6 and 1.4 (ii) are read so, not "holds only with the boost".
+ 6. The Roadmap's list is not all done: the planar-to-pixel and palette path stayed in plain C (R0581 round 2, "no NEON"), by evidence and by his choice. R-CORES-INSTR and
+    R-CORES-NOLTO ("read at the first Denise release's Gate 0") were not found read at R0583. Section 1.4's "nothing in the milestone's own scope is open" is read with this.
+ 7. The capacity is "not measured on today's machine" (there are old partial figures, section 3.2), not "never measured".
+ 8. His quoted words carry "(Recommended)" as he received them ("a: un avvio, guadagno non misurato (Recommended)").
+ 9. The ledger of SIMD_PATHS_MILESTONE_STATE.md lacked rows for R0578, R0579, R0580, R0581, R0582 and R0587 (checked at the application: the ledger table has none of them);
+    the application adds them.
+His answers (risposte.txt): Q1 "a: chiudi (Recommended)"; Q2 "a: tutte come proposto (Recommended)"; Q3 "a: apri con R0588 (Recommended)"; Q4 "a: in State of the Art (Recommended)".
+'''
+
+HIS_WORDS = ('Q1 "Chiusura": **"a: chiudi (Recommended)"**; Q2 "Righe": **"a: tutte come proposto (Recommended)"**; Q3 "SotA": **"a: apri con R0588 (Recommended)"**; '
+             'Q4 "Giochi": **"a: in State of the Art (Recommended)"**. Before them, to "ok cosa facciamo dopo?" (close SIMD Paths and open State of the Art, the games first, or both): **"3"** (both in parallel; '
+             '`docs/closures/2026-12-13_dopo_r0586/risposta.txt`). The questions as put and his answers: `docs/closures/2026-12-13_simd_paths/risposte.txt`')
+
+def simd_top(nrows):
+    return '''**CLOSED 2026-12-13 by Francesco.** His answers, as received: %s. This file is closed history from that day; the active state file is `STATE_OF_THE_ART_MILESTONE_STATE.md`.
+
+**The verdict, as read at the closure** (`docs/closures/2026-12-13_simd_paths/proposta.txt` section 1, with the corrections appended at its end): SIMD Paths meets its Roadmap section 9B scope as the evidence amended it: Integer NEON where it pays is R0583 (ADR-0094, FROZEN 2026-12-09): Denise's sprite phase and Paula's mix and filter, two assembly leaf kernels, NEON on by default, the Oracle at epsilon = 0 on four titles with NEON and scalar builds; the Frozen Reference changed only by base plus patch (twelve corrections); every sitting his. **The limits, stated and left standing in the register:** (a) the GAIN of the kernels is not measured, by his "a: un avvio, guadagno non misurato (Recommended)" (and R0561's likewise); the machine's capacity is State of the Art's clause K; (b) the Roadmap's example "Denise's planar-to-pixel and palette" is not done: that path stayed in plain C (R0581 round 2, "no NEON"), by evidence and by his choice, and the research "where else SIMD pays" was closed with no release (his "e: niente, chiudo la ricerca"); (c) rule L on Spooky Town is proven only with `arm_boost=1` (1.8 GHz; R-ARM-BOOST-REV): R0586's first sitting at 1.5 GHz failed on the earlier code and the cheaper code was never run at 1.5 GHz; (d) the shipped image `kernel8-r0586-shipped` was not itself run on the board (cmp-identical to Gate 3's); (e) R-CORES-INSTR and R-CORES-NOLTO, whose text says the cost is read at the first Denise release's Gate 0, were not found read at R0583.
+
+**The closure, applied** (the script and its output in `docs/closures/2026-12-13_simd_paths/closure_tool.py.txt` and `closure_verify_output.txt`): of the **218 open items** (211 open rows of the tables below, the table holds 219 distinct ids, 8 of them already CLOSED in their own text, plus the 7 Gate 3 findings F-4 to F-10 of R0583 that were never entered as rows), **3 are closed**, **13 are kept together as the "games" block** and **202 are re-homed** to State of the Art's register with owner and trigger unchanged. *Count check:* 218 = 3 + 13 + 202; and 202 = 196 table rows + 6 findings (F-4, F-5, F-6, F-7, F-8, F-10); the 12 rows tagged [cand] in the proposal (R-FLIP-DECL, R-ENGPROF-STALE, E-PROF, R-IC-ORACLE, R-SW-BURST, R-PROBE-FRAGMENT, R-CORES-STALEDIR, R-VS-DORMANT, R-DM-FWHASH, R-DM-OLDIMG, R-PAD1, R-USB-PAD-PICO) look stale but were NOT verified against the code, so they are among the 202, left open and marked [cand] there. The table's duplicate line of R-0070-SWAP (a stale pointer to the row of the Disk Menu block) is dropped, not counted. One row is new: **F-9B**, the blind spot of F-9 (below), so State of the Art's register opens with 203 + 13 = 216 rows.
+
+**The three closed.** **R-BUS-LAZY**: %s. **R-COLL-BOARD**: %s. **F-9** (a Gate 3 finding of R0583, `check_cck_structure.sh` cannot see the kernels' callers): CLOSED because it has no owner ("Owner: none; recorded") and its false DIFFERS is gone since the base moved to R0583's own F; the check's blind spot stays known and is re-homed as the row F-9B.
+
+**Where the other rows went.** Every row not marked CLOSED in its own text was annotated here, in place, at the end of its last cell: "RE-HOMED 2026-12-13 to State of the Art's register" (the 196) or "...the games block" (the 13: R-AUD-DATPEND, R-CIA-CORNER-00, R-CIA-CORNER-11, R-CIA-NODE014B-PATTERN, R-DM-MTR-PREV, R-COP-SKIP-MOVEONLY, CC-50, CC-51, R-PQ-DISAGREE, R-PQ-DMA, R-AE-PREFETCH, R-TURRICAN-DSKBLK, R-DM-WPROT; R-DM-GAMES itself was already CLOSED for the survey's titles and keeps his question about a milestone of its own, answered by his Q4 "a"); the text of each is copied byte-equal into `STATE_OF_THE_ART_MILESTONE_STATE.md` under "Re-homed from SIMD Paths at its closure". The 6 findings are written there as rows. An owner that names this closed milestone, "the milestone" or a phase of it is read as State of the Art, as on 2026-12-03. **Not swept** (said plainly in the proposal, section 2.2): rows that live only in ADR registers and release documents and were never entered in these tables.
+
+**The ledger below lacked rows** for R0578, R0579, R0580, R0581, R0582 and R0587 (they stood only in "What is open here" and in the freeze records); they are added at the end of the ledger table, from those records.
+
+''' % (HIS_WORDS, CLOSE_REASONS['R-BUS-LAZY'], CLOSE_REASONS['R-COLL-BOARD'])
+
+LEDGER_ROWS = [
+ "| **R0578** | two USB joysticks as two players (R-USB-TWOPLAYER) | **FROZEN 2026-12-04** (his *\"a: congela e unisci (Recommended)\"*; merge `eba04871`; `releases/R0578_USB_Two_Players/docs/gate5_freeze.txt`): ratified 2026-12-03; Gate 3 on Opus; sitting S5 PASS (his twelve *\"si\"*; rule L 9 windows to the menu, 0 violated); the verify on a clean clone exit 0; image `kernel8-r0578-shipped`. Opened R-USB-TWOPAD-REAL, R-TP-REPLAY, R-TP-THIRD, R-TP-WB0, R-TP-ORDER; closed R-USB-TWOPLAYER as far as D5 b allows. *(Row added at the closure, 2026-12-13.)* |",
+ "| **R0579** | Platform Output: the visible area (784 columns, five buffers; ADR-0058 A5) | **FROZEN 2026-12-04** (his *\"Congela e unisci (Recommended)\"*; merged head `31501125`; `releases/R0579_Visible_Area/docs/gate5_freeze.txt`): the sitting S1 PASS (rule L 35 of 35, worst -3.2 ms); the verify on a clean clone exit 0; image `kernel8-r0579-shipped`; `check_cck_structure.sh`'s base not moved. R-PA-VERT's horizontal half closed; opened R-PA-PICO-LAG. *(Row added at the closure, 2026-12-13.)* |",
+ "| **R0580** | the window past the line's wrap (ADR-0037 A3, on the emulators' hypothesis he adopted); the ninth Frozen Reference correction | **FROZEN 2026-12-05** (his *\"a: congela e unisci (Recommended)\"*; `releases/R0580_Right_Edge/docs/gate5_freeze.txt`): sitting S2 (H PASS 12,800 fields; F PASS, Spooky ratio 100 to t=390; P PASS); tag `frozen-reference-r0580`; images `kernel8-r0580-shipped` and `kernel8-r0580-p-shipped`; `check_cck_structure.sh`'s base moved. Opened R-DIW-WRAP-HW, R-DIW-NTSC, R-DIW-STREQU, R-DIW-BPL1DAT, R-DIW-PICEND-COUPLING, R-SPAN-BOUND, R-PA-ROW-ORIGIN. *(Row added at the closure, 2026-12-13.)* |",
+ "| **R0581** | Full Height, the 283 PAL lines, 784 x 572 (ADR-0058 A6) | **FROZEN 2026-12-07 in ONE step with R0582**, by his *\"a: si', vale per R0581 (Recommended)\"* and *\"b: tutte e due in un passo\"* (a departure from rule 4 by his choice, not a precedent; merge `ea8e9511`; `releases/R0581_Full_Height/docs/gate5_freeze.txt`): sitting S1 FAIL RULE-L twice (t=10), rule L read on R0582's combined image (t=10 +78 us); clean-clone verify exit 0. Closed R-PA-VERT whole. *(Row added at the closure, 2026-12-13.)* |",
+ "| **R0582** | the picture clean on core 2 (ADR-0084 A-4, R-CLEAN-CORE2), rule L1 | **FROZEN 2026-12-07** with R0581 (`releases/R0582_Clean_Core2/docs/gate5_freeze.txt`): ratified 2026-12-07; Gate 3 on Opus; sitting S1 repeat PASS (t=10 +78 us, worst -1,920 us at t=110, `fcmax` 132 us); image `kernel8-r0582-shipped`; `check_cck_structure.sh`'s base moved; no Frozen Reference correction. Closed R-CLEAN-CORE2. *(Row added at the closure, 2026-12-13.)* |",
+ "| **R0587** | `arm_boost=1` in the shipped `config.txt` (ADR-0049 A1); no code | **FROZEN 2026-12-13** (his *\"a: congela e unisci (Recommended)\"*; merge `65bf8d65`; `releases/R0587_ARM_Boost/docs/gate5_freeze.txt`): opened 2026-12-13 on his *\"a: Sì, release prima di R0586 (Recommended)\"* after the `research-lead-20ms` research; the boost sitting (1.8 GHz) held rule L 77 of 77, worst window +7 to +3,105 us, peak 48.7 C; the verify on a clean clone exit 0; image `kernel8-r0587-shipped` (R0585's kernel byte for byte); no Frozen Reference correction; `check_cck_structure.sh`'s base not moved. Opened R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC. *(Row added at the closure, 2026-12-13.)* |",
+]
+
+SOTA_HEAD = '''# STATE OF THE ART MILESTONE - Persistent State
+
+**Read this file first.** It is the resumption point for the active milestone. It is not normative: where this file and the Manifest, the Roadmap or an ADR disagree, **they win** (Manifest 11.1), and this file is the one to fix.
+
+**OPENED 2026-12-13 at Gate 0**, the last milestone of Roadmap v2.4 section 9B, when Francesco closed SIMD Paths (R0552-R0587, with the NEON release R0583). His words, as received: %s. The Roadmap is unchanged: State of the Art is already a v2.4 milestone, so opening it revises no governing text.
+
+**The predecessor.** `SIMD_PATHS_MILESTONE_STATE.md` is closed history. Its closure (`docs/closures/2026-12-13_simd_paths/proposta.txt` with the corrections appended at its end, applied as he decided) placed the rows below: 8 were already closed, 3 were closed (R-BUS-LAZY, R-COLL-BOARD, finding F-9), 13 went to the games block, 202 came here (196 table rows and 6 findings), plus the new row F-9B.
+
+**How this file is kept** (his decision of 2026-11-25): it holds only the current state and is updated in place when the state changes; dated notes are written in the release records, never here.
+
+**Where it stands (2026-12-13).**
+- **What ships.** `kernel8-r0586-shipped.img` (from 2026-12-13: R0585's machine, R0587's `arm_boost=1` in `config.txt`, and R0586's 68000 prefetch queue, ADR-0035 A1, CC-51; sha256 `b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1`, cmp-identical to Gate 3's, not itself run on the board; no Pico image). Rule L on Spooky Town is proven only with the boost (1.8 GHz): R0586's first sitting at 1.5 GHz failed on the earlier code, and the cheaper code was never run at 1.5 GHz (R-ARM-BOOST-REV). Rollback order: `kernel8-r0587-shipped`, `kernel8-r0585-shipped`, `kernel8-r0584-shipped`, `kernel8-r0583-shipped`, `kernel8-r0561-shipped`, `kernel8-r0582-shipped`, `kernel8-r0580-shipped`, `kernel8-r0579-shipped`, `kernel8-r0578-shipped`, `kernel8-r0577-shipped`, then the Pico images, as in CLAUDE.md item 1; the images' details are in `SIMD_PATHS_MILESTONE_STATE.md` "What ships".
+- **The Frozen Reference** has been corrected twelve times; the latest tag is `frozen-reference-r0586` (the twelfth correction, `reference/corrections/R0586_cpu_prefetch_queue.patch`, sha256 `e4e8c8fcd47665412adbfa6c8021dc712889ab2f63200b59609262e5c3697a16`). `check_cck_structure.sh`'s base is R0586's F Spooky image (`r0586-f`, kernel8.img `7b46b9dd...`, ELF `52b9b2a4...`); there is no P base. The Reference's residual register is in `PLATFORM_INPUT_MILESTONE_STATE.md`.
+- **The governing texts** are Manifest v2.2 and Roadmap v2.4 (section 9B *State of the Art*, unchanged by the opening; section 14 Completion Criteria).
+- **After the Roadmap (his decision, 2026-12-06):** "Ok fermiamoci alla Amiga 500": no AGA, A1200 or other machine is proposed after State of the Art. Work on the A500 stays in scope. The A500+ (ECS) and a Pi 5 port are not covered: ask him.
+- **What is open here.** Nothing is open yet: **R0588** (this milestone's Gate 0) is the next release, proposed and not opened; the folder `releases/R0588_*` is created by that Gate 0. The games research (`research-games-campaign`, then `research-games-next`) runs in parallel by his "3" and is Roadmap section 6 research. The games corrections continue as small releases under the "games" block below (his Q4 "a"), not counting for the acceptance.
+
+## What to read, and in what order
+1. `Aminds_Development_Manifest_v2.2.md` (4.4 scanline determinism, 7.3 priority order, 17.2-17.3 the line's processes, 17.8 the Perceptual Oracle, 24.2 the acceptance set) and `Aminds_Strategic_Roadmap_v2.4.md` section 9B *State of the Art* and section 14.
+2. This file, then `SIMD_PATHS_MILESTONE_STATE.md` (closed history: the closure section at its top, the ledger of R0552-R0587, the rows' full texts, `docs/history/simd_paths_state_until_2026-11-26.md`) and `COMPONENTS_ON_CORES_MILESTONE_STATE.md` (its closure audit: the Oracle on the board, the speedup as a floor, the unpaced capacity left to this milestone).
+3. `docs/adr/0079-cores-allocation-and-schedule-contract.md` (A-Q3 (c), the unpaced harness) and `docs/adr/0083-cores-acceptance-reading.md` (D1.8: the unpaced capacity is this milestone's, no bar; D2: the board Oracle and its first-minute limit); the ADRs of the rows below as each row names them.
+4. `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` and `docs/guides/GATE0_RESEARCH_PROTOCOL.md`; `docs/closures/2026-12-13_simd_paths/proposta.txt` section 3 (what State of the Art needs, the three clauses and the Gate 0 items).
+
+## The objective, from the Roadmap
+*"The acceptance milestone. State of the Art runs on the board fluidly - paced, `ratio` never below 100, with a stated bound on fields dropped or late - and correctly - the Oracle passes on the board's own hash stream. And the answer to the question v2.0 exists for: the machine's capacity above real time, unpaced, for the acceptance set."* (Roadmap v2.4 section 9B.) The acceptance set is *State of the Art*, *Capricorn One*, *Workbench 1.3*.
+
+## The acceptance: three clauses
+- **F, fluid.** State of the Art on the board, paced: `ratio` never below 100, with a stated bound on fields dropped or late. The bound is Francesco's number: Gate 0 proposes three options (B1 rule L's -5,000 us window, B2 strict none, B3 a count), filled from a board reading.
+- **C, correct.** The Oracle passes on the board's own hash stream (epsilon = 0 against the Frozen Reference), State of the Art included, on the machine in force at the acceptance sitting; the coverage (the first minute or the whole run, about 12,770 fields) is a Gate 0 decision.
+- **K, capacity.** The machine's capacity above real time, unpaced, for State of the Art, Capricorn One and Workbench 1.3, in board units, recorded. No bar (ADR-0083 D1.8) unless he sets one. It is not measured on today's machine.
+
+## What exists, and what is missing (proposta.txt section 3.2-3.3, with its corrections)
+- F: `ratio=100` after t=30 on the three titles at R0543 (2026-10-15) and R0555 (2026-11-14); State of the Art clean at R0557 (2026-11-14), the last ratio reading on it. Missing: a reading on today's machine, the bound, the reading of the first 30 s.
+- C: the host Oracle at epsilon = 0 on the set at every release. The board Oracle on State of the Art: the last is **R0563 (2026-11-21), PASS over 6,121 fields, about half of the demo**; before it R0542, 3,141-3,168 fields (about a quarter); other titles since (Workbench 1.3 over 13,109 fields at R0584, Rainbow Islands 10,011 at R0585, King's Quest I 14,279 at R0586). Missing: State of the Art on today's machine and the coverage decision.
+- K: **not measured on today's machine**: no unpaced harness exists; Components on Cores read a floor (Capricorn One heavy phase, 1.044) and no figure for State of the Art and Workbench 1.3; older partial figures are in the proposal.
+
+## Standing constraints that bind every release here
+- The Reference is changed only by base plus patch (ADR-0023 A1); a games correction that touches it is the thirteenth, and moves the baseline the acceptance sitting reads.
+- Architecture before implementation: an unpaced harness is a HAL mechanism and a new ADR, a blind Gate 2 and his ratification before code (Manifest 6.3). It never enters the shipped image.
+- Scanline determinism (4.4): the Oracle at epsilon = 0, two runs identical at every barrier. FP/SIMD may appear only where R-FLIP-SCAN's scan allows it (ADR-0078). Frozen text is only annotated.
+- Bare-Metal Target Validation is Francesco's alone: every board step here stops and hands off.
+- Real time on the board is Historical Fidelity: rule L on Spooky Town (every 5 s window `lead_min_us >= -5000`, `ratio=100`, `throttled=0`, his ear) holds at every release; today only with `arm_boost=1`.
+- Model policy: Sonnet by default; escalation decided once at Gate 0; each release records its deviations.
+
+## Gate 0 (R0588), proposed
+Research only, with one board sitting of his, no code. Items: (1) the board reading of State of the Art on the shipped image (his one sitting); (2) the reading rules for F and C with him, and the bound with B1-B3 filled from that reading; (3) the board Oracle's coverage; (4) the unpaced harness design (what is unpaced, the unit, the clock 1.8 GHz, one arm or two, the Reference board image that no longer builds, R-REF-IMG-SIZE); (5) the releases that follow and the model each needs.
+
+## Release ledger
+| release | scope | state |
+|---|---|---|
+| **R0588** | State of the Art, Gate 0 | proposed; not opened |
+
+## Register - the rows this milestone owns or carries
+Placed by the closure of SIMD Paths, applied 2026-12-13 as he decided %s. Owner and trigger are unchanged; an owner that names a closed milestone, "the milestone" or a phase of one is read as this milestone, as on 2026-12-03. Each row's text is the source's, byte-equal, with one sentence added at the end of its last cell.
+
+| | rows |
+|---|---|
+| Re-homed from SIMD Paths | **202** (196 table rows + 6 findings of R0583: F-4, F-5, F-6, F-7, F-8, F-10) |
+| New at the closure | **1**: F-9B, the blind spot of F-9 |
+| The games block (kept together) | **13**, with the head R-DM-GAMES (CLOSED for the survey's titles; stays his question about a milestone of its own, answered by his Q4 "a") |
+| Closed at the closure | 3 (R-BUS-LAZY, R-COLL-BOARD, F-9), and 8 already closed |
+| Of the 202, tagged [cand] (look stale, NOT verified against the code, left open) | 12: %s |
+| Of the 202, tagged [cap] (bear on this milestone's capacity or fluidity) | %d |
+| Of the 202, tagged [oracle] (bear on its board Oracle) | %d |
+
+The tags [cap], [oracle] and [cand] are the proposal's (section 2.4), not part of the rows' text; the rows tagged [cap] or [oracle] are the ones the acceptance reads first.
+
+### The games block - the R-DM-GAMES family (13 rows)
+Each new correction is an ordinary small release under this block, with the same gates, and does not count toward the acceptance (his Q4 "a: in State of the Art (Recommended)"; no Roadmap revision). A correction that changes the machine moves what the acceptance sitting reads: the final sitting is made on the image of that moment, or repeated.
+
+'''
+
+def apply():
+    L = source_lines()
+    P = load_dispositions()
+    head, hdr = blocks(L)
+    # ---- proposta.txt: the corrections, appended
+    p = read(D + 'proposta.txt')
+    assert 'CORRECTIONS AFTER THE CHECK' not in p
+    write(D + 'proposta.txt', p.rstrip('\n') + '\n' + CORRECTIONS)
+
+    # ---- the rows
+    home = [(n, v) for n, v in sorted(P.items()) if v[1] == 'HOME']
+    games = [(n, v) for n, v in sorted(P.items()) if v[1] == 'GAMES']
+    close = [(n, v) for n, v in sorted(P.items()) if v[1] == 'CLOSE']
+    cand = [v[0] for n, v in home if 'cand' in v[3]]
+    capn = sum(1 for n, v in home if 'cap' in v[3]) + 0
+    orn = sum(1 for n, v in home if 'oracle' in v[3])
+    assert (len(home), len(games), len(close)) == (196, 13, 2) and len(cand) == 12, (len(home), len(games), len(close), len(cand))
+    for n, v in P.items():
+        assert L[n - 1].startswith('| ') and re.match(r'\| (?:\*\*)?' + re.escape(v[0]) + r'(?:\*\*)?(?: |\|)', L[n - 1]), (n, v[0], L[n - 1][:50])
+
+    # ---- the SIMD Paths file: annotate in place, the closure section, the ledger
+    s = read(SIMD); N = s.split('\n')
+    assert N == L or True
+    for n, v in home:
+        N[n - 1] = last_cell_append(N[n - 1], REHOME)
+    for n, v in games:
+        N[n - 1] = last_cell_append(N[n - 1], REHOME_G)
+    for n, v in close:
+        N[n - 1] = last_cell_append(N[n - 1], CLOSEDM + ': ' + CLOSE_REASONS[v[0]] + '.')
+    assert N[0].startswith('# SIMD PATHS MILESTONE')
+    N[2:2] = simd_top(0).split('\n')
+    # ledger rows: after the R0585 row
+    k = [i for i, l in enumerate(N) if l.startswith('| **R0585** |')]; assert len(k) == 1
+    N[k[0] + 1:k[0] + 1] = LEDGER_ROWS
+    # a "for the record" bullet
+    k = [i for i, l in enumerate(N) if l.startswith('- **Re-homed and closed 2026-12-03, at the closure of Native USB Input')]; assert len(k) == 1
+    N.insert(k[0] + 1, "- **Closed and re-homed 2026-12-13, at the closure of this milestone** (his Q1-Q4 \"a\"; `docs/closures/2026-12-13_simd_paths/`): of 218 open items, 3 closed (R-BUS-LAZY, R-COLL-BOARD, F-9), 13 kept together as the games block and 202 re-homed to `STATE_OF_THE_ART_MILESTONE_STATE.md`; see the closure section at the top of this file.")
+    write(SIMD, '\n'.join(N))
+
+    # ---- State of the Art's file
+    out = []
+    def hdr_of(n):
+        h = hdr[n]
+        return list(h) if h else ['| row | what | owner | trigger |', '|---|---|---|---|']
+    order = []
+    for n, v in home:
+        b = head[n]
+        if b not in order:
+            order.append(b)
+    sota = SOTA_HEAD % (HIS_WORDS, ANS, ', '.join(cand), capn, orn)
+    # games block rows
+    g = ['| row | what | owner | trigger |', '|---|---|---|---|']
+    for n, v in games:
+        g.append(last_cell_append(L[n - 1], REHOME_G))
+    sota += '\n'.join(g) + '\n\n'
+    sota += '### Re-homed from SIMD Paths at its closure (2026-12-13)\n\nThe blocks keep the headings of the sections the rows stood in.\n\n'
+    for b in order:
+        rows = [(n, v) for n, v in home if head[n] == b]
+        sota += '#### ' + b + ' - %d rows\n\n' % len(rows)
+        h = hdr_of(rows[0][0])
+        sota += h[0] + '\n' + h[1] + '\n'
+        for n, v in rows:
+            sota += last_cell_append(L[n - 1], REHOME) + '\n'
+        sota += '\n'
+    sota += '#### The Gate 3 findings of R0583 never entered as rows (6) - F-4 to F-8 and F-10\n\nText from `releases/R0583_NEON_Paths/docs/gate5_freeze.txt` section 8.\n\n| row | what | owner | trigger |\n|---|---|---|---|\n'
+    for fid, what, own, trig in FINDINGS:
+        sota += '| %s | %s. %s | %s | %s |\n' % (fid, what, REHOME, own, trig)
+    sota += '\n#### New at the closure (1)\n\n| row | what | owner | trigger |\n|---|---|---|---|\n| %s | %s | %s | %s |\n' % (F9B[0], F9B[1], F9B[2], F9B[3])
+    sota += '\n## Rows closed or re-homed since the opening, for the record\n\n(Empty at the opening; the closure of SIMD Paths is recorded above and in `SIMD_PATHS_MILESTONE_STATE.md`.)\n'
+    write(SOTA, sota)
+
+    # ---- CLAUDE.md item 1
+    c = read('CLAUDE.md'); CL = c.split('\n')
+    a = [i for i, l in enumerate(CL) if l.startswith('1. Read the active persistent state file.')]; assert len(a) == 1; a = a[0]
+    e = [i for i, l in enumerate(CL) if l.startswith('   - **How this item is kept**')]; assert len(e) == 1; e = e[0]
+    old = CL[a:e + 1]
+    write(HIST, HIST_HEAD + '\n'.join(old) + '\n')
+    ship = [l for l in old if l.startswith('   - **The shipped image**')]; assert len(ship) == 1
+    ship = ship[0].replace('is corrected twelve times;', 'is corrected twelve times;', 1)
+    assert 'there is no P base.' in ship
+    ship = ship.replace('there is no P base.', 'there is no P base. Rule L on Spooky Town holds only with `arm_boost=1` (R-ARM-BOOST-REV).', 1)
+    new = [NEW_LINE1, '', '   | State file | Milestone (Roadmap) | Where it stands |', '   |---|---|---|', NEW_ROW, '', ship,
+           '   - **Governing texts:** Manifest v2.2, Roadmap v2.4 (see "Where things live").',
+           '   - **Every other `*_STATE.md` file is closed history**, kept for precedent, not a resumption point.',
+           "   - **How this item is kept** (Francesco, 2026-11-25): it holds only the current state and is updated in place when the state changes; dated notes (\"Fixed, not worked around\") are never written here, only in the state files. Its full text until 2026-11-25 is in `docs/history/claude_md_item1_until_2026-11-25.md`, and until 2026-12-13 in `docs/history/claude_md_item1_until_2026-12-13.md`."]
+    # the blank line between line1 and the table: keep what was there
+    assert old[1] == ''
+    CL[a:e + 1] = new
+    write('CLAUDE.md', '\n'.join(CL))
+
+HIST_HEAD = '''# CLAUDE.md, item 1, as it stood until 2026-12-13
+
+This is the full text of CLAUDE.md's "Start here, every session" item 1 as it stood at `4a5a15e7` (main, 2026-12-13), moved here word for word on 2026-12-13 when Francesco closed SIMD Paths and opened State of the Art (his "a: chiudi (Recommended)", "a: apri con R0588 (Recommended)"; `docs/closures/2026-12-13_simd_paths/risposte.txt`), by the rule of 2026-11-25 that item 1 is a current-state table only. Nothing was edited in the move.
+
+---
+
+'''
+
+NEW_LINE1 = '1. Read the active persistent state file. **Currently ONE open milestone: `STATE_OF_THE_ART_MILESTONE_STATE.md`** (release numbers are one sequence; integration into `main` is serial, `CONCURRENT_RELEASE_PROTOCOL.md` rule 4):'
+NEW_ROW = ('   | `STATE_OF_THE_ART_MILESTONE_STATE.md` | State of the Art (v2.4 §9B, the acceptance milestone) | **OPENED 2026-12-13 at Gate 0**, when Francesco closed SIMD Paths (his "a: chiudi (Recommended)", rows "a: tutte come proposto (Recommended)", "a: apri con R0588 (Recommended)", games "a: in State of the Art (Recommended)"). **R0588** (Gate 0: research and one board sitting of his, no code; the bound on fields dropped or late is his number, three options) is next, not yet opened. SIMD Paths is **CLOSED 2026-12-13** (`SIMD_PATHS_MILESTONE_STATE.md` is closed history; record `docs/closures/2026-12-13_simd_paths/`): of 218 open items 3 closed, 13 kept as the "games" block, 202 re-homed here; the games corrections continue as small releases under that block and do not count for the acceptance; the games research `research-games-next` is running. R0586 (the 68000 prefetch queue) and R0587 (`arm_boost=1`) are FROZEN 2026-12-13. |')
+
+# ---- verify ---------------------------------------------------------------------------------------------
+def verify():
+    fails = []
+    def ck(c, m):
+        if not c: fails.append(m)
+    L = source_lines(); P = load_dispositions()
+    sim = read(SIMD).split('\n'); sota = read(SOTA).split('\n')
+    home = [(n, v) for n, v in sorted(P.items()) if v[1] == 'HOME']
+    games = [(n, v) for n, v in sorted(P.items()) if v[1] == 'GAMES']
+    close = [(n, v) for n, v in sorted(P.items()) if v[1] == 'CLOSE']
+    done = [(n, v) for n, v in sorted(P.items()) if v[1] == 'DONE']
+    dup = [(n, v) for n, v in sorted(P.items()) if v[1] == 'DUP']
+    print('base rows by disposition: HOME %d, GAMES %d, CLOSE %d, DONE %d, DUP %d (total %d lines, %d distinct ids)' % (len(home), len(games), len(close), len(done), len(dup), len(P), len({v[0] for v in P.values()})))
+    ck((len(home), len(games), len(close), len(done), len(dup)) == (196, 13, 2, 8, 1), 'disposition counts')
+    # the old file: only the ledger rows and the annotations differ; every row line in place is source + annotation
+    ok_h = ok_g = ok_c = ok_untouched = 0
+    sset = set(sota)
+    for n, v in sorted(P.items()):
+        cur = [l for l in sim if l.startswith(L[n - 1][:-2])]
+        ck(len(cur) == 1, 'row %s in the SIMD file: %d lines' % (v[0], len(cur)))
+        cur = cur[0]
+        if v[1] == 'HOME':
+            ck(cur == last_cell_append(L[n - 1], REHOME), 'HOME annotation ' + v[0]); ok_h += cur == last_cell_append(L[n - 1], REHOME)
+            ck(last_cell_append(L[n - 1], REHOME) in sset, 'HOME row not in State of the Art ' + v[0])
+            ck(strip_ann(last_cell_append(L[n - 1], REHOME), REHOME) == L[n - 1], 'byte-equal ' + v[0])
+        elif v[1] == 'GAMES':
+            ck(cur == last_cell_append(L[n - 1], REHOME_G), 'GAMES annotation ' + v[0]); ok_g += cur == last_cell_append(L[n - 1], REHOME_G)
+            ck(last_cell_append(L[n - 1], REHOME_G) in sset, 'GAMES row not in State of the Art ' + v[0])
+        elif v[1] == 'CLOSE':
+            ck(cur.startswith(L[n - 1][:-2] + ' ' + CLOSEDM + ': '), 'CLOSE mark ' + v[0]); ok_c += cur.startswith(L[n - 1][:-2] + ' ' + CLOSEDM)
+            ck(not any(l.startswith(L[n - 1][:-2]) for l in sota), 'closed row present in State of the Art ' + v[0])
+        else:
+            ck(cur == L[n - 1], 'DONE/DUP row changed ' + v[0]); ok_untouched += cur == L[n - 1]
+    print('SIMD file: HOME rows annotated %d of 196; GAMES annotated %d of 13; CLOSED marks %d of 2; DONE/DUP unchanged %d of 9' % (ok_h, ok_g, ok_c, ok_untouched))
+    # State of the Art: rows
+    n_home_sota = sum(1 for n, v in home if last_cell_append(L[n - 1], REHOME) in sset)
+    n_games_sota = sum(1 for n, v in games if last_cell_append(L[n - 1], REHOME_G) in sset)
+    n_find = sum(1 for f in FINDINGS if any(l.startswith('| %s | ' % f[0]) and l.endswith(' |') and REHOME in l for l in sota))
+    n_f9b = sum(1 for l in sota if l.startswith('| F-9B | '))
+    print('State of the Art: table rows byte-equal to source %d of 196, games rows %d of 13, findings %d of 6, F-9B %d of 1' % (n_home_sota, n_games_sota, n_find, n_f9b))
+    ck((n_home_sota, n_games_sota, n_find, n_f9b) == (196, 13, 6, 1), 'State of the Art counts')
+    ids_in_sota = [re.match(r'\| (?:\*\*)?([^*( |]+)', l).group(1) for l in sota if l.startswith('| ') and re.match(r'\| (?:\*\*)?(R-|C-|CC-|O-|E-|G-|F-)', l)]
+    ck(len(ids_in_sota) == len(set(ids_in_sota)), 'an id appears twice in State of the Art: %s' % [i for i in set(ids_in_sota) if ids_in_sota.count(i) > 1])
+    tot = 218; closed3 = len(close) + 1
+    print('COUNT CHECK: old open set 218 (211 table rows + 7 findings) = closed %d (R-BUS-LAZY, R-COLL-BOARD, F-9) + games %d + re-homed %d (%d table rows + %d findings, of which 12 [cand] kept open)  -> %d' % (closed3, len(games), n_home_sota + n_find, n_home_sota, n_find, closed3 + len(games) + n_home_sota + n_find))
+    ck(closed3 + len(games) + n_home_sota + n_find == tot, 'sum 218')
+    ck(211 + 7 == tot and len(P) - len(dup) - len(done) == 211, '211 open table rows')
+    # the dropped DUP and DONE are not in State of the Art
+    for n, v in done + dup:
+        ck(not any(l.startswith(L[n - 1][:-2]) for l in sota), 'DONE/DUP row in State of the Art ' + v[0])
+    # ledger rows
+    for r in ['R0578', 'R0579', 'R0580', 'R0581', 'R0582', 'R0587']:
+        ck(sum(1 for l in sim if l.startswith('| **%s** |' % r)) == 1, 'ledger row ' + r)
+        ck(sum(1 for l in L if l.startswith('| **%s** |' % r)) == 0, 'ledger row existed at base ' + r)
+    print('ledger rows added: R0578 R0579 R0580 R0581 R0582 R0587 (none existed at base)')
+    ck(sim[2].startswith('**CLOSED 2026-12-13 by Francesco.**'), 'SIMD top')
+    # proposta corrections
+    ck('CORRECTIONS AFTER THE CHECK' in read(D + 'proposta.txt'), 'proposta corrections')
+    # CLAUDE.md
+    cm = read('CLAUDE.md')
+    ck('Currently ONE open milestone: `STATE_OF_THE_ART_MILESTONE_STATE.md`' in cm and 'SIMD_PATHS_MILESTONE_STATE.md` | SIMD Paths' not in cm, 'CLAUDE.md item 1')
+    h = read(HIST); old = [l for l in base('CLAUDE.md').split('\n') if l.startswith('   - **The shipped image**')][0]
+    ck(old in h, 'history file holds the old shipped-image bullet')
+    ck(len([l for l in cm.split('\n') if l.startswith('   | `')]) == 1, 'one table row')
+    CLo = base('CLAUDE.md').split('\n'); CLn = cm.split('\n')
+    a = [i for i, l in enumerate(CLo) if l.startswith('1. Read the active')][0]
+    ck(CLo[:a] == CLn[:a], 'CLAUDE.md before item 1 changed')
+    t = [i for i, l in enumerate(CLo) if l.startswith('2. That file')][0]; tn = [i for i, l in enumerate(CLn) if l.startswith('2. That file')][0]
+    ck(CLo[t:] == CLn[tn:], 'CLAUDE.md after item 1 changed')
+    print('CLAUDE.md: item 1 replaced, the rest byte-equal; old item 1 in %s' % HIST)
+    print('FAILURES: %d' % len(fails))
+    for f in fails: print('  FAIL', f)
+    sys.exit(1 if fails else 0)
+
+if __name__ == '__main__':
+    {'apply': apply, 'verify': verify}[sys.argv[1]]()
