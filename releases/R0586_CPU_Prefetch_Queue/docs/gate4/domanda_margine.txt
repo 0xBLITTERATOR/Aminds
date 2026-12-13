@@ -1,0 +1,28 @@
+R0586 - domanda di chiarimento (2026-12-13), bozza da ricontrollare.
+
+Sue parole (verbatim): "se il gate3 è ancora sotto soglia, avvia una ricerca con Fable 5.2 dobbiamo avere un margine ancora più ampio almeno 20000 nanosecondi. Se necessario rivediamo anche alcune scelte del manifest (deteminismo per finestra? non per riga?)"
+
+Premesse (da verificare):
+- Il lettore della regola L misura lead_min in microsecondi (lead_min_us); la regola L ratificata chiede lead_min_us >= -5000 in ogni finestra.
+- 20000 nanosecondi = 20 microsecondi.
+- Peggiori finestre nelle sedute di Spooky: R0585 +7 us a t=325 (181 finestre, nessuna negativa); R0584 -94 us a t=325; R0586 -12739 us a t=120.
+- Il determinismo di riga (Manifest v2.2 sec. 4.4) sta sopra l'ordine di priorita' sec. 7.3, "mai scambiato"; cambiarlo e' una revisione del Manifest che ratifichi tu.
+
+Domanda 1 (Margine): "Cosa vuol dire «almeno 20000 nanosecondi»?"
+  a: lead_min >= +20 us ovunque - mai in ritardo, con 20 us di margine in ogni finestra. Nota: R0585 (+7 us a t=325) non passerebbe.
+  b: lead_min >= +20000 us (20 ms) ovunque - 20 millisecondi di anticipo in ogni finestra; oggi i valori arrivano a circa 4-8 ms.
+  c: 20 ms in piu' della soglia di oggi - cioe' lead_min >= +15000 us (-5000 + 20000).
+Domanda 2 (Quando): "Quando parte la ricerca con Fable?"
+  a: subito, in parallelo al Gate 3 - il Gate 3 continua ad abbassare il costo; la ricerca studia come arrivare al nuovo margine, anche con il determinismo per finestra come alternativa.
+  b: solo se il Gate 3 non basta sul PC - se dopo la riduzione il bench su Spooky resta sopra +1,5 %.
+  c: solo dopo la prossima seduta - se la regola L o il nuovo margine non tengono sulla scheda.
+
+CORREZIONI DOPO IL CONTROLLO (domanda_margine_check.txt), applicate nella versione posta:
+- "oggi i valori arrivano a circa 4-8 ms" -> il massimo e' circa 8 ms (8069 / 8081 / 7847 us nelle tre catture).
+- Il ritmo aspetta la scadenza di ogni campo: l'anticipo e' al piu' 20 ms meno il calcolo. +20 ms (o +15 ms) non e'
+  raggiungibile senza far correre la macchina avanti (run-ahead, rifiutato in R0558) o cambiare il determinismo: detto.
+- Aggiunta la lettura "tolleranza allargata a -20000 us" (se "nanosecondi" stava per microsecondi); b e c presuppongono
+  microsecondi, solo a prende "nanosecondi" alla lettera.
+- +1,5 %: e' il controllo intermedio che ho fissato io nel brief del Gate 3 (non ratificato); detto nell'opzione.
+- Opzione "subito": dichiarata contraria al suo "se". Lo stesso ambito della ricerca (incluso il determinismo per
+  finestra) in tutte le opzioni della domanda 2.
