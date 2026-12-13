@@ -303,7 +303,7 @@ boundary.** `sizeof(am_machine_t)` unchanged by construction.
 
 ## Amendment A1 (R0587) — the section 4.5.1 ladder's clock rung is opened as `arm_boost=1`
 
-- **Status:** **RATIFIED by Francesco, 2026-12-13** ("a: emendamento di ADR-0049 (Recommended)" for the placement, Q1; "a: sì, tre righe di rischio (Recommended)" for the register rows, Q2;
+- **Status:** **FROZEN 2026-12-13 (R0587)** (his "a: congela e unisci (Recommended)"); previously **RATIFIED by Francesco, 2026-12-13** ("a: emendamento di ADR-0049 (Recommended)" for the placement, Q1; "a: sì, tre righe di rischio (Recommended)" for the register rows, Q2;
   "a: vale la prova già fatta (Recommended)" for the sitting, Q3; "a: ratifico (Recommended)" for the specification, Q4). Placed at R0587's Gate 3, 2026-12-13. D7 above is annotated, not rewritten.
   Specification: `releases/R0587_ARM_Boost/specs/spec.md` revision 3. ADR-0049 is the ADR of R0441, which was not shipped ("non spediamo R0441", 2026-09-08); D7 survives as the ladder's record (cited by
   ADR-0051 and two closed state files' registers), and this amendment sits beside it because the decision, its owner and its cost list live there; a new ADR would repeat D7's context.

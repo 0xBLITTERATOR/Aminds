@@ -292,6 +292,6 @@ The clauses above are kept as they were ratified; this note records what ADR-009
 
 ---
 
-## Annotation by R0587 (ADR-0049 Amendment A1, RATIFIED by Francesco 2026-12-13, "a: emendamento di ADR-0049 (Recommended)", "a: ratifico (Recommended)"); placed at R0587's Gate 3, 2026-12-13
+## Annotation by R0587 (ADR-0049 Amendment A1, RATIFIED by Francesco 2026-12-13, "a: emendamento di ADR-0049 (Recommended)", "a: ratifico (Recommended)"); placed at R0587's Gate 3, 2026-12-13; **FROZEN 2026-12-13 (R0587)** (his "a: congela e unisci (Recommended)")
 
 - **D7.2 / Register R-FLIP-DECL (ANNOTATES).** It fires, as at R0583, although no C file of `src/hal/rpi4` is edited: `src/hal/rpi4/config.txt` is edited (the header sentence and `arm_boost=1` with its comment), and the layer chain of the declared-text readers is what D7.2 governs; a 26th layer R0587_DECLARED in `tests/r0542_frozen_view.py`, for that file only, first in `pre_r0542`, pinned by the sha256 of `releases/R0587_ARM_Boost/tests/host/declared/src__hal__rpi4__config.txt.patch`, with `recut_declared_r0587.sh`.
