@@ -1,0 +1,172 @@
+R0588 GATE 0 - STATE OF THE ART: THE RESEARCH RECORD
+=====================================================
+Model in force: Sonnet 5.5 (claude-sonnet-5-5), stated by the session; the commits carry the trailer "Claude Opus 5.5" that the opening brief gave, which names the brief's model
+family and not the model that ran. Research only: no src/ line is changed, nothing is run on the board. Main at e884ae3e (the commit the images are built from).
+Marks: [code] read in src/ at e884ae3e (file:line); [record] read in a committed record (path); [measured] run on the PC in this Gate; [inferred] my reasoning, to be checked;
+[not found] looked for and absent.
+The inputs read: CLAUDE.md; STATE_OF_THE_ART_MILESTONE_STATE.md; docs/closures/2026-12-13_simd_paths/proposta.txt section 3 and its corrections; the two guides; ADR-0079 (A-Q3),
+ADR-0083 (D1.8, D2), ADR-0078 (R-FLIP-SCAN); R0586's builder, injector, run sheet and readers; R0558's rule_l_reader.py; tools/board_compare.sh and board_compare_exit.sh;
+R0563's sitting notes and freeze; R0543's, R0555's and R0557's board records; R0587's fixtures.
+
+0. WHAT THIS GATE PRODUCES, IN ONE PARAGRAPH
+   Two board images built from main (F: State of the Art on the shipped configuration; H: State of the Art on the board-hash image), their readers, the foreseen failures injected
+   on the PC, the run sheet and the questions. The bound on late and dropped fields (B1-B3) is NOT chosen here: it is his number, and a number set now would be a guess; the sitting
+   gives the distribution it is chosen from (section 5). The unpaced harness (clause K) is designed in section 4 and not built.
+
+1. THE STATE OF EACH CLAUSE ON TODAY'S MACHINE (today's machine = main e884ae3e: R0586's prefetch queue, R0587's arm_boost=1, 1.8 GHz)
+
+1.1 F, fluid: "paced, ratio never below 100, with a stated bound on fields dropped or late"
+   What was measured, when, on which image [record, all three read]:
+   - R0543, 2026-10-14/15, image r0543-bench-f, State of the Art stopped at t=180: ratio_F 100 in every one of its 31 windows; max_step_cck 45,210 = 199.2 lines
+     (releases/R0543_Cores_Default_Flip/docs/gate4_board_sitting.md 1.2: min ratio_F 100; the S arm before the cores read 80-94 in the heavy phase).
+   - R0555, 2026-11-14, rows 3-5 (releases/R0555_Spooky_Real_Time/docs/gate5_freeze.md:27): ratio=100 after t=30; fmis, flip late, early, mix, fskip, fancbad, fstall at 0.
+     Capricorn One ended at cdrop 429 and frep 1,283, closed as R-PRES-F13 by his "2.no". The cdrop/fdrop/frep of State of the Art are NOT stated in that row [not found].
+   - R0557, 2026-11-14, row 2 (releases/R0557_Spooky_Artefacts/docs/gate5_freeze.md:20): "Clean: ratio=100 after t=30, and the flip counters are 0" (his "ok riga 2", "si").
+     Which counters "the flip counters" are is not itemised there (cdrop/fdrop/frep are the ones that move on Spooky Town, see 1.1.2) [not found].
+   What is missing: a reading of State of the Art on the machine as it is now (25 releases of movement since 2026-11-14: core 0, the CPU model, the CIA, the frame height 572,
+   the clean on core 2, NEON, the prefetch queue, the clock); the first 30 s (every record above reads from t=30, R0540's rule `30 <= t`, while the Roadmap says "never below
+   100"); and the bound itself.
+
+   1.1.1 What the status line's counters mean (the proposal said "I did not trace their definitions"; here they are). A window is one "[R0449 KS]" line, every 5 s of MACHINE time
+   (t = cck / CCK_HZ, guest.c:1276). Three different things are called "late"/"drop" and they are not the same:
+     ratio          per window: machine cck over wall time x100, rounded to the nearest integer (guest.c:1260-1262, printed :1276). A paced machine reads 100 (the governor's
+                    busy-wait holds it); 99.5-100.49 all print 100, so "ratio 100" does not say "never behind" by itself.
+     aw: fields / lead_min_us / late      PER WINDOW, the machine's own lateness, the one the Roadmap's "late" most plausibly means. Each paced field's LEAD is its deadline minus
+                    the instant the governor looks at the clock, in us (main.c:1685-1705, am_audio_rpi4_field_lead); a field with lead < 0 ended after its deadline and counts in
+                    `late` (am_audio_rs_window.c:128-129); lead_min_us is the window's smallest lead (:121-123); printed main.c:3059-3071. These counters are taken and emptied each
+                    window (the status block is "taken and emptied here", main.c:3029-3048). This is the strict `late` of R0489 and of rule L's note: R-SPEED-SPOOKY closed with
+                    116 fields late by less than 5 ms in 14 windows, never read as strict.
+     flip: cdrop    CUMULATIVE. Core 0's cut found NO free buffer: "none free: cdrop, D stays" (smp_flip_cells.h:97): the field is not published, the buffer is drawn over: a field that is
+                    NEVER SHOWN. Printed main.c:2812. (Not a late field: the machine was on time; the presentation had nowhere to put the picture.)
+     flip: fdrop    CUMULATIVE. Published fields that core 2 passed over because a newer one was there when its target came (smp_flip_cells.h:140, :390, :410): published and never shown.
+     flip: frep     CUMULATIVE. Core 2's flip target found nothing new (smp_flip_cells.h:137, :384, :392): the previous picture stayed, a REPEAT. Printed main.c:2814.
+     flip: late/early  CUMULATIVE. The flip's mailbox post issued more than L_late = 10,000 us after its vsync target / before it (smp_flip_worker_main.c:253-254; AM_FC_L_LATE_US,
+                    smp_flip_ctx.h:49). It is the FLIP's timing, NOT a machine field being late. Printed main.c:2830-2831.
+     fcl / fcmax    the clean's late takes and the window's longest clean (smp_flip_cells.h:400-407; main.c:2819-2820): context.
+     usb: ... late=  the USB host's own counter, unrelated; vs: late= exists only in non-flip images (main.c:1417) and is not on the F or the H row.
+   So "fields dropped or late" has three honest readings: LATE = aw late (and its worst lead_min_us); DROPPED = cdrop + fdrop (never shown); REPEATED = frep (shown twice). The
+   closure's B1 reads LATE only (lead_min_us >= -5000); B2 "strict" reads late, fdrop and the flip counters; B3 "a count" is N late per 1,000 and M ms.
+
+   1.1.2 What a Spooky Town reading at 1.8 GHz already shows [measured: read_f_sota_r0588.py on R0587's committed fixture, 77 windows t=5..385, not State of the Art]:
+   0 late fields of 17,971 (worst lead_min_us +3,105), ratio 100 and throttled 0 everywhere, B1 HOLDS; but cdrop 321 (17.9 per 1,000 fields), fdrop 44 (2.5), frep 388 (21.6)
+   from t=30 on. So on that title, a machine that is never late still never shows about 2 % of its fields and repeats about 2 %: B2 as the closure wrote it ("none dropped") is
+   already refused by the shipped machine on Spooky Town, and "fields dropped" is a presentation figure, not a machine one. [inferred] why (the display's exact 50.000 Hz against
+   the machine's own field rate is the candidate; not established here). That is the reason the reading of State of the Art, with these numbers per window, comes BEFORE the
+   bound, and the bound is put to him after (section 5, domande_draft.txt).
+
+1.2 C, correct: "the Oracle passes on the board's own hash stream"
+   - Host Oracle, epsilon = 0, the whole acceptance set at every release [record: R0559 "74 PASS", R0583 four titles, R0586 37 titles; the proposal 3.2].
+   - Board Oracle on State of the Art: the last is R0563's boot 5, 2026-11-21, image r0563a3-h, "PASS over 6,121 fields (>= 3,100), then DAMAGED at [BH] 6121 (lost UART lines);
+     exit 3" (releases/R0563_Eon_Interrupt_Sampling/docs/gate3_a3/sitting_notes.md:8), accepted by his "a: valgono (Recommended)" (gate5_freeze.md:24); before it R0542
+     (3,141-3,168 fields). R0557 skipped the State of the Art board row by his rule "when the images are identical on the PC we skip the board".
+   - Since then the board Oracle ran on other titles: Workbench 1.3 13,109 fields (R0584, after NEON), Rainbow Islands 10,011 (R0585), King's Quest I 14,279 (R0586, after the
+     prefetch queue); Capricorn One's last is R0563's 11,769 (R0555 15,684).
+   Missing: the board Oracle on State of the Art on today's machine, and the coverage decision (section 3).
+
+1.3 K, capacity: "the machine's capacity above real time, UNPACED, for the acceptance set"
+   Not measured on today's machine [record: COMPONENTS_ON_CORES_MILESTONE_STATE.md closure audit: the speedup MET "as a floor" only, Capricorn One's heavy phase 1.044; State of the
+   Art and Workbench 1.3 "R is paced in most windows, so no figure"]. No unpaced harness exists [code: main.c has gov_field_measure (main.c:1646), the bring-up stage's "capacity
+   variant (throttle OFF)", compiled `#ifndef AMINDS_KICKSTART`: it is not in any Kickstart image; the only other "unpaced" in src/ are comments, am_audio_rpi4.h:336 and
+   am_audio_rs_window.c:134]. ADR-0083 D1.8: "Nothing is judged: no bar".
+
+2. THE FIRST-MINUTE LIMIT OF THE BOARD ORACLE (ADR-0083 D2) AND THE 6,121 FIELDS
+   What the text says [record]: ADR-0083 D2.1 stops each H boot "at least 3,100 [BH] lines and never later than 205 s after power-on"; D2.2 passes at n >= 3,000 (the 3,100 is the
+   stop); D2.3 declares "the first minute of each title, not the heavy phase; the UART's pace (R-UART-RX-DAMAGE)", and the closure of Components on Cores claimed "board: first minute"
+   (R-ORACLE-MINUTE, closed with the limit stated). 3,100 fields are 62 s of machine time.
+   What actually bounded the sittings that went past it [record]: not the stream's rate and not the 3,100. R0563 read State of the Art to 6,121 and Workbench 1.3 to 9,523, both ended
+   by "DAMAGED ... (lost UART lines)" on the capture's receive path, and Capricorn One to 11,769 with only the power-off tail. That is R-UART-RX-DAMAGE (USB-serial adapter, driver
+   or host tty; the board's own counters clean, tx_stalls 0, bh_drops 0): an erratic loss with no fixed onset (R0532's S3 after t=215 s, S3b after t=235 s; R0537's Capricorn One
+   ran through 215-235 s with 0 bytes lost; R0563's State of the Art at about 122 s).
+   The stream itself fits the wire [measured on the committed R0558 H capture, releases/R0558_Spooky_Core0/tests/target/sitting_2026-11-15/r0558_h_wb13.log, 7,349 fields]: [BH]
+   84.2 bytes and [BF] 48.8 bytes per field, 133 bytes/field x 50.08 fields/s = 6.7 kB/s against the 115,200 baud wire's 11.5 kB/s, 58 %, the status lines about 0.1 kB/s more
+   (the [BI] input lines add only where input exists: none on this row). The 512 KiB RAM buffer and its wait (board_hash.h:7-45) never block the machine on a path that drains
+   faster than it fills.
+   What the whole demo needs [record: docs/research/r0547_sota_music_tempo/findings.md]: the dancer leaves at field 12,770 = 255.0 s of machine time (4 min 15 s), plus the boot,
+   so a boot of about 4.5-5 min, past the 3.5-4 min onset R0532 saw once. The coverage that is free is the damage-free span of a boot; the whole demo is one clean boot, a matter
+   of luck per boot, repeatable. The host exporter replays n+2 fields (board_compare.sh step 4); its cost for 13,100 fields is queued on the PC lock and recorded in section 3 when it
+   returns (the lock was held by the games campaign's batch).
+   So the limit is the receive path, and the ADR's 205 s was a guard to stay below its onset, not a property of the machine: a longer coverage needs no new mechanism, only a rule
+   for what he accepts.
+
+3. THE BOARD ORACLE'S COVERAGE: THE OPTIONS (his decision; recommendation in domande_draft.txt)
+   (a) As far as the stream goes, floor 3,100 (ADR-0083 D2's), the coverage printed in the verdict (read_h_sota_r0588.py: COVERAGE FULL | PARTIAL n of 12,770), a damage tail after
+       a PASS read as R0563 read it. The acceptance then SAYS the number it got. Cost: a PARTIAL could be small; the host Oracle (epsilon = 0 over the whole 12,770, at every
+       release) carries the rest and what the board adds is the transport, the cross-core races and the board's own code path.
+   (b) The whole demo required (--need 12770): the row is repeated until a boot reaches 12,770 undamaged fields. Cost: 5 min a boot, an unbounded number of boots (each boot's damage
+       onset is erratic), and a reader that FAILS on luck. A bounded form: "at most N boots, then (a)".
+   (c) The first minute as before (floor 3,100): the weakest; it was written to stay below an onset that R0563 shows is not a wall.
+   The Roadmap's clause C says "the Oracle passes on the board's own hash stream", without a length.
+   Rows for Capricorn One and Workbench 1.3 (not in this sitting; argued): clauses F and C are State of the Art's; Capricorn One and Workbench 1.3 enter at K. Their last board Oracles
+   (Workbench 1.3 after NEON, R0584; Capricorn One at R0563, before NEON and the queue) are on machines before today's; the PC decides the machine's computation (the host runs the
+   same NEON code on the same architecture and the Oracle is epsilon = 0 at every release) and a board row adds only transport and cross-core races, which the three boards rows since
+   R0584 (Workbench 1.3, Rainbow Islands, King's Quest I) exercised on today's cores. Per his rule "reduce to the essential" they are NOT rows of this sitting; if he wants Capricorn One
+   to have a board Oracle on today's machine it is one more H boot (Q1 option b), his decision.
+
+4. THE UNPACED HARNESS (K): WHAT EXISTS, THE DESIGN QUESTIONS, WHAT FOLLOWS
+4.1 What exists [code]: the pacing is ONE place, gov_field_at's busy-wait loop (main.c:1714-1732), called from ks_field (main.c:4193) once per field. Everything else runs the same
+    work: the machine, Denise on core 1, the flip core on core 2 (cut, clean, publish), USB on core 3, the audio producer, the status line. Machine time is the cck count, not the
+    wall clock (Manifest 17.2), so removing the wait does not change what the machine computes; it changes only how fast fields come. The audio ring DROPS on overrun and counts
+    (am_audio_rpi4.c:424-436), so a full ring does not back-pressure the machine. The status line already prints the unit: ratio is per 5 s window machine over wall x100.
+    A paced run cannot show capacity: the governor holds ratio at 100 and `lead` only says how much slack the busiest field left. Where a title is NOT paced (every field late) the
+    ratio is already the capacity ("exact", ADR-0079 D7.5): State of the Art's heavy phase was that on the pre-cores machine (80-94).
+4.2 The design questions Gate 1 must settle (none is answered here; each with a leaning):
+    Q-U1 WHAT is unpaced. Leaning: only gov_field_at's wait (one compile-time option, e.g. -DAMINDS_UNPACED=ON, in NO shipped image and refused with the shipped options as
+         AMINDS_CORES_K is). Open inside it: (i) the audio producer (drop on overrun is already how it behaves: the stream is garbage and counted, the run's capacity is the claim);
+         (ii) core 2's flip targets (it keeps showing at the display's rate, so cdrop/fdrop rise: they are then CAPACITY facts, not defects); (iii) input (none), the disk (machine-time,
+         unaffected); (iv) the status line's t is machine time, so a faster run prints fewer wall seconds per t.
+    Q-U2 THE UNIT. "Board units": machine seconds per wall second (ratio/100) per 5 s window, per title: median, minimum, and the worst phase (the heavy one) over t >= 30 with the
+         windows named; the pmu `cyc` line as the clock witness (cyc per wall second is the clock actually run: 9.0e9 per 5 s = 1.8 GHz, 7.5e9 = 1.5 GHz) and cycles per machine
+         second as the clock-free cost (core 0). ratio is an integer percent: at 1.3x its resolution is under 1 %, enough; at < 1.05x it is coarse (a paced-like reading). Never a host
+         share converted (the Components on Cores acceptance wording).
+    Q-U3 THE CLOCK. 1.8 GHz (arm_boost=1, R0587) is the shipped clock; the reading is taken at it and says so (cyc); at 1.5 GHz the figure scales only if core 0 is the limit
+         (R-BOOST-CYC lists the places that still convert cycles at 1.5 GHz). A board that refuses the boost reads lower: the reader's BOOST-REFUSED rule (read_f_sota_r0588.py) is the guard.
+    Q-U4 ONE ARM OR TWO. The Roadmap's sentence asks the machine's capacity, one machine. The second arm (the Frozen Reference, ADR-0079 A-Q3 (c)) would add "how many times
+         faster than the Reference", which no clause of the Roadmap asks, which ADR-0083 D1.8 says is not judged, and which costs: R-REF-IMG-SIZE (the Reference board image does not
+         build: R0540's recipe compiles the HAL of 40be259d, whose main.c:195 asserts the Reference's sizeof(am_machine_t) == 1,333,128; the Reference's size was 1,333,232 at R0565 and may have moved since; the fix
+         is a HAL edit, his call, Manifest 6.3), the corrected Reference's own build as base plus patches (ADR-0023 A1), and two purpose-built images. Leaning: ONE arm now (the shipped
+         machine); the Reference arm stays offered. [inferred] whether the current HAL can host the Reference tree at all is not established; that is Gate 1's first test, not assumed.
+    Q-U5 CHEAPER THAN A HARNESS? The paced machine's own slack: R0558's K image counts the pace-wait iterations and R0562's core-0 probe (AMINDS_CORE0_PROBE) brackets the pace-wait in
+         PMCCNTR cycles per window ([C0P] lines, C0P_PACE, main.c:1707, :1739). Core 0's busy fraction gives a capacity BOUND for core 0 on the paced machine with no new mechanism,
+         but not the pipeline's (cores 1 and 2 may bind first) and not an "unpaced" figure; the Roadmap says unpaced. Offered as the cheap alternative, not recommended.
+    Q-U6 WHICH TITLES, WHICH WINDOWS. The set (State of the Art, Capricorn One, Workbench 1.3), each from power-on to its end or a stated stop; State of the Art to past 12,770; the
+         heavy phases named from the windows, not chosen in advance.
+    Q-U7 R-FLIP-SCAN (ADR-0078) and the cores: the option adds no FP/SIMD; the scan runs on the image as on any image; the harness is outside the machine (no hash, no Oracle).
+4.3 Is it a new mechanism needing an ADR? Yes: it touches the governor, a HAL boundary (Manifest 6.3: "propose, explain, wait"); a new ADR, a blind Gate 2 and his ratification
+    before code, as the milestone state file says. It is a HAL build option, never in the shipped image; the Frozen Reference and the machine tree are not touched.
+
+5. THE READING THE SITTING GIVES, AND THE DECISIONS THAT COME AFTER IT
+   The F reader prints per window ratio, lead_min_us, aw late and the per-window increase of cdrop, fdrop, frep and the flip late, then the totals from t=30, per 1,000 fields,
+   and B1, B2 and (if given --b3 N,M) B3, each as HOLDS or DOES NOT HOLD with its count. The reader does not judge the bound: it judges only validity (the row repeats) and the two
+   facts with no number in them (ratio below 100 from t=30; throttled). After the sitting, with the numbers, he sets: the bound (B1/B2/B3 and its N, M), whether the first 30 s are
+   read (--ratio-from 0 or 30), and whether dropped and repeated fields (cdrop/fdrop/frep) are in the bound at all or only recorded. These are NOT asked now (domande_draft.txt).
+
+6. THE SITTING (what is built; the reasoning for each row)
+   Row 1, F: State of the Art on the shipped configuration (the F recipe of R0586: flip core, cut, cores, disk menu, USB host/keyboard/mouse/pads, external drives; arm_boost=1 in
+   the folder's config.txt), no input, from power-on to past the end page (the reader needs a window past field 12,770 + 250 = frame 13,020, about t=260 on the machine's time; the run sheet asks t >= 270). Needed because nothing
+   on the PC can say ratio, late or dropped on the board (they are the board's clock and its flip core). The PC cannot decide it.
+   Row 2, H: State of the Art on the cores hash image with the USB input (R0577's H+U recipe, flip core off), no input, as far as the stream goes. Needed because the board's own
+   hash stream is the only thing that proves the board computed what the host does. The PC cannot decide it. The H image is not the F image (flip core off, hash on); the F row
+   cannot also be the H row.
+   Not rows (argued, section 3): Capricorn One, Workbench 1.3 (K's titles, not F/C; the PC decides the computation; three recent board Oracles on today's cores).
+   Images: built by build_r0588_images.sh from main e884ae3e in a clean clone, check_rpi4_boot_image.sh 44 PASS each, config.txt = main's with only kernel= changed plus an
+   Italian first comment line, arm_boost=1 present (checked by the builder), SHA256SUMS; refexport_new and refexport_xd at id e884ae3e (the H row's board_compare). The F image's
+   kernel bytes are the shipped machine's with the State of the Art diskette (the shipped image has Workbench 1.3 in DF0): same F options as R0586's F, the check is the banner.
+   Log names r0588_f_sota.log and r0588_h_sota.log do not exist in logs/ (ls only; no capture was read).
+
+7. THE RELEASES THAT FOLLOW, AND THE MODEL EACH NEEDS (decided once, rule 13)
+   R0588 (this release): Gate 0 + the sitting + the reading + his decisions; no machine change; its tests/target (builder, readers, injector) are its product. Sonnet throughout:
+   a proven pattern (R0586's recipes, R0558's reader), no new architecture, no CPU state. The reading's closing record is Gate 4's; there is nothing to freeze in src/.
+   R0589 (the unpaced harness), IF he starts K: a new HAL mechanism (the governor), so a new ADR, Gate 2 BLIND on Opus (rule 13, "genuinely new architecture"), Gate 3 on Opus, his
+   ratification between; Gates 0, 1 and 5 on Sonnet. The Frozen Reference is untouched unless he takes the two-arm option, which adds the R-REF-IMG-SIZE decision.
+   R0590 (the acceptance sitting and the closing record): Sonnet; his board time: K on the three titles with the harness image, F and C on the image in force then (M5: later games
+   corrections move the machine, so F and C are READ again on the final image, or the games block is stopped first, as the closure's 3.6 offers).
+   The games corrections continue as small releases under their own register and do not count for the acceptance.
+   Escalation of THIS release: none. Recorded here so it is not re-decided per Gate.
+
+8. WHAT IS MISSING (said once)
+   - The F and H readings themselves: his sitting. No bound can be filled before it.
+   - The host exporter's whole-demo replay time (queued behind the games campaign's lock; section 2); [not found] until it returns.
+   - Input on the F row cannot be detected from the capture (the shipped image logs no [BI]); the run sheet asks for none, and a demo ended early shows as SHORT.
+   - A real Oracle mismatch (the board computing differently) can be shown only by the board; the reader maps the comparison's FAIL, and R0586's X-cases (machines run on the PC)
+     have no analogue here because this Gate changes no machine.
+   - The board's behaviour past field 12,770 (what the demo does after the white page: it may loop or halt) is not on record; the F row's window past the end page shows it.
