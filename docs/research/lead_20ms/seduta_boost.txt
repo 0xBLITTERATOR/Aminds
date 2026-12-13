@@ -1,0 +1,18 @@
+LEAD-20MS - the arm_boost sitting (2026-12-13), after his "a: Sì, la provo (Recommended)".
+Folder: /home/francesco/aminds-target-images/kernel8-r0585-f-spooky-boost/ - the image is byte-identical to kernel8-r0585-f-spooky.img
+(sha256 d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d, R0585's sat F image); config.txt differs from that folder's in
+the first comment line, kernel=, and one added line arm_boost=1 under force_turbo=1 (config sha256 1933ad83...de9). Top SHA256SUMS updated.
+
+| kernel | nome log | esito da verificare |
+| kernel8-r0585-f-spooky-boost (Spooky Town, menu chiuso) | r0585_f_spooky_boost.log | boost active: pmu cyc about 9.0e9 a window (today 7.47-7.51e9);
+  throttled 0 and ratio 100 in every window; lead_min_us per window against r0585_f_spooky.log (an increase up to about +3.3 ms in the demo's
+  worst windows is the upper bound, +1 ms is a valid outcome); picture and sound as always; temperature |
+
+Foreseen outcomes and how each reads (all from counters already printed by the image; no new code):
+  boost refused by the firmware -> cyc stays ~7.5e9 a window (the R0585 capture is this case: see below); lead as R0585.
+  boost active                  -> cyc ~9.0e9 a window (5 s x 1.8 GHz).
+  thermal or voltage trouble    -> throttled != 0x00000000 on a status line; rule_l_reader.py FAILs on throttled.
+  no boot / hang at 1.8 GHz     -> no IMAGE banner or the status lines stop.
+  something clock-dependent breaks (audio, UART, SD, USB) -> his ear/eye, the UART stream itself, the dsk/usb counters.
+Reference reading of the refused case, R0585's sat capture (this command's output):
+R0585 sat F: pmu cyc per window, n=181 min=7473620313 max=7507148319
