@@ -1,7 +1,7 @@
 # R0589 - Unpaced Capacity (clause K of State of the Art: the unpaced image)
 
-**Status (2026-12-14): Gate 0 research and Gate 1 drafts WRITTEN; Gate 2 (blind, Opus) PASS WITH CHANGES, its changes F1-F20 applied to the text (revision 2, `docs/gate2/applied.txt`); not ratified; no code.** Branch `r0589-gate0` from main `2c89f06c`. Next: his ratification (`docs/gate1/domande_draft.txt`, ending in it);
-then Gate 3 (Opus). No `src/`, `include/`, `tests/`, `tools/` or `reference/` line is changed by Gates 0-1.
+**Status (2026-12-14): FROZEN (Gate 5), his "a: congela e unisci (Recommended)" and NO-FLIP kept by his D2 "a: tienilo (Recommended)"; the freeze record is `docs/gate5_freeze.txt`.** ADR-0095 revision 2 RATIFIED 2026-12-14 and FROZEN;
+Gates 3 and 4 passed (`docs/gate3_record.txt`, `docs/gate4_record.txt`). Branch `r0589-gate0` from main `2c89f06c`. The unpaced image is an instrument, never shipped; the shipped image is unchanged. The text below is the Gate 0-1 record as written.
 
 **Milestone.** *State of the Art* (`STATE_OF_THE_ART_MILESTONE_STATE.md`), ledger row R0589 "the unpaced tool (clause K)". Opened on his R0588 answers of 2026-12-14, verbatim
 (`docs/gate0/risposte.txt`): Q3 *"a: sì, R0589 dopo la seduta (Recommended)"* - *"Solo la macchina consegnata, misurata a 1,8 GHz, con la frequenza scritta accanto ai numeri. È ciò che chiede la Roadmap."*;

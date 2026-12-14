@@ -1,6 +1,6 @@
 # ADR-0095 - The unpaced image: capacity above real time, measured on the shipped machine with the governor's wait removed
 
-Status: RATIFIED by Francesco 2026-12-14, "a: ratifico (Recommended)" (revision 2), with Q1 "a: no, solo registrato (Recommended)" (K recorded, no bar), Q2 "a: solo l'attesa (Recommended)" (the tool removes ONLY the governor's wait) and Q3 "a: tre corse, una per titolo (Recommended)" (R0590's sitting: three U runs, State of the Art 270 s, Capricorn One 205 s, Workbench 1.3 200 s, built at R0590's commit after R0591); releases/R0589_Unpaced_Capacity/docs/gate1/risposte_ratifica.txt.
+Status: **FROZEN 2026-12-14 (R0589)** (his "a: congela e unisci (Recommended)"); previously RATIFIED by Francesco 2026-12-14, "a: ratifico (Recommended)" (revision 2), with Q1 "a: no, solo registrato (Recommended)" (K recorded, no bar), Q2 "a: solo l'attesa (Recommended)" (the tool removes ONLY the governor's wait) and Q3 "a: tre corse, una per titolo (Recommended)" (R0590's sitting: three U runs, State of the Art 270 s, Capricorn One 205 s, Workbench 1.3 200 s, built at R0590's commit after R0591); releases/R0589_Unpaced_Capacity/docs/gate1/risposte_ratifica.txt.
 Number: 0095 is the next free (docs/adr ended at 0094 on main 2c89f06c; re-checked at placing, 2026-12-14).
 Model: drafted on Sonnet 5.5 (Gate 1); Gate 2 blind on Opus 5.5 (PASS WITH CHANGES, F1-F22 applied, docs/gate2/review.txt, applied.txt); placed at Gate 3 by the gate-new-mechanism-implementation subagent on Opus 5.5 (his R0588 Q4 "a: Opus per il meccanismo nuovo (Recommended)"). No fallback observed.
 Release: R0589 (releases/R0589_Unpaced_Capacity/), branch r0589-gate0. Specification: specs/unpaced_capacity.md revision 2 (cited "AU-n", "AT-n").
@@ -200,4 +200,4 @@ G3.4 (F7) THE STANDING DELIVERY GUARD: its text for the state file is releases/R
 G3.5 (F20) the cntpct read is kept as the volatile asm and its value discarded by `(void)now;`; AT-2 locates the wait in the ELF by the drain call it makes (it is inlined into
   ks_field under LTO) and by its compare windows (`mrs Xa, cntpct_el0; cmp Xa, Xb; b.cond`), check_elf_r0589.py.
 G3.6 ONE ITEM CARRIED TO HIM, NOT DECIDED HERE: the K reader adds one INVALID class the ADR does not list, NO-FLIP (a status line saying "flip: refused" or "flip: torn": the flip core is not
-  running, so the pipeline is not the shipped one), as R0588's F reader has it. It can only make a capture be repeated, never change a figure; whether it stands is his word.
+  running, so the pipeline is not the shipped one), as R0588's F reader has it. It can only make a capture be repeated, never change a figure; whether it stands is his word. ACCEPTED by his D2 "a: tienilo (Recommended)", 2026-12-14 (Gate 5): NO-FLIP stays.
