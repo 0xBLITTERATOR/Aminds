@@ -91,6 +91,8 @@ EXEMPT = {   # DS-3.9: the named exemption list, each with its reason (a new inp
     "AMINDS_USB_PAD2": "R0578's chain link (TP-3.1): its default is S AND the effective AMINDS_USB_PAD; a typed OFF gives R0577's shipped image",
     # [Amended by ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08, "a: ratifico (Recommended)"; D3, D4.2: amended by name, found by R0583 Gate 3's development pass over the verify recipe]
     "AMINDS_SIMD_NEON": "R0583's machine-build option (ADR-0094 D3, D4.2): its default is computed from AMINDS_SMP (NEON in every AMINDS_SMP image), ON refused without AMINDS_SMP; S does not read it and it reads no term of S",
+    # [Amended by ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14, "a: ratifico (Recommended)"; D1, D6: amended by name at R0589's Gate 3, 2026-12-14]
+    "AMINDS_UNPACED": "R0589's instrument (ADR-0095 D1, D6), ADDED to the shipped configuration, not a deny term: OFF by default, refused unless every other input is at its shipped value and S is ON (one closed-world refusal); S does not read it and it reads S only to refuse",
     "AMINDS_SMP": "it reaches S through the term AMINDS_FLIP_CORE, whose default needs the cores default (which needs AMINDS_SMP) and the effective AMINDS_SMP_CORES; a typed OFF makes AMINDS_FLIP_CORE OFF, so S OFF",
     "AMINDS_SMP_CORES": "it reaches S through the term AMINDS_FLIP_CORE, whose default needs the effective AMINDS_SMP_CORES; a typed OFF makes AMINDS_FLIP_CORE OFF, so S OFF",
     "AMINDS_DISK_MENU": "a FEATURE option of the shipped configuration, not a deny term (DS-3.2): a typed OFF is a delta of the shipped image, which since P6 carries USB (DS-3.5); the flip core's and the drives' own defaults treat it the same way",

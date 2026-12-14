@@ -78,7 +78,7 @@ REFUSALS = [
     ("barrier", ["-DAMINDS_SMP_BARRIER=ON"], "own", "AMINDS_SMP_BARRIER", True),
     ("substrate probe", ["-DAMINDS_SUBSTRATE_PROBE=ON"], "earlier", "AMINDS_SUBSTRATE_PROBE", True),
     ("substrate skip", ["-DAMINDS_SUBSTRATE_PROBE_SKIP=1"], "any", "AMINDS_SUBSTRATE_PROBE_SKIP", True),
-    ("engine profile", ["-DAMINDS_ENGINE_PROFILE=ON"], "own", "AMINDS_ENGINE_PROFILE", True),
+    ("engine profile", ["-DAMINDS_ENGINE_PROFILE=ON"], "earlier", "AMINDS_ENGINE_PROFILE", True),   # R0449 (:660) refuses it with the ROM first
     ("vsync align", ["-DAMINDS_VSYNC_ALIGN=ON"], "own", "AMINDS_VSYNC_ALIGN", True),
     ("vsync lead", ["-DAMINDS_VSYNC_LEAD_US=100"], "own", "AMINDS_VSYNC_LEAD_US", True),
     ("vsync probe", ["-DAMINDS_VSYNC_PROBE=ON"], "any", "AMINDS_VSYNC_PROBE", True),
@@ -206,7 +206,7 @@ def refusal_block(cm):
 
 def rules(root, run_cmake=True, base=None, vacuous=False, only=None):
     res = {}
-    want = lambda k: only is None or k in only
+    want = lambda k: only is None or any(o.startswith(k) for o in only)   # U3 computes U3c, U3d and U3e too
     cm = rd(root, H + "CMakeLists.txt")
     mc = rd(root, H + "main.c")
     gc = rd(root, H + "guest.c")
@@ -267,7 +267,7 @@ def rules(root, run_cmake=True, base=None, vacuous=False, only=None):
             g = gov_fn(mc) or ""
             pre = mc[:blocks[0].start()]
             after_cnt = pre.rstrip("\n").endswith("#endif") and CNTPCT in pre[pre.rfind("for (;;) {"):]
-            shape = (on_code == ["(void)now;", "break;"] and "deadline" not in on and off.rstrip("\n") == EXIT_TEST and blocks[0].group(0) in g and after_cnt)
+            shape = (on_code == ["(void)now;", "break;"] and "deadline" not in strip_c(on) and off.rstrip("\n") == EXIT_TEST and blocks[0].group(0) in g and after_cnt)
             why = "ON branch %s, #else = the base's exit test (%s), inside gov_field_at (%s) after the cntpct read (%s)" % (on_code, off.rstrip("\n") == EXIT_TEST, blocks[0].group(0) in g, after_cnt)
         g_off = gov_fn(unp_off(mc))
         gsha = hashlib.sha256(g_off.encode()).hexdigest() if g_off else None
@@ -345,10 +345,12 @@ def rules(root, run_cmake=True, base=None, vacuous=False, only=None):
             a, b, hz.group(1) if hz else "?", rhz.group(1) if rhz else "?", c, order and tight))
     if want("U9"):
         top = rd(root, "CMakeLists.txt")
-        need = ["check_r0589_structure.py", "read_k_unpaced_r0589.py", "inject_k_r0589.py", "mutate_k_reader_r0589.py", "check_not_shipped_r0589.sh"]
-        miss_t = [x for x in need if not re.search(r"add_test\(NAME r0589_\w+ COMMAND [^\n]*%s" % re.escape(x), top)]
+        need = ["check_r0589_structure.py\n", "check_r0589_structure.py --selftest", "check_elf_r0589.py --selftest", "read_k_unpaced_r0589.py --selftest", "inject_k_r0589.py\n",
+                "mutate_k_reader_r0589.py\n", "check_not_shipped_r0589.sh --selftest"]
+        tl = "\n".join(l + "\n" for l in re.findall(r"^add_test\(NAME r0589_\w+ COMMAND ([^\n]*)\)$", top, flags=re.M))
+        miss_t = [x.strip() for x in need if x not in tl]
         vstart = top.find("add_custom_target(verify")
-        miss_v = [x for x in need if x not in top[vstart:]] if vstart >= 0 else need
+        miss_v = [x.strip() for x in need if x not in top[vstart:]] if vstart >= 0 else need
         res["U9"] = (not miss_t and not miss_v, "the release's checks registered: add_test missing %s, verify missing %s" % (miss_t or "none", miss_v or "none"))
     if want("U10"):
         blk = refusal_block(cm) or ""
@@ -376,7 +378,7 @@ def selftest():
     print("=== R0589 check_r0589_structure --selftest (base %s) ===" % (base[:10] if base else "none: HEAD on origin/main, the base-relative mutants not judged"))
     d = tempfile.mkdtemp(prefix="r0589_st.", dir=TMP)
     try:
-        for rel in ("src", "include", "reference", "tools", REL + "/tests/target"):
+        for rel in ("src", "include", "reference", "tools", "third_party", "firmware", REL + "/tests/target"):
             shutil.copytree(os.path.join(ROOT, rel), os.path.join(d, rel), symlinks=True)
         shutil.copy(os.path.join(ROOT, "CMakeLists.txt"), os.path.join(d, "CMakeLists.txt"))
         r0 = rules(d, run_cmake=False, base=base, vacuous=vac)
@@ -398,7 +400,7 @@ def selftest():
             return True
         CM = H + "CMakeLists.txt"
         M = [
-            ("U1", "the option's default ON", False, lambda: sub(CM, 'image; never shipped; default OFF" OFF)', 'image; never shipped; default OFF" ON)')),
+            ("U1", "the option's default ON", False, lambda: sub(CM, 'never shipped; default OFF" OFF)', 'never shipped; default OFF" ON)')),
             ("U1", "the option a term of the cores default", False, lambda: sub(CM, "AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_FLIP_CAL)\n    set(_aminds_cores_default ON)", "AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_FLIP_CAL AND AMINDS_UNPACED)\n    set(_aminds_cores_default ON)")),
             ("U1", "set(AMINDS_UNPACED ON)", False, lambda: sub(CM, "option(AMINDS_UNPACED ", "set(AMINDS_UNPACED ON)\noption(AMINDS_UNPACED ")),
             ("U6", "a chain option dropped from the refusal (AMINDS_USB_PAD2)", False, lambda: sub(CM, " AMINDS_USB_PAD2 AMINDS_EXT_DRIVES R0583_SIMD_NEON)", " AMINDS_EXT_DRIVES R0583_SIMD_NEON)")),

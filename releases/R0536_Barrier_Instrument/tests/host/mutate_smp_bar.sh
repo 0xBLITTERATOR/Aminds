@@ -135,7 +135,10 @@ def fresh():
                # [Amended by ADR-0035 Amendment A1 (R0586), RATIFIED by Francesco 2026-12-12 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0586 Gate 3, 2026-12-12 (CC-51): the
                #  twenty-sixth layer's declared directory is copied too (the frozen view takes R0586's main.c and mmu.h patches off first; without it the unmutated copy fails
                #  check_smp_barrier.sh B11 and B12). Found by R0586 Gate 3's full host ctest (R0543's runner stopped on the unmutated copy). Nothing else changes.]
-               "releases/R0586_CPU_Prefetch_Queue/tests/host/declared"):
+               "releases/R0586_CPU_Prefetch_Queue/tests/host/declared",
+               # [Amended by ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0589 Gate 3, 2026-12-14: the twenty-eighth layer's declared
+               #  directory is copied too (the frozen view and CD1 take R0589's board CMakeLists patch off first; without it the unmutated copy fails CD1). R0583's precedent. Nothing else changes.]
+               "releases/R0589_Unpaced_Capacity/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 

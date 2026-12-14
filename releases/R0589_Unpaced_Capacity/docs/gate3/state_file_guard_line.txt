@@ -1,0 +1,17 @@
+R0589 Gate 3 - THE STANDING DELIVERY GUARD (ADR-0095 D6, F7; spec AT-4): the text for STATE_OF_THE_ART_MILESTONE_STATE.md, prepared here; the coordinator writes it to main
+(the release does not edit the state file on its branch). Model in force: Opus 5.5. 2026-12-14.
+
+(1) Under "Standing constraints", one bullet, after the bullet that begins "- Architecture before implementation: an unpaced harness is a HAL mechanism":
+
+- The unpaced image never ships (ADR-0095 D6, RATIFIED 2026-12-14). Every freeze that delivers a `*-shipped` image runs `bash releases/R0589_Unpaced_Capacity/tests/target/check_not_shipped_r0589.sh <the delivered kernel8-...-shipped.img>` on the delivered file and records its line (`check_not_shipped_r0589: OK: no "unpaced=on" in ...`) in the freeze record; a delivery without that line is register row R-UNP-DELIVERY's trigger. An image whose name is `r<NNNN>-u-<title>` or whose banner holds ` unpaced=on` is an instrument (clause K's reading), built only by `releases/R0589_Unpaced_Capacity/tests/target/build_u_images_r0589.sh`, never copied under a shipped name.
+
+(2) In the register, five rows (opened at his ratification, 2026-12-14; ADR-0095 "REGISTER ROWS"):
+
+| **R-UNP-LAYOUT** (new, ADR-0095 D3, D6, F8) | the unpaced binary's layout is not the shipped binary's (`-flto`: the ON image is a different binary); K's figure is the capacity OF THAT BINARY; the shipped binary's may differ by up to the layout lottery (R0460: 6.3 % on one title), not necessarily the same on every title | OPEN, a stated limit | owner: R0590's reading (it prints the sentence); trigger: never (a stated limit), or a layout-stable method |
+| **R-UNP-ORACLE** (new, ADR-0095 D3) | no hash stream is taken from the unpaced image (the hash image is UART-bound and has no flip core); the evidence is the structure, the existing board Oracle rows, the ON/OFF function diff (AT-2b), the W image's board Oracle under random delays, and the twin witness (AU-8). In U runs R-QUEUE-WAIT-READING's trigger is unobservable; a `FATAL ... wait=fq` fires R-FQ-BOARD | OPEN | owner: R0590; trigger: the twin witness differing at any t (AU-8), or a machine function in AT-2b's list |
+| **R-UNP-REFARM** (new, ADR-0095 Alternatives A1) | the Reference arm was not built (his R0588 Q3 "a"); R-REF-IMG-SIZE stays in the Reference's residual register, unchanged | OPEN | owner: the milestone; trigger: his asking for a speedup against the Reference |
+| **R-UNP-READER** (new, ADR-0095 D4, F17) | R0588's F reader's absolute rule `cyc >= 8.25e9` does not apply at ratio != 100; the K reader's CLOCK = cyc x ratio / 500 is the standing rule on an unpaced capture | OPEN | owner: the release that merges R0588's F reader to main (it is annotated then); trigger: that merge |
+| **R-UNP-DELIVERY** (new, ADR-0095 D6, F7) | every delivery of a `*-shipped` image runs `check_not_shipped_r0589.sh` on it and records the line | OPEN, standing | owner: every freeze that delivers a shipped image; trigger: a shipped delivery without the guard's line |
+
+(3) Gate 3's own run of the guard on today's shipped image (for the record):
+check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0586-shipped.img (sha256 b1b5ad56c2486c70...)

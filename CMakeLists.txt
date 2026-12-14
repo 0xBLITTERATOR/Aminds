@@ -3925,6 +3925,17 @@ add_test(NAME r0587_config COMMAND bash ${R0587_TESTS}/check_config_r0587.sh)
 add_test(NAME r0587_config_selftest COMMAND bash ${R0587_TESTS}/check_config_r0587.sh --selftest)
 add_test(NAME r0587_layer COMMAND bash ${R0587_TESTS}/check_layer_r0587.sh)
 add_test(NAME r0587_expect_boost_selftest COMMAND python3 -I -B ${R0587_TESTS}/check_expect_boost_r0587.py --selftest)
+# R0589 (ADR-0095, RATIFIED by Francesco 2026-12-14, "a: ratifico (Recommended)"; releases/R0589_Unpaced_Capacity/specs/unpaced_capacity.md revision 2, section 3): the unpaced image - an
+# instrument, never shipped. AT-1/AT-2 (source)/AT-6/AT-9 the structure (U1-U10) and its mutants; AT-2's ELF rule on fixtures; AT-4 the delivery guard; AT-5 the K reader, its injector, its mutants.
+set(R0589_HOST ${CMAKE_SOURCE_DIR}/releases/R0589_Unpaced_Capacity/tests/host)
+set(R0589_TARGET ${CMAKE_SOURCE_DIR}/releases/R0589_Unpaced_Capacity/tests/target)
+add_test(NAME r0589_structure COMMAND python3 -I -B ${R0589_HOST}/check_r0589_structure.py)
+add_test(NAME r0589_structure_selftest COMMAND python3 -I -B ${R0589_HOST}/check_r0589_structure.py --selftest)
+add_test(NAME r0589_elf_selftest COMMAND python3 -I -B ${R0589_HOST}/check_elf_r0589.py --selftest)
+add_test(NAME r0589_reader_selftest COMMAND python3 -I -B ${R0589_TARGET}/read_k_unpaced_r0589.py --selftest)
+add_test(NAME r0589_reader_inject COMMAND python3 -I -B ${R0589_TARGET}/inject_k_r0589.py)
+add_test(NAME r0589_reader_mutants COMMAND python3 -I -B ${R0589_TARGET}/mutate_k_reader_r0589.py)
+add_test(NAME r0589_guard_selftest COMMAND bash ${R0589_TARGET}/check_not_shipped_r0589.sh --selftest)
 # R0586 (spec section 8)
 add_test(NAME prefetch_queue COMMAND test_prefetch_queue)
 add_test(NAME prefetch_queue_ref COMMAND test_prefetch_queue_ref)
@@ -5903,6 +5914,17 @@ add_custom_target(verify
     COMMAND bash ${R0587_TESTS}/check_layer_r0587.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0587 T-AB4 - the reader flag --expect-boost on the two real captures and the injected ones, a refused boost and a throttled or truncated capture fail apart..."
     COMMAND python3 -I -B ${R0587_TESTS}/check_expect_boost_r0587.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-1, AT-2, AT-6, AT-9 - the option OFF by default and in no default, the one closed-world refusal configured 32 + 5 ways, the one source edit, the frozen view, the couplings K reads, ADR-0095..."
+    COMMAND python3 -I -B ${R0589_HOST}/check_r0589_structure.py
+    COMMAND python3 -I -B ${R0589_HOST}/check_r0589_structure.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-2 - the ELF rule that finds the wait's deadline compare through LTO, on fixtures, and its mutants..."
+    COMMAND python3 -I -B ${R0589_HOST}/check_elf_r0589.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-4 - the delivery guard: an image holding unpaced=on is never delivered as shipped..."
+    COMMAND bash ${R0589_TARGET}/check_not_shipped_r0589.sh --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-5 - the K reader: its selftest with F1's calibration on the committed capture, the injected cases on that capture, its mutants..."
+    COMMAND python3 -I -B ${R0589_TARGET}/read_k_unpaced_r0589.py --selftest
+    COMMAND python3 -I -B ${R0589_TARGET}/inject_k_r0589.py
+    COMMAND python3 -I -B ${R0589_TARGET}/mutate_k_reader_r0589.py
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-P1..T-P9b, T-P5j - the 68000 holds two words ahead, IRD and IRC, the order of refill and write per form, JSR as WinUAE, ADR-0035 A1 CC-51, the machine tree..."
     COMMAND $<TARGET_FILE:test_prefetch_queue>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-P1..T-P9b, T-P5j - the same rule in the Frozen Reference tree..."
