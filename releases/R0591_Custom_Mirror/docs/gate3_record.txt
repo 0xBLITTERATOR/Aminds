@@ -1,0 +1,39 @@
+R0591 - GATE 3 RECORD (ADR-0016 Amendment A3, convention CC-52: the custom-register mirror over $DF0000-$DFFFFF; the thirteenth Frozen Reference correction)
+Model in force: Sonnet 5.5 for Gate 2 and Gate 3 (his Q5 "a"; the brief; no subagent was spawned). Written 2026-12-14 on branch r0591-gate0 (worktree /home/francesco/aminds-build/r0591-gate0-wt),
+from main e884ae3e (src identical to 4503c451, a CLAUDE.md-only commit ahead; main merged into the branch before the images, e68a7ec7). Scratch under /home/francesco/aminds-build/r0591-g3/.
+Board validation is Francesco's alone; nothing here simulates it.
+
+1. GATE 2 (docs/gate2/review.txt, docs/gate2/applied.txt)
+   Verdict PASS WITH CHANGES, nothing ratified changed (range, patch, sitting rows as his Q1-Q5). Changes C1-C8 applied: the false sentence about the bank's last page (A3.2), the OFF-identity declared
+   hunk and the barrier pins, three stale comments in am_memory.c, the test_memory_map.c label, T-M5/T-M7 sharpened (T-M7 has two postures, the third is excluded wiring), the guards' "plus 13", the
+   sitting reader defined, the Release Document status.
+
+2. THE CODE (A3)
+   The rule: a CPU cycle with A23-A16 = $DF is a custom-register access at offset addr & $1FE, class ARBITRATED, both directions, the word and lane rules (ADR-0023 D2) unchanged. The form: the window table
+   row {0xDFF000..} becomes {0xDF0000u, 0xDFFFFFu, DEVICE, ARBITRATED}; the gate in custom_reg_for_cycle (masked & 0x00FFFE00u) != 0x00DFF000u becomes (masked & 0x00FF0000u) != 0x00DF0000u. Two code lines
+   per tree, src/machine/am_memory.c and reference/src/machine/am_memory.c (twins; check_r0591_twins.sh pins them), plus annotated comments. The Reference patch: reference/corrections/R0591_custom_mirror.patch
+   (sha256 46c1d3539289d2821388dda0ca5cd57be450814d09ab2dd605a529365fe4af31, 1 file, 2 hunks; ADR-0023 A1 base plus patch; reference/README.md row and MANIFEST.sha256 regenerated;
+   tests/check_reference_frozen.sh reports "plus 13 correction(s)"). ADR-0016 A3 text status RATIFIED 2026-12-14 (A3.1-A3.8). Register rows R-CUST-MIRROR-HW, -RANGE, -POTGO: docs/register_rows.txt.
+   No tag is created (frozen-reference-r0591 only at the freeze).
+
+3. THE TESTS (tests/host/test_custom_mirror.c, T-M1..T-M10, the lockstep pair method of R0585/R0586; the machine and the Reference)
+   39 checks, 0 failed, in both trees (evidence/tests_candidate.txt). Decode at $DF000C read and write, byte and word lanes (odd byte, high/low), $DFF200-$DFFFFF mirroring as registers, A8 selecting
+   the register ($DF4100 BPLCON0, $DFFD08 BPL1MOD absolute checks), the boundaries $DEFFFE/$E00000 and the other outside points unaffected, the existing $DFF000 path unchanged, the write half host-tested
+   (T-M2, per T-M2's note: the sitting does not exercise it). FAIL-FIRST: the same test source linked against the libraries of the base (e884ae3e, -DR0591_BASE): 23 of 39 fail in BOTH trees
+   (evidence/tests_fail_first_base.txt). MUTANTS (tests/host/mutate_custom_mirror.py, evidence/mutants.txt, final run on the final test file): M0 PASS; 12 mutants, 12 killed in both trees:
+   M1 gate not widened, M2 row not widened, M3 mask $FFE, M4 class UNCONDITIONED, M5 gate widened to $DE, M6 reads only, M7 writes only, M8 lane rule bypassed, M9 A8 dropped (killed after an absolute check
+   was added to T-M2: the lockstep pair alone cannot see a mistake made in both trees alike), M10 gate widened to $D8, M11 $DFF200-$DFFFFF left a placeholder (his Q2 b form), M12 a redundant widening
+   of the same set (behaviour-equivalent; killed by the twin check, which pins the text).
+
+4. THE ORACLE AND THE GOLDENS (epsilon = 0)
+   Goldens: workbench_13 6000, capricorn_one 12000, state_of_the_art 12800 F lines, the S lines and END equal the committed goldens for the Reference, refexport_new and refexport_cores
+   (evidence/goldens.txt, "R0591 GOLDENS UNCHANGED: PASS"); the base machine's F lines equal the corrected machine's on the three. Re-measured on the final form of the code.
+   Oracle, serial schedule (refexport_new against the corrected Reference; frames and audio): state_of_the_art, capricorn_one, workbench_13, spooky (18,500), eon, blade_warrior (21,000):
+   all VERDICT PASS, 0 differing (evidence/oracle_serial.txt); the cores schedule (refexport_cores): the same six PASS (evidence/oracle_cores.txt). The Oracle's audio comparison caps at 20,000
+   fields (oracle_audio.c, g_counts[20000]): for Blade Warrior the audio SUMMARY reads 20,000 fields; the frames compare all 21,000 and the F lines (which carry the audio hash per field) equal over 21,000.
+   Blade Warrior with the research script (inputs/blade_warrior.txt, SPACE, F1, then joystick sequences): the game reaches gameplay and the Oracle passes on both sides; with the base machine the F lines
+   first differ from the corrected machine's at field 16,001 (the script's first joystick press after the game starts reading) and 4,999 F lines differ in 21,000.
+   REGRESSION, 45 titles (R0586's 37 + the seven of research-games-next + Blade Warrior; tests/host/regress_all_r0591.sh, inputs/jobs_r0591.txt; evidence/regression_45.txt): all 45 Oracle frames VERDICT PASS,
+   F_ref_vs_new = 0 on every title; F_base_vs_new = 0 on 44 titles (their F lines are IDENTICAL to the base's); only Blade Warrior differs from the base (4,999 lines, from field 16,001). The counting
+   instrument (patch_count_r0591.py: refexport_new with a counter in the new gate; run on six titles, the three acceptance titles, Rainbow Islands, King's Quest I and Blade Warrior) records no hit on the first
+   five (count_vs_new = 0) and, in Blade Warrior, 21,897 reads and 0 writes, the last address $DF000C (JOY1DAT): where it was counted, the rule fires only where the game reads its joystick through the mirror; on the other 39 titles the identity of the F lines to the base's is the evidence.

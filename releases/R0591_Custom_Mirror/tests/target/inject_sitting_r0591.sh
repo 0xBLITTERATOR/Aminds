@@ -6,7 +6,7 @@
 # rule_l_reader.py [--expect-boost]). L1-L22 are R0591's own: the Blade Warrior board-Oracle row read by read_h_blade_r0591.py on edited copies of R0558's committed H capture
 # (7,349 fields) with hand-made comparison and felt outputs: a good row, no press, a press before 110 s, two presses, a mouse click, another key, fire, a diagonal, player 2, a key
 # after the press, a short tail, the three NOT-FELT readings, a missing felt output, and the comparison outputs of a FAIL, a REFUSED, a DAMAGED, no EXIT, a dirty build.
-# X1-X6 RUN the machines: felt_blade_r0591.sh on synthetic captures whose [BH]/[BI] lines carry the script of each foreseen sitting (the base exporter against the candidate's, Blade
+# X1-X7 RUN the machines: felt_blade_r0591.sh on synthetic captures whose [BH]/[BI] lines carry the script of each foreseen sitting (the base exporter against the candidate's, Blade
 # Warrior): the good sitting (SPACE, F1, one direction at 5500 -> felt 3 fields later), no press, no keys, F1 too early, the press before 110 s, and the reader's reading of each.
 # N1-N4 list the failures the two rows CANNOT show. Scratch only under /home/francesco/aminds-build/r0591-g3/; files removed by a path-confined unlink (no rm by variable).
 # Two emulator processes at once at most.
@@ -187,8 +187,10 @@ PYX
   o="$(runx x5)"; echo "$o" | grep -q "INVALID PRESS-EARLY" && ok "X5 the press at 5400 (before 110 s), felt on the machines: INVALID PRESS-EARLY" || bad "X5: $o"
   mkx x6 "2250=key make 40" "2260=key break 40" "4750=key make 50" "4760=key break 50" "5600=joy sw 0x10" "5700=joy sw 0"
   o="$(runx x6)"; echo "$o" | grep -q "INVALID INPUT" && ok "X6 fire instead of a direction: INVALID INPUT" || bad "X6: $o"
+  mkx x7 "2250=key make 40" "2260=key break 40" "4400=key make 50" "4410=key break 50" "7000=joy sw 0x08" "7100=joy sw 0"
+  o="$(runx x7)"; echo "$o" | grep -q "INVALID NOT-FELT" && ok "X7 F1 at 4400 and the press only at 7000 (the silhouette scene has ended: measured on the PC, base and corrected F lines identical): the press is too late and NOT felt: $(echo "$o" | cut -c1-110)" || bad "X7: $o"
   unl "$S"/x/*.log "$S"/x/*.out "$S"/x/*.work/* 2>/dev/null
-else echo "  [SKIP] X1-X6 need R0591_BASE_RX (the base refexport_new, e884ae3e)"; fi
+else echo "  [SKIP] X1-X7 need R0591_BASE_RX (the base refexport_new, e884ae3e)"; fi
 echo "  [NOTE] N1 the write half of the mirror (a store to \$DF.. reaching a register): host-only (T-M2, T-M7); Blade Warrior's sitting does not exercise it (his Q4)"
 echo "  [NOTE] N2 a mirror in another part of the bank than the game reads (JOY1DAT through \$DF..): the board row proves the game's own reads only; the other offsets are host-tested (T-M1..T-M10)"
 echo "  [NOTE] N3 the Spooky timing cost of the wider gate: sitting-detectable only as a rule-L failure on row 1, never as a picture"

@@ -1,0 +1,38 @@
+M0 (no mutation): PASS - both tests and the twin check pass
+M1: KILLED; tests failing: T-M1 T-M10 T-M2 T-M3 T-M4 T-M5 T-M8 (spec names: T-M1 T-M3) - the gate not widened (the row is)
+    test_custom_mirror: rc 1, 22 failing checks; first: [FAIL] *** T-M1 JOY1DAT: read16 $DF000C = $0000, read16 $DFF00C = $01FF (the pad's direction, not $0000)
+    test_custom_mirror_ref: rc 1, 22 failing checks; first: [FAIL] *** T-M1 JOY1DAT: read16 $DF000C = $0000, read16 $DFF00C = $01FF (the pad's direction, not $0000)
+M2: KILLED; tests failing: T-M10 T-M3 T-M6 (spec names: T-M6) - the row not widened (the gate is): the bank's class is the fall-through's
+    test_custom_mirror: rc 1, 3 failing checks; first: [FAIL] *** T-M3 32768 mirror reads, 128 differ from the canonical read; 1039 canonical reads were non-zero (the sweep is not vacuous)
+    test_custom_mirror_ref: rc 1, 3 failing checks; first: [FAIL] *** T-M3 32768 mirror reads, 128 differ from the canonical read; 1039 canonical reads were non-zero (the sweep is not vacuous)
+M3: KILLED; tests failing: T-M10 T-M2 T-M3 T-M4 T-M5 (spec names: T-M3) - the mask $FFE instead of $1FE: the bank aliases to the wrong register
+    test_custom_mirror: rc 1, 9 failing checks; first: [FAIL] *** T-M2 INTENA CLR through $DFFE9A (bit 15 clear = CLR, the word reached the chipset whole): INTENAR reads $4028 (want $4008)
+    test_custom_mirror_ref: rc 1, 9 failing checks; first: [FAIL] *** T-M2 INTENA CLR through $DFFE9A (bit 15 clear = CLR, the word reached the chipset whole): INTENAR reads $4028 (want $4008)
+M4: KILLED; tests failing: T-M6 (spec names: T-M6) - the class UNCONDITIONED for the whole bank
+    test_custom_mirror: rc 1, 1 failing checks; first: [FAIL] *** T-M6 the register page is ARBITRATED, not UNCONDITIONED (and the instrument can tell): the register page's cost differs from an U
+    test_custom_mirror_ref: rc 1, 1 failing checks; first: [FAIL] *** T-M6 the register page is ARBITRATED, not UNCONDITIONED (and the instrument can tell): the register page's cost differs from an U
+M5: KILLED; tests failing: T-M5 (spec names: T-M5) - the gate widened to $DE
+    test_custom_mirror: rc 1, 2 failing checks; first: [FAIL] *** T-M5 13 of 15 reads outside the bank ($DEF00C, $DE000C, $DEFFFE, $DDF00C, $DC000C, $D8000C, $C8000C, $D7F00C, $E0000C, $E7FFFE, $
+    test_custom_mirror_ref: rc 1, 2 failing checks; first: [FAIL] *** T-M5 13 of 15 reads outside the bank ($DEF00C, $DE000C, $DEFFFE, $DDF00C, $DC000C, $D8000C, $C8000C, $D7F00C, $E0000C, $E7FFFE, $
+M6: KILLED; tests failing: T-M10 T-M2 T-M8 (spec names: T-M2) - the bank accepted only for reads (the write direction dropped at the mirror)
+    test_custom_mirror: rc 1, 7 failing checks; first: [FAIL] *** T-M2 POTGO: write16 $0C00 at $DF0034 leaves potgo = $0000, at $DFF034 $0C00 (want $0C00 both; before $0000)
+    test_custom_mirror_ref: rc 1, 7 failing checks; first: [FAIL] *** T-M2 POTGO: write16 $0C00 at $DF0034 leaves potgo = $0000, at $DFF034 $0C00 (want $0C00 both; before $0000)
+M7: KILLED; tests failing: T-M1 T-M10 T-M3 T-M4 T-M5 (spec names: T-M1) - the bank accepted only for writes (the read direction dropped at the mirror)
+    test_custom_mirror: rc 1, 16 failing checks; first: [FAIL] *** T-M1 JOY1DAT: read16 $DF000C = $0000, read16 $DFF00C = $01FF (the pad's direction, not $0000)
+    test_custom_mirror_ref: rc 1, 16 failing checks; first: [FAIL] *** T-M1 JOY1DAT: read16 $DF000C = $0000, read16 $DFF00C = $01FF (the pad's direction, not $0000)
+M8: KILLED; tests failing: T-M4 T-M5 (spec names: T-M4) - the lane rule bypassed at the mirror (an odd byte returns the high byte)
+    test_custom_mirror: rc 1, 3 failing checks; first: [FAIL] *** T-M4 JOY1DAT $01FF: read8 $DF000C = $01 (want $01), read8 $DF000D = $01 (want $FF)
+    test_custom_mirror_ref: rc 1, 3 failing checks; first: [FAIL] *** T-M4 JOY1DAT $01FF: read8 $DF000C = $01 (want $01), read8 $DF000D = $01 (want $FF)
+M9: KILLED; tests failing: T-M2 (spec names: T-M3) - A8 dropped from the register select
+    test_custom_mirror: rc 1, 1 failing checks; first: [FAIL] *** T-M2 BPLCON0 written at $DF4100 = $0000 (want $4200), BPL1MOD written at $DFFD08 = $0000 (want $FFF0): A8 selects the register
+    test_custom_mirror_ref: rc 1, 1 failing checks; first: [FAIL] *** T-M2 BPLCON0 written at $DF4100 = $0000 (want $4200), BPL1MOD written at $DFFD08 = $0000 (want $FFF0): A8 selects the register
+M10: KILLED; tests failing: T-M5 (spec names: T-M5) - the gate widened to $D80000-$DFFFFF
+    test_custom_mirror: rc 1, 2 failing checks; first: [FAIL] *** T-M5 10 of 15 reads outside the bank ($DEF00C, $DE000C, $DEFFFE, $DDF00C, $DC000C, $D8000C, $C8000C, $D7F00C, $E0000C, $E7FFFE, $
+    test_custom_mirror_ref: rc 1, 2 failing checks; first: [FAIL] *** T-M5 10 of 15 reads outside the bank ($DEF00C, $DE000C, $DEFFFE, $DDF00C, $DC000C, $D8000C, $C8000C, $D7F00C, $E0000C, $E7FFFE, $
+M11: KILLED; tests failing: T-M10 T-M2 T-M3 T-M4 T-M5 (spec names: T-M3) - $DFF200-$DFFFFF left a placeholder (his Q2 b form: rejected by his Q2 a)
+    test_custom_mirror: rc 1, 8 failing checks; first: [FAIL] *** T-M2 INTENA CLR through $DFFE9A (bit 15 clear = CLR, the word reached the chipset whole): INTENAR reads $4028 (want $4008)
+    test_custom_mirror_ref: rc 1, 8 failing checks; first: [FAIL] *** T-M2 INTENA CLR through $DFFE9A (bit 15 clear = CLR, the word reached the chipset whole): INTENAR reads $4028 (want $4008)
+M12: KILLED (by check_r0591_twins.sh, not by the tests); tests failing: (no *** line) (spec names: (none: EQUIVALENT)) - a redundant widening of the same set: the behaviour is unchanged, the twin check pins the exact text
+    test_custom_mirror: rc 0, 0 failing checks; first: -
+    test_custom_mirror_ref: rc 0, 0 failing checks; first: -
+R0591 MUTANTS: PASS (12 killed, 0 equivalent, of 12)

@@ -1,0 +1,60 @@
+R0591 - SCHEDA DI SEDUTA (due righe sulla scheda). Gate 3, 2026-12-14. Immagini costruite a e68a7ec72ba9 (il commit del merge di main nel ramo r0591-gate0, in un clone pulito; dopo di lui
+nel ramo sono cambiati solo test, guardie e documenti: nessun byte del kernel); sha256 in fondo.
+La validazione sulla scheda e' solo tua. Le immagini sono in /home/francesco/aminds-build/r0591-g3/images/out/ (una cartella per kernel, con config.txt e SHA256SUMS; SHA256SUMS in cima).
+NIENTE e' stato copiato in /home/francesco/aminds-target-images: la consegna la fa il coordinatore. Il config.txt di ogni cartella e' quello di main (src/hal/rpi4/config.txt, con arm_boost=1,
+1,8 GHz) con SOLO la riga kernel= cambiata, piu' una prima riga di commento in italiano che dice quale avvio e'.
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0591-f-spooky.img (immagine F, la configurazione consegnata, Spooky Town nel drive, fino alla fine; menu chiuso; config.txt della cartella, con arm_boost=1) | r0591_f_spooky.log | Regola L su TUTTE le finestre, letta con --expect-boost: lead_min_us >= -5000 in ogni finestra, throttled 0, ratio 100 ("RULE L (restated) HOLDS") E il boost attivo ("boost active: ... >= 8250000000" e "EXPECT-BOOST HOLDS"). Se dice BOOST REFUSED la scheda ha girato a 1,5 GHz: la riga non vale (si ripete col config.txt giusto), non e' un fallimento. Il numero di finestre deve coprire la demo intera (una cattura troncata si riconosce dal conteggio e dall'ultima t). Obbligatoria: il cambio tocca il percorso caldo del bus (am_memory_read16/write16, 1 istruzione ciascuno; check_cck_structure.sh: SC1 SAME STRUCTURE, SC2 DIFFERS solo a quei due). |
+| kernel8-r0591-h-blade.img (immagine H con l'hash della scheda, Blade Warrior nel drive; config.txt con arm_boost=1; USB: un pad nella porta del giocatore 1 e una tastiera) | r0591_h_blade.log | Oracolo sulla scheda PASS E il lettore dice PASS: sulla scheda il gioco legge il joystick attraverso lo specchio ($DF000C) e la scheda fa come il PC. Serve UNA direzione premuta DOPO almeno 110 s (campo 5500) con almeno 600 campi (12 s) dopo di essa, e la pressione deve essere SENTITA (il lettore la controlla sul PC: senza una pressione sentita la riga e' rifiutata e si ripete). Come si preme: vedi sotto. |
+
+COME SI FA LA RIGA 2 (Blade Warrior non legge il joystick dalla prima schermata: ha bisogno di SPAZIO e di F1; misurato sul PC)
+  1. Accendi con il pad nella porta del giocatore 1 (joystick 1) e la tastiera collegata. NON toccare mouse, ne' joystick 2.
+  2. All'inizio compare la schermata del crack (la scritta a blocchi con la griglia): premi SPAZIO una volta (basta una volta), rilascia.
+  3. Compare l'immagine del titolo e poi il menu "F1 New game / F2 Load game" (circa 1 minuto e 30 dall'accensione). Premi F1 una volta, appena compare; non prima (F1 premuto prima
+     che il menu ci sia viene ignorato dal gioco), rilascia.
+  4. Segue la scena con le silhouette (albero, luna, personaggi). Non toccare niente. Quando sono passati 2 minuti dall'accensione (non prima: il lettore rifiuta una pressione prima di
+     110 s di macchina) e comunque entro circa 2 minuti e 15 dall'accensione, premi UNA SOLA direzione del joystick del giocatore 1 (destra, per esempio), tienila circa un secondo e
+     rilasciala. Non il fuoco, non due direzioni, non una diagonale.
+     [Perche' non piu' tardi: la scena legge il joystick per circa 2000-2500 campi (40-50 s) dopo F1, poi finisce e la pressione non viene piu' sentita; PC: F1 a 4400 e pressione a 7000 non e'
+     sentita; F1 a 4750 e pressione a 6000, 6500, 7000 e' sentita; vedi docs/gate3_record.txt.]
+  5. Lascia acceso ALMENO altri 15-20 secondi dopo la pressione, poi spegni (3 minuti dall'accensione vanno bene).
+  Non e' input: lo stato di attacco del pad ("pad status") e della tastiera ("key status"). E' input rifiutato (INVALID INPUT): un movimento o un clic del mouse, un tasto diverso da SPAZIO
+  e F1, SPAZIO o F1 dopo la direzione, il fuoco, il secondo pulsante, un joystick 2, due direzioni, una seconda pressione.
+
+Come si leggono (comandi; dalla radice del repository, ramo r0591-gate0):
+  riga 1:  python3 -I releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --expect-boost logs/r0591_f_spooky.log
+           esce 0 solo se la regola L tiene E il boost e' attivo. Le righe da guardare: "RULE L (restated) HOLDS|DOES NOT HOLD" e "EXPECT-BOOST HOLDS|DOES NOT HOLD",
+           con il motivo ("FAIL: lead_min_us ...", "BOOST REFUSED", "BOOST THROTTLED", "BOOST TRUNCATED").
+  riga 2:  bash releases/R0591_Custom_Mirror/tests/target/read_row2_blade_r0591.sh logs/r0591_h_blade.log
+           (un solo comando: l'Oracolo sulla scheda con gli strumenti costruiti alle immagini, id e68a7ec7 - /home/francesco/aminds-build/r0591-g3/images/out.build/build-r0591-cmp -,
+           il controllo "pressione sentita" - la stessa cattura rigiocata due volte sul PC, con la macchina di prima (e884ae3e, build-r0591-base) e con quella nuova -, e il lettore
+           read_h_blade_r0591.py; scrive logs/r0591_h_blade.cmp.out e .felt.out accanto alla cattura).
+  Il lettore dice PASS, FAIL (l'Oracolo trova una differenza: il campo e' nominato) o INVALID, con il nome della regola: REFUSED, NOT-ADMISSIBLE, DAMAGED (la riga si ripete una sola volta),
+  NO-EXIT, INPUT, NO-PRESS, PRESS-EARLY (meno di 110 s), SHORT (meno di 600 campi dopo la pressione), NO-FELT, NOT-FELT (la pressione non e' stata sentita: la riga si rifa).
+  Una riga "sentita": il primo campo F diverso fra la macchina senza lo specchio e quella con lo specchio cade entro 10 campi dalla pressione (PC: 3 campi dopo) e almeno 100 campi differiscono.
+
+Nota: la riga 2 NON legge la regola L ne' il boost (la cattura H non ha le righe di finestra): il boost lo attesta la riga 1, con lo stesso config.txt.
+Non sono righe (le decide il PC): i 45 titoli della regressione, la scrittura nello specchio (POTGO: T-M2 sul PC, non eseguita da Blade Warrior), il resto del blocco $DF (T-M1..T-M10).
+
+COSTO MISURATO (base e884ae3e contro l'albero finale; stessi digest in ogni corsa)
+  banco host del Gate 3 (7 corse):          wb13 -0,10 %   spooky +0,46 %   sota +0,20 %
+  banco con le opzioni della scheda (LTO):  wb13 -0,30 %   spooky -0,19 %   sota -0,16 %
+  check_cck_structure.sh (base: l'immagine F di R0586, ELF 52b9b2a4...): SC0 PASS, SC1 enter_one_cck.part.0 SAME STRUCTURE (3604 istruzioni), SC2 tutti SAME STRUCTURE tranne am_memory_read16
+  (144 -> 144 istruzioni, 1 nella regione cambiata) e am_memory_write16 (132 -> 132, 1): il cambio e' una riga per funzione (il confronto con 0xDF0000 al posto di 0xDFF000).
+  Nessun cambiamento di comportamento fuori da Blade Warrior, misurato: file di riferimento (goldens) 3/3 invariati; Oracolo a epsilon = 0 seriale e a core PASS su sei titoli;
+  45 titoli: righe F identiche alla base tranne Blade Warrior (4999 righe da 16001, col copione della ricerca).
+
+GUASTI PREVISTI, INIETTATI SUL PC (docs/gate3/evidence/inject_sitting.txt; tests/target/inject_sitting_r0591.sh): tutti distinguibili, uscita 0.
+  Riga 1 (--expect-boost): boost attivo HOLDS rc 0; 1,5 GHz = BOOST REFUSED rc 1 (il boost, non la regola L); finestra a -5001 = DOES NOT HOLD, boost HOLDS, rc 1; cattura troncata = BOOST
+  TRUNCATED; finestra a -5000 tiene; ratio 99 e throttled nominati; l'immagine di un'altra riga e' rifiutata dall'id.
+  Riga 2: PASS (SPAZIO, F1, una direzione a 5600, PASS su 6700 campi, sentita 3 campi dopo, sul PC con le due macchine); nessuna pressione = NO-PRESS; pressione a 5400 = PRESS-EARLY; pressione
+  a 5500 con 700 campi dopo = PASS (il bordo); 599 campi dopo = SHORT; due pressioni, un clic, un altro tasto, il fuoco, una diagonale, il giocatore 2, un tasto dopo la pressione, una riga [BK]
+  = INPUT; pressione senza tasti, con F1 troppo presto (3000) o troppo tardi (F1 4400, pressione 7000) = NOT-FELT; primo campo diverso prima della pressione, oltre 10 campi dopo, o meno di
+  100 campi diversi = NOT-FELT; file "felt" assente o senza riga FELT = NO-FELT; FAIL al campo k = FAIL ORACLE-FAIL; REFUSED, DAMAGED, niente EXIT, build sporca = INVALID, ciascuno nominato.
+
+sha256 delle immagini (costruite a e68a7ec72ba9):
+  kernel8-r0591-f-spooky.img   bdb2c4945bf627f915a111e2c1aa9308e0102105bcab4e4cb642dcf6e17dd1c9
+  kernel8-r0591-h-blade.img    03f424d5b5c5e276938d040504edc0e0cfded4eb3aa08fece59c7263dc5d439c
+  kernel8-r0591-shipped.img    f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad  (Workbench 1.3; il candidato della consegna, NON una riga della seduta)

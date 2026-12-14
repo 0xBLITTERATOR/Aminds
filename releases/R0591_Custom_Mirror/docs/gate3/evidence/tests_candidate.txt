@@ -1,0 +1,106 @@
+R0591 - the custom registers repeat across $DF0000-$DFFFFF (the machine tree)
+T-M1: a word read at the bank equals the read at $DFF000 + offset
+  [PASS] *** T-M1 JOY1DAT: read16 $DF000C = $01FF, read16 $DFF00C = $01FF (the pad's direction, not $0000)
+  [PASS] *** T-M1 JOY0DAT: read16 $DF000A = $FF01, read16 $DFF00A = $FF01
+  [PASS] *** T-M1 INTENAR: read16 $DF001C = $4020, $DFF01C = $4020 (want $4020 both: INTENA SET $C020, bit 15 sets, F-II2)
+  [PASS] *** T-M1 ADKCONR: read16 $DF0010 = $0100, $DFF010 = $0100
+  [PASS] *** T-M1 VHPOSR (the beam): read16 $DF0006 = $01B9, $DFF006 = $01B9 (the beam has moved: not $0000)
+  [PASS] *** T-M1 VPOSR (the beam): read16 $DF0004 = $0000, $DFF004 = $0000
+  [PASS] *** T-M1 DMACONR: read16 $DF0002 = $0000, $DFF002 = $0000
+T-M2: a word write at the bank reaches the chipset as at $DFF000 + offset (POTGO, INTENA SET/CLR)
+  [PASS] *** T-M2 POTGO: write16 $0C00 at $DF0034 leaves potgo = $0C00, at $DFF034 $0C00 (want $0C00 both; before $0000)
+  [PASS] *** T-M2 INTENA SET through $DF409A: INTENAR reads $4028 (want $4028 = $4020 | $0008)
+  [PASS] *** T-M2 INTENA CLR through $DFFE9A (bit 15 clear = CLR, the word reached the chipset whole): INTENAR reads $4008 (want $4008)
+  [PASS] *** T-M2 BPLCON0 written at $DF4100 = $4200 (want $4200), BPL1MOD written at $DFFD08 = $FFF0 (want $FFF0): A8 selects the register
+  [PASS] *** T-M2 a write16 at $DF000C (JOY1DAT is read-only) is ignored: still $01FF
+  [PASS] *** T-M2 a read16 at $DF0034 (POTGO is write-only) reads $0000, as at $DFF034
+T-M3: every page of the bank decodes alike - all 128 pages x 256 word offsets, lockstep
+  [PASS] *** T-M3 32768 mirror reads, 0 differ from the canonical read; 1039 canonical reads were non-zero (the sweep is not vacuous)
+  [PASS] *** T-M3 $DF020C equals $DFF00C (A8-A1 of the mirror's second page)
+  [PASS] *** T-M3 $DF100C equals $DFF00C ($DF1000: the old window's base minus $EFF000)
+  [PASS] *** T-M3 $DFEFFE equals $DFF1FE and $DFF20C equals $DFF00C ($DFF200-$DFFFFF repeat the page too, his Q2 a)
+T-M4: the lane rule at the mirror (ADR-0023 D2 / R0407): even byte = D15-8, odd byte = D7-0
+  [PASS] *** T-M4 JOY1DAT $01FF: read8 $DF000C = $01 (want $01), read8 $DF000D = $FF (want $FF)
+  [PASS] *** T-M4 the same lanes at $DFFE0D and $DF200C
+  [PASS] *** T-M4 byte writes at $DF0035 and $DF229B reach the same state as $DFF035 and $DFF09B (potgo $0000/$0000, INTENAR $4020/$4020)
+T-M5: the edges - $DF0000 and $DFFFFF inside; $DEFFFE and everything below the bank, $E00000 and everything above, outside
+  [PASS] *** T-M5 15 of 15 reads outside the bank ($DEF00C, $DE000C, $DEFFFE, $DDF00C, $DC000C, $D8000C, $C8000C, $D7F00C, $E0000C, $E7FFFE, $E8000C, $E9000C, $BFF00C, $BF000C) return $0000 although JOY1DAT is non-zero
+  [PASS] *** T-M5 $DF000C, the bank's first page, is inside
+  [PASS] *** T-M5 $DFFE0C, the bank's last page, is inside
+  [PASS] *** T-M5 read8 $DFFC0D, a byte in the bank's last pages, is inside
+  [PASS] *** T-M5 read8 $DEFF0D and $E0000D (the byte just below and above the bank) are $00
+  [PASS] *** T-M5 writes of POTGO at $DEF034, $E00034, $DDF034, $C80034 do not reach the chipset (potgo $0000 still $0000)
+  [PASS] *** T-M5 read32 $DF000A = $FF0101FF, $DFF00A = $FF0101FF (two cycles, JOY0DAT then JOY1DAT)
+T-M6: a mirror read costs the same CCK as the read at $DFF000 + offset, at the same beam position, with bitplane DMA busy (class ARBITRATED)
+  [PASS] *** T-M6 240 of 240 mirror reads cost exactly what the canonical read cost at the same beam position (bitplane DMA on)
+  [PASS] *** T-M6 the register page is ARBITRATED, not UNCONDITIONED (and the instrument can tell): the register page's cost differs from an UNCONDITIONED window's at 65 of 240 positions (else the test would be vacuous)
+T-M7: the bench posture (no chipset attached): the bank keeps the DEVICE placeholder, as the register page does
+  [PASS] bench memory initializes
+  [PASS] *** T-M7 read16 $DF000C reads $0000 with no chipset (as $DFF00C)
+  [PASS] T-M7 read16 $DFF00C reads $0000 with no chipset
+  [PASS] *** T-M7 read8 $DFFE0D reads $00 with no chipset
+  [PASS] T-M7 writes at the bank are accepted and discarded with no chipset
+T-M8: a strobe fires once through the bank; a read-effect register acts once
+  [PASS] *** T-M8 COP1LC written through $DF6080/$DF6082 reads back $00002000 (want $2000)
+  [PASS] *** T-M8 the COPJMP1 strobe at $DF4088 loaded cop_pc = $2000 (want $2000) and the same state as $DFF088 ($2000)
+  [PASS] *** T-M8 CLXDAT read twice through $DF600E: 0000, 0000; through $DFF00E: 0000, 0000 (equal pairwise)
+T-M9: the storage sextet refuses the bank as it refuses $DFF000 (an instrument that read the alias as storage would be dishonest)
+  [PASS] *** T-M9 6 of 6 addresses are refused by the sextet in both directions, and cost nothing
+T-M10: a cycle script through the canonical addresses on A and the mirrors on B leaves the same state (the pairing the Oracle compares)
+  [PASS] *** T-M10 400 mixed cycles: 0 disagreements; clocks 3717 / 3717
+
+test_custom_mirror (the machine tree): 39 checks, 0 failed
+exit 0
+R0591 - the custom registers repeat across $DF0000-$DFFFFF (the FROZEN REFERENCE tree (corrected))
+T-M1: a word read at the bank equals the read at $DFF000 + offset
+  [PASS] *** T-M1 JOY1DAT: read16 $DF000C = $01FF, read16 $DFF00C = $01FF (the pad's direction, not $0000)
+  [PASS] *** T-M1 JOY0DAT: read16 $DF000A = $FF01, read16 $DFF00A = $FF01
+  [PASS] *** T-M1 INTENAR: read16 $DF001C = $4020, $DFF01C = $4020 (want $4020 both: INTENA SET $C020, bit 15 sets, F-II2)
+  [PASS] *** T-M1 ADKCONR: read16 $DF0010 = $0100, $DFF010 = $0100
+  [PASS] *** T-M1 VHPOSR (the beam): read16 $DF0006 = $01B9, $DFF006 = $01B9 (the beam has moved: not $0000)
+  [PASS] *** T-M1 VPOSR (the beam): read16 $DF0004 = $0000, $DFF004 = $0000
+  [PASS] *** T-M1 DMACONR: read16 $DF0002 = $0000, $DFF002 = $0000
+T-M2: a word write at the bank reaches the chipset as at $DFF000 + offset (POTGO, INTENA SET/CLR)
+  [PASS] *** T-M2 POTGO: write16 $0C00 at $DF0034 leaves potgo = $0C00, at $DFF034 $0C00 (want $0C00 both; before $0000)
+  [PASS] *** T-M2 INTENA SET through $DF409A: INTENAR reads $4028 (want $4028 = $4020 | $0008)
+  [PASS] *** T-M2 INTENA CLR through $DFFE9A (bit 15 clear = CLR, the word reached the chipset whole): INTENAR reads $4008 (want $4008)
+  [PASS] *** T-M2 BPLCON0 written at $DF4100 = $4200 (want $4200), BPL1MOD written at $DFFD08 = $FFF0 (want $FFF0): A8 selects the register
+  [PASS] *** T-M2 a write16 at $DF000C (JOY1DAT is read-only) is ignored: still $01FF
+  [PASS] *** T-M2 a read16 at $DF0034 (POTGO is write-only) reads $0000, as at $DFF034
+T-M3: every page of the bank decodes alike - all 128 pages x 256 word offsets, lockstep
+  [PASS] *** T-M3 32768 mirror reads, 0 differ from the canonical read; 1039 canonical reads were non-zero (the sweep is not vacuous)
+  [PASS] *** T-M3 $DF020C equals $DFF00C (A8-A1 of the mirror's second page)
+  [PASS] *** T-M3 $DF100C equals $DFF00C ($DF1000: the old window's base minus $EFF000)
+  [PASS] *** T-M3 $DFEFFE equals $DFF1FE and $DFF20C equals $DFF00C ($DFF200-$DFFFFF repeat the page too, his Q2 a)
+T-M4: the lane rule at the mirror (ADR-0023 D2 / R0407): even byte = D15-8, odd byte = D7-0
+  [PASS] *** T-M4 JOY1DAT $01FF: read8 $DF000C = $01 (want $01), read8 $DF000D = $FF (want $FF)
+  [PASS] *** T-M4 the same lanes at $DFFE0D and $DF200C
+  [PASS] *** T-M4 byte writes at $DF0035 and $DF229B reach the same state as $DFF035 and $DFF09B (potgo $0000/$0000, INTENAR $4020/$4020)
+T-M5: the edges - $DF0000 and $DFFFFF inside; $DEFFFE and everything below the bank, $E00000 and everything above, outside
+  [PASS] *** T-M5 15 of 15 reads outside the bank ($DEF00C, $DE000C, $DEFFFE, $DDF00C, $DC000C, $D8000C, $C8000C, $D7F00C, $E0000C, $E7FFFE, $E8000C, $E9000C, $BFF00C, $BF000C) return $0000 although JOY1DAT is non-zero
+  [PASS] *** T-M5 $DF000C, the bank's first page, is inside
+  [PASS] *** T-M5 $DFFE0C, the bank's last page, is inside
+  [PASS] *** T-M5 read8 $DFFC0D, a byte in the bank's last pages, is inside
+  [PASS] *** T-M5 read8 $DEFF0D and $E0000D (the byte just below and above the bank) are $00
+  [PASS] *** T-M5 writes of POTGO at $DEF034, $E00034, $DDF034, $C80034 do not reach the chipset (potgo $0000 still $0000)
+  [PASS] *** T-M5 read32 $DF000A = $FF0101FF, $DFF00A = $FF0101FF (two cycles, JOY0DAT then JOY1DAT)
+T-M6: a mirror read costs the same CCK as the read at $DFF000 + offset, at the same beam position, with bitplane DMA busy (class ARBITRATED)
+  [PASS] *** T-M6 240 of 240 mirror reads cost exactly what the canonical read cost at the same beam position (bitplane DMA on)
+  [PASS] *** T-M6 the register page is ARBITRATED, not UNCONDITIONED (and the instrument can tell): the register page's cost differs from an UNCONDITIONED window's at 65 of 240 positions (else the test would be vacuous)
+T-M7: the bench posture (no chipset attached): the bank keeps the DEVICE placeholder, as the register page does
+  [PASS] bench memory initializes
+  [PASS] *** T-M7 read16 $DF000C reads $0000 with no chipset (as $DFF00C)
+  [PASS] T-M7 read16 $DFF00C reads $0000 with no chipset
+  [PASS] *** T-M7 read8 $DFFE0D reads $00 with no chipset
+  [PASS] T-M7 writes at the bank are accepted and discarded with no chipset
+T-M8: a strobe fires once through the bank; a read-effect register acts once
+  [PASS] *** T-M8 COP1LC written through $DF6080/$DF6082 reads back $00002000 (want $2000)
+  [PASS] *** T-M8 the COPJMP1 strobe at $DF4088 loaded cop_pc = $2000 (want $2000) and the same state as $DFF088 ($2000)
+  [PASS] *** T-M8 CLXDAT read twice through $DF600E: 0000, 0000; through $DFF00E: 0000, 0000 (equal pairwise)
+T-M9: the storage sextet refuses the bank as it refuses $DFF000 (an instrument that read the alias as storage would be dishonest)
+  [PASS] *** T-M9 6 of 6 addresses are refused by the sextet in both directions, and cost nothing
+T-M10: a cycle script through the canonical addresses on A and the mirrors on B leaves the same state (the pairing the Oracle compares)
+  [PASS] *** T-M10 400 mixed cycles: 0 disagreements; clocks 3717 / 3717
+
+test_custom_mirror (the FROZEN REFERENCE tree (corrected)): 39 checks, 0 failed
+exit 0
