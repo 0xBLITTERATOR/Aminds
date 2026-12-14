@@ -1,0 +1,7 @@
+R0588 - CORREZIONI APPLICATE ALLE DOMANDE DOPO LA SEDUTA (2026-12-14), dopo domande_dopo_check.txt (C1-C8). Il testo esatto posto e' in risposte_dopo.txt.
+- "scambiata per un tasto" -> "contata come un input"; che non fosse un input e' dedotto (le righe vicine e tutte quelle confrontate sono il mouse fermo), non provato.
+- Persi e ripetuti quasi uguali (744 e 765; Spooky 365 e 388): probabilmente un solo fenomeno (un frame saltato e uno mostrato due volte), dedotto; una sola corsa.
+- Q1: detto il costo di "non ho guardato" (il 6 % resta senza un giudizio a occhio).
+- Q2 a: detto che la ricerca puo' non trovare la causa e che intanto il limite resta da fissare. b: detto che e' piu' stretta della Roadmap (che nomina i frame persi) e che e' una sua reinterpretazione. c: il 70 su 1000 e' un numero scelto da me, non da una fonte (oggi 60, una corsa).
+- R0590: nominata nelle sue risposte del Gate 0 (risposte.txt Q3/Q4), non nel file di stato.
+- Q3: aggiunta l'opzione "correggo il lettore e rileggo la stessa cattura" (nessuna seduta); al precedente di R0586 il lettore fu corretto e la riga riletta.
