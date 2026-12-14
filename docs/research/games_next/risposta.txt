@@ -1,0 +1,20 @@
+RISPOSTE DI FRANCESCO (2026-12-14) alle tre domande della ricerca research-games-next, poste con AskUserQuestion dopo domanda_check.txt e domanda_corretta.txt. Domande e opzioni come poste; risposte come ricevute.
+
+D1 "Blade W." - "Giochi, Blade Warrior: il gioco legge il joystick a un indirizzo "specchio" (nella zona $DF0000-$DFEFFF), che il manuale dice solo "riservato, non usare" e che la nostra macchina lascia vuota. WinUAE e vAmiga lo trattano come copia dei registri del chip. Con questa regola, in prova, il gioco arriva a giocare e macchina e Riferimento concordano su 21.000 frame; i tre titoli dell'accettazione non cambiano. Sarebbe la tredicesima correzione del Riferimento: la macchina cambia, quindi la seduta finale di accettazione (R0590, dopo lo strumento senza freno R0589) si farebbe su questa immagine. Cosa faccio?"
+  a: piccola release prima di R0590 (Recommended) - "Come gli specchi dei CIA di R0584: convenzione dichiarata presa dagli emulatori, ADR-0016 da emendare con la tua ratifica. Serve una sua seduta (regola L su Spooky + una riga su Blade Warrior). Il costo in velocità non è ancora misurato. La seduta finale R0590 viene comunque dopo, sull'immagine di quel momento."
+  b: aspetto una fonte - "Niente correzione finché non c'è una prova da un A500 vero (una lettura di quell'indirizzo) o uno schema ammesso. Blade Warrior resta fermo."
+  c: dopo l'accettazione - "Riga di registro adesso, correzione dopo la chiusura di State of the Art: la macchina non cambia sotto l'accettazione, ma Blade Warrior aspetta."
+  SUA RISPOSTA: "a: piccola release prima di R0590 (Recommended)"
+
+D2 "Senza causa" - "Giochi: per 6 titoli non ho trovato la causa. Golden Axe, F-18 Interceptor, Formula One Grand Prix (aspetta un'interruzione che non vede: possibile difetto, la prova fatta non funziona), Impossible Mission II (canale audio: R-AUD-DATPEND resta aperta), RoboCop 3 (arriva alla prima missione ma non risponde ai comandi) e Harley-Davidson (probabilmente il disco). In tutti, macchina e Riferimento concordano. Cosa faccio?"
+  a: restano aperti (Recommended) - "Restano aperti nel registro dei giochi; altra ricerca solo se me la chiedi."
+  b: un altro giro di ricerca adesso - "Un'altra ricerca su questi 6, in parallelo all'accettazione; costa qualche ora di lavoro e non garantisce una causa."
+  c: li chiudo - "Chiusi come "causa non trovata"; si riaprono solo se esce qualcosa di nuovo."
+  SUA RISPOSTA: "a: restano aperti (Recommended)"
+
+D3 "Fuori campo" - "Giochi: tre titoli non dipendono dalla macchina che possiamo correggere. Road Rash e Sinbad hanno il disco rovinato (blocchi illeggibili nei file che il gioco carica). Master Axe sembra chiedere 2 MB di memoria chip (dal suo readme e da come si rompe): un A500 non li ha. Altri 4 titoli (Paperboy, F1 Domark, Dogs of War, Panza Kick Boxing) arrivano al gioco: bastava correggere il copione dei tasti. Cosa faccio dei tre?"
+  a: fuori campo (Recommended) - "Come i 17 con protezioni o dischi: restano fuori finché non trovi altre copie (o, per Master Axe, una versione per A500)."
+  b: ho altre copie - "Mi dici dove sono e li riprovo."
+  SUA RISPOSTA: "a: fuori campo (Recommended)"
+
+NUMERO DELLA RELEASE (nota del coordinatore): R0589 e R0590 sono gia' nominati nelle sue risposte del Gate 0 di R0588 (lo strumento senza freno e la seduta finale). La release di Blade Warrior prende quindi R0591, per non cambiare il significato dei numeri che lui ha gia' approvato; i numeri restano permanenti e non riusati (Manifest 10.1).
