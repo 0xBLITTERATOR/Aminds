@@ -45,7 +45,7 @@ if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the gu
 # [R0557 / ADR-0028 Amendment A1 (Francesco 2026-11-10): a sixth correction (R0557_sprite_control_line.patch) changes am_chipset.c after R0556's; amended where it lives. The count reads six, and the "base + patches" fact below (where there is one) applies the sixth too. Was: "plus 5 correction".]
 # [R0563 / ADR-0023 Amendment A2 (Francesco 2026-11-18): a seventh correction (R0563_register_write_latency.patch) changes six files
 # after R0557's; amended where it lives. The count reads seven, and the "base + patches" facts below apply the seventh too. Was: "plus 6 correction".]
-grep -q "plus 12 correction" "$S/pristine.log" && ok "the guard counted twelve corrections (R0586: was eleven; R0585: was ten; R0584: was nine; R0580: was eight; R0565: was seven; R0563: was six; R0557: was five; R0556: was four)" || bad "the guard did not report twelve corrections"
+grep -q "plus 13 correction" "$S/pristine.log" && ok "the guard counted thirteen corrections (R0591: was twelve; R0586: was eleven; R0585: was ten; R0584: was nine; R0580: was eight; R0565: was seven; R0563: was six; R0557: was five; R0556: was four)" || bad "the guard did not report thirteen corrections"
 
 fresh() {                                           # a fresh scratch copy: $S/w/tests/check_reference_frozen.sh and $S/w/reference
     rm -rf "$S/w"; mkdir -p "$S/w/tests"

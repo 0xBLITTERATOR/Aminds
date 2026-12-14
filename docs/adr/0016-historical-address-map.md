@@ -1,6 +1,6 @@
 # ADR-0016: The Historical Address Map — Region Decode, the Reset Overlay, and Storage Ownership
 
-**Status:** Accepted — **AMENDED by Amendment A2 (R0584), RATIFIED by Francesco 2026-12-10** ("a: approvo, con la lettura (Recommended)"; "a: come oggi, due righe (Recommended)"): the CIA block repeats by A13/A12, H-M2 closed for it (CC-49), annotated in place. **RATIFIED by Francesco in writing, 2026-08-24,
+**Status:** Accepted — **AMENDED by Amendment A3 (R0591), RATIFIED by Francesco 2026-12-14** ("a: ratifico (Recommended)"; "a: tutto il blocco $DF (Recommended)"): the custom registers repeat across the $DF bank by A8-A1, H-M2 closed for that bank (CC-52), annotated in place. **AMENDED by Amendment A2 (R0584), RATIFIED by Francesco 2026-12-10** ("a: approvo, con la lettura (Recommended)"; "a: come oggi, due righe (Recommended)"): the CIA block repeats by A13/A12, H-M2 closed for it (CC-49), annotated in place. **RATIFIED by Francesco in writing, 2026-08-24,
 "così come scritta"** ("Ratifica Francesco — Memory System +
 Configurazione Macchina", §1), explicitly INCLUDING the U16
 implication below. History of the acceptance: adopted under his live
@@ -111,8 +111,8 @@ H-items for what the sources do not settle.
    | $D80000–$DBFFFF | UNMAPPED | UNCONDITIONED | F-M1 "Reserved. Do not use." |
    | $DC0000–$DCFFFF | DEVICE_PLACEHOLDER (RTC, absent) | UNCONDITIONED | F-M1 "Real time clock (not accessible on all systems)" |
    | $DD0000–$DEFFFF | UNMAPPED | UNCONDITIONED | inside node00D3's outer reserved row |
-   | $DF0000–$DFEFFF | UNMAPPED | UNCONDITIONED | inside node00D3's outer reserved row |
-   | $DFF000–$DFFFFF | DEVICE_PLACEHOLDER (custom registers, unclaimed) | ARBITRATED (H-M7 — an inference, not F-M4; see C8) | F-M1 "Chip registers" |
+   | $DF0000–$DFEFFF | UNMAPPED | UNCONDITIONED | inside node00D3's outer reserved row *[R0591, ADR-0016 Amendment A3, RATIFIED 2026-12-14: DEVICE (the custom registers repeat here by A8-A1; the table row is one, $DF0000-$DFFFFF), ARBITRATED; CC-52. Was: UNMAPPED, UNCONDITIONED]* |
+   | $DFF000–$DFFFFF | DEVICE_PLACEHOLDER (custom registers, unclaimed) | ARBITRATED (H-M7 — an inference, not F-M4; see C8) | F-M1 "Chip registers" *[R0591, ADR-0016 A3: the same row as the line above, the bank's last 4 KB; the registers repeat by A8-A1 across the whole 64 KB $DF bank]* |
    | $E00000–$E7FFFF | UNMAPPED | UNCONDITIONED | F-M1 "Reserved. Do not use." |
    | $E80000–$E8FFFF | DEVICE_PLACEHOLDER (autoconfig, unclaimed) | UNCONDITIONED | F-M1 "Auto-config space" |
    | $E90000–$EFFFFF | DEVICE_PLACEHOLDER (secondary autoconfig, unclaimed) | UNCONDITIONED | F-M1 |
@@ -140,7 +140,7 @@ H-items for what the sources do not settle.
    > reconsidered there, not here.** Owner of any reopening:
    > Francesco.
 
-   Note (a): node00D3 prints an **outer** row `C0 0000 – DF EFFF
+   Note (a) *[R0591, ADR-0016 A3: the outer row is read as a rule for software, as A2 reads $A00000-$BEFFFF: the hardware answers $DF0000-$DFFFFF with the custom registers, by A8-A1 (A3.3)]*: node00D3 prints an **outer** row `C0 0000 – DF EFFF
    Reserved. Do not use.` inside which the slow/RTC/register sub-rows
    nest — and the source's own anomaly that its `DF F000 – DF FFFF`
    chip-register row falls OUTSIDE that outer range's end. The table
@@ -357,6 +357,8 @@ H-items for what the sources do not settle.
 
   *[R0584, ADR-0016 Amendment A2, RATIFIED 2026-12-10: H-M2 is closed for the CIA block - with A23-A21 = 101, A13/A12 select the CIA window across $A00000-$BFFFFF (CC-49 keeps the corners A13 = A12 UNMAPPED); open for every other window.]*
 
+  *[R0591, ADR-0016 Amendment A3, RATIFIED 2026-12-14: H-M2 is closed for the $DF bank - with A23-A16 = $DF, A8-A1 select the custom register across $DF0000-$DFFFFF (CC-52); open for $DE0000-$DEFFFF, $C80000-$D7FFFF and $D80000-$DDFFFF (R-CUST-MIRROR-RANGE).]*
+
 ## Future Implications
 
 - **Custom Chipset milestone**: claims the $DFF000 window (registers)
@@ -377,6 +379,8 @@ H-items for what the sources do not settle.
   *[R0565, ADR-0016 Amendment A1: partly discharged - the chip RAM repeat through $1FFFFF is decided as CC-46 (his Q2 a); H-M2 stands elsewhere.]*
 
   *[R0584, ADR-0016 Amendment A2: discharged for the CIA block - the CIA windows repeat by A13/A12 (CC-49 for the corners); the resolver's fold is a step before the CIA decode, the table unchanged.]*
+
+  *[R0591, ADR-0016 Amendment A3: discharged for the $DF bank - the register page repeats across $DF0000-$DFFFFF by A8-A1 (CC-52), one table row widened and the decode gate; the rest of H-M2 stands.]*
 
 ## Amendment A1 (R0565) — with 512 KB of chip RAM, a CPU access in $080000-$1FFFFF is a chip RAM access at (address AND $7FFFF) (bug C, *Toki*; H-M2 re-decided for this range; convention CC-46)
 
@@ -578,3 +582,58 @@ A2.9 ALTERNATIVES.
   nothing on a table hit. (e) Leave H-M2 open and patch Overlander's input: not possible (the access is the game's own).
 
 A2.10 QUESTION FOR FRANCESCO: Q2 of docs/gate1/ratification_questions.txt.
+
+## Amendment A3 (R0591, RATIFIED by Francesco 2026-12-14) — the custom chip registers repeat across the $DF bank: a CPU access in $DF0000-$DFFFFF is a custom-register access at register offset (address AND $1FE) (H-M2 closed for the $DF bank; convention CC-52)
+
+Status: RATIFIED by Francesco 2026-12-14 (his Q1 "a: ratifico (Recommended)", Q2 "a: tutto il blocco $DF (Recommended)", Q3 "a: accetto, tredicesima patch (Recommended)", Q4 "a: Spooky + Blade Warrior (Recommended)", Q5 "a: Sonnet per tutti (Recommended)", releases/R0591_Custom_Mirror/docs/gate1/risposte_ratifica.txt); placed 2026-12-14 at R0591's Gate 3 (Sonnet 5.5); IMPLEMENTED on the host at Gate 3 (machine and Frozen Reference, the thirteenth correction); SITTING PENDING (his alone). Letters: A1 (R0565), A2 (R0584), this is A3. Gate 2 (docs/gate2/review.txt) corrected one sentence of the draft (A3.2: the register page is not "the bank's last page").
+His answer that opens it (research-games-next, as received): D1 "a: piccola release prima di R0590 (Recommended)".
+
+A3.1 CONTEXT.
+  D1's row for $DF0000-$DFEFFF (UNMAPPED, UNCONDITIONED, "inside node00D3's outer reserved row") makes a CPU access to $DF000C read $0000 and a write to $DF0034 vanish. Blade Warrior
+  (ImageWorks 1989, the cracked ADF read in place) reads JOY1DAT as `move.w $DF000C,d0` (code at $EA82) and its input routine writes POTGO as `move.w #$0C00,$DF0034` (code at $EBAA):
+  the joystick is never read, the game sits in its silhouette scene and ignores every input. The machine and the Frozen Reference agreed on that stuck state (research-games-next,
+  findings section 1: Oracle PASS over 21,000 fields). H-M2 named Historical Validation among its triggers; A1 (R0565) and A2 (R0584) re-decided it for chip RAM and the CIA block; this is the third window.
+
+A3.2 DECISION.
+  Let a be a CPU cycle's 24-bit address. With A23-A16 = $DF (the 64 KB bank $DF0000-$DFFFFF) the cycle resolves to the custom-register decode at register = a AND $1FE (A8-A1, the 512-byte
+  register page), exactly as a cycle at $DFF000 + (a AND $1FE) does, in both directions, the same register classes (read, write, beam, strobe, beam-write, read-effect), the same word-level and
+  byte-level (lane) rules (ADR-0023 D2, R0407), the same timing class ARBITRATED (H-M7's inference, unchanged). Every 512-byte page of the bank decodes alike (128 pages); the page at $DFF000
+  is the one the map decoded before, where (address - $DFF000) equals the offset. An offset no register claims stays the window's placeholder ($0000, writes ignored). No other window changes.
+  Not a new state; no DMA access changes (the chipset's own register writes, the Copper's, are not CPU cycles at these addresses).
+  FORM (the narrowest, one row and one mask, no added compare on the hot path): D1's row "$DFF000-$DFFFFF DEVICE ARBITRATED" becomes "$DF0000-$DFFFFF" (the table row, not an added row), and
+  custom_reg_for_cycle's gate "(masked AND $FFFE00) == $DFF000" becomes "(masked AND $FF0000) == $DF0000". The second decode line (am_chipset_custom_decode of masked AND $1FE) is unchanged.
+  The range is the whole bank, his Q2 "a": wider than the proof (one address, $DF000C), the simplest form, what both emulators do, no hole.
+
+A3.3 SOURCES AND CLASS.
+  [established, silent] node00D3 (Appendix D memory map): "C0 0000 - DF EFFF Reserved. Do not use." and "DF F000 - DF FFFF Chip registers". A rule for software.
+  [established, AGAINST as a software rule] node0011 (Appendix A): "680x0 address = (chip address) + $DFF000 ... No other access address is valid. Do not attempt to access any documented or
+  unused registers." Blade Warrior does what the manual says not to do; the question is only what the HARDWARE does at that address, and the authorized corpus does not say: it contains no
+  schematic and no description of the CPU-side address decode (grep "Gary" in the AHRM text corpus: 0 hits).
+  [hypothesis grade, concordant] WinUAE 975a167c memory.cpp:2968 maps custom_bank over banks $C0-$DF for a machine without Gayle or Fat Gary; vAmiga 7ae95310 Memory.cpp:880-897 maps $DE and
+  $DF as CUSTOM (and $C0-$D7 beyond slow RAM as CUSTOM_MIRROR), through peekCustom16 / pokeCustom16 with (addr >> 1) & $FF (:2400-2404, :2646). They agree on the $DF bank; they also agree on
+  $DE and $C0-$D7; they differ on $D8-$DD. WinUAE's custom.cpp handlers are not in the local copies: that half is unverified.
+  [original software] Blade Warrior: reads $DF000C 21,897 times in 16,246 fields of the research script (counting build), zero writes in those fields (the POTGO write was never executed). One
+  title, one address: it does not distinguish "the whole bank repeats" from "only $DF0000-$DF01FF repeats"; the amendment chooses A8-A1 of every address in the bank, as both emulators do.
+  CLASS: a declared convention beyond the authorized sources (his Manifest 6.4 waiver, as for CC-46 and CC-50), NOT a reading of the manual; unlike A2 there is no sentence of the manual that
+  decodes this address. Trigger to revisit: an A500 read of $DF000C (or of a $DF-bank alias of any register), or Gary's decode admitted as a source.
+
+A3.4 CONVENTION. CC-52: on the 512 KB reference configuration a CPU access in $DF0000-$DFFFFF is a custom-register access at (address AND $1FE), class ARBITRATED. H-M2 is re-decided for the
+  $DF bank only; $DE0000-$DEFFFF, $C80000-$D7FFFF and $D80000-$DDFFFF keep H-M2 (unmapped, as before).
+
+A3.5 WHAT CHANGES, AND THE TEXTS ANNOTATED (annotated, not rewritten).
+  D1's two rows (above), the H-M2 paragraph and its Future Implications line, note (a); src/machine/am_memory.c (the table row, custom_reg_for_cycle's gate, its header comment "THE WINDOW"
+  and R0586's fast-path comment, annotated); the Reference carries the same two code lines (reference/src/machine/am_memory.c, the thirteenth correction, corrections/R0591_custom_mirror.patch);
+  tests/machine/test_memory_map.c's $DF0000 row (the bench posture, amended where it lives); CORRECTNESS_CAMPAIGN_STATE.md, CUSTOM_CHIPSET_MILESTONE_STATE.md and HISTORICAL_BOOT_MILESTONE_STATE.md
+  H-M2 rows (at the freeze).
+
+A3.6 ACCEPTANCE. releases/R0591_Custom_Mirror/specs/spec.md section 4 (T-M1..T-M10, machine and Reference, fail-first on the base, twelve mutants); the Oracle at epsilon = 0 on the acceptance set,
+  Spooky Town, Eon and Blade Warrior; the goldens unchanged; the board: Spooky Town rule L at 1.8 GHz (check_cck_structure.sh reads SC2 DIFFERS at am_memory_read16 and am_memory_write16) and the
+  board Oracle on Blade Warrior with one joystick direction pressed after 110 s, the press felt (docs/gate3/run_sheet_it.txt). The write half is not exercised by any title or by the sitting.
+
+A3.7 ALTERNATIVES. Wait for a source (his research option b) and after the acceptance (option c): rejected by his "a: piccola release prima di R0590". Mirror every window the emulators mirror
+  ($DE, $C80000-$D7FFFF): not needed by any title found, untested, the emulators disagree on $D8-$DD; each added window is a map change that is his (6.3). Only $DF0000-$DFEFFF: one more compare on
+  the hot path for a hole no source asks for (his Q2 a refused it). A device row with its own class (UNCONDITIONED): rejected, the access reaches the same chips and contends for the same bus.
+
+A3.8 REGISTER (entering STATE_OF_THE_ART_MILESTONE_STATE.md at the freeze; texts in releases/R0591_Custom_Mirror/docs/register_rows.txt).
+  R-CUST-MIRROR-HW (no hardware evidence for any alias of the register page), R-CUST-MIRROR-RANGE ($DE0000-$DEFFFF and $C80000-$D7FFFF not modelled, $D80000-$DDFFFF the emulators disagree),
+  R-CUST-MIRROR-POTGO (the write half is carried by the emulators and T-M2, never by a title's run).

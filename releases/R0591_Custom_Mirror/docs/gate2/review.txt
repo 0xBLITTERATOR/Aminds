@@ -1,0 +1,70 @@
+R0591 GATE 2 - ARCHITECTURE REVIEW (a fresh look by the Gate 2 session; no subagent spawned)
+
+Model: Sonnet 5.5 (claude-sonnet-5-5), his Q5 "a: Sonnet per tutti (Recommended)". Date 2026-12-14. Branch r0591-gate0, head b62b0339.
+What was read: CLAUDE.md, STATE_OF_THE_ART_MILESTONE_STATE.md (header and games block), the Release Document, docs/gate0_research.txt, docs/gate0/sitting_plan.txt, docs/gate1/
+(adr_a3_draft.txt, domande_check.txt, domande_corrette.txt, risposte_ratifica.txt), specs/ (spec.md, reference_correction_plan.md, goldens_plan.md); the code it names
+(src/machine/am_memory.c k_window_table, resolve_cycle, resolve_timed_cycle, cia_for_cycle, custom_reg_for_cycle, path_word_read/write, timed_byte_read/write, the R0586
+prefetch fast path; reference/src/machine/am_memory.c), ADR-0016 (D1 rows, H-M2, A1, A2), tests/check_reference_frozen.sh and the eleven check_reference_correction_*.sh,
+releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh and the declared/ patches of R0584/R0586, R0584/R0585/R0586's tests/target builders.
+Reviewed against: the Manifest's non-negotiables (Architecture before implementation, No Magic, No Fabricated Knowledge, Smallest Correct Change, scanline determinism,
+Architectural Authority), ADR-0016 (U1 per-cycle resolution, U6 untimed helpers refuse devices, H-M2, C6, A1, A2), ADR-0023 (D2 word/lane clauses, A1 base plus patch), the
+ratified text (risposte_ratifica.txt), and the precedent (R0584 A2, R0585's patch, R0586's sitting).
+
+VERDICT: PASS WITH CHANGES. Nothing he ratified changes (the range stays the whole $DF0000-$DFFFFF; the patch stays the thirteenth, two lines per tree; the sitting rows stay
+Spooky rule L at 1.8 GHz with --expect-boost plus the board Oracle on Blade Warrior with one press; the write half stays unexercised). Gate 3 proceeds.
+
+WHAT HOLDS (checked, not assumed)
+ H1  Form. The two lines are where the spec says (machine :145 and :438; the Reference's :145 and :430 carry the same texts). The gate (masked AND $FF0000) == $DF0000 and the
+     row $DF0000-$DFFFFF select the same set of addresses; the row is a table row, so the resolver reads the class ARBITRATED BEFORE the register decode; custom_reg_for_cycle's
+     second line (masked AND $1FE) is untouched. Per-cycle resolution (U1): a long access at $DFFFFE splits into $DFFFFE (register $1FE) and $E00000 (unmapped) as a 24-bit bus does.
+ H2  Disjointness. cia_fold/cia_for_cycle act only with A23-A21 = 101 ($A0-$BF); the bank is A23-A21 = 110. The fold on resolve_cycle's fall-through is unreached for $DF
+     (the row now claims it). No other table row overlaps $DF0000-$DFFFFF ($DC0000-$DCFFFF is below, $E80000 above). The reset overlay is below $040000. The chip-RAM repeat ends at $1FFFFF.
+ H3  The untimed storage helpers resolve through resolve_cycle and refuse DEVICE and UNMAPPED alike (storage_readable): the bank answers as the register page already does
+     (T-M9 asserts it; "no dishonest instrument" holds). DMA is unaffected (chipset pointers are masked to chip RAM; the Copper's MOVE carries a register number).
+ H4  Scanline determinism / cores. The decode runs inside the bus process's CPU cycle; no new state, no cross-process edge, nothing for Denise's lag or the barrier to see.
+ H5  Class. A convention beyond the authorized sources (node00D3 reserved/"Do not use", node0011 "No other access address is valid"; no decode text in the corpus). The amendment says
+     so and does not claim a reading of the manual (unlike A2). That is the honest statement under his Manifest 6.4 waiver; No Fabricated Knowledge is respected by declaring it.
+ H6  Evidence. One title, one address ($DF000C, 21,897 reads, zero writes), the write half unevidenced and carried as a row (R-CUST-MIRROR-POTGO) and by T-M2 only. The A3 text
+     states each of these limits; the range (the whole bank, wider than the proof) was his Q2 and is argued there.
+ H7  Numbering. CC-52 is not used in the tree (grep); ADR-0016 carries A1 and A2 only, so A3 is the next letter; CC-51 is the last convention (ADR-0035 A1).
+ H8  Cost. SC1 SAME, SC2 DIFFERS at read16/write16 (1 instruction each, Gate 0): by his rule D-A3.8 the Spooky rule-L row is required and the host bench is Gate 3's measurement
+     (threshold +3 %, R0584's record 11b). The recorded risk is the same as A2's: a resolver change on the hottest path.
+
+CHANGES REQUIRED (each applied in docs/gate2/applied.txt before Gate 3 writes code)
+ C1  A3.2 has a false sentence: "The page $DFF000-$DFF1FF is the bank's last page and is the identity of the fold." $DFF000-$DFF1FF is not the bank's last 512-byte page ($DFFE00 is);
+     it is the page where (address - $DFF000) equals the register offset. What is true, and what the rule needs: every 512-byte page of the bank decodes alike (offset = a AND $1FE),
+     and the page the machine decoded before is the one that agrees with the old formula (address - $DFF000). Reworded; the same fix in the spec and the Release Document.
+ C2  The off-preprocessed identity (releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh, CS7) holds src/machine/am_memory.c's OFF preprocessing to 09558f1d's text plus
+     every declared hunk. The rule is always on (no macro), so the file's OFF preprocessing changes in two lines and the guard FAILS until a declared hunk is added. The spec did not
+     name it (R0584 and R0586 each cut one for am_memory.c). Added to the spec section 2: a releases/R0591_Custom_Mirror/tests/host/recut_declared_r0591.sh and its
+     declared/src__machine__am_memory.c.patch, applied last in the identity script's list (annotated "R0591"); Gate 3 runs the identity script.
+ C3  Stale comments in src/machine/am_memory.c would contradict the code after the change: (a) the custom_reg_for_cycle header, "THE WINDOW. $DFF000-$DFF1FF and no other address
+     reaches the map ... H-M2's no-mirrors stance is untouched: $DFF200 and above are not this window's offsets and are not asked about" (about :384-388); (b) R0586's comment at
+     the am_memory_prefetch_read16 fast path, "its custom-register clause and each timed byte's custom and CIA clauses select only $DFF000-$DFF1FF and $A00000-$BFFFFF" (about :1474);
+     (c) the table row's comment. Each is annotated in place (not rewritten) by Gate 3, "[R0591, ADR-0016 A3: ...]". The reasoning of (b) survives (no storage row, and not the overlay,
+     contains the bank, so the fast path's premise holds) and the annotation says so; the fast path itself is not touched. The Reference's copies of (a) and (c) are frozen text: the patch
+     carries the two code lines and a one-line comment only (the twin check compares code lines, as R0585's), a declared form difference in comments.
+ C4  The old assertion that pins the bank: tests/machine/test_memory_map.c :151-155 ("$DF0000 UNMAPPED: reads $0000") still PASSES (the bench posture: no chipset, the DEVICE
+     placeholder reads $0000), but its comment and label name a state that no longer exists. Amended where it lives, annotated "R0591": the label says "DEVICE placeholder in the bench posture".
+     Gate 3 greps tests/ and releases/*/tests for 0xDF0, DFEFFF, 0xDF[0-9A-E] and amends only what a run shows fails or lies.
+ C5  Spec section 4: T-M5 and T-M7 sharpened for the tests: T-M5 adds the bank's two ends ($DF0000 and $DFFFFE/$DFFFFF) as inside, and $DEFFFE, $DEFFFF, $E00000, $E7FFFF as outside; T-M7
+     covers THREE postures (no chipset; chipset without a clock, where the BEAM class and VPOSR/VHPOSR/VPOSW keep the placeholder at the mirror as at the page; chipset and clock). The
+     writes of the read-only offsets and the reads of the write-only offsets are asserted placeholder at a mirror (the direction rule travels with the decode).
+ C6  The reference guards that name a count (the eleven check_reference_correction_*.sh assert "plus 12 correction(s)") must read thirteen; the Reference's frozen record
+     (R0540's reference_identity.out) is not amended. The spec's step 7 names them; Gate 3 greps "plus 12 correction" and amends where it lives with "(R0591: was twelve)".
+ C7  The sitting's "press felt" check (the Release Document says Gate 4 builds it) is defined here so Gate 3 builds the right reader: a board capture PASSES row 2 only if (a) the
+     board Oracle PASSes over the run; (b) the [BI] joy lines contain exactly ONE press of player 1's joystick (a non-zero direction value, the port JOY1DAT is read from, ADR-0034 A3's
+     player-1 coding) and its release, no other [BI] input line (no mouse, key, second press, player-2 press, fire); (c) the press is at a field >= 5,500 (110 s); (d) at least 600 [BH] fields
+     follow the press; (e) the press was FELT: a host replay of the same capture inputs with the machine WITHOUT the rule (a build at main) has F lines that differ from the board's from a
+     field within 3 fields after the press and not before it; with the rule the replay equals the board (that is the Oracle itself). A capture that fails any of (b)-(e) is refused
+     ("press not felt" / "wrong input") and the row repeated. R0586's injection list is the template for the failures to be injected (spec section 6 of the task: boost refused, truncated,
+     rule L failure, wrong image, no press, press too early, two presses, mouse/key input, Oracle FAIL, damaged capture, too few fields).
+ C8  Release Document status line is stale ("Gate 0 and Gate 1 DRAFTED, questions NOT asked"); updated by Gate 3 to the ratified state; the A3 text's header becomes RATIFIED 2026-12-14
+     with his words; main moved to 4503c451 (CLAUDE.md only; no src or reference change), so the base for the bench is main as it is.
+
+NOTES (no change required)
+ N1  Prefetch (R0586): the CPU's queue reads two words ahead through am_memory_prefetch_read16; a read of a register bank word by a queue refill would carry the register's read effect
+     (DSKBYTR, CLXDAT, a strobe) - the same exposure the register page has had since R0586, and the bank adds no new one (no code runs from or just before $DF0000-$DFFFFF).
+ N2  The A3 sources paragraph already lists what is missing (WinUAE's custom.cpp handlers unverified; no hardware). Kept.
+ N3  vAmiga duplicates a byte write on both lanes, the machine's lane rule does not (a difference that predates this release, ADR-0023 D2, untouched).
+ N4  Reference patch recipe: R0585's recut_patch (cut after the twelve earlier patches, add R0586_cpu_prefetch_queue to PREV).

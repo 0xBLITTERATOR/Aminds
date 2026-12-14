@@ -3,7 +3,7 @@
 # correction, reference/corrections/R0580_right_edge.patch (ADR-0037 A3, ADR-0038 A1, ADR-0054 A2, RATIFIED by Francesco 2026-12-04,
 # "a: ratifico (Recommended)"). R0565's harness (releases/R0565_Games_Corrections/tests/host/check_reference_correction_r0565.sh) extended
 # to the ninth patch, in this release's own file. It asserts:
-#   - tests/check_reference_frozen.sh passes on the tree (nine patches, "plus 12 correction(s)") and FAILS on each tampered copy: a byte in
+#   - tests/check_reference_frozen.sh passes on the tree (nine patches, "plus 13 correction(s); R0591: was 12") and FAILS on each tampered copy: a byte in
 #     reference/src, the ninth patch deleted, edited (a trailing line; the picture end 15 changed to 16), an extra file, the README row's
 #     hash changed, the row removed, a stale row added, a tenth patch without a row, the patch + manifest + tree changed together
 #     consistently with the README untouched;
@@ -34,8 +34,8 @@ for p in $PREV $P9; do [ -f "$p" ] || { echo "check_reference_correction_r0580: 
 S=$(mktemp -d "${TMPDIR:-/tmp}/r0580_refguard.XXXXXX")
 trap 'rm -rf "$S"' EXIT
 
-if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, twelve patches (R0586: was eleven; R0585: was ten; R0584: was nine; $(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
-grep -q "plus 12 correction" "$S/pristine.log" && ok "the guard counted twelve corrections (R0586: was eleven; R0585: was ten; R0584: was nine)" || bad "the guard did not report twelve corrections"
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, thirteen patches (R0591: was twelve; R0586: was eleven; R0585: was ten; R0584: was nine; $(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+grep -q "plus 13 correction" "$S/pristine.log" && ok "the guard counted thirteen corrections (R0591: was twelve; R0586: was eleven; R0585: was ten; R0584: was nine)" || bad "the guard did not report thirteen corrections"
 
 fresh() { rm -rf "$S/w"; mkdir -p "$S/w/tests"; cp tests/check_reference_frozen.sh "$S/w/tests/"; cp -r reference "$S/w/reference"; }
 guard() { ( cd "$S/w" && GIT_DIR="$ROOT/.git" bash tests/check_reference_frozen.sh ) >"$S/w.log" 2>&1; }

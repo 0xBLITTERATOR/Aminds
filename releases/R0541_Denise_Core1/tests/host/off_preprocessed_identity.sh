@@ -211,9 +211,15 @@ for R0586_DECL in "${ROOT}"/releases/R0586_CPU_Prefetch_Queue/tests/host/declare
                   "${ROOT}"/releases/R0586_CPU_Prefetch_Queue/tests/host/declared/src__machine__am_memory.c.patch; do
     ( cd "${X}/base" && git apply "${R0586_DECL}" ) || { echo "  [FAIL] R0586's declared hunk ${R0586_DECL##*/} does not apply to ${BASE}"; exit 1; }
 done
+# [R0591 (ADR-0016 A3, CC-52, RATIFIED by Francesco 2026-12-14, "a: ratifico (Recommended)", "a: tutto il blocco $DF (Recommended)"): the register bank's table row ($DF0000-$DFFFFF, was
+# $DFF000-$DFFFFF) and the decode gate of custom_reg_for_cycle in src/machine/am_memory.c are always on, so the file preprocesses differently with AM_CORES undefined. Amended where it lives:
+# R0591's declared hunk (releases/R0591_Custom_Mirror/tests/host/declared/, cut by recut_declared_r0591.sh against 09558f1d's text plus every earlier declared hunk, R0586's included),
+# applied strictly last - every other byte is still held, and a later change still fails here until it is declared. Was: 09558f1d plus R0549's ... R0585's and R0586's declared hunks.]
+R0591_DECL="${ROOT}/releases/R0591_Custom_Mirror/tests/host/declared/src__machine__am_memory.c.patch"
+( cd "${X}/base" && git apply "${R0591_DECL}" ) || { echo "  [FAIL] R0591's declared hunk does not apply to ${BASE}"; exit 1; }
 ( cd "${ROOT}" && tar -c src/machine include ) | tar -x -C "${X}/new"
 pp() { "${CC}" -std=c17 -E -P -I "$1/include" "$2" 2>/dev/null | grep -v '^[[:space:]]*$'; }
-echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's, R0565's, R0580's, R0561's, R0583's, R0584's, R0585's and R0586's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
+echo "=== R0541 7.2 (a): the OFF preprocessed identity against ${BASE} plus R0549's, R0551's, R0553's, R0556's, R0555's, R0557's, R0559's, R0562's, R0564's, R0563's, R0565's, R0580's, R0561's, R0583's, R0584's, R0585's, R0586's and R0591's declared hunks (${CC} $(${CC} -dumpfullversion 2>/dev/null)) ==="
 for f in "${X}"/new/src/machine/*.c; do
     b="${f##*/}"; N=$((N + 1))
     if [ -f "${X}/base/src/machine/${b}" ]; then

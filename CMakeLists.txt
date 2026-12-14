@@ -2738,6 +2738,17 @@ add_executable(test_pq_sweep_ref ${R0586_TESTS}/test_pq_sweep.c)
 target_compile_definitions(test_pq_sweep_ref PRIVATE R0586_TREE_REFERENCE)
 target_link_libraries(test_pq_sweep_ref PRIVATE aminds_reference)
 
+# R0591 (the custom registers repeat across the $DF bank, A8-A1; ADR-0016 Amendment A3, CC-52, a declared convention from WinUAE and vAmiga under his Manifest 6.4 waiver, RATIFIED by
+# Francesco 2026-12-14; releases/R0591_Custom_Mirror/specs/spec.md). ONE test source built twice (R0585's shape): against aminds_machine and, as _ref with R0591_TREE_REFERENCE, against
+# aminds_reference. check_r0591_twins.sh holds the two edited lines equal in both trees, check_reference_correction_r0591.sh the thirteenth patch's guard. The fail-first run, the mutants
+# (mutate_custom_mirror.py), the goldens, the Oracle, the titles and the benchmark are Gate 3 runs outside ctest, in this release's own tests/host/.
+set(R0591_TESTS ${CMAKE_SOURCE_DIR}/releases/R0591_Custom_Mirror/tests/host)
+add_executable(test_custom_mirror ${R0591_TESTS}/test_custom_mirror.c)
+target_link_libraries(test_custom_mirror PRIVATE aminds_machine)
+add_executable(test_custom_mirror_ref ${R0591_TESTS}/test_custom_mirror.c)
+target_compile_definitions(test_custom_mirror_ref PRIVATE R0591_TREE_REFERENCE)
+target_link_libraries(test_custom_mirror_ref PRIVATE aminds_reference)
+
 # R0553 (ADR-0042 Amendment A1, RATIFIED 2026-11-08; docs/adr_0042_a1.md A1.5 items 2-4) - the machine's sprite predicate admits an
 # armed channel with both data words 0. test_denise_sprq is a SINGLE TU like R0443's: it #includes src/machine/am_denise.c with
 # AM_DENISE_SPRQ_SELFTEST (am_denise.c references nothing outside itself but memcpy/memset) and drives a gated instance and the
@@ -3933,6 +3944,11 @@ add_test(NAME pq_sweep_ref COMMAND test_pq_sweep_ref)
 add_test(NAME prefetch_queue_twins COMMAND bash ${R0586_TESTS}/check_r0586_twins.sh)
 add_test(NAME prefetch_queue_refguard COMMAND bash ${R0586_TESTS}/check_reference_correction_r0586.sh)
 add_test(NAME prefetch_queue_busdisc COMMAND bash ${R0586_TESTS}/check_bus_discipline_r0586.sh ${CMAKE_SOURCE_DIR})
+# R0591 (spec section 4)
+add_test(NAME custom_mirror COMMAND test_custom_mirror)
+add_test(NAME custom_mirror_ref COMMAND test_custom_mirror_ref)
+add_test(NAME custom_mirror_twins COMMAND bash ${R0591_TESTS}/check_r0591_twins.sh)
+add_test(NAME custom_mirror_refguard COMMAND bash ${R0591_TESTS}/check_reference_correction_r0591.sh)
 # DISABLED, run by name at Gate 3 (it builds two trees, as R0578's does)
 add_test(NAME camp_exporter_identity COMMAND bash ${R0584_TESTS}/exporter_identity_r0584.sh)
 set_tests_properties(camp_exporter_identity PROPERTIES DISABLED TRUE)
@@ -5859,11 +5875,11 @@ add_custom_target(verify
     COMMAND bash ${R0556_TESTS}/check_reference_correction_r0556.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0557 T-REFGUARD - check_reference_frozen.sh passes on the tree with six patches and fails on each tampered copy of the sixth, ADR-0028 A1..."
     COMMAND bash ${R0557_TESTS}/check_reference_correction_r0557.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with twelve patches - R0586 was eleven, ten before R0585, nine before R0584, eight before R0580, seven before R0565 - and fails on each tampered copy of the seventh, ADR-0023 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0563 T-REFGUARD - check_reference_frozen.sh passes on the tree with thirteen patches - R0591, was twelve - - R0586 was eleven, ten before R0585, nine before R0584, eight before R0580, seven before R0565 - and fails on each tampered copy of the seventh, ADR-0023 A2..."
     COMMAND bash ${R0563_TESTS}/check_reference_correction_r0563.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 T-REFGUARD - check_reference_frozen.sh passes on the tree with twelve patches - R0586, was eleven, R0585, was ten, R0584, was nine, R0580, was eight - and fails on each tampered copy of the eighth, the thirteen files, the signatures, ADR-0031 A3 ADR-0022 A2 ADR-0016 A1 ADR-0026 A3 ADR-0011 A1 ADR-0087 ADR-0040 A1..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0565 T-REFGUARD - check_reference_frozen.sh passes on the tree with thirteen patches - R0591, was twelve - - R0586, was eleven, R0585, was ten, R0584, was nine, R0580, was eight - and fails on each tampered copy of the eighth, the thirteen files, the signatures, ADR-0031 A3 ADR-0022 A2 ADR-0016 A1 ADR-0026 A3 ADR-0011 A1 ADR-0087 ADR-0040 A1..."
     COMMAND bash ${R0565_TESTS}/check_reference_correction_r0565.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-REFGUARD - check_reference_frozen.sh passes on the tree with twelve patches - R0586 was eleven, R0585 was ten and R0584 was nine - and fails on each tampered copy of the ninth, the right edge, ADR-0037 A3 ADR-0038 A1 ADR-0054 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0580 T-REFGUARD - check_reference_frozen.sh passes on the tree with thirteen patches - R0591, was twelve - - R0586 was eleven, R0585 was ten and R0584 was nine - and fails on each tampered copy of the ninth, the right edge, ADR-0037 A3 ADR-0038 A1 ADR-0054 A2..."
     COMMAND bash ${R0580_TESTS}/check_reference_correction_r0580.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-A - the motor latch takes MTR* low in the previous pin state or the new one, C-DM11 prime, ADR-0061 A4, the machine tree..."
     COMMAND $<TARGET_FILE:test_camp_a_motor>
@@ -5886,7 +5902,7 @@ add_custom_target(verify
     COMMAND bash ${R0584_TESTS}/check_r0584_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-OFFID - with AM_CORES_USB_PAD2 undefined the Reference pointing model is the preprocessed text of R0580, ADR-0034 A4..."
     COMMAND bash ${R0584_TESTS}/check_r0584_off_identity.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-REFGUARD - check_reference_frozen.sh passes on the tree with twelve patches - R0586 was eleven, R0585 was ten - and fails on each tampered copy of the tenth, the games campaign, ADR-0061 A4 ADR-0016 A2 ADR-0034 A4..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0584 T-REFGUARD - check_reference_frozen.sh passes on the tree with thirteen patches - R0591, was twelve - - R0586 was eleven, R0585 was ten - and fails on each tampered copy of the tenth, the games campaign, ADR-0061 A4 ADR-0016 A2 ADR-0034 A4..."
     COMMAND bash ${R0584_TESTS}/check_reference_correction_r0584.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-S1..T-S12 - a taken SKIP over a MOVE the Copper may not write halts the Copper, two slots spent, CC-18, ADR-0027 A2 CC-50, the machine tree..."
     COMMAND $<TARGET_FILE:test_copper_skip_halt>
@@ -5894,7 +5910,7 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_copper_skip_halt_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-TWINS - the SKIP_CMP block is the same text in both trees, the rule signature lines present once in each, ADR-0027 A2..."
     COMMAND bash ${R0585_TESTS}/check_r0585_twins.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-REFGUARD - check_reference_frozen.sh passes on the tree with twelve patches - R0586 was eleven - and fails on each tampered copy of the eleventh, the Copper skipped MOVE, ADR-0027 A2..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0585 T-REFGUARD - check_reference_frozen.sh passes on the tree with thirteen patches - R0591, was twelve - - R0586 was eleven - and fails on each tampered copy of the eleventh, the Copper skipped MOVE, ADR-0027 A2..."
     COMMAND bash ${R0585_TESTS}/check_reference_correction_r0585.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0587 T-AB1 - the config.txt line arm_boost=1 once, its comment quoting the vendor at a pin, no other clock line, and the fourteen selftest mutants, ADR-0049 A1..."
     COMMAND bash ${R0587_TESTS}/check_config_r0587.sh
@@ -5913,10 +5929,18 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_pq_sweep_ref>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-TWINS - the CPU text of the queue is the same in both trees, the signature lines present in each, ADR-0035 A1..."
     COMMAND bash ${R0586_TESTS}/check_r0586_twins.sh
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-REFGUARD - check_reference_frozen.sh passes on the tree with twelve patches and fails on each tampered copy of the twelfth, the held words, ADR-0035 A1..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-REFGUARD - check_reference_frozen.sh passes on the tree with thirteen patches - R0591, was twelve - and fails on each tampered copy of the twelfth, the held words, ADR-0035 A1..."
     COMMAND bash ${R0586_TESTS}/check_reference_correction_r0586.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-BUSDISC - check_bus_discipline.sh check 1 allows only pq_peek status-only storage probe, fail-first on the base guard and mutants G1-G8, ADR-0035 A1 Text 4 extended..."
     COMMAND bash ${R0586_TESTS}/check_bus_discipline_r0586.sh ${CMAKE_SOURCE_DIR}
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-M1..T-M10 - the custom registers repeat across the $DF bank by A8-A1, class ARBITRATED, both directions, the lane rule, the edges, ADR-0016 A3 CC-52, the machine tree..."
+    COMMAND $<TARGET_FILE:test_custom_mirror>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-M1..T-M10 - the same rule in the Frozen Reference tree..."
+    COMMAND $<TARGET_FILE:test_custom_mirror_ref>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-TWINS - the bank's table row and decode gate are the same text in both trees, the signature lines present once in each, ADR-0016 A3..."
+    COMMAND bash ${R0591_TESTS}/check_r0591_twins.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-REFGUARD - check_reference_frozen.sh passes on the tree with thirteen patches and fails on each tampered copy of the thirteenth, the custom-register mirror, ADR-0016 A3..."
+    COMMAND bash ${R0591_TESTS}/check_reference_correction_r0591.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."

@@ -68,3 +68,23 @@ R-CUST-MIRROR-HW: no hardware evidence for any alias of the register page; the d
 R-CUST-MIRROR-RANGE: $DE0000-$DEFFFF and $C80000-$D7FFFF repeat the registers in both emulators and are NOT modelled (no title found needs them); $D80000-$DDFFFF the emulators disagree. Trigger: a title that uses them.
 R-CUST-MIRROR-POTGO: the write half of the rule (POTGO at $DF0034, code at $EBAA) was never executed in the research's 21,000 fields (0 write hits in Gate 0's counting build): the write direction is carried by the
   emulators and by T-M2, not by a title's run. Trigger: a title or a script path that executes it.
+
+## 8. Gate 2 amendments (2026-12-14, Sonnet 5.5; docs/gate2/review.txt, docs/gate2/applied.txt) - nothing he ratified changes
+
+8.1 (C1) Section 1 and the A3 draft's sentence "the page $DFF000-$DFF1FF is the bank's last page and is the identity of the fold" is false ($DFFE00 is the last 512-byte page). The rule is unchanged: every
+    512-byte page decodes alike (offset = a AND $1FF-with-bit-0-lane, i.e. a AND $1FE for the word); the page at $DFF000 is the one the map decoded before, where (address - $DFF000) equals the offset.
+8.2 (C2) Section 2 gains a step 4: the OFF preprocessed identity (releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh, CS7) holds src/machine/am_memory.c's OFF preprocessing to the base plus
+    every declared hunk; the rule is always on, so this release adds its declared hunk, cut by releases/R0591_Custom_Mirror/tests/host/recut_declared_r0591.sh (R0585's method) and applied last in that script.
+    Also: tests/check_smp_barrier.sh pins the sha256 of src/machine/am_memory.c and reference/src/machine/am_memory.c; both pins move at this release, each previous value recorded on its line.
+8.3 (C3) Section 2 step 3 (comments): the machine's "THE WINDOW" paragraph of custom_reg_for_cycle's header and R0586's comment at the am_memory_prefetch_read16 fast path are ANNOTATED in place, the table row
+    and the gate carry a bracketed R0591 comment (the same text in both trees); the Reference's own "THE WINDOW" paragraph is frozen text and is not touched (the patch is two hunks, the two code lines).
+8.4 (C4) tests/machine/test_memory_map.c's "$DF0000 UNMAPPED" row (the bench posture) still passes (a DEVICE placeholder reads $0000 with no chipset): its comment and label are annotated "R0591".
+8.5 (C5) T-M5 gains the bank's ends inside ($DF000C, $DFFE0C, a byte at $DFFC0D) and, outside, $DEFFFE, $DEF00C, $DE000C, $DDF00C, $DC000C, $D8000C, $C8000C, $D7F00C, $E0000C, $E7FFFE, $E8000C, $E9000C, $BFF00C,
+    $BF000C, the writes at $DEF034/$E00034/$DDF034/$C80034 not reaching the chipset, and a long read at $DF000A (two cycles). T-M7 has TWO postures, not three: a memory with a chipset and no clock is the mixed wiring
+    state that has no hardware analogue and that the suites' machine_wiring_is_sound predicate excludes (am_memory.c, R0409); the bench posture (no chipset) is asserted, and the beam registers' behaviour with the
+    clock is in T-M1 (VHPOSR, VPOSR). The direction rule at the mirror (a write to a read-only offset ignored, a read of a write-only offset $0000) is in T-M2. T-M6 is measured with bitplane DMA on, over 240 beam
+    positions, and carries its own non-vacuity check (the register page differs from an UNCONDITIONED window).
+8.6 (C6) The eleven check_reference_correction_*.sh that assert "plus 12 correction(s)" assert "plus 13" (annotated "R0591: was twelve"); R0540's record is not amended.
+8.7 (C7) The sitting's reader (tests/target/read_h_blade_r0591.py): row 2 PASSES only if (a) the board Oracle PASSes over the run; (b) the [BI] lines are exactly ONE press of player 1's joystick (value 0x01-0x0F: up,
+    down, left or right; no fire bit 0x10) and its release (0), nothing else (no key, no mouse, no second press, no player-2 value, no fire); (c) the press is at field >= 5,500; (d) >= 600 [BH] fields follow
+    the press; (e) the press was FELT: the unmodified-machine replay of the same capture differs from the board's F lines within 3 fields of the press and not before it. Any other capture is REFUSED and the row repeated.

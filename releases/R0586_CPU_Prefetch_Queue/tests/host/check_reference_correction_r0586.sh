@@ -2,7 +2,7 @@
 # R0586 T-REFGUARD (ADR-0035 Amendment A1, CC-51, RATIFIED by Francesco 2026-12-12; ADR-0023 A1's base-plus-patch procedure): the Frozen Reference's TWELFTH
 # correction, reference/corrections/R0586_cpu_prefetch_queue.patch (the 68000's two held words, IRD and IRC; ONE patch, two files).
 # R0585's harness (releases/R0585_Copper_Skip_Halt/tests/host/check_reference_correction_r0585.sh) extended to the twelfth patch, in this release's own file. It asserts:
-#   - tests/check_reference_frozen.sh passes on the tree (twelve patches, "plus 12 correction(s)") and FAILS on each tampered copy: a byte in reference/src, the twelfth
+#   - tests/check_reference_frozen.sh passes on the tree (twelve patches, "plus 13 correction(s); R0591: was 12") and FAILS on each tampered copy: a byte in reference/src, the twelfth
 #     patch deleted, edited (a trailing line; the step mark's constant changed), an extra file, the README row's hash changed, the row removed, a stale row added, a
 #     thirteenth patch without a row, the patch + manifest + tree changed together consistently with the README untouched;
 #   - strict application: the twelfth patch is REFUSED against a base (the named commit plus the eleven) with one context line altered, ACCEPTED against the
@@ -25,8 +25,8 @@ for p in $PREV $P12; do [ -f "$p" ] || { echo "check_reference_correction_r0586:
 S=$(mktemp -d "${TMPDIR:-/tmp}/r0586_refguard.XXXXXX")
 trap 'rm -rf "$S"' EXIT
 
-if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, twelve patches ($(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
-grep -q "plus 12 correction" "$S/pristine.log" && ok "the guard counted twelve corrections" || bad "the guard did not report twelve corrections"
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, thirteen patches (R0591: was twelve; $(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+grep -q "plus 13 correction" "$S/pristine.log" && ok "the guard counted thirteen corrections (R0591: was twelve)" || bad "the guard did not report thirteen corrections"
 
 fresh() { rm -rf "$S/w"; mkdir -p "$S/w/tests"; cp tests/check_reference_frozen.sh "$S/w/tests/"; cp -r reference "$S/w/reference"; }
 guard() { ( cd "$S/w" && GIT_DIR="$ROOT/.git" bash tests/check_reference_frozen.sh ) >"$S/w.log" 2>&1; }
