@@ -1,0 +1,10 @@
+import subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+X='/home/francesco/aminds-build/r0591-scratch'
+jobs=[l.rstrip('\n').split('\t') for l in open(X+'/tools/jobs.txt')]
+def run(j):
+    j=(j+['-','-'])[:5]
+    r=subprocess.run([X+'/tools/one.sh']+j,capture_output=True,text=True)
+    open(X+'/runs/stats_results.txt','a').write(r.stdout+r.stderr[-200:])
+with ThreadPoolExecutor(2) as ex: list(ex.map(run,jobs))
+open(X+'/runs/stats_results.txt','a').write('ALLDONE\n')

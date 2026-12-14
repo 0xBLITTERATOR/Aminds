@@ -1,0 +1,11 @@
+R0591 - REGISTER ROWS (enter STATE_OF_THE_ART_MILESTONE_STATE.md's games block at the freeze; ADR-0016 A3.8; his Q1 a)
+
+R-CUST-MIRROR-HW (new 2026-12-14, R0591's freeze; his Q1 "a: ratifico (Recommended)") | open | There is no hardware evidence for any alias of the custom register page. The decode of $DF0000-$DFFFFF by A8-A1 (CC-52)
+  is a declared convention from WinUAE 975a167c and vAmiga 7ae95310 (hypothesis grade; WinUAE's custom.cpp handlers are not in the local copies, so that half is unverified) and from one title, Blade Warrior, at one
+  address ($DF000C). The authorized sources are silent on the decode (node00D3 "Reserved. Do not use"; node0011 "No other access address is valid"; no schematic). Trigger: an A500 read of $DF000C or of a $DF-bank alias
+  of any register, or Gary's decode admitted as a source.
+R-CUST-MIRROR-RANGE (new 2026-12-14, R0591's freeze; his Q2 "a: tutto il blocco $DF (Recommended)") | open | $DE0000-$DEFFFF and $C80000-$D7FFFF repeat the registers in both emulators and are NOT modelled (no title found
+  needs them: the counting scan of 44 titles, and the research's, found only $DF000C); $D80000-$DDFFFF the emulators disagree (WinUAE: not mapped; vAmiga: custom, RTC or nothing by model). H-M2 stands there. Trigger: a
+  title that reads or writes them.
+R-CUST-MIRROR-POTGO (new 2026-12-14, R0591's freeze; his Q1 a) | open | The write half of the rule (POTGO at $DF0034, code at $EBAA) was never executed in the research's 21,000 fields (zero write hits in the counting
+  build) and is not exercised by the sitting: the write direction is carried by the emulators and by T-M2 (machine and Reference), not by a title's run. Trigger: a title or a script path that executes it.

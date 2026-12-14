@@ -1,0 +1,35 @@
+R0591 - PIANO MINIMO DELLA SEDUTA SULLA SCHEDA (proposta di Gate 0/1; le immagini si costruiscono al Gate 4; la validazione sulla scheda e' sua soltanto)
+
+Regola permanente (sua, 2026-11-21): "dobbiamo ridurre al minimo e all'essenziale i run sulla board". Restano solo le righe che il PC non puo' decidere.
+Perche' c'e' una seduta: check_cck_structure.sh --verify, eseguito sul PC sulla forma finale (due righe di am_memory.c), legge SC1 SAME ma SC2 DIFFERS su am_memory_read16 e am_memory_write16
+(1 istruzione ciascuna, 144 -> 144 e 132 -> 132; docs/gate0/evidence/cck_verify_r0591_form.txt). La sua regola (D-A3.8, "b: avviso + riga Spooky"): una release che legge DIFFERS mette nel piano la riga Spooky Town, regola L.
+Regola L e' dimostrata solo con arm_boost=1 (1,8 GHz): la riga si legge con --expect-boost (R-ARM-BOOST-REV).
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0591-f-spooky.img (immagine F, Spooky Town nel drive, arm_boost=1) | r0591_f_spooky.log | Regola L: lead_min_us >= -5000 in OGNI finestra (rule_l_reader.py --expect-boost sulla cattura); throttled 0; immagine e suono come al solito. Obbligatoria (SC2 DIFFERS). Se tiene, la base di check_cck_structure.sh si sposta all'immagine F di R0591 al freeze. |
+| kernel8-r0591-hash-blade.img (immagine con l'hash dei barrier e l'USB del Pi, Blade Warrior nel drive; il tuo joystick sulla porta USB come giocatore 1; UNA direzione premuta e rilasciata, a un istante qualunque dopo 110 s dall'avvio, che la cattura registra come righe [BI] "joy sw") | r0591_hash_blade.log | Oracolo sulla scheda: PASS (tools/board_compare.sh) per i campi fino a 600 campi (12 s) dopo la pressione. Nessuna differenza. La regola nuova e il suo risultato (JOY1DAT letto a $DF000C) sono nei campi dopo la pressione (misurato sul PC). |
+
+Cosa deve fare lui nella riga 2 (gioco di Blade Warrior): avviare, lasciar passare il caricamento e le schermate (come lo script del PC, che preme invio/fuoco/tasti: qualunque cosa va bene, e' registrata),
+e dopo 110 s dall'avvio premere UNA volta una direzione del joystick (destra o su) e rilasciarla; poi lasciare la scheda accesa almeno 15 s. Nessuna abilita' di gioco.
+
+Non sono righe (si possono decidere sul PC):
+- Blade Warrior che "arriva a giocare": e' deciso sul PC (Oracolo PASS fra macchina e Riferimento corretti, 21.000 campi, ricerca + sezione 6). La riga 2 sulla scheda guarda che la scheda faccia come il PC quando il joystick si muove.
+- La scrittura di POTGO a $DF0034: nessun titolo la esegue nelle 21.000 prove (0 scritture); e' coperta dal test T-M2 sul PC e dalla riga di registro R-CUST-MIRROR-POTGO.
+- Workbench 1.3 / State of the Art / Capricorn One sulla scheda: la regola non vi scatta mai (0 accessi nella zona); sarebbero righe uguali a quelle gia' sat. La seduta finale R0590 le fa comunque, dopo, sull'immagine di quel momento.
+
+GUASTI PREVISTI IN SEDUTA E COME SI DISTINGUONO SUL PC (regola sua: ogni guasto previsto, iniettato sul PC e mostrato distinguibile prima che l'immagine sia consegnata; qui la lista e il metodo, la prova con le immagini vere si fa al Gate 4):
+1. Regola L non tenuta (lead_min_us < -5000 in una finestra, ratio != 100, throttled != 0) per il costo del cambio di forma di read16/write16. Sul PC: il benchmark host A/B (Gate 3, soglia +3 % come R0584 record 11b);
+   rule_l_reader.py --selftest (finestra a -5200 = FAIL, a -4900 = ok); al Gate 4 una cattura alterata a mano. Firma: "FAIL: lead_min_us -5200 < -5000". Senza --expect-boost il lettore rifiuta (immagine a 1,5 GHz).
+2. Oracolo sulla scheda: differenza al campo N, per un errore del compilatore AArch64 sul ramo nuovo o sul percorso dei registri. Sul PC: un mutante della macchina (zona non allargata; oppure maschera $FFE invece di $1FE) fa divergere
+   l'Oracolo di Blade Warrior dal campo della pressione; senza mutante nessuna divergenza. Il lettore riporta il primo [BH] che non passa: l'indice n. Firma: n vicino al campo della pressione (con il mutante) contro nessuna (senza).
+3. Immagine o log sbagliato: board_compare.sh RIFIUTA (REFUSED con la ragione) se l'identita' di build del banner (board-hash=on id=...) non e' quella di refexport_new --version, se la build e' sporca, o se medium_id della riga [BM]
+   non e' l'oracle fnv dell'ADF dato. Provato sul PC con un log di un'altra immagine (REFUSED), al Gate 4.
+4. Cattura troncata (scheda spenta presto): il lettore stampa il numero di finestre e l'intervallo di t; si fissa la soglia minima (la durata minima di Spooky Town; per la riga 2: la riga [BI] della pressione piu' 600 righe [BH] valide dopo)
+   e si prova su una cattura tagliata a meta' (deve dare FAIL "troppo corta").
+5. Il disco sbagliato nel drive: coperto dal punto 3 (medium_id) per la riga 2; per Spooky Town il banner del demo.
+6. LA RIGA 2 PASSA MA NON ESERCITA LA REGOLA (il caso piu' pericoloso, e specifico di questa release): (a) nessuna pressione registrata (nessuna riga [BI] "joy sw" nella cattura: il joystick non e' riconosciuto, o premuto prima che il gioco legga il joystick);
+   (b) la pressione e' del giocatore 2 (arg con bit 6: va alla porta del mouse, non a JOY1DAT, ADR-0034 A3); (c) la pressione e' troppo presto o a un istante in cui il gioco non la usa. Sul PC, con lo script [BI] della cattura, il lettore
+   (e il Gate 4 lo prova) fa girare anche la macchina SENZA la regola (immagine base): se i suoi F coincidono con la scheda, la cattura non ha esercitato la regola e la riga e' RIFIUTATA ("regola non esercitata"). Provato sul PC con una
+   cattura senza pressione e con una con pressione P2 (devono dare "regola non esercitata"), al Gate 4.
+7. Pressione registrata ma nessun cambiamento di quadro nei 600 campi: come 6 (c); soglia di T_MIN misurata sul PC: una pressione al campo 5200 (104 s) cambia i campi dal 5202; a 4800 (96 s) non cambia nulla perche' il gioco non legge ancora il joystick a ogni campo (legge dal campo 4973, 99,5 s); con i tuoi input il tempo puo' differire: per questo 110 s e il controllo del punto 6.

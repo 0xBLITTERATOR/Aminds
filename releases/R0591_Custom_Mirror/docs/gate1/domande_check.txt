@@ -1,0 +1,71 @@
+R0591 - CHECK OF domande_draft.txt by a fresh checker (2026-12-14). Model: Sonnet 5.5. Not committed.
+Read: gate0_research.txt, evidence/*, sitting_plan.txt, adr_a3_draft.txt, specs/spec.md (sections 1-5), ADR-0016 (status, :102-114,:143,:356-379), ahrm node0011 and node00D3,
+vAmiga Memory.cpp and WinUAE memory.cpp local copies (/home/francesco/aminds-build/r0586-g1/), R0584/R0585 gate1 risposte_ratifica.txt, STATE_OF_THE_ART_MILESTONE_STATE.md,
+research-games-next risposta.txt (D1), reference/corrections, git tags. logs/ not read.
+
+PER CLAIM
+1. Oracle PASS over 21,000 fields: CONFIRMED for frames (blade_final_form_oracle.txt: VERDICT PASS, fields=21000). Audio covers 20,000 fields only (SUMMARY fields 20000): the draft says "21.000 campi"
+   without that limit (the research says it; the question does not). Minor omission.
+2. F lines differ from field 16,001: CONFIRMED (first_changed_field=16001; 4,999 lines differ; final-form machine vs final-form Reference 0 differ).
+3. 21,897 reads of $DF000C, zero writes: CONFIRMED (MIRSTATS reads=21897 writes=0; DFF200-DFFFFF 0; all MIRHIT lines are DF000C R; first 4752, last 20998). Note the counting build measured the
+   research's trial form; fine for this claim.
+4. 44 other titles with zero accesses: CONFIRMED as a count (regression_results.txt: 44 lines, all rc=0, no hit). Composition in the intro is incomplete: it lists "acceptance set, R0565's nine, campaign,
+   Spooky, Eon" but research section 7 says the 44 also include seven titles of research-games-next. Harmless; fix the parenthesis.
+5. Goldens 0 of 12,800 / 12,000 / 6,000: CONFIRMED (State of the Art 12,800, Capricorn One 12,000, Workbench 1.3 6,000: golden_vs_mirror_F_differ=0). CAVEAT not stated: measured on the research's TRIAL
+   form (two rows), not on the final one-row form; Gate 3 re-runs. The draft says "i tre golden restano uguali" as a present fact; say "nella prova".
+6. SC2 differs by 1 instruction at am_memory_read16 / write16: CONFIRMED (cck_verify_r0591_form.txt: 144->144, 132->132, "1 in changed regions"; SC1 SAME 3604; other 8 SC2 SAME).
+7. Press at 5,200 felt at 5,202; at 4,800 invisible: CONFIRMED (blade_press_timing.txt: first_changed_field=5202, 1798 lines; x4800: 0 differ).
+8. "dopo circa 100 s": 5,200 / 50 = 104 s, so the arithmetic is right, BUT the recommended row asks "circa 100 s" while the sitting plan (sitting_plan.txt) and research section 6 ask for AFTER 110 s
+   (the game reads the pad every field only from field 4,973 = 99.5 s on the script's clock, and his own earlier inputs may shift it; 96 s is already invisible). "Circa 100 s" sits on the edge of the
+   invisible zone. INCONSISTENT with the plan: say "dopo almeno 110 s dall'avvio". Also say the 100/110 s are of the PC script's clock, not measured on the board.
+9. CC-52 and A3 the next free ids: CONFIRMED. ADR-0016 carries A1 (R0565, CC-46) and A2 (R0584, CC-49) only; CC-51 (ADR-0035 A1) is the highest in the tree; CC-52 found on no branch (origin/r0588-gate0 included).
+10. Thirteenth patch and tag frozen-reference-r0591: CONFIRMED (12 patches in reference/corrections, last R0586_cpu_prefetch_queue.patch; tag frozen-reference-r0586 exists). Note CLAUDE.md says R0587
+    lands before R0586 but R0587 touches no Reference; ordering "dopo quella di R0586" is right.
+11. node00D3 "Reserved. Do not use" and node0011 "No other access address is valid": CONFIRMED (node00D3 :41 "C0 0000 - DF EFFF Reserved. Do not use.", :45 D8 0000 - DB FFFF reserved, :49 DF F000 chip registers;
+    node0011 :29). The draft's "nodo 0011 dice nessun altro indirizzo e' valido" is accurate.
+12. vAmiga: CONFIRMED ($C0-$D7 slow else CUSTOM_MIRROR, $D8-$DB RTC/CUSTOM, $DD NONE, $DE CUSTOM (not A1200), $DF CUSTOM; peekCustom16 on (addr>>1)&0xFF; odd byte addr&0x1FE).
+    WinUAE: CONFIRMED only for the map (custom_bank on $C0-$DF, $D8-$DD dummy unless A1000 RAM / RTC 3). "indirizzo AND $1FE" for WinUAE is UNVERIFIABLE locally (custom.cpp not held; the research says so in
+    section 12 but the question presents "WinUAE e vAmiga ... come $DFF000" as established for both). The intro says "La regola viene da WinUAE e vAmiga": for WinUAE the A8-A1 fold is unverified.
+13. Draft's other figures (16,246 fields in spec/ADR vs "one per field from 4973", 16,028 fields): not in the questions; spec.md section 5 and adr_a3 A3.3 say "16,246 fields", research says 21,897 hits
+    from 4752 on. 21000-4752 = 16,248. Not a question figure; tidy later.
+
+PREMISES / FAIRNESS
+A. Q2 (whole bank recommended). The label "e' la zona piu' stretta con una prova" is MISLEADING. The only witness is ONE address ($DF000C); no title touches $DFF200-$DFFFFF (0 hits) or any
+   other offset but $DF000C. The whole bank was what the trial happened to implement (gate on A23-A16), i.e. tested for "no regression", not for need. Smallest Correct Change (6.5) taken literally
+   favours something narrower than a: (b is narrower; the narrowest of all would be $DF0000-$DF01FF). The honest case for (a) is different and should be stated as such: (i) it is the cheaper form
+   (one row and one mask, spec.md section 2; the hot-path cost is a prediction, SC2 DIFFERS says it is not nothing, to be measured at Gate 3), (ii) both emulators decode the whole bank, (iii) the
+   manual's own row "DF F000 - DF FFFF Chip registers" is a 4 KB row, so leaving $DFF200-$DFFFFF empty is the odd choice, (iv) it avoids a hole. Say plainly that (a) is wider than the evidence and that
+   (b) is the one that stays within it, at the price stated. The cost claim for (b) ("un confronto in piu'") is likewise unmeasured; mark it as an estimate.
+B. Q2 (c): "nessun titolo lo chiede, non provato": CONFIRMED by the 44-title count (zero hits) and the trace; also true that $D8-$DD differ, and the question says it. Fair.
+C. Q3 is weaker than R0585's Q2, which the draft says it copies. R0585 told him plainly: Manifest 2.3.1 lets the Reference be corrected only when "shown wrong" against the sources, here the sources are
+   silent, and the practical benefit (letting the Oracle compare the title) is exactly the motive 2.3.1 excludes; "e' una tua scelta, non un fatto". R0591's text instead says the Reference "puo' portare una
+   convenzione dichiarata se serve all'Oracolo", which states the excluded motive as if it were the rule. Restore R0585's wording. Also "senza la regola nel Riferimento l'Oracolo non puo' piu' confrontare
+   Blade Warrior" is overstated: the measured divergence starts at field 16,001 (first press of the script); before it the pair is identical. Option b should say what is lost (Oracle blind to
+   the title's joystick phase on the PC and on the board row of Q4, which relies on the board-vs-PC replay) and what is kept.
+D. Acceptance consequence NOT STATED. The state file (STATE_OF_THE_ART_MILESTONE_STATE.md, "Standing constraints") says a games correction touching the Reference is the thirteenth and "moves the baseline
+   the acceptance sitting reads"; his D1 question (research-games-next) said the final sitting R0590 "si farebbe su quest[a macchina]" and the draft only has "La seduta finale R0590 resta dopo, sull'immagine di
+   quel momento". Add: the machine and the Reference change before R0590 (and R0589); the base of check_cck_structure.sh moves to R0591's F image at freeze; the acceptance sitting will read the new
+   baseline; the three acceptance titles are unchanged on the PC (0 accesses, goldens identical) but that is argued by count, not by Oracle on the final form (Gate 3).
+E. Q4: the untested reader feature is NOT disclosed. The row (a) is justified as "l'unica prova che esegue la regola nuova", but the guard that makes it meaningful (the reader that also runs the machine WITHOUT
+   the rule and refuses the capture if the F lines coincide, "regola non esercitata", sitting_plan failure mode 6) does not exist yet: it is a Gate 4 build, "provato al Gate 4". Say so, and say the
+   consequence: if his single press is not felt (too early, wrong port, pad not recognised) the row is refused and must be repeated. Also the pad feeds JOY1DAT only as player 1; a pad that arrives as
+   player 2 does not exercise the rule (ADR-0034 A3). Also say the row cannot show the write half (0 writes) and that "Blade Warrior gioca" is decided on the PC, not on the board.
+   Also: option c's "0 accessi" CONFIRMED; option b's "la scheda non esegue mai la regola nuova" CONFIRMED (Spooky has zero hits).
+F. Q1 "tre righe di registro (nessuna prova hardware; zone vicine non modellate; scrittura mai eseguita)": matches R-CUST-MIRROR-HW/-RANGE/-POTGO. CONFIRMED. The statement that the conv. comes "dalla tua
+   deroga al 6.4 (come R0585)": his waiver was given for R0585 and recorded as "b: regola da WinUAE/vAmiga"; for R0591 his D1 "a" says "convenzione dichiarata presa dagli emulatori, ADR-0016 da emendare con la tua
+   ratifica". Acceptable; cite D1.
+G. Q5: honest. Rule 13 (CONCURRENT_RELEASE_PROTOCOL) escalation only for genuinely new architecture; the research says none, and (b) is his to choose with a recorded deviation (rule 14). Add one line:
+   "the cost of b is the longer Gate 2" or similar; and that R0586 used Opus because it had new CPU state, this does not.
+H. Jargon not glossed for a non-developer: banco, CC-52 ("numero della convenzione dichiarata"), "2.3.1" (the Manifest clause that allows correcting the Reference), golden (the stored reference outputs
+   of the three acceptance titles), Oracolo (the machine-vs-Reference comparison, epsilon 0), regola L (the real-time check on Spooky Town), campi, arm_boost=1, POTGO/JOY1DAT, SC2/"percorso veloce",
+   "Riferimento Congelato". Gloss each at first use in one clause; the intro paragraph "La scheda: check_cck_structure.sh legge DIFFERS..." is opaque (say: "un controllo automatico dice che due funzioni
+   della memoria cambiano di un'istruzione; per una tua regola questo richiede una prova di velocita' su Spooky Town").
+I. Intro bullet "Oracolo PASS, 21.000 campi; ricerca": the PASS was RE-MEASURED in this release (section 6) on the final form; "ricerca" refers to the earlier trial. Fine, but say the audio is 20,000.
+
+SUGGESTED CORRECTIONS (in priority order)
+1. Q3: restore R0585's candid 2.3.1 wording; fix the "non puo' piu' confrontare" overstatement (diverges from field 16,001).
+2. Add the acceptance/baseline consequence (D) to the intro or Q3.
+3. Q2: replace "la zona piu' stretta con una prova" by the honest justification in A; state that (b) is the narrower one and the cost of (b) is an estimate.
+4. Q4: say "dopo almeno 110 s" (not "circa 100 s"), disclose that the "press-felt" check is not yet built (Gate 4) and the row may be refused/repeated, and the P1/P2 caveat.
+5. Qualify goldens as measured on the trial form; audio 20,000 fields; WinUAE's A8-A1 half unverified; list the 44 correctly.
+6. Gloss the jargon (H).

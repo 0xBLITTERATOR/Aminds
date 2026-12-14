@@ -1,0 +1,2 @@
+spooky_town	/home/francesco/Amiga_Floppy/spooky_town_fixed.adf	18500	-	-
+e_eon_a	/home/francesco/Amiga_Floppy/Eon (The Black Lotus) A.adf	5700	-	-

@@ -1,0 +1,91 @@
+R0591 - GATE 3 RECORD (ADR-0016 Amendment A3, convention CC-52: the custom-register mirror over $DF0000-$DFFFFF; the thirteenth Frozen Reference correction)
+Model in force: Sonnet 5.5 for Gate 2 and Gate 3 (his Q5 "a"; the brief; no subagent was spawned). Written 2026-12-14 on branch r0591-gate0 (worktree /home/francesco/aminds-build/r0591-gate0-wt),
+from main e884ae3e (src identical to 4503c451, a CLAUDE.md-only commit ahead; main merged into the branch before the images, e68a7ec7). Scratch under /home/francesco/aminds-build/r0591-g3/.
+Board validation is Francesco's alone; nothing here simulates it.
+
+1. GATE 2 (docs/gate2/review.txt, docs/gate2/applied.txt)
+   Verdict PASS WITH CHANGES, nothing ratified changed (range, patch, sitting rows as his Q1-Q5). Changes C1-C8 applied: the false sentence about the bank's last page (A3.2), the OFF-identity declared
+   hunk and the barrier pins, three stale comments in am_memory.c, the test_memory_map.c label, T-M5/T-M7 sharpened (T-M7 has two postures, the third is excluded wiring), the guards' "plus 13", the
+   sitting reader defined, the Release Document status.
+
+2. THE CODE (A3)
+   The rule: a CPU cycle with A23-A16 = $DF is a custom-register access at offset addr & $1FE, class ARBITRATED, both directions, the word and lane rules (ADR-0023 D2) unchanged. The form: the window table
+   row {0xDFF000..} becomes {0xDF0000u, 0xDFFFFFu, DEVICE, ARBITRATED}; the gate in custom_reg_for_cycle (masked & 0x00FFFE00u) != 0x00DFF000u becomes (masked & 0x00FF0000u) != 0x00DF0000u. Two code lines
+   per tree, src/machine/am_memory.c and reference/src/machine/am_memory.c (twins; check_r0591_twins.sh pins them), plus annotated comments. The Reference patch: reference/corrections/R0591_custom_mirror.patch
+   (sha256 46c1d3539289d2821388dda0ca5cd57be450814d09ab2dd605a529365fe4af31, 1 file, 2 hunks; ADR-0023 A1 base plus patch; reference/README.md row and MANIFEST.sha256 regenerated;
+   tests/check_reference_frozen.sh reports "plus 13 correction(s)"). ADR-0016 A3 text status RATIFIED 2026-12-14 (A3.1-A3.8). Register rows R-CUST-MIRROR-HW, -RANGE, -POTGO: docs/register_rows.txt.
+   No tag is created (frozen-reference-r0591 only at the freeze).
+
+3. THE TESTS (tests/host/test_custom_mirror.c, T-M1..T-M10, the lockstep pair method of R0585/R0586; the machine and the Reference)
+   39 checks, 0 failed, in both trees (evidence/tests_candidate.txt). Decode at $DF000C read and write, byte and word lanes (odd byte, high/low), $DFF200-$DFFFFF mirroring as registers, A8 selecting
+   the register ($DF4100 BPLCON0, $DFFD08 BPL1MOD absolute checks), the boundaries $DEFFFE/$E00000 and the other outside points unaffected, the existing $DFF000 path unchanged, the write half host-tested
+   (T-M2, per T-M2's note: the sitting does not exercise it). FAIL-FIRST: the same test source linked against the libraries of the base (e884ae3e, -DR0591_BASE): 23 of 39 fail in BOTH trees
+   (evidence/tests_fail_first_base.txt). MUTANTS (tests/host/mutate_custom_mirror.py, evidence/mutants.txt, final run on the final test file): M0 PASS; 12 mutants, 12 killed in both trees:
+   M1 gate not widened, M2 row not widened, M3 mask $FFE, M4 class UNCONDITIONED, M5 gate widened to $DE, M6 reads only, M7 writes only, M8 lane rule bypassed, M9 A8 dropped (killed after an absolute check
+   was added to T-M2: the lockstep pair alone cannot see a mistake made in both trees alike), M10 gate widened to $D8, M11 $DFF200-$DFFFFF left a placeholder (his Q2 b form), M12 a redundant widening
+   of the same set (behaviour-equivalent; killed by the twin check, which pins the text).
+
+4. THE ORACLE AND THE GOLDENS (epsilon = 0)
+   Goldens: workbench_13 6000, capricorn_one 12000, state_of_the_art 12800 F lines, the S lines and END equal the committed goldens for the Reference, refexport_new and refexport_cores
+   (evidence/goldens.txt, "R0591 GOLDENS UNCHANGED: PASS"); the base machine's F lines equal the corrected machine's on the three. Re-measured on the final form of the code.
+   Oracle, serial schedule (refexport_new against the corrected Reference; frames and audio): state_of_the_art, capricorn_one, workbench_13, spooky (18,500), eon, blade_warrior (21,000):
+   all VERDICT PASS, 0 differing (evidence/oracle_serial.txt); the cores schedule (refexport_cores): the same six PASS (evidence/oracle_cores.txt). The Oracle's audio comparison caps at 20,000
+   fields (oracle_audio.c, g_counts[20000]): for Blade Warrior the audio SUMMARY reads 20,000 fields; the frames compare all 21,000 and the F lines (which carry the audio hash per field) equal over 21,000.
+   Blade Warrior with the research script (inputs/blade_warrior.txt, SPACE, F1, then joystick sequences): the game reaches gameplay and the Oracle passes on both sides; with the base machine the F lines
+   first differ from the corrected machine's at field 16,001 (the script's first joystick press after the game starts reading) and 4,999 F lines differ in 21,000.
+   REGRESSION, 45 titles (R0586's 37 + the seven of research-games-next + Blade Warrior; tests/host/regress_all_r0591.sh, inputs/jobs_r0591.txt; evidence/regression_45.txt): all 45 Oracle frames VERDICT PASS,
+   F_ref_vs_new = 0 on every title; F_base_vs_new = 0 on 44 titles (their F lines are IDENTICAL to the base's); only Blade Warrior differs from the base (4,999 lines, from field 16,001). The counting
+   instrument (patch_count_r0591.py: refexport_new with a counter in the new gate; run on six titles, the three acceptance titles, Rainbow Islands, King's Quest I and Blade Warrior) records no hit on the first
+   five (count_vs_new = 0) and, in Blade Warrior, 21,897 reads and 0 writes, the last address $DF000C (JOY1DAT): where it was counted, the rule fires only where the game reads its joystick through the mirror; on the other 39 titles the identity of the F lines to the base's is the evidence.
+
+5. THE COST (evidence/bench_host.txt, bench_lto.txt, cck_shipped_vs_r0586base.txt)
+   Base = main e884ae3e (a git archive), candidate = the final tree; the digests equal in every run.
+   Host bench (bench_host_r0591.sh, R0584's runner, the library at -O3 without LTO, 7 runs, medians): wb13 -0.10 %, spooky +0.46 %, sota +0.20 % (the +3 % rule: passed).
+   Board-flags LTO bench (bench_lto_r0591.sh, the recreation of R0586's record 29.1 (b): -O3 -mcpu=cortex-a72 -flto, the NEON kernels, taskset -c 3, alone under the timing lock, 5 rounds): wb13 -0.30 %,
+   spooky -0.19 %, sota -0.16 % (ratio of medians; pair-ratio medians -0.44 / -0.48 / -0.19 %). No cost measurable above the noise (about one point). The R0586 lesson (a non-LTO bench saw a third
+   of the board's cost) is why the LTO bench is here; it reads no cost either.
+   check_cck_structure.sh (the shipped image against R0586's F image ELF 52b9b2a4..., the base the brief names; main's script still pins R0585's): SC0 PASS, SC1 enter_one_cck.part.0 SAME STRUCTURE
+   (3604 instructions), SC2 all SAME STRUCTURE except am_memory_read16 (144 -> 144, 1 instruction in a changed region) and am_memory_write16 (132 -> 132, 1): as Gate 0 measured. By his rule
+   (ADR-0016 A3.8) the Spooky rule-L row is therefore required; it is row 1 of the sitting.
+
+6. THE FULL VERIFY (evidence/verify_summary.txt)
+   cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized, cmake --build . --target verify -j3 under the timing lock, nice 19, on the tree main (c59286c9, R0589 included) + R0591:
+   rc 0 at the first run on the merged tree, 39,781 PASS lines, 5,869 s. Earlier runs, both recorded: run 1 (before the merge, 729 s) stopped at the R0591 block with "/bin/sh: Unterminated quoted string":
+   my CMake echo contained an apostrophe ("the bank's table row") - a test-authoring defect, fixed (also "$DF" in an echo had expanded to "F"); run 2 (pre-merge tree, to the R0541 mutants) was killed
+   by me when the coordinator asked for the merge of R0589, and was not completed. Fixes found by running the guards before the verify: the eleven older check_reference_correction scripts (and R0586's own)
+   apply the thirteenth patch in their base-plus-patches chains (the first pass changed only their counts), R0540's reference_identity.out regenerated (RB5), tests/check_smp_barrier.sh pins moved
+   (am_memory.c twins, README, MANIFEST, the new patch). No flake occurred.
+
+7. THE IMAGES (tests/target/build_r0591_images.sh from commit f31c71a9 = the branch after the merge of main with R0589, in a clean clone; evidence/images.txt, images_build.txt)
+   Out: /home/francesco/aminds-build/r0591-g3/images/out/ (NOT copied to /home/francesco/aminds-target-images). Each folder: the image, config.txt = main's src/hal/rpi4/config.txt (arm_boost=1) with only kernel= changed
+   plus an Italian first comment line naming the row and the log name, SHA256SUMS; top-level SHA256SUMS.
+   kernel8-r0591-f-spooky (row 1, F, Spooky, log r0591_f_spooky.log) sha256 bdb2c4945bf627f915a111e2c1aa9308e0102105bcab4e4cb642dcf6e17dd1c9 (ELF 5842f5fb...)
+   kernel8-r0591-h-blade (row 2, H+U, Blade Warrior, log r0591_h_blade.log) sha256 8357e272b98ee93e481e055e434294f623dde9df17700634f8b5151d50673ed1
+   kernel8-r0591-shipped (F, Workbench 1.3; the freeze's candidate, not a row) sha256 f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad (ELF 5e71e7c8...)
+   F and shipped are byte-identical to the images built before the merge (e68a7ec7); H differs only in the id string. Comparison tools (kept for the sitting): build-r0591-cmp (refexport_new, refexport_xd,
+   oracle at id f31c71a9, checked == the banner id) and build-r0591-base (refexport_new of e884ae3e) under out.build/. The standing rule of main: check_not_shipped_r0589.sh on the shipped image:
+   "check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0591-shipped.img (sha256 f7a9033483a7ff56...)" (evidence/check_not_shipped.txt). Log names do not collide with logs/ (ls only: no r0591 file).
+
+8. THE BLADE WARRIOR ROW - WHAT THE PC SHOWED (deviation to flag: the brief said "refusing input other than that one press")
+   With NO other input a direction press is not felt (presses at 5500, 8000, 12000 with the research script's first 5000 fields: base and corrected F lines identical). The game needs SPACE at the cracktro, then
+   F1 at the "F1 New game / F2 Load game" menu (F1 at 3000 or 4000 is ignored; at 4750, 5000, 5500, 6000 it works; at 4400 it was not enough in the grid), then the silhouette scene reads JOY1DAT every
+   field from about field 4973. Working script: SPACE@2250, F1@4750, joy sw 0x08@5500: first F difference at field 5503, 697 lines in 6200 fields. With F1@4750 a press at 6000, 6500, 7000, 7500 and 8500
+   is felt (first difference 3 fields after the press, evidence/f1_grid.txt); with F1@4400 a press at 5600, 6000, 6400, 6800, 7000 is not. So the row's input is SPACE, F1, then ONE direction:
+   read_h_blade_r0591.py admits SPACE (40) and F1 (50) make and break before the press and refuses everything else (mouse, other keys, a key after the press, fire, second button, player 2, a diagonal,
+   a second direction or press, [BK]). This elaborates, and does not change, the ratified rows (his Q4: Spooky rule L + Blade Warrior with one direction pressed after >= 110 s, ~600 frames, a felt press).
+   The felt check (felt_blade_r0591.sh): the capture's input script replayed over n + 2 fields by the base exporter and the candidate's; FELT first=K differing=D; the reader requires press <= K <= press + 10
+   and D >= 100 (measured 3 and ~700). The wrapper tests/target/read_row2_blade_r0591.sh runs the Oracle, the felt check and the reader in one command (glue tested on R0558's capture: REFUSED -> INVALID REFUSED).
+   Constants: MIN_PRESS_FIELD 5500, MIN_AFTER 600, FELT_WINDOW 10, MIN_DIFFERING 100.
+
+9. THE INJECTIONS (tests/target/inject_sitting_r0591.sh; evidence/inject_sitting.txt: 47 PASS, 0 FAIL, exit 0, run with the final comparison tools at id f31c71a9)
+   G1-G6 and B0-B4 (row 1, R0586's, with --expect-boost: boost refused, truncated, rule-L failure at -5001 with the boost held, the boundary -5000, ratio, throttled, wrong image by id); L1-L23 (row 2 on edited
+   copies of R0558's committed H capture and hand-made comparison/felt outputs: good, boundary press at 5500 and 600 fields after, no press, press too early, two presses, mouse, other key, fire, diagonal,
+   player 2, key after the press, [BK], too few fields, the three NOT-FELT readings, no felt file, FAIL, REFUSED, DAMAGED, no EXIT, dirty build); X1-X7 run the machines through felt_blade_r0591.sh:
+   the good sitting PASS (felt 3 fields after the press, 1097 lines differ), SPACE and F1 without a press, a press with no keys, F1 at 3000, a press at 5400, fire, F1 at 4400 with a press at 5600:
+   each reads as declared. N1-N4 list what the rows cannot show (the write half, other offsets, the cost as a picture, a joystick on port 2).
+   Failures of the injection tooling itself, found and fixed before delivery: L-case tags (the field of a [BI] record is the insertion index), X7's press beyond the compared span / too short (twice).
+
+10. FILES: docs/gate3/run_sheet_it.txt (Italian), docs/gate3_record.txt (this), docs/gate3/evidence/*, tests/host/* (tests, mutants, twin and guard scripts, Oracle/regression/bench drivers),
+    tests/target/* (build_r0591_images.sh, read_h_blade_r0591.py, felt_blade_r0591.sh, read_row2_blade_r0591.sh, inject_sitting_r0591.sh).
+    Rules broken: none that I know of. One departure to flag: the Blade row admits SPACE and F1 (section 8). Another: the check_cck_structure base is R0586's F image (the brief), while main's script
+    still pins R0585's. Records are .txt.

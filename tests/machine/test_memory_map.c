@@ -148,11 +148,12 @@ static void test_window_decode_one_probe_per_normative_row(void)
     CHECK(am_memory_read16(&mem, 0xDC0000u, &w) == AM_OK && w == 0x0000u,
           "row $DC0000 DEVICE RTC: reads $0000");
 
-    /* $DD0000-$DEFFFF and $DF0000-$DFEFFF UNMAPPED */
+    /* $DD0000-$DEFFFF UNMAPPED; $DF0000-$DFEFFF - UNMAPPED until R0591 - is the custom-register bank's DEVICE placeholder with no chipset attached (R0591 ADR-0016 A3, CC-52,
+     * RATIFIED 2026-12-14: amended where it lives; with a chipset the registers repeat here, releases/R0591_Custom_Mirror/tests/host/test_custom_mirror.c T-M1..T-M10). Both read $0000 here. */
     CHECK(am_memory_read16(&mem, 0xDD0000u, &w) == AM_OK && w == 0x0000u,
           "row $DD0000 UNMAPPED: reads $0000");
     CHECK(am_memory_read16(&mem, 0xDF0000u, &w) == AM_OK && w == 0x0000u,
-          "row $DF0000 UNMAPPED: reads $0000");
+          "row $DF0000 DEVICE placeholder (bench posture; R0591 ADR-0016 A3, was UNMAPPED): reads $0000");
 
     /* $DFF000-$DFFFFF DEVICE (custom chip registers; the Custom
      * Chipset milestone claims it - probe DMACONR's own $DFF002) */

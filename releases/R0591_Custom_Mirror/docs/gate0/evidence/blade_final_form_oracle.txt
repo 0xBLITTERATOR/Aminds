@@ -1,0 +1,1 @@
+blade_warrior final form: fields=21000 oracle_frames=[VERDICT PASS] oracle_audio=[SUMMARY fields 20000 exact 20000 admitted 0 failed_exact 0 failed_spectral 0 samples 22203065 differing 0 admitted 0 rej] F_fixref_vs_fixnew=0 F_base_vs_fix_differ=4999 first_changed_field=16001 wall=380s

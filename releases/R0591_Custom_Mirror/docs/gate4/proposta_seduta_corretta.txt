@@ -1,0 +1,19 @@
+R0591 - proposta di seduta corretta dopo proposta_seduta_check.txt (findings 1-7 accolti). 2026-12-14. Coordinatore, Opus 5.5.
+
+Finding 1 (i tempi sono tempo di macchina, non dall'accensione): i tempi si contano da quando lo SCHERMO SI ACCENDE (la prima immagine dell'Amiga), che e' l'inizio della macchina piu'
+l'aggancio HDMI (qualche secondo al massimo): il suo orologio resta indietro rispetto alla macchina, quindi le soglie minime (campo 5500 = 110 s; 600 campi dopo) restano rispettate.
+Finestre scelte dentro quelle misurate sul PC (campo = 20 ms circa; F1 sentito a 4750-6000 = 95-120 s; con F1 a 4750 direzione sentita a 6000-8500 = 120-170 s):
+  SPAZIO: appena compare la schermata del crack (sul PC a 45 s, campo 2250).
+  F1: tra 1:40 e 1:55 dallo schermo acceso (macchina circa 100-118 s), con il menu "F1 New game" gia' a schermo. Se a 1:55 il menu non c'e': non premere altro, spegni, si ripete.
+  Direzione: tra 2:10 e 2:30 (macchina circa 130-153 s = campi 6500-7650, dentro 6000-8500 misurato), una sola, destra, circa un secondo.
+  Spegni: a 3:00 o dopo (almeno 30 s dopo la direzione; il minimo del lettore e' 12 s).
+Finding 2: il limite superiore e' quello misurato (8500), rispettato dalla finestra 2:10-2:30.
+Finding 4: SPAZIO o F1 ripetuti PRIMA della direzione sono ammessi dal lettore (non invalidano); qualsiasi tasto DOPO la direzione, il mouse, il fuoco, una diagonale, il joystick 2, una seconda direzione invalidano.
+Finding 5: detto: una riga non valida si ripete, non e' un fallimento; la riga 2 non misura la regola L (lo fa la riga 1); l'immagine consegnata kernel8-r0591-shipped non e' nella seduta; picocom gia' avviato prima dell'accensione; la cattura non si tocca.
+Finding 6: SPAZIO e F1 messi a lui come domanda (si' / no), non dati per fatti.
+Finding 7: linguaggio semplice; "menu chiuso" = non aprire il menu F12.
+
+Il testo che gli va (tabella in testa):
+| kernel | nome log | esito da verificare |
+| kernel8-r0591-f-spooky | r0591_f_spooky.log | Spooky Town fino alla fine in tempo reale: nessuna finestra di 5 s in ritardo oltre 5 ms, a 1,8 GHz |
+| kernel8-r0591-h-blade | r0591_h_blade.log | Blade Warrior: la scheda fa esattamente come il PC, con una direzione del joystick che il gioco sente |

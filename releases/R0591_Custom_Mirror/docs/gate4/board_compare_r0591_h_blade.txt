@@ -1,0 +1,3 @@
+BF: 9385 lines equal, 1 not compared
+PASS over 9386 fields (script 8 events, host 9388 fields)
+EXIT 0

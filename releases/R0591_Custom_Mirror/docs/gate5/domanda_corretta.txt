@@ -1,0 +1,13 @@
+R0591 Gate 5 - the freeze question corrected after domanda_check.txt (all its corrections applied). 2026-12-14. Coordinator, Opus 5.5.
+
+Text put to him: the sitting summary already sent (Spooky 277/277, worst t=325 +3.018 us vs R0586 +2.984; Blade Warrior PASS over 9.386 fields with SPAZIO, F1, then right, felt 3 fields after), and:
+
+Q "R0591: congelo lo specchio dei registri custom e lo unisco in main?"
+  a: congela e unisci (Recommended)
+     Diventa permanente nel Riferimento (tredicesima correzione, tag frozen-reference-r0591, come da tua ratifica): tutto il blocco $DF0000-$DFEFFF risponde come i registri custom.
+     E' una convenzione presa dai due emulatori, senza prova sull'hardware vero; provata da un titolo a un indirizzo ($DF000C). La base del controllo di struttura passa all'immagine F
+     di R0591. L'immagine consegnata diventa kernel8-r0591-shipped (Workbench 1.3, col boost; stessa struttura dell'immagine provata, non provata essa stessa); il primo rollback
+     kernel8-r0586-shipped. Non provati sulla scheda: i 45 titoli (sul PC tutti uguali al Riferimento corretto; 44 identici a prima, Blade Warrior cambia). Il tempo reale e' provato
+     solo a 1,8 GHz. Restano aperte tre righe del registro: R-CUST-MIRROR-HW, R-CUST-MIRROR-RANGE, R-CUST-MIRROR-POTGO.
+  b: prima un'altra riga sulla scheda
+     Scelta legittima: una seduta in piu' (per esempio Workbench 1.3) prima di congelare; R0590 aspetta.

@@ -1,0 +1,4 @@
+R0591 Gate 5 - his answer, verbatim (AskUserQuestion, 2026-12-14), to the question in docs/gate5/domanda_corretta.txt as put:
+"R0591: congelo lo specchio dei registri custom e lo unisco in main? Le due righe sulla scheda sono passate. Diventa permanente nel Riferimento come tredicesima correzione, come da tua ratifica: tutto il blocco $DF0000-$DFEFFF risponde come i registri custom. È una convenzione presa dai due emulatori, senza prova sull'hardware vero, provata da un solo titolo. L'immagine consegnata diventa kernel8-r0591-shipped; il primo rollback è kernel8-r0586-shipped. Il tempo reale è provato solo a 1,8 GHz."
+options: "a: congela e unisci (Recommended)" / "b: prima un'altra riga sulla scheda"
+HIS ANSWER: "a: congela e unisci (Recommended)"

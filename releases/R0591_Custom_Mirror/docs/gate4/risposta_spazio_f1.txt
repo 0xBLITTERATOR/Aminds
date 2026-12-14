@@ -1,0 +1,4 @@
+R0591 Gate 4 - his answer, verbatim (AskUserQuestion, 2026-12-14), to the question as put:
+"R0591, Blade Warrior: sul PC il gioco non legge il joystick dalla prima schermata. Prima della direzione (l'unico tasto che avevi ratificato) servono SPAZIO alla schermata del crack e F1 al menu "F1 New game". Il lettore ammette solo quei due tasti e solo prima della direzione. Va bene fare così la seduta?"
+options: "a: sì, SPAZIO e F1 (Recommended)" (Ti mando subito la tabella degli avvii con i tempi.) / "b: no" (Niente seduta per ora; cerco un altro modo di far leggere il joystick al gioco.)
+HIS ANSWER: "a: sì, SPAZIO e F1 (Recommended)"

@@ -1,0 +1,13 @@
+  [PASS] workbench_13: 6000 F lines, the S lines and END equal golden/workbench_13/manifest.txt
+  [PASS] capricorn_one: 12000 F lines, the S lines and END equal golden/capricorn_one/manifest.txt
+  [PASS] state_of_the_art: 12800 F lines, the S lines and END equal golden/state_of_the_art/manifest.txt
+  [PASS] refexport_new workbench_13: F, S and END lines equal golden/workbench_13/manifest.txt
+  [PASS] refexport_new capricorn_one: F, S and END lines equal golden/capricorn_one/manifest.txt
+  [PASS] refexport_new state_of_the_art: F, S and END lines equal golden/state_of_the_art/manifest.txt
+  [PASS] refexport_cores workbench_13: F, S and END lines equal golden/workbench_13/manifest.txt
+  [PASS] refexport_cores capricorn_one: F, S and END lines equal golden/capricorn_one/manifest.txt
+  [PASS] refexport_cores state_of_the_art: F, S and END lines equal golden/state_of_the_art/manifest.txt
+  [PASS] base machine workbench_13: the unmodified machine's F lines equal the corrected machine's
+  [PASS] base machine capricorn_one: the unmodified machine's F lines equal the corrected machine's
+  [PASS] base machine state_of_the_art: the unmodified machine's F lines equal the corrected machine's
+R0591 GOLDENS UNCHANGED: PASS

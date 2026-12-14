@@ -3,7 +3,7 @@
 # correction, reference/corrections/R0580_right_edge.patch (ADR-0037 A3, ADR-0038 A1, ADR-0054 A2, RATIFIED by Francesco 2026-12-04,
 # "a: ratifico (Recommended)"). R0565's harness (releases/R0565_Games_Corrections/tests/host/check_reference_correction_r0565.sh) extended
 # to the ninth patch, in this release's own file. It asserts:
-#   - tests/check_reference_frozen.sh passes on the tree (nine patches, "plus 12 correction(s)") and FAILS on each tampered copy: a byte in
+#   - tests/check_reference_frozen.sh passes on the tree (nine patches, "plus 13 correction(s); R0591: was 12") and FAILS on each tampered copy: a byte in
 #     reference/src, the ninth patch deleted, edited (a trailing line; the picture end 15 changed to 16), an extra file, the README row's
 #     hash changed, the row removed, a stale row added, a tenth patch without a row, the patch + manifest + tree changed together
 #     consistently with the README untouched;
@@ -34,8 +34,8 @@ for p in $PREV $P9; do [ -f "$p" ] || { echo "check_reference_correction_r0580: 
 S=$(mktemp -d "${TMPDIR:-/tmp}/r0580_refguard.XXXXXX")
 trap 'rm -rf "$S"' EXIT
 
-if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, twelve patches (R0586: was eleven; R0585: was ten; R0584: was nine; $(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
-grep -q "plus 12 correction" "$S/pristine.log" && ok "the guard counted twelve corrections (R0586: was eleven; R0585: was ten; R0584: was nine)" || bad "the guard did not report twelve corrections"
+if bash tests/check_reference_frozen.sh >"$S/pristine.log" 2>&1; then ok "the guard passes on the tree as it is, thirteen patches (R0591: was twelve; R0586: was eleven; R0585: was ten; R0584: was nine; $(tail -1 "$S/pristine.log" | cut -c1-120))"; else bad "the guard FAILS on the tree as it is: $(tail -3 "$S/pristine.log")"; fi
+grep -q "plus 13 correction" "$S/pristine.log" && ok "the guard counted thirteen corrections (R0591: was twelve; R0586: was eleven; R0585: was ten; R0584: was nine)" || bad "the guard did not report thirteen corrections"
 
 fresh() { rm -rf "$S/w"; mkdir -p "$S/w/tests"; cp tests/check_reference_frozen.sh "$S/w/tests/"; cp -r reference "$S/w/reference"; }
 guard() { ( cd "$S/w" && GIT_DIR="$ROOT/.git" bash tests/check_reference_frozen.sh ) >"$S/w.log" 2>&1; }
@@ -118,10 +118,10 @@ else
 fi
 base_eight "$S/strict2" && ( cd "$S/strict2" && env -u GIT_DIR git apply --check "$ROOT/$P9" ) >/dev/null 2>&1 \
     && ok "...and is accepted against the unaltered base plus the eight (the control)" || bad "the ninth patch is refused by the unaltered base plus the eight"
-( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P9" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0584_games_campaign_corrections.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0585_copper_skip_halt.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0586_cpu_prefetch_queue.patch" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
+( cd "$S/strict2" && env -u GIT_DIR git apply "$ROOT/$P9" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0584_games_campaign_corrections.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0585_copper_skip_halt.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0586_cpu_prefetch_queue.patch" && env -u GIT_DIR git apply "$ROOT/reference/corrections/R0591_custom_mirror.patch" && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
     && ok "base + the nine patches, R0584's tenth and R0585's eleventh gives reference/src and reference/include exactly (R0584: was base + nine)" || bad "base + the nine patches, R0584's tenth and R0585's eleventh differ from the Reference"
 rm -rf "$S/gnu"; mkdir -p "$S/gnu"; git archive "$NAMED" src/machine include/aminds | tar -x -C "$S/gnu"
-( cd "$S/gnu" && for p in $PREV $P9 reference/corrections/R0584_games_campaign_corrections.patch reference/corrections/R0585_copper_skip_halt.patch reference/corrections/R0586_cpu_prefetch_queue.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
+( cd "$S/gnu" && for p in $PREV $P9 reference/corrections/R0584_games_campaign_corrections.patch reference/corrections/R0585_copper_skip_halt.patch reference/corrections/R0586_cpu_prefetch_queue.patch reference/corrections/R0591_custom_mirror.patch; do patch -s -p1 --fuzz=0 < "$ROOT/$p" || exit 1; done; [ -z "$(find . -name '*.orig' -o -name '*.rej')" ] \
   && diff -r src "$ROOT/reference/src" && diff -r include "$ROOT/reference/include" ) >/dev/null 2>&1 \
     && ok "GNU patch -p1 --fuzz=0 applies the nine in order, leaves no .orig or .rej, and gives the Reference exactly" || bad "GNU patch --fuzz=0 does not reproduce the Reference cleanly"
 

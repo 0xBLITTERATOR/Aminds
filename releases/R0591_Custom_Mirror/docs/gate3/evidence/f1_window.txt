@@ -1,0 +1,10 @@
+=== F1 window 11:56:11
+f1w_4400 fields=7300 F_base_vs_cand_differ=0 first_changed_field=-
+f1w_5000 fields=7300 F_base_vs_cand_differ=299 first_changed_field=7001
+f1w_5500 fields=7300 F_base_vs_cand_differ=299 first_changed_field=7001
+f1w_6000 fields=7300 F_base_vs_cand_differ=297 first_changed_field=7003
+=== bench host 13:44:43
+bench host rc 0
+=== bench lto 13:53:05
+bench lto rc 0
+=== end 14:00:27

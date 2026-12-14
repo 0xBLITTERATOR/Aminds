@@ -1,0 +1,16 @@
+R0591 Gate 4 - the reading of his sitting (2026-12-14). Coordinator, Opus 5.5. Read after his "ok avvii completati".
+Captures (root-owned, NUL-stripped copies read): logs/r0591_f_spooky.log sha256 43f383011648754007e489fa5085edc713d67ee424f2f3e51f89708a10080dbe; logs/r0591_h_blade.log sha256 3068402843352aa107886831af2745f0d87881b6ca9ebcefb66f39009af294de.
+
+Row 1 - kernel8-r0591-f-spooky (bdb2c494...; banner id r0591-f), config.txt of its folder (arm_boost=1):
+  rule_l_reader.py --expect-boost: 277 windows (t = 5..1385: he left the board on about 23 minutes, the demo and beyond); 0 fail rule L (0 lead, 0 ratio, 0 throttled); 0 late fields;
+  "RULE L (restated) HOLDS"; boost active, median pmu cyc 9,005,072,359 (min 8,964,549,108, max 9,009,174,999); "EXPECT-BOOST HOLDS"; rc 0. Full output: rule_l_r0591_f_spooky.txt.
+  Thinnest windows: t=325 +3,018 us, t=350 +3,075, t=120 +3,427, t=10 +3,559 (R0586's sitting: t=325 +2,984, t=350 +3,089, t=120 +3,466, t=10 +3,574): the same shape, within ~40 us.
+  PASS. The mandatory row (check_cck_structure SC2 DIFFERS at am_memory_read16/write16) holds.
+
+Row 2 - kernel8-r0591-h-blade (8357e272...; banner id f31c71a92c88), Blade Warrior, one pad + keyboard:
+  input as captured: pad status 3, key status 1 (attach, not input); SPACE make 2676 / break 2680; F1 make 5303 / break 5311; joystick right (sw 8) at 6847, released 6944. Nothing else.
+  read_row2_blade_r0591.sh (under the timing lock): board Oracle "PASS over 9386 fields (script 8 events, host 9388 fields)", EXIT 0; felt check "FELT first=6850 differing=2536 n=9386";
+  reader: "PASS: PASS over 9386 fields; press at 6847, 2539 fields after it; felt: first differing F line 6850 (3 after the press), 2536 F lines differ"; rc 0.
+  Files: board_compare_r0591_h_blade.txt, felt_r0591_h_blade.txt. PASS: on the board the game reads the joystick through the $DF mirror and the board matches the PC field for field.
+
+Verdict: both rows PASS. Next: the freeze question (Gate 5), checked first.

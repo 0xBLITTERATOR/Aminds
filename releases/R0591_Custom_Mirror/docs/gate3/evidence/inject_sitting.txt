@@ -1,0 +1,54 @@
+  [PASS] rule_l_reader.py --selftest: PASS (-5000 passes, -5001 fails, ratio 99, throttled, 'none')
+  [PASS] G1 the good capture: capture r0582_s1_f2.log: 222 windows (t = 5..1110) -> HOLDS
+222 windows; edited window #111
+  [PASS] G2 lead -5001 in one window: DOES NOT HOLD, 'FAIL: lead_min_us -5001 < -5000'
+  [PASS] G2 lead exactly -5000: HOLDS (the boundary)
+  [PASS] G3 ratio 99: DOES NOT HOLD, 'FAIL: ratio 99'
+  [PASS] G3 throttled 0x00000008: DOES NOT HOLD, named
+  [PASS] G4 truncated capture: the reader HOLDS on what it read but prints windows/t range '111 5 555' (the good capture: '222 5 1110'): distinguishable by the count and the last t, which the Gate 4 threshold (the demo's length) refuses
+  [PASS] G5 another image's H capture: board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's f31c71a92c88dff5e9fabe7bd2189c4889332c29
+  [PASS] G6 the wrong diskette (shadowed by G5, see the header): board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's f31c71a92c88dff5e9fabe7bd2189c4889332c29
+  [PASS] B0 R0587's two fixtures present at their pinned sha256 (boosted a433c45a..., 1.5 GHz 8ffe3846...)
+  [PASS] B1 (a) a boosted capture, --expect-boost: RULE L HOLDS, boost active: median pmu cyc 9002728599 >= 8250000000 (min 8..., EXPECT-BOOST HOLDS (rc 0)
+  [PASS] B2 (b) a 1.5 GHz capture, --expect-boost: RULE L HOLDS but BOOST REFUSED: median pmu cyc 7502326989 < 8250000000 (1.5...; EXPECT-BOOST DOES NOT HOLD (rc 1): the boost, not rule L
+B: 77 windows in the boosted fixture; edited window #38
+  [PASS] B3 (c) a boosted capture with one window at lead -5001, --expect-boost: RULE L DOES NOT HOLD ('FAIL: lead_min_us -5001 < -5000'), EXPECT-BOOST HOLDS (rc 1): rule L, not the boost
+  [PASS] B4 the boosted capture cut mid-line, --expect-boost: BOOST TRUNCATED: status lines cut or incomplete at t=195... (rc 1), and its window count is short (G4)
+  [PASS] read_h_blade_r0591.py --selftest: PASS
+  [PASS] L1 SPACE, F1, one direction at 5600, PASS over 6700, felt at +3: PASS (rc 0)
+  [PASS] L1b the press at exactly field 5500 (110 s), PASS over 6200, felt at +3: PASS (the boundary)
+  [PASS] L2 no direction pressed: INVALID NO-PRESS (rc 3)
+  [PASS] L3 the press at field 5400 (108 s): INVALID PRESS-EARLY (rc 3)
+  [PASS] L4 a second press: INVALID INPUT (rc 3)
+  [PASS] L5 a mouse click: INVALID INPUT (rc 3)
+  [PASS] L6 another key (A): INVALID INPUT (rc 3)
+  [PASS] L7 the fire button alone: INVALID INPUT (rc 3)
+  [PASS] L8 a diagonal: INVALID INPUT (rc 3)
+  [PASS] L9 player 2's joystick: INVALID INPUT (rc 3)
+  [PASS] L10 a key after the press: INVALID INPUT (rc 3)
+  [PASS] L11 a [BK] line: INVALID INPUT (rc 3)
+  [PASS] L12 PASS over 6199 fields, press at 5600 (599 after): INVALID SHORT (rc 3)
+  [PASS] L12b PASS over 6200 fields (600 after the press): PASS (the boundary)
+  [PASS] L13 the press NOT felt (no F line differs): INVALID NOT-FELT (rc 3), the row repeated
+  [PASS] L14 the first difference BEFORE the press: INVALID NOT-FELT (rc 3)
+  [PASS] L15 the first difference 21 fields after the press: INVALID NOT-FELT (rc 3)
+  [PASS] L16 only 40 F lines differ: INVALID NOT-FELT (rc 3)
+  [PASS] L17 a felt file without its FELT line: INVALID NO-FELT (rc 3)
+  [PASS] L18 no felt file at all: INVALID NO-FELT (rc 3)
+  [PASS] L19 the comparison says FAIL at field 6001: FAIL ORACLE-FAIL (rc 1)
+  [PASS] L20 REFUSED (wrong image or diskette): INVALID REFUSED (rc 3)
+  [PASS] L21 DAMAGED: INVALID DAMAGED (rc 3), the row is repeated once
+  [PASS] L22 a comparison output without its EXIT line: INVALID NO-EXIT (rc 3)
+  [PASS] L23 a dirty build: INVALID NOT-ADMISSIBLE (rc 3)
+  [PASS] X1 the good sitting run on the machines (SPACE@2250, F1@4750, right@5600, released@5700, 6700 fields): reader PASS: PASS over 6700 fields; press at 5600, 1100 fields after it; felt: first differing F line 5603 (3 after the press), 1097 F lines differ
+  [PASS] X2 SPACE and F1 but NO press: INVALID NO-PRESS
+  [PASS] X3 the press with NO keys (the game never leaves its menu; measured: base and corrected F lines identical): INVALID NOT-FELT: the press at field 5600 was NOT felt: no F line differs between the machine without the rule and the m
+  [PASS] X4 F1 pressed too early (3000, the menu ignores it): the press is not felt: INVALID NOT-FELT: the press at field 5600 was NOT felt: no F line differs between the machine without the rule and the m
+  [PASS] X5 the press at 5400 (before 110 s), felt on the machines: INVALID PRESS-EARLY
+  [PASS] X6 fire instead of a direction: INVALID INPUT
+  [PASS] X7 F1 at 4400 (too early: measured on the PC, with the press at 5600, 6000, 6400, 6800 or 7000 the base and corrected F lines are identical) and the press at 5600: NOT felt: INVALID NOT-FELT: the press at field 5600 was NOT felt: no F line differs between the machine without the rule
+  [NOTE] N1 the write half of the mirror (a store to $DF.. reaching a register): host-only (T-M2, T-M7); Blade Warrior's sitting does not exercise it (his Q4)
+  [NOTE] N2 a mirror in another part of the bank than the game reads (JOY1DAT through $DF..): the board row proves the game's own reads only; the other offsets are host-tested (T-M1..T-M10)
+  [NOTE] N3 the Spooky timing cost of the wider gate: sitting-detectable only as a rule-L failure on row 1, never as a picture
+  [NOTE] N4 a joystick on port 2 (player 2) or a mouse in port 1: refused by the reader (L9, L5); the game reads player 1's port
+inject_sitting_r0591: PASS

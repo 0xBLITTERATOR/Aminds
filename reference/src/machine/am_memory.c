@@ -142,7 +142,7 @@ static const region_row_t k_window_table[] = {
     /* $C80000-$D7FFFF: the rest of the slow window is NOT populated in
      * the ratified configuration -> UNMAPPED fall-through (R0358). */
     { 0xDC0000u, 0xDCFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: real time clock (absent; placeholder) */
-    { 0xDFF000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* F-M1: custom chip registers (Custom Chipset milestone claims it); ARBITRATED by inference H-M7, NOT by F-M4 - node0005 addresses only chip/slow/ROM/fast (ADR-0016 C8) */
+    { 0xDF0000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* [R0591 (ADR-0016 A3, CC-52): the row now starts at $DF0000 - the registers REPEAT across the $DF bank by A8-A1, see custom_reg_for_cycle; was $DFF000] F-M1: custom chip registers (Custom Chipset milestone claims it); ARBITRATED by inference H-M7, NOT by F-M4 - node0005 addresses only chip/slow/ROM/fast (ADR-0016 C8) */
     { 0xE80000u, 0xE8FFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: auto-config space */
     { 0xE90000u, 0xEFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: secondary auto-config space */
     { 0xFC0000u, 0xFFFFFFu, AM_MEMORY_REGION_ROM, AM_BUS_ACCESS_UNCONDITIONED },     /* F-M1: 256K System ROM; class H-4's convention, settled by ADR-0016 */
@@ -427,7 +427,7 @@ static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
     if (memory->chipset == NULL) {
         return 0;
     }
-    if ((masked & 0x00FFFE00u) != 0x00DFF000u) {
+    if ((masked & 0x00FF0000u) != 0x00DF0000u) {   /* R0591 (ADR-0016 A3, CC-52): A23-A16 = $DF, the 64 KB bank; was (masked & $FFFE00) != $DFF000 */
         return 0;
     }
     /* The lookup's only failure mode is a NULL out pointer, and both

@@ -1,0 +1,6 @@
+wb13 (Wb13_1.adf, 2000 fields, 5 rounds, LTO board flags): base med 5256,0  candidate med 5240,0  ratio-of-medians -0,30 %  pair-ratio-median -0,44 %
+  digests EQUAL [steps 106225936 samples 2219971 state b64a95efc256d35e stream 14650fb0739d0383]
+spooky (spooky_town_fixed.adf, 6000 fields, 5 rounds, LTO board flags): base med 20826,0  candidate med 20787,0  ratio-of-medians -0,19 %  pair-ratio-median -0,48 %
+  digests EQUAL [steps 191122746 samples 6660659 state a23f2269365a76fe stream 14650fb0739d0383]
+sota (State of the Art (Spaceballs).adf, 2500 fields, 5 rounds, LTO board flags): base med 7485,0  candidate med 7473,0  ratio-of-medians -0,16 %  pair-ratio-median -0,19 %
+  digests EQUAL [steps 24052153 samples 2775209 state bfb03e72f37ae024 stream 14650fb0739d0383]

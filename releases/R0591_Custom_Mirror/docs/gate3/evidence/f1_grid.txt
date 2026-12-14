@@ -1,0 +1,11 @@
+=== grid 13:45:05
+grid_6000 fields=6300 F_base_vs_cand_differ=297 first_changed_field=6003
+grid_6500 fields=6800 F_base_vs_cand_differ=299 first_changed_field=6501
+grid_7000 fields=7300 F_base_vs_cand_differ=299 first_changed_field=7001
+grid_7500 fields=7800 F_base_vs_cand_differ=299 first_changed_field=7501
+grid_8500 fields=8800 F_base_vs_cand_differ=299 first_changed_field=8501
+=== end
+=== grid2 14:18:44
+grid2_5600 fields=5900 F_base_vs_cand_differ=0 first_changed_field=-
+grid2_6000 fields=6300 F_base_vs_cand_differ=0 first_changed_field=-
+grid2_6400 fields=6700 F_base_vs_cand_differ=0 first_changed_field=-

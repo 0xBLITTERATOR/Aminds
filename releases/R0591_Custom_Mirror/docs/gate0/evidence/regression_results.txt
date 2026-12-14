@@ -1,0 +1,46 @@
+R0591 Gate 0 - counting scan, one line per title (tools/one.sh.txt): fields, rc, the decode's hit counts in $DF0000-$DFEFFF / $DFF200-$DFFFFF (MIRSTATS; ABSENT = zero hits), golden comparison for the three acceptance titles, wall
+(the machine under test = main e884ae3e + the research's trial form + a counter; scratch, never in a tree; Blade Warrior is in evidence/blade_mirstats.txt)
+workbench_13 fields=6000 rc=0  golden_vs_mirror_F_differ=0 first_hit=[] wall=31s
+capricorn_one fields=12000 rc=0  golden_vs_mirror_F_differ=0 first_hit=[] wall=61s
+r565_shinobi fields=7000 rc=0  first_hit=[] wall=36s
+state_of_the_art fields=12800 rc=0  golden_vs_mirror_F_differ=0 first_hit=[] wall=76s
+r565_double_dragon fields=6000 rc=0  first_hit=[] wall=27s
+r565_pang fields=9000 rc=0  first_hit=[] wall=42s
+r565_lionheart fields=1300 rc=0  first_hit=[] wall=5s
+r565_toki fields=9000 rc=0  first_hit=[] wall=42s
+r565_xenon fields=4500 rc=0  first_hit=[] wall=21s
+r565_arkanoid fields=7750 rc=0  first_hit=[] wall=37s
+r565_turrican fields=6000 rc=0  first_hit=[] wall=29s
+c_after_burner_ii fields=6000 rc=0  first_hit=[] wall=30s
+r565_last_ninja_3 fields=16000 rc=0  first_hit=[] wall=74s
+c_altered_beast fields=6000 rc=0  first_hit=[] wall=28s
+c_bubble_bobble fields=4000 rc=0  first_hit=[] wall=19s
+c_bomb_jack fields=4500 rc=0  first_hit=[] wall=21s
+c_giana_sisters fields=9500 rc=0  first_hit=[] wall=43s
+c_blood_money fields=12000 rc=0  first_hit=[] wall=58s
+c_dan_dare_3 fields=10000 rc=0  first_hit=[] wall=48s
+c_die_hard_2 fields=16500 rc=0  first_hit=[] wall=84s
+c_batman_caped_crusader fields=11000 rc=0  first_hit=[] wall=54s
+c_live_and_let_die fields=11000 rc=0  first_hit=[] wall=52s
+c_samurai fields=10950 rc=0  first_hit=[] wall=52s
+c_crazy_cars_2 fields=5000 rc=0  first_hit=[] wall=23s
+c_first_samurai fields=16930 rc=0  first_hit=[] wall=87s
+c_desert_strike fields=14000 rc=0  first_hit=[] wall=68s
+c_overlander fields=21500 rc=0  first_hit=[] wall=112s
+c_speedball_2 fields=9950 rc=0  first_hit=[] wall=45s
+c_strider fields=9950 rc=0  first_hit=[] wall=47s
+c_super_hang_on fields=15000 rc=0  first_hit=[] wall=71s
+c_r_type_2 fields=9950 rc=0  first_hit=[] wall=49s
+c_turbo_outrun fields=7600 rc=0  first_hit=[] wall=34s
+c_wings_of_fury fields=15700 rc=0  first_hit=[] wall=79s
+c_impossible_mission_2 fields=18000 rc=0  first_hit=[] wall=87s
+c_rainbow_islands fields=13500 rc=0  first_hit=[] wall=63s
+n_paperboy fields=12000 rc=0  first_hit=[] wall=62s
+n_f1_domark fields=13500 rc=0  first_hit=[] wall=65s
+n_golden_axe fields=8000 rc=0  first_hit=[] wall=44s
+n_dogs_of_war fields=16000 rc=0  first_hit=[] wall=75s
+n_panza_kick_boxing fields=14000 rc=0  first_hit=[] wall=69s
+n_robocop_3 fields=15000 rc=0  first_hit=[] wall=69s
+n_crazy_cars_3 fields=20700 rc=0  first_hit=[] wall=106s
+e_eon_a fields=5700 rc=0  first_hit=[] wall=29s
+spooky_town fields=18500 rc=0  first_hit=[] wall=105s
