@@ -1,0 +1,5 @@
+cut tail (power-off), not compared: 5 bytes, first characters '[BI] '
+DAMAGED at field 14126: index 14130 where 14126 was due - fields 0..14125 compared
+DAMAGED at [BF] 14126: the line carries ordinal 14130 (a lost or repeated line) - [BF] 0..14125 valid, 14126 compared equal
+PASS over 14126 fields (script 35805 events, host 14128 fields)
+EXIT 3

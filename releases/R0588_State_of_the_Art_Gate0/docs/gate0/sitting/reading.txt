@@ -1,0 +1,27 @@
+R0588 Gate 0: THE SITTING'S READING (2026-12-14, the coordinating session, Opus 5.5), after his "ok avvii completati".
+Before the sitting he asked "come deve stare il file dei dischi?": the answer given was /aminds/drives.txt ABSENT for both rows (as in R0586's second sitting and
+R0587's boost sitting, whose captures read "[XD] drives.txt: absent - profile a500_pal"). Both captures read the same line: the condition held.
+Captures read after he said they were done; NULs removed into the scratchpad; logs/ untouched.
+
+ROW 1 - kernel8-r0588-f-sota (logs/r0588_f_sota.log, sha256 ad79a86e8d6586f549267f9d0887dc895fb76ef05e5905b5a026ee9e1b4913fe; banner "IMAGE: r0588-f"):
+  read_f_sota_r0588.py rc 0: "F READING: VALID, ratio >= 100 from t=30 and throttled 0". 55 windows (t = 5..275, last frame 13,728); from t=30 12,480 fields in 50 windows.
+  ratio: 0 windows below 100 from t=30 and 0 in the first 30 s. throttled 0 in every window; pmu cyc min/median/max 8,977,287,960 / 9,005,319,195 / 9,015,985,215 (1.8 GHz).
+  LATE (the machine's own lateness, aw): 0 late fields of 12,480; worst lead_min_us +4,686 (t=160); no window below -5,000.
+  DROPPED / REPEATED (the flip block, increase from t=30): cdrop 356 (28.53 per 1000 fields), fdrop 388 (31.09), frep 765 (61.30); fskip 0, fmis 0, fcl 66, flip late 0.
+    Fields never shown: cdrop + fdrop = 744 of 12,480 = 59.6 per 1000 (about 6 %); shown twice: 765 = 61.3 per 1000 (about 6 %). On Spooky Town at 1.8 GHz
+    (R0587's fixture, gate0_research) the same counters gave about 2 % and 2 %. Their cause is not established (gate0_research: a presentation effect, hypothesis).
+  B1 (rule L's shape): HOLDS. B2 (strict, nothing late, dropped or repeated): DOES NOT HOLD (cdrop 356, fdrop 388, frep 765). B3: his numbers, not set.
+
+ROW 2 - kernel8-r0588-h-sota (logs/r0588_h_sota.log, sha256 69634e9cdff7c0638ffe046f210996a789aa914e3321cfe6dc70e38c539adb79; banner "IMAGE: r0588-h"):
+  tools/board_compare_exit.sh (under the timing lock; ROM and ADF read in place; exporters at the images' id): "PASS over 14126 fields (script 35805 events, host 14128
+  fields)"; then "DAMAGED at field 14126: index 14130 where 14126 was due - fields 0..14125 compared" (four lines lost on the serial path); EXIT 3 (PASS then DAMAGED, the
+  R0563 shape). 14,126 fields cover the whole demo (12,770 fields) and about 1,356 fields after its end.
+  read_h_sota_r0588.py: "INVALID INPUT: 1 input record(s), the first: [BI] 609136dcad". That record is a GARBLED line inside the damaged stretch (between [BH] 14125 and
+  [BI] 14130, where the lines of fields 14126-14129 are missing), not an input: it has no "field:offset" and no device word. The capture's other [BI] lines are
+  "mouse btn 0" (35,769: the connected mouse's button state, no press), "pad status 1", "key status": all admitted by the reader. A TEST-AUTHORING DEFECT of the reader:
+  its injections covered damage before the verdict and damage after it, but not a garbled [BI] line inside the damaged tail after the compared range. Recorded, not fixed
+  here (as R0586's KQ1 "key status" defect at its first reading); to be fixed with a test in the next release that reuses the reader.
+  Reading of the row, stated for his decision: the comparison PASSes over the whole demo (the first board Oracle on State of the Art since R0563's 6,121 fields, on
+  today's machine), the reader's INVALID is the defect above.
+
+Not covered by the sitting: Capricorn One and Workbench 1.3 on the board (his Q1 "a"); his eye on the picture (asked).
