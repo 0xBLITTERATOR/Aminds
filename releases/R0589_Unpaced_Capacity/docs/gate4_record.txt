@@ -1,0 +1,77 @@
+VERDICT: PASS WITH NOTES
+R0589 Gate 4 record - independent acceptance of Gate 3 (ADR-0095 revision 2). Model in force: Sonnet 5.5 (claude-sonnet-5-5), Gate Model Policy (Gates 0/1/4/5 Sonnet).
+Worktree /home/francesco/aminds-build/r0589-gate0-wt, branch r0589-gate0, head under test b479aee6, base 2c89f06c. 2026-12-14. No src/ or test file was edited. Nothing built, no full verify,
+nothing sat, nothing written to the delivery directory. Bare-Metal Target Validation is Francesco's alone; R0589 has none (R0590's sitting is its first board use).
+
+1. SCOPE TOUCHED (git diff 2c89f06c..b479aee6 --stat): 45 files. Nothing under src/machine, include/ or reference/ (grep of the stat: empty). src/hal/rpi4: CMakeLists.txt and
+   main.c only. main.c's diff is one hunk in gov_field_at: under #ifdef AM_CORES_UNPACED the exit test is replaced by (void)now; break; with #else keeping the base's test verbatim
+   (read in full). Matches AU-3.
+
+2. R0589's OWN HOST CHECKS RE-RUN (invocations from CMakeLists.txt:3932-3938 and verify :5917-5927; python3 -I -B / bash; TMPDIR=/home/francesco/aminds-build/tmp, nice -n 19), all rc 0:
+   check_r0589_structure.py                  every rule holds (U1-U10, 13 checks)
+   check_r0589_structure.py --selftest       21 of 21 mutants killed
+   check_elf_r0589.py --selftest             PASS (12 checks)
+   read_k_unpaced_r0589.py --selftest        PASS
+   inject_k_r0589.py                         36 of 36 cases read as declared
+   mutate_k_reader_r0589.py                  17 of 17 mutants killed
+   check_not_shipped_r0589.sh --selftest     PASS (S1-S4, two mutants killed)
+   NOT re-run: check_elf_r0589.py on a real ON/OFF ELF pair (Gate 3 left no ELF in its scratch: the identity script cleans its trees); its real-ELF result is taken from
+   docs/gate3/runs/identity_record.txt and u_images_record*.txt (OFF 2 compare windows, ON none, ks_field still drains and reads cntpct). The build_identity/build_u_images scripts
+   (they build) were not run. The full verify (rc 0, 39,670 PASS) was not re-run, as instructed.
+
+3. THE DELIVERY GUARD on the shipped image (read only):
+   check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0586-shipped.img (sha256 b1b5ad56c2486c70...)   exit 0
+   (path /home/francesco/aminds-target-images/kernel8-r0586-shipped/kernel8-r0586-shipped.img; sha256 prefix equals the state file's b1b5ad56...)
+
+4. PER-AT STATUS (the test read against the AT's text, not only its pass line)
+   AT-1  PASS. structure U1/U2/U7: option OFF, not a default term, no set() ON; U2 configures 32 mismatches and 5 refused names to the FATAL text in a scratch directory; U3d src/machine,
+         include, reference unchanged; selftest has mutants for closed world, name rule, banner set. Note: U3c/U3d are base-relative (2c89f06c) and go vacuous once on main (Gate 3
+         item c, stated; U3e stays). Accepted.
+   AT-2  PASS. OFF view of main.c equals base (U4); ELF rule located by drain-call + cntpct/cmp/b.cond window, survives LTO inlining, selftest kills the compare-kept mutant, the
+         no-read mutant, a vacuous-OFF case (OFF with no window FAILS, never passes), M1/M2 rule mutants. Not vacuous. Residual: the window pattern is cmp+b.cond within 3 instructions of
+         the mrs; a compiler emitting sub+tbz would not be seen, but the same rule must find the window in the real OFF ELF (it did: 2 windows) so the pattern is anchored to the actual codegen.
+   AT-2b PASS (report-only, as specified). See item 6a.
+   AT-3  PASS (by record, not re-run: it builds). 70 PASS 0 FAIL, 19 images cmp-identical B vs R, shipped b1b5ad56 reproduced and cmp-identical to the shipped file, banner token check.
+         Gate 3 recorded that it was run at 0312515c; 5267b6fe and b479aee6 differ from it only in a test script and docs (stated by Gate 3, consistent with the stat: nothing in src/).
+   AT-4  PASS. Guard verified on the shipped image (exit 0), selftest S1 refuse, S2 pass, S3/S4 exit 2, mutants (always 0, wrong token) killed. strings -a + grep -F is a sound test of a
+         compiled-in literal. Standing home is in docs/gate3/state_file_guard_line.txt for the coordinator to write to main (not yet in the state file: see item 7).
+   AT-5  PASS. Reader selftest 33 checks, injector 36 of 36 on the real committed capture, 17 of 17 reader mutants killed; the hand answer (wall 209.2716 s, 1.2902, median 130, min 125)
+         is independent of the code path. Includes WEDGE, FATAL wait=fq, RE-ANCHOR, inverse CLOCK, banner token missing, THROTTLED both forms, INPUT, the absolute 8.25e9 contrast case.
+   AT-6  PASS by record (CD1/CD7 and the frozen view run inside verify, rc 0). Not re-run (they are not among the 7 registered tests).
+   AT-7  PASS by record (check_rpi4_boot_image.sh 44 PASS on the ON image, SIMD rule neon). Not re-run (needs an image).
+   AT-8  PASS by record (verify rc 0, 39,670 PASS; the 7 tests registered and echoed in verify; U9 pins the registration; 415 [FAIL] lines read by Gate 3 as negative controls inside
+         passing checks). Not re-run.
+   AT-9  PASS. U8 pins KS_STATUS_CCK = 5 * CCK_HZ_PAL, the ratio expression, quiesce before the eight status tokens in order, the reader's 3546895 = am_timing.h; mutants for each killed.
+         It is a structure check, as the spec says.
+   F-A..F-K (Gate 3's own list) were checked against the reruns: each fix has a surviving-mutant or selftest counterpart that now kills (M13, M14, M17, U3 comment-stripped, U9 exact
+   invocations, 21 of 21). F-K's correction (R-UNP-ORACLE trigger put back to the ratified row) is consistent with the spec text.
+
+5. NO DEFECT FOUND in the tests or src. Nothing was fixed.
+
+6. THE TWO ITEMS GATE 3 RAISED
+ a) AT-2b and handle_move_generic.lto_priv.0. The spec (specs/unpaced_capacity.md, AT-2b row): "LIST the functions whose bodies differ (expected: only those containing gov_field_at's loop);
+    any machine function that differs is reported (not failed) and stated in the reading (F3)". So a machine function in the list is the case the spec foresaw; it does not fail AT-2b, and
+    check_elf_r0589.py's at2b() returns the list without affecting the exit code. Gate 3 reported it and stated it for R0590's reading. CONFIRMED conformant. The substance (an LTO layout
+    effect on an unchanged 68000 handler: 1152 vs 1163 instructions, same callees) is not a behavioural proof; the behavioural evidence remains R0590's twin witness (AU-8) and the board
+    Oracle rows, as ADR-0095 says. Four further non-machine HAL functions differ and are likewise reported. Note for Francesco: the spec's "expected" clause is not met; he ratified
+    "same source under the same flags" (Gate 2 F3), which holds.
+ b) rm -r on name-bound variables (build_identity_r0589.sh :56-60, :147; build_u_images_r0589.sh :41-47). Read:
+    - u_images: W="${TMPDIR:-/tmp}/r0589-uimages", T="${W}/t"; refuses to run if W is inside a git work tree (walk to /); clean() removes only T and W/build-{ship,sota,capricorn,wb13}
+      (fixed names, no glob), after case "${W}" in */r0589-uimages. The case is nearly tautological (W is built ending in that suffix), so it adds little; the real limit is that every deleted
+      path is W-or-below with fixed names. Reach: $TMPDIR/r0589-uimages/... only. With TMPDIR unset that is /tmp/r0589-uimages (outside aminds-build but still only that named directory).
+    - identity: same shape for W (case */r0589-identity), deletes T and W/build-<cfg> for the fixed config names; line 147 deletes ${OUT}/B and ${OUT}/R only when OUT matches */r0589*
+      (anywhere in the path), else it refuses to proceed if B/ or R/ exist there. OUT is the caller's third argument: a wrong OUT containing "r0589" could lose its B and R subdirectories, nothing else.
+    Verdict: a wrong variable cannot delete anything outside the named r0589-* directories (or OUT/B, OUT/R of a path containing r0589); in particular it cannot reach
+    /home/francesco/projects/Aminds or the image directory unless TMPDIR or OUT is deliberately pointed at a path that already contains an r0589 name. The unquoted ${TITLES}/${UCFGS}
+    word lists are fixed literals. Acceptable with a note: it departs from "literal paths" only in form. A tightening, if he wants it (not a defect): drop the tautological case on W and
+    require W to be under /home/francesco/aminds-build. Not done here (no test edits).
+
+7. NOTES FOR FRANCESCO / THE COORDINATOR (none blocks Gate 5)
+ N1 Standing guard text: docs/gate3/state_file_guard_line.txt (R-UNP-DELIVERY, the constraint line "every freeze that delivers a *-shipped image runs check_not_shipped_r0589.sh and records
+    its line") is for the coordinator to write to STATE_OF_THE_ART_MILESTONE_STATE.md on main; confirm it lands at integration, since AT-4's standing home depends on it.
+ N2 NO-FLIP: the K reader carries one INVALID class not listed in the ADR (a "flip: refused|torn" status makes a capture be repeated; it cannot change a figure). Carried by Gate 3 as his
+    to confirm; it does not change anything he ratified. Decision: accept or drop it.
+ N3 AT-2b expectation not met, reported (6a): R0590's reading states handle_move_generic and the twelve-function list.
+ N4 Items not re-run here (AT-3, AT-6, AT-7, AT-8, real-ELF AT-2) rest on Gate 3's recorded runs; their records are internally consistent and the scripts are unchanged since.
+ N5 U3c/U3d become vacuous after merge to main (base-relative); U3e remains.
+No board step was attempted or simulated.
