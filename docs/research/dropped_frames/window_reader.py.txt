@@ -1,0 +1,30 @@
+# research-dropped-frames (2026-12-14): reads a NUL-stripped F capture's "[R0449 KS] t=..s" status lines and prints, from t=30:
+# the flip counters' totals, the beat identity frep - fdrop - cdrop, the beat's drift from fph's median, and the split of the
+# windows by max_step_cck (>= 10,000 cck: a step of 44 or more lines happened in the window). Run: python3 -I window_reader.py <capture>...
+# Caveat: cdrop is core 0's live counter; fdrop, frep and fph are core 2's last 5-s publication (up to 5 s older).
+import re, sys, statistics as st
+def g(s, k):
+    m = re.search(r'(?<![a-z_])' + k + r'=([-0-9/]+)', s); return m.group(1) if m else None
+M = 71051 / 3546895 * 1e6                      # the long PAL field, us
+for f in sys.argv[1:]:
+    rows = []
+    for line in open(f, errors='replace'):
+        if line.startswith('[R0449 KS] t=') and ' flip: ' in line:
+            fl = line.split(' flip: ')[1]
+            rows.append(dict(t=int(re.search(r't=(\d+)s', line).group(1)), frame=int(g(line, 'frame')),
+                             c=[int(g(fl, k)) for k in ('cdrop', 'fdrop', 'frep')], ph=[int(x) for x in g(fl, 'fph').split('/')],
+                             mx=int(g(line, 'max_step_cck'))))
+    a = [r for r in rows if r['t'] == 30][0]; z = rows[-1]; n = z['frame'] - a['frame']
+    d = [z['c'][i] - a['c'][i] for i in range(3)]
+    print(f'== {f}: t=30..{z["t"]}, {n} fields: cdrop {d[0]} fdrop {d[1]} frep {d[2]} = {1000*d[0]/n:.1f} / {1000*d[1]/n:.1f} / {1000*d[2]/n:.1f} per 1000')
+    print(f'   frep - fdrop - cdrop = {d[2]-d[1]-d[0]}; a 50.000 Hz display against the {M:.3f} us field predicts {n*(M-20000)/20000:.1f}')
+    ph = [r['ph'][1] for r in rows if r['t'] >= 30 and r['ph'][1] > 0]
+    adv = [(b - a2) % 20000 for a2, b in zip(ph, ph[1:])]
+    print(f'   fph median advance {sum(adv)/len(adv):.0f} us per window = {sum(adv)/len(adv)/250:.2f} us per field (M - 20000 = {M-20000:.2f})')
+    for name, sel in (('max_step_cck >= 10000', lambda r: r['mx'] >= 10000), ('max_step_cck <  10000', lambda r: r['mx'] < 10000)):
+        ws = [(r, p) for p, r in zip(rows, rows[1:]) if r['t'] >= 35 and sel(r)]
+        if not ws: print(f'   {name}: no window'); continue
+        ev = [sum(r['c']) - sum(p['c']) for r, p in ws]; fd = [r['c'][1] - p['c'][1] for r, p in ws]
+        sp = [r['ph'][2] - r['ph'][0] for r, p in ws if r['ph'][0] > 1500 and r['ph'][2] < 18500]
+        print(f'   {name}: {len(ws)} windows, events/window {st.mean(ev):.1f}, fdrop/window {st.mean(fd):.1f}, '
+              f'fph p5-p95 spread {st.mean(sp) if sp else 0:.0f} us over {len(sp)} non-wrapping windows')
