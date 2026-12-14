@@ -1,0 +1,194 @@
+R0589 Gate 3 - verify run 1, excerpt of the full log (58,896 lines, kept outside the repository and removed after this record).
+Head 0312515cf37d18489099150631c781405c1897cd; configured cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized; run as
+flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build . --target verify -j3, TMPDIR=/home/francesco/aminds-build/tmp.
+
+start 2026-12-14T10:56:06Z head 0312515cf37d18489099150631c781405c1897cd
+verify rc=0 wall=5950s end 2026-12-14T12:35:16Z
+rc=0; [PASS] lines: 39670; [FAIL] lines: 415, every one a negative control inside a passing check (mutants KILLED, R0587 T-AB2 cases (2)/(3), quoted broken-scan examples); no flake, no rerun.
+
+--- the R0589 steps (log lines 46921-47071) ---
+Running R0589 AT-1, AT-2, AT-6, AT-9 - the option OFF by default and in no default, the one closed-world refusal configured 32 + 5 ways, the one source edit, the frozen view, the couplings K reads, ADR-0095...
+=== R0589 check_r0589_structure (base 2c89f06c2f) ===
+  [PASS] U1: option(AMINDS_UNPACED ... OFF) once (['OFF']); read by no computed default's condition (10 conditions, reading it: none); never set() (none)
+  [PASS] U2: shipped recipe: cache OFF, witness OFF, no token (True); + ON as r0590-u-sota: configures, witness ON, banner = shipped + ' unpaced=on' after flip-cut=on (True); 32 refusals and 5 names refused as declared (failing: none)
+  [PASS] U3: UNPACED named only in main.c and the board CMakeLists (others: none); one #ifdef AM_CORES_UNPACED (1): ON branch ['(void)now;', 'break;'], #else = the base's exit test (True), inside gov_field_at (True) after the cntpct read (True)
+  [PASS] U3c: main.c with AM_CORES_UNPACED resolved OFF equals the base 2c89f06c2f byte for byte
+  [PASS] U3d: src/machine, include and reference equal the base 2c89f06c2f (differing: none)
+  [PASS] U3e: gov_field_at with AM_CORES_UNPACED resolved OFF is the base's function (sha256 a9a0dde39470c770, pinned a9a0dde39470c770)
+  [PASS] U4: the frozen view's OFF view of main.c holds no UNPACED and keeps the exit test (True) and equals the base's OFF view (True): no main.c layer (F6)
+  [PASS] U5: one ' unpaced=on' APPEND (1; the literal 1 time(s) in code), under if(AMINDS_UNPACED), after core0-probe and before disk-menu (True)
+  [PASS] U6: 35 inputs and 10 computed defaults: each read by the refusal or exempt with a reason (AMINDS_DISK_IMAGE, AMINDS_SIMD_NEON, AMINDS_UNPACED); unclassified none, stale none, both none, R0583_SIMD_NEON read True
+  [PASS] U7: add_compile_definitions(AM_CORES_UNPACED=1) once (1), in the refusal's block after its FATAL_ERROR (True); the witness line (True); main.c reads the same macro
+  [PASS] U8: KS_STATUS_CCK = 5 * CCK_HZ_PAL (True); den and the ratio's expression (True); AM_TIMING_CCK_HZ_PAL 3546895 = the reader's 3546895 (True); quiesce, timer_now and the eight tokens in order inside the status block (True)
+  [PASS] U9: the release's checks registered: add_test missing none, verify missing none
+  [PASS] U10: the name rule ^r[0-9]{4}-u- (True) and a case-folded 'shipped' refusal (True)
+check_r0589_structure: every rule holds
+=== R0589 check_r0589_structure --selftest (base 2c89f06c2f) ===
+  [PASS] mutant (U1) the option's default ON: KILLED
+  [PASS] mutant (U1) the option a term of the cores default: KILLED
+  [PASS] mutant (U1) set(AMINDS_UNPACED ON): KILLED
+  [PASS] mutant (U6) a chain option dropped from the refusal (AMINDS_USB_PAD2): KILLED
+  [PASS] mutant (U2) the same drop, configured: -DAMINDS_USB_PAD2=OFF with ON is accepted: configure rc 0 (accepted: the closed world / name rule is what refuses it)
+  [PASS] mutant (U6) an unclassified new input (option AMINDS_NEW_THING): KILLED
+  [PASS] mutant (U10) the name rule loosened (any r<NNNN>- name): KILLED
+  [PASS] mutant (U2) the name rule loosened, configured: r0590-f with ON is accepted: configure rc 0 (accepted: the closed world / name rule is what refuses it)
+  [PASS] mutant (U5) the banner token outside its if: KILLED
+  [PASS] mutant (U7) the macro renamed AM_UNPACED (the frozen view no longer resolves it): KILLED
+  [PASS] mutant (U3e) an edit in gov_field_at outside the #ifdef (the lead's sign): KILLED
+  [PASS] mutant (U3) the ON branch keeps the deadline compare: KILLED
+  [PASS] mutant (U3) the #else branch's compare changed (> instead of >=): KILLED
+  [PASS] mutant (U3) a second UNPACED site in another HAL file: KILLED
+  [PASS] mutant (U7) the definition outside the refusal's block: KILLED
+  [PASS] mutant (U8) KS_STATUS_CCK changed to 4 s: KILLED
+  [PASS] mutant (U8) the status tokens' order changed (color00 before bplcon0): KILLED
+  [PASS] mutant (U8) the reader's CCK_HZ_PAL drifts from am_timing.h: KILLED
+  [PASS] mutant (U9) a check unregistered from verify: KILLED
+  [PASS] mutant (U3c) an edit elsewhere in main.c (outside the #ifdef and gov_field_at): KILLED
+  [PASS] mutant (U3d) a src/machine edit: KILLED
+check_r0589_structure --selftest: 21 of 21 mutants killed
+Running R0589 AT-2 - the ELF rule that finds the deadline compare of the wait through LTO, on fixtures, and its mutants...
+  [PASS] the fixture's functions
+  [PASS] drain callers (uart_wait's own cntpct compare is not a candidate)
+  [PASS] OFF: one window in ks_field
+  [PASS] ON (the compare removed): AT-2 holds
+  [PASS] the mutant keeping the compare (ON = OFF): AT-2 fails
+  [PASS] ON without the cntpct read (AU-3 keeps it): AT-2 fails
+  [PASS] an OFF with no window (the locator lost): AT-2 fails, never passes vacuously
+  [PASS] the wait inlined into another function (LTO): located by the drain call, AT-2 holds
+  [PASS] AT-2b: addresses and adrp pages moved only -> no function listed
+  [PASS] AT-2b: the wait removed -> ks_field listed
+  [PASS] rule mutant M1 (every cntpct read a window) is killed: AT-2 no longer holds on the good pair
+  [PASS] rule mutant M2 (no window ever) is killed: the OFF locator fails
+check_elf_r0589 selftest: PASS (12 checks)
+Running R0589 AT-4 - the delivery guard: an image holding unpaced=on is never delivered as shipped...
+  [PASS] S1 an image with unpaced=on is refused (exit 1)
+  [PASS] S2 the same image without the token passes (exit 0)
+  [PASS] S3 an empty file is unreadable (exit 2), not deliverable
+  [PASS] S4 a missing file is unreadable (exit 2)
+  [PASS] mutant mut1.sh (the guard always exits 0) is KILLED: it lets the unpaced image through (exit 0)
+  [PASS] mutant mut2.sh (the guard looks for the wrong token (unpaced=1)) is KILLED: it lets the unpaced image through (exit 0)
+check_not_shipped_r0589 --selftest: PASS
+Running R0589 AT-5 - the K reader: its selftest with the F1 calibration on the committed capture, the injected cases on that capture, its mutants...
+  [PASS] a clean unpaced capture at ratio 130 is valid: None
+  [PASS] no banner: NO-BANNER
+  [PASS] the paced F banner (no unpaced=on): WRONG-IMAGE
+  [PASS] unpaced=on but an F name: WRONG-IMAGE
+  [PASS] a shipped-looking name: WRONG-IMAGE
+  [PASS] one shipped token missing (usb-pad2=on): WRONG-IMAGE
+  [PASS] an extra instrument token (core0-probe=on): WRONG-IMAGE
+  [PASS] another title's diskette: WRONG-IMAGE
+  [PASS] the wrong --title: WRONG-IMAGE
+  [PASS] a FATAL line: FATAL
+  [PASS] FATAL wait=fq names R-FQ-BOARD: True
+  [PASS] a cut status line: DAMAGED
+  [PASS] a lost window: DAMAGED
+  [PASS] current throttle at one window: THROTTLED
+  [PASS] sticky throttle from t=150: THROTTLED
+  [PASS] 1.5 GHz at ratio 130 (cyc 5.77e9): BOOST-REFUSED
+  [PASS] a key edge at t=100: INPUT
+  [PASS] the menu opened: INPUT
+  [PASS] ends before the stop (the WEDGE case): SHORT
+  [PASS] capricorn stops at 205: None
+  [PASS] CLOCK of ratio 130, cyc 6.92e9 is 1.80 GHz: 1.8
+  [PASS] the paced rule cyc/5 would read 1.38 GHz (a false BOOST-REFUSED): 1.38
+  [PASS] R0588's absolute rule (cyc >= 8.25e9, EMBEDDED as the contrast) would refuse it: False
+  [PASS] the inverse rule cyc*500/ratio would pass a 1.5 GHz board (22.19 GHz): 22.19
+  [PASS] the right rule reads that board 1.50 GHz: 1.5
+  [PASS] the clock's error bound under 0.8 % at ratio 130: True
+  [PASS] the run mean at a constant 130 is 1.3000: 1.3
+  [PASS] median and minimum 130: (130.0, 130)
+  [PASS] a lead reset at t=150 reads 're-anchored at t=150': [150]
+  [PASS] the F1 fixture's sha256: e88b7bfc68f90020b402ce046033f78f3391305a0eb8453f4277877333dd057a
+  [PASS] F1 on the fixture: every INPUT counter constant, every idle counter present (calibrate returns nothing): []
+  [PASS] F1 on the fixture: all eleven idle counters grow: True
+  [PASS] F1 on the fixture: it is not itself a valid U capture (WRONG-IMAGE: an F banner): WRONG-IMAGE
+read_k_unpaced_r0589 selftest: PASS
+  [PASS] G0 the synthetic unpaced capture: VALID, the hand-computed headline: rc 0 (want 0)
+  [PASS] G0 idle counters grow (as in the real capture): not input: rc 0 (want 0)
+  [PASS] NO-BANNER: rc 3 (want 3)
+  [PASS] WRONG-IMAGE the paced F capture itself: rc 3 (want 3)
+  [PASS] WRONG-IMAGE the F name with unpaced=on: rc 3 (want 3)
+  [PASS] WRONG-IMAGE a banner missing one shipped token (usb-pad2=on): rc 3 (want 3)
+  [PASS] WRONG-IMAGE the hash image's token: rc 3 (want 3)
+  [PASS] WRONG-IMAGE another title's diskette: rc 3 (want 3)
+  [PASS] WRONG-IMAGE a name outside the rule (r0590-x-sota): rc 3 (want 3)
+  [PASS] WRONG-IMAGE another title's name (r0590-u-wb13) on this diskette: rc 3 (want 3)
+  [PASS] WRONG-IMAGE a shipped-looking name: rc 3 (want 3)
+  [PASS] FATAL wait=fq (R-FQ-BOARD fires): rc 3 (want 3)
+  [PASS] FATAL wait=merge: rc 3 (want 3)
+  [PASS] WEDGE: the lines stop at t=150 with no FATAL: rc 3 (want 3)
+  [PASS] SHORT: the capture ends at t=265: rc 3 (want 3)
+  [PASS] DAMAGED a cut status line at t=120: rc 3 (want 3)
+  [PASS] DAMAGED a lost window (t=100): rc 3 (want 3)
+  [PASS] DAMAGED t going back: rc 3 (want 3)
+  [PASS] RE-ANCHOR: the lead reset at t=150 (a card stop): VALID, named: rc 0 (want 0)
+  [PASS] the inverse CLOCK: a 1.5 GHz board at ratio 130 (cyc*500/ratio would read 22 GHz): rc 3 (want 3)
+  [PASS] BOOST-REFUSED at 1.5 GHz with the ratio the boost would give: rc 3 (want 3)
+  [PASS] THROTTLED current (bit 2 at t=100 only, later windows clean): rc 3 (want 3)
+  [PASS] THROTTLED sticky (bit 18 from t=150, as the firmware keeps it): rc 3 (want 3)
+  [PASS] THROTTLED a sticky bit in one window, later windows clean: rc 3 (want 3)
+  [PASS] INPUT a key pressed at t=100 (kb edge): rc 3 (want 3)
+  [PASS] INPUT the mouse moved at t=60 (pt rep): rc 3 (want 3)
+  [PASS] INPUT the joystick moved at t=80 (pd chg): rc 3 (want 3)
+  [PASS] INPUT the menu opened at t=200 (dm_opens): rc 3 (want 3)
+  [PASS] INPUT a keyboard plugged in at t=120 (kb mnt): rc 3 (want 3)
+  [PASS] NO-FLIP: rc 3 (want 3)
+  [PASS] a WARNING flip-stall line: counted, VALID: rc 0 (want 0)
+  [PASS] TWIN against the paced F capture: equal: rc 0 (want 0)
+  [PASS] TWIN a machine token differs (color00 at t=50): rc 1 (want 1)
+  [PASS] Capricorn One stops at t=205: VALID: rc 0 (want 0)
+  [PASS] Workbench 1.3 stops at t=200: VALID: rc 0 (want 0)
+  [PASS] Workbench 1.3 short of t=200: SHORT: rc 3 (want 3)
+inject_k_r0589: 36 of 36 cases read as declared
+  [KILLED] M1 the closed world loses usb-pad2=on (by selftest and injector)
+  [KILLED] M2 the inverse CLOCK (cyc * 500 / ratio) (by selftest and injector)
+  [KILLED] M3 R0588's absolute F rule (median cyc >= 8.25e9) instead of CLOCK (by selftest and injector)
+  [KILLED] M4 throttled read on bits 0-3 only (by selftest and injector)
+  [KILLED] M5 kb.edge dropped from the INPUT counters (by selftest and injector)
+  [KILLED] M6 State of the Art's stop at 200 (by selftest and injector)
+  [KILLED] M7 the stall's wait not named (by selftest and injector)
+  [KILLED] M8 re-anchors never detected (by selftest and injector)
+  [KILLED] M9 the name rule loosened (any name) (by selftest and injector)
+  [KILLED] M10 the twin forgets color00 (by selftest and injector)
+  [KILLED] M11 run mean T / (T + lead) (by selftest and injector)
+  [KILLED] M12 the worst phase not extended (by selftest and injector)
+  [KILLED] M13 the headline from t=5 (the first 30 s not excluded) (by selftest and injector)
+  [KILLED] M14 the title in the name not checked (by selftest and injector)
+  [KILLED] M15 a lost window not refused (by selftest and injector)
+  [KILLED] M16 the CLOCK floor at 1.5 GHz (by selftest and injector)
+  [KILLED] M17 an idle counter (usb.ev) counted as INPUT: F1's calibration must refuse it (by selftest and injector)
+mutate_k_reader_r0589: 17 of 17 mutants killed
+
+--- check_cck_structure (log lines 53205-53231) ---
+=== R0563 check_cck_structure --verify (REPORT-ONLY, D-A3.8 (A3.3) item 4): tree /home/francesco/aminds-build/r0589-gate0-wt; base 1666050794b4 (sat 7b46b9dd11f1a10d...) ===
+  [PASS] the compiler is the pinned one: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203
+  [PASS] the base (1666050794b4, name r0586-f, spooky_town_fixed.adf) rebuilds to the pinned bytes: kernel8.img 7b46b9dd11f1a10d... (R0572's F Spooky image, structure equal to the sat F's), ELF 52b9b2a4db41324b...
+  [info] the candidate (name r0563a3-f, spooky_town_fixed.adf): kernel8.img 979d277d88ea020d092aad8e15b1e61393f6db0d84cf9a3fff4f235ca5a8642d, ELF 050b09e86a782c1386c0d0246f97b43245e86054b0a73c1c54e42bb11b70abe8
+  [PASS] SC1 enter_one_cck.part.0: SAME STRUCTURE; 3604 instructions, the same masked sequence, all 720 internal branch targets equal
+  [PASS] SC2 enter_one_cck.lto_priv.0: SAME STRUCTURE; 64 instructions, the same masked sequence, all 12 internal branch targets equal
+  [PASS] SC2 enter_one_cck.constprop.0: SAME STRUCTURE; 72 instructions, the same masked sequence, all 13 internal branch targets equal
+  [PASS] SC2 am_bus_present: SAME STRUCTURE; 340 instructions, the same masked sequence, all 61 internal branch targets equal
+  [PASS] SC2 am_bus_settle.constprop.0: SAME STRUCTURE; 100 instructions, the same masked sequence, all 19 internal branch targets equal
+  [PASS] SC2 am_bus_instruction_boundary.constprop.0: SAME STRUCTURE; 144 instructions, the same masked sequence, all 27 internal branch targets equal
+  [PASS] SC2 am_bus_deliver_rows: SAME STRUCTURE; 260 instructions, the same masked sequence, all 39 internal branch targets equal
+  [PASS] SC2 cores_spin.lto_priv.0: SAME STRUCTURE; 208 instructions, the same masked sequence, all 35 internal branch targets equal
+  [PASS] SC2 bus_den_hand_over.lto_priv.0: SAME STRUCTURE; 228 instructions, the same masked sequence, all 16 internal branch targets equal
+  [PASS] SC2 am_memory_read16: SAME STRUCTURE; 144 instructions, the same masked sequence, all 37 internal branch targets equal
+  [PASS] SC2 am_memory_write16: SAME STRUCTURE; 132 instructions, the same masked sequence, all 35 internal branch targets equal
+  [info] SC3 guest_run_kickstart.constprop.0: same structure; 3624 instructions, the same masked sequence, all 604 internal branch targets equal
+  [info] SC3 am_bus_cpu_cycle: same structure; 220 instructions, the same masked sequence, all 37 internal branch targets equal
+  [info] SC3 ks_field.lto_priv.0: same structure; 1500 instructions, the same masked sequence, all 267 internal branch targets equal
+check_cck_structure: PASS (report-only mode: the candidate's per-colour-clock function and SC2's functions have the base's structure)
+=== R0563 check_cck_structure --selftest: (1) the comparator on synthetic listings; (2) the mutant, A3's wrapper back in derive_ipl ===
+  [PASS] selftest: equal but immediates, offsets and external targets -> SAME (5 instructions, the same masked sequence, all 1 internal branch targets equal)
+  [PASS] selftest: one instruction inserted -> DIFFERS (5 -> 6 instructions, 1 in changed regions)
+  [PASS] selftest: one register changed -> DIFFERS (5 -> 5 instructions, 1 in changed regions)
+  [PASS] selftest: an internal branch retargeted -> DIFFERS (5 instructions, the same masked sequence but 1 of 1 internal branches go elsewhere)
+  [PASS] selftest: the function absent -> ABSENT (ABSENT from the candidate ELF)
+  [PASS] selftest (2): the mutant (A3's wrapper in derive_ipl) reads DIFFERS at SC1, exit 0: [DIFFERS] SC1 enter_one_cck.part.0: STRUCTURE DIFFERS; 3604 -> 3588 instructions, 974 in changed regions
+check_cck_structure selftest: PASS
+
+--- the end ---
+      Fetch it with tools/fetch_vectors.sh, then sweep it with
+      tools/vecflat.py piped into build/am68k_vectors.
+[100%] Built target verify

@@ -1,0 +1,81 @@
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index bc5acc6..bec28e5 100644
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -346,6 +346,12 @@ option(AMINDS_FLIP_CUT "R0546 (ADR-0084 D6): the buffer switch at the field mark
+ # flip-core image. OFF by default, NOT a term of the cores default's condition above (the image it measures is the shipped configuration plus the probe) and never set ON by any computed default; with it OFF every
+ # image is what it was, byte for byte (releases/R0562_Core0_HAL/tests/target/build_r0562_images.sh proves it). Refusals R0562-1..5 are below the flip core's own.
+ option(AMINDS_CORE0_PROBE "R0562 (his Q2 a): the core-0 probe - PMCCNTR_EL0 brackets around the clean, the draw, Paula's sink, the drain, the present glue and the main loop, printed per 5 s window as [C0P] lines (research only; needs the flip-core image: AMINDS_FLIP_CORE and AMINDS_FLIP_CUT and the ROM; refused with AMINDS_BOARD_HASH and AMINDS_CORES_K; default OFF)" OFF)
++# R0589 (ADR-0095 D1, D3, D6, RATIFIED by Francesco 2026-12-14, "a: ratifico (Recommended)"; releases/R0589_Unpaced_Capacity/specs/unpaced_capacity.md revision 2, AU-1): THE UNPACED
++# IMAGE - the governor's wait removed and nothing else (main.c gov_field_at, under #ifdef AM_CORES_UNPACED), the instrument of clause K's reading (ADR-0083 D1.8: recorded, no bar).
++# ADDED to the shipped configuration, never part of it: OFF by default, NOT a term of any computed default above or below, never set ON; with it OFF every image is what it was,
++# byte for byte (releases/R0589_Unpaced_Capacity/tests/host/build_identity_r0589.sh). It is never delivered as shipped (check_not_shipped_r0589.sh, register row R-UNP-DELIVERY).
++# Its ONE refusal, closed world (AU-2), is after the board-hash option, where every input is declared.
++option(AMINDS_UNPACED "R0589 (ADR-0095): the unpaced image - the governor's wait removed (AM_CORES_UNPACED), the K reading's instrument; only the shipped configuration plus this option (one closed-world refusal) under a name r<NNNN>-u-<title>; never shipped; default OFF" OFF)
+ # R0564 (ADR-0086 D8.1-D8.4, RATIFIED by Francesco 2026-11-17, Question 10 (a); spec 9): the disk menu. ON by default for every Kickstart-ROM
+ # image except the calibration image (the hash image carries it, D8.3; the calibration image has none, D8.4). The default is computed at the
+ # first configure, as R0543's and R0546's are: a build directory keeps the value it first computed, so use a fresh, named directory.
+@@ -528,6 +534,9 @@ if(AMINDS_SMP)
+     if(AMINDS_CORE0_PROBE)
+         string(APPEND _img_cfg " core0-probe=on")   # R0562: the image says which one it is (R0460's rule); after flip-cut=on, before disk=
+     endif()
++    if(AMINDS_UNPACED)
++        string(APPEND _img_cfg " unpaced=on")       # R0589 (ADR-0095 D6, AU-4): the image says what it is; after core0-probe=on (refused with it), before disk-menu=on
++    endif()
+     if(AMINDS_DISK_MENU)
+         string(APPEND _img_cfg " disk-menu=on")     # R0564 (spec 9, G1-9): after core0-probe=on, before disk=
+     endif()
+@@ -764,6 +773,53 @@ endif()
+ # ------------------------------------------------------------------
+ option(AMINDS_BOARD_HASH
+     "R0522 (ADR-0070): the diagnostic image that hashes every barrier and records its input (needs AMINDS_KICKSTART_ROM)" OFF)
++# R0589 (ADR-0095 D1, D6; spec AU-2, F2): THE ONE CLOSED-WORLD REFUSAL of AMINDS_UNPACED. It sits here, after the board-hash option (the last input declared), so that it names the
++# first mismatch before any older refusal reads the combination (a combination an older refusal reads first is refused there: refused is what counts). The rule is "every input of
++# the shipped configuration's chain at its shipped value": the inputs are named one by one, and the computed defaults themselves are read (each is ON only for the shipped
++# configuration), so an option added later as a deny term of any of them is refused by construction (releases/R0589_Unpaced_Capacity/tests/host/check_r0589_structure.py U6 holds
++# the lists closed against the file's AMINDS_* inputs). One message, naming the first mismatch (R0562's style).
++if(AMINDS_UNPACED)
++    set(_r0589_bad "")
++    if(NOT AMINDS_KICKSTART_ROM)
++        set(_r0589_bad "AMINDS_KICKSTART_ROM is not set (the shipped configuration boots the Kickstart ROM). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>")
++    elseif(NOT AMINDS_LAYOUT STREQUAL "default")
++        set(_r0589_bad "AMINDS_LAYOUT is ${AMINDS_LAYOUT} (the shipped configuration's is default). Type -DAMINDS_LAYOUT=default")
++    endif()
++    foreach(_r0589_v AMINDS_SMP_FAULT_TEST AMINDS_SMP_BARRIER AMINDS_SUBSTRATE_PROBE AMINDS_ENGINE_PROFILE AMINDS_VSYNC_ALIGN AMINDS_VSYNC_PROBE AMINDS_NO_MUSIC
++                     AMINDS_BRINGUP_STAGES AMINDS_BOARD_HASH AMINDS_CORES_K AMINDS_CORES_K_ALLP AMINDS_CORES_K_PROBE AMINDS_CORES_FORCE_WAIT AMINDS_FLIP_CAL
++                     AMINDS_CORE0_PROBE AMINDS_USB_PROBE)
++        if(_r0589_bad STREQUAL "" AND ${_r0589_v})
++            set(_r0589_bad "${_r0589_v} is ON (the shipped configuration has it OFF; one instrument per image). Type -D${_r0589_v}=OFF")
++        endif()
++    endforeach()
++    foreach(_r0589_v AMINDS_SMP AMINDS_SMP_CORES AMINDS_FLIP_CORE AMINDS_FLIP_CUT AMINDS_DISK_MENU AMINDS_USB_HOST AMINDS_USB_KBD AMINDS_USB_PTR AMINDS_USB_PAD
++                     AMINDS_USB_PAD2 AMINDS_EXT_DRIVES R0583_SIMD_NEON)
++        if(_r0589_bad STREQUAL "" AND NOT ${_r0589_v})
++            set(_r0589_bad "${_r0589_v} is OFF (the shipped configuration has it ON). Leave it out (its default is the shipped value) or type it ON")
++        endif()
++    endforeach()
++    if(_r0589_bad STREQUAL "" AND NOT AMINDS_VSYNC_LEAD_US STREQUAL "0")
++        set(_r0589_bad "AMINDS_VSYNC_LEAD_US is ${AMINDS_VSYNC_LEAD_US} (the shipped configuration's is 0). Leave it out")
++    endif()
++    if(_r0589_bad STREQUAL "" AND NOT AMINDS_SUBSTRATE_PROBE_SKIP STREQUAL "")
++        set(_r0589_bad "AMINDS_SUBSTRATE_PROBE_SKIP is set (the shipped configuration's is empty). Leave it out")
++    endif()
++    foreach(_r0589_v _aminds_cores_default _aminds_flip_default _aminds_flip_cut_default _aminds_menu_default _aminds_usb_default _aminds_usb_kbd_default
++                     _aminds_usb_ptr_default _aminds_usb_pad_default _aminds_usb_pad2_default _aminds_xd_default)
++        if(_r0589_bad STREQUAL "" AND NOT ${_r0589_v})
++            set(_r0589_bad "the computed default ${_r0589_v} is OFF: some input is not at the shipped configuration's value")
++        endif()
++    endforeach()
++    string(TOLOWER "${AMINDS_IMAGE_NAME}" _r0589_name)
++    if(_r0589_bad STREQUAL "" AND (NOT AMINDS_IMAGE_NAME MATCHES "^r[0-9][0-9][0-9][0-9]-u-" OR _r0589_name MATCHES "shipped"))
++        set(_r0589_bad "AMINDS_IMAGE_NAME '${AMINDS_IMAGE_NAME}' is not r<NNNN>-u-<title> or contains 'shipped' (ADR-0095 D1: the image says what it is and is never delivered as shipped). Type -DAMINDS_IMAGE_NAME=r0590-u-<title>")
++    endif()
++    if(NOT _r0589_bad STREQUAL "")
++        message(FATAL_ERROR "R0589: AMINDS_UNPACED=ON is refused - ${_r0589_bad}. The unpaced image is the shipped configuration plus this option and nothing else (ADR-0095 D1, D6).")
++    endif()
++    add_compile_definitions(AM_CORES_UNPACED=1)   # R0589 (AU-1): begins AM_CORES, so tests/r0542_frozen_view.py's mechanism (1) resolves it OFF (no main.c layer, F6)
++endif()
++message(STATUS "R0589 unpaced: ${AMINDS_UNPACED}")   # the build scripts' witness
+ if(AMINDS_BOARD_HASH)
+     if(NOT AMINDS_KICKSTART_ROM)
+         message(FATAL_ERROR "R0522: AMINDS_BOARD_HASH=ON needs AMINDS_KICKSTART_ROM - the hash image hashes the Kickstart loop")

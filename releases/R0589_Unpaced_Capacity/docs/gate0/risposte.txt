@@ -1,0 +1,15 @@
+R0589 - ANSWERS OF FRANCESCO THAT OPEN THIS RELEASE (inherited, verbatim, from R0588's Gate 0)
+Source: branch origin/r0588-gate0, releases/R0588_State_of_the_Art_Gate0/docs/gate0/risposte.txt (2026-12-14), answers to AskUserQuestion; the two questions below are
+copied byte for byte (git show) so that this release does not depend on that branch staying. No answer of his has been given to R0589 itself yet.
+
+Q3 "Capacità" - "R0588, la capacità: parte lo strumento "senza freno"? È un'immagine speciale, mai consegnata, che toglie l'attesa che tiene la macchina al tempo reale. Misura quante volte il tempo reale la macchina riesce a fare, su State of the Art, Capricorn One e Workbench 1.3. È un meccanismo nuovo nella parte della scheda: prima un ADR nuovo, una revisione indipendente e la tua ratifica, poi il codice."
+  a: sì, R0589 dopo la seduta (Recommended) - "Solo la macchina consegnata, misurata a 1,8 GHz, con la frequenza scritta accanto ai numeri. È ciò che chiede la Roadmap."
+  b: sì, anche col Riferimento - "Misura anche il Riferimento congelato, per dire "quante volte più veloce". Prima però va sistemata la sua immagine per la scheda, che oggi non si costruisce (una tua decisione). La Roadmap non lo chiede."
+  c: no, una stima - "Si stima la capacità dal tempo che la macchina passa in attesa, senza meccanismo nuovo. È solo un limite, non la misura "senza freno" della Roadmap."
+  d: rimanda - "Ne riparliamo dopo la seduta. La clausola della capacità resta aperta e l'accettazione non si chiude finché non si decide."
+  SUA RISPOSTA: "a: sì, R0589 dopo la seduta (Recommended)"
+
+Q4 "Modello" - "R0588: quale modello per le prossime release? Vale solo se lo strumento senza freno parte (domanda sulla capacità, a o b)."
+  a: Opus per il meccanismo nuovo (Recommended) - "R0588 tutto Sonnet. R0589 (lo strumento senza freno): revisione indipendente del progetto e implementazione su Opus; Gate 0, 1, 4 e 5 su Sonnet. R0590 (la seduta finale di accettazione) su Sonnet."
+  b: tutto Sonnet - "Più economico. Su un meccanismo nuovo che tocca l'attesa, i nuclei e l'audio aumenta il rischio di un errore che una revisione su Opus vedrebbe."
+  SUA RISPOSTA: "a: Opus per il meccanismo nuovo (Recommended)"

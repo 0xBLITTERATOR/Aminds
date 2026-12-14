@@ -1,0 +1,51 @@
+R0589 - DOMANDE PER FRANCESCO (BOZZA, revisione 2, dopo la revisione cieca su Opus; Sonnet, 2026-12-14). Non ancora poste. Quattro domande; l'ultima e' la ratifica dell'ADR-0095.
+Italiano semplice, senza gergo. Ogni domanda e' autosufficiente.
+
+Dove siamo, in poche righe: hai detto si' allo strumento "senza freno" (R0588, Q3 "a") e a Opus per il meccanismo nuovo (Q4 "a"). Il progetto toglie una cosa sola, l'attesa che tiene la
+macchina al tempo reale; l'immagine non viene mai consegnata e le immagini consegnate restano identiche byte per byte (lo prova un confronto). La revisione indipendente (Opus) dice
+"PASSA CON CORREZIONI": nessun difetto di architettura, ho applicato tutte le correzioni al testo (8 importanti, 12 minori: docs/gate2/applied.txt). Le correzioni che ti toccano:
+ - le immagini senza freno si costruiscono alla stessa versione di R0590 (dopo R0591), cosi' il numero e' della stessa macchina della seduta di fluidita'; nomi "r0590-u-...";
+ - un'immagine senza freno consuma piu' corrente della consegnata (il secondo core non riposa mai): se la scheda va in protezione termica la corsa non vale e si ripete;
+ - il numero e' "della capacita' di questa immagine"; quella consegnata puo' differire fino a circa 6 % (scarto di compilazione misurato a R0460: 6,3 % su un titolo);
+ - la domanda "che unita'?" non te la faccio piu': la riga di stato da' gia' il rapporto, e dal ritardo del governatore ricavo anche la media esatta della corsa, senza aggiungere nulla.
+
+Q1 "Soglia" - "R0589, la capacita': vuoi una soglia da superare? Lo strumento misura quante volte il tempo reale riesce a fare la macchina su State of the Art, Capricorn One e
+  Workbench 1.3 (per esempio 1,30 = il 30 % piu' veloce del tempo reale), sempre a 1,8 GHz."
+  a: no, solo registrato (Recommended) - "Il numero si scrive con la frequenza accanto e basta; nessun passa o non passa, come dice ADR-0083. Una soglia prima di vedere i numeri sarebbe una cifra a caso."
+  b: la scelgo dopo i numeri - "Si misura; la soglia la decidi tu alla seduta finale (R0590), quando i numeri ci sono."
+  c: una soglia adesso - "Dimmi tu il valore (per esempio 1,10 volte il tempo reale per ogni titolo). La revisione dice: va bene, ma la soglia deve avere un margine per lo scarto di compilazione (soglia + 6,3 %)
+     oppure valere solo per questa immagine, e lo si scrive; un esito sull'immagine senza freno non certifica quella consegnata."
+
+Q2 "Cosa si toglie" - "R0589: cosa toglie lo strumento? Oggi la macchina, quando finisce un campo in anticipo, aspetta l'orologio per restare al tempo reale."
+  a: solo l'attesa (Recommended) - "Si toglie quell'unica attesa. Audio, schermo, USB e disco restano come nella macchina consegnata. Durante la corsa l'audio e' sporco (campioni persi, contati) e lo
+     schermo salta immagini: non conta, il numero e' la capacita'. Il numero e' la velocita' sostenuta di tutta la macchina consegnata; non dice se a limitare e' il primo o il secondo core. E' cio' che hai chiesto: solo la macchina consegnata."
+  b: tolgo anche audio e schermo - "ATTENZIONE: la revisione la boccerebbe (esito FAIL per questa variante). Contraddice il tuo 'Solo la macchina consegnata' di R0588, allarga la modifica oltre quello
+     che e' stato rivisto, e il numero sarebbe di una macchina che nessuno puo' consegnare. Non lo consiglio e, se lo scegli, la revisione va rifatta."
+
+Q3 "La seduta" - "R0589, la seduta (sara' di R0590, con la tua scheda; nessuna prova sulla scheda in R0589): quali corse? Nessun input in nessuna: non toccare tastiera, mouse o joystick. Il confronto
+  dell'Oracolo sulla scheda non si puo' fare con questa immagine (la seriale non regge la velocita'); che la macchina calcoli giusto lo mostrano le prove gia' passate sulla stessa macchina, la
+  struttura del codice, l'elenco delle funzioni che cambiano tra immagine con e senza freno, e il confronto con la corsa col freno di State of the Art della seduta di R0590 (gratis, stessa versione)."
+  a: tre corse, una per titolo (Recommended) - "State of the Art fino a 4 min 30 s di tempo di macchina (270 s), Capricorn One fino a 3 min 25 (205 s), Workbench 1.3 fino a 3 min 20 (200 s): 675 s in tutto,
+     circa 11 minuti di scheda al piu' (meno se la macchina va piu' veloce del tempo reale), piu' tre accensioni. Le righe vanno dopo quelle di fluidita' (F e H); se una corsa senza freno fallisce
+     si torna al progetto senza annullare F e H."
+  b: tre corse e due gemelle col freno - "Come a, piu' Capricorn One e Workbench 1.3 con la macchina consegnata (col freno): 205 + 200 = 405 s, circa 7 minuti in piu'. Si confronta lo stato della macchina agli
+     stessi istanti, con e senza freno, anche su questi due titoli. Non cambia l'esito della revisione."
+  c: una corsa sola, State of the Art - "Meno scheda, ma la Roadmap chiede tre titoli: la clausola K resterebbe incompleta, R0590 non potrebbe chiuderla e lo scopo di questa release non sarebbe raggiunto."
+
+TABELLA DELLA SEDUTA (bozza per R0590, opzione a; i nomi sono proposte, i file di log non esistono; le tre immagini sono costruite alla stessa versione delle immagini F e H di R0590)
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0590-u-sota.img (State of the Art, senza freno, 1,8 GHz, nessun input, fino a 270 s di tempo di macchina) | r0590_u_sota.log | il lettore dice VALID, frequenza ~1,8 GHz, mediana, minimo, fase piu' pesante e media esatta del ratio |
+| kernel8-r0590-u-capricorn.img (Capricorn One, fino a 205 s) | r0590_u_capricorn.log | VALID, frequenza ~1,8 GHz, la fase pesante (185-200 s) nominata |
+| kernel8-r0590-u-wb13.img (Workbench 1.3, fermo sul desktop, fino a 200 s) | r0590_u_wb13.log | VALID, frequenza ~1,8 GHz, ratio quasi costante |
+Esiti non validi che il lettore distingue (ognuno provato prima sul PC): WRONG-IMAGE (non e' l'immagine giusta), FATAL (con il nome dell'attesa), WEDGE/SHORT (le righe si fermano o mancano),
+BOOST-REFUSED (frequenza sotto 1,65 GHz), THROTTLED (protezione termica o di tensione: si ripete), INPUT (qualcuno ha toccato tastiera, mouse o joystick), RE-ANCHOR (il governatore si e' riallineato
+dopo una pausa del disco: e' notato, non e' un danno).
+(con l'opzione b si aggiungono le due corse "gemelle" col freno di Capricorn One e Workbench 1.3, immagine consegnata della stessa versione.)
+
+Q4 "Ratifica" - "R0589: ratifichi l'ADR-0095 (revisione 2) e il testo della specifica, cosi' che il Gate 3 (codice, su Opus) possa partire? Il codice non e' ancora scritto: e' una sola modifica nel
+  governatore sotto un'opzione spenta di default, mai nelle immagini consegnate, con una sola regola di rifiuto, il nome che deve contenere 'u', la prova di identita' byte per byte e la guardia
+  di consegna come regola permanente del milestone."
+  a: ratifico (Recommended) - "Con le scelte che hai dato qui sopra. Le correzioni minori che restano al Gate 3 sono elencate in docs/gate2/applied.txt. Dopo la ratifica: Gate 3 su Opus, Gate 4 e 5 su Sonnet;
+     la prima corsa sulla scheda e' la seduta di R0590."
+  b: non ancora, rifai la revisione - "Una seconda revisione su Opus (fino a tre tentativi, come ADR-0089). La prima ha detto che non serve se non cambia cosa si toglie (Q2 a) ne' l'argomento di determinismo."

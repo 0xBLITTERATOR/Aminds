@@ -1727,9 +1727,18 @@ static void gov_field_at(unsigned lace, unsigned lof, uint64_t cck)
 #ifdef AM_CORES_K_PROBE
         pw_iterations++;
 #endif
+#ifdef AM_CORES_UNPACED
+        /* R0589 (ADR-0095 D3, RATIFIED 2026-12-14; spec AU-3): the unpaced image - the wait's exit
+         * test removed, nothing else. The body above runs once (the drain, the cntpct read kept as
+         * the paced path's), then the field goes on: the governor's deadline and the lead sample
+         * above still run. Never shipped (check_not_shipped_r0589.sh). */
+        (void)now;
+        break;
+#else
         if ((int64_t)(now - deadline) >= 0) {
             break;   /* deadline reached (signed compare tolerates wrap) */
         }
+#endif
     }
 #ifdef AM_CORES_K_PROBE
     board_cores_k_pace_end(pw_iterations);

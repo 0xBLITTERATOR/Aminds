@@ -43,6 +43,34 @@ echo "=== R0567 check_usbp_structure.sh: the probe's structure (spec 11, T-STRUC
 out="$(cd "${ROOT}" && for f in src/hal/rpi4/mmu.c src/hal/rpi4/main.c src/hal/rpi4/am_fb_rpi4.c src/hal/rpi4/am_fb_rpi4.h src/hal/rpi4/CMakeLists.txt; do
     git cat-file -e "${BASE}:${f}" 2>/dev/null || { echo "NOBASE ${f}"; continue; }
     git show "${BASE}:${f}" > "${X}/base"; cp "${f}" "${X}/cur"
+    # [Amended by ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0589's Gate 3, 2026-12-14 (found by R0589's development pass over the
+    #  verify recipe; R0573's precedent for a C block, R0583's for the CMakeLists layer): R0589 is the latest layer (the TWENTY-EIGHTH): its pinned declared patch of the board CMakeLists
+    #  (r0542_frozen_view.py's undo_r0589) comes off FIRST, zero fuzz, and main.c's one #ifdef AM_CORES_UNPACED block is resolved OFF (the #else text stands: the base's exit test), before
+    #  R0586's, so that (a) compares R0567's own blocks with B as before.]
+    if [ "${f}" = src/hal/rpi4/CMakeLists.txt ]; then
+        python3 -I -B -c 'import sys; sys.path.insert(0, "tests"); import r0542_frozen_view as v; d = v.undo_r0589(".", sys.argv[2], open(sys.argv[1], "rb").read()); sys.exit(1) if d is None else open(sys.argv[1], "wb").write(d)' "${X}/cur" "${f}" \
+            || { echo "BAD ${f}: R0589's declared patch is missing, differs from its pin or does not reverse-apply"; continue; }
+    fi
+    if [ "${f}" = src/hal/rpi4/main.c ]; then
+        python3 -I -B - "${X}/cur" <<'PYU' || { echo "BAD ${f}: R0589's AM_CORES_UNPACED OFF view cannot be made"; continue; }
+import re, sys
+c = open(sys.argv[1], encoding="utf-8").read().split("\n"); o = []; st = []
+for l in c:
+    m = re.match(r"^\s*#\s*(ifdef|ifndef|if|else|endif)\b\s*(.*)$", l)
+    if m:
+        k, a = m.group(1), m.group(2).strip()
+        if k in ("ifdef", "ifndef", "if"): st.append([k == "ifdef" and a.split()[0] == "AM_CORES_UNPACED" if a else False, False])
+        elif k == "else" and st: st[-1][1] = True
+        if k == "endif" and st:
+            x = st.pop()
+            if x[0]: continue
+        if k in ("ifdef", "ifndef", "if") and st[-1][0]: continue
+        if k == "else" and st and st[-1][0]: continue
+    if any(x[0] and not x[1] for x in st): continue
+    o.append(l)
+open(sys.argv[1], "w", encoding="utf-8").write("\n".join(o))
+PYU
+    fi
     # [Amended by ADR-0035 Amendment A1 (R0586), RATIFIED by Francesco 2026-12-12 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0586's Gate 3, 2026-12-12 (found by R0586's full host ctest,
     #  CC-51; R0581's, R0582's and R0583's precedent): R0586's edit of main.c (the OFF size assertion at the measured 1,486,112, was 1,486,096, and its history line) is not under an option, so R0586
     #  is the latest layer (the TWENTY-SIXTH): its pinned declared patch (r0542_frozen_view.py's undo_r0586) comes off FIRST, zero fuzz, before R0583's and R0582's, so that (a) compares R0567's own

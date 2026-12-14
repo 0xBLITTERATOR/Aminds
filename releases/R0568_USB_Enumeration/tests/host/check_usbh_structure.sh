@@ -88,6 +88,30 @@ import r0542_frozen_view as V
 #  option) comes off before R0583's (tests/r0542_frozen_view.py's R0586_DECLARED; its mmu.h patch is not read here). Nothing else about the row changes.]
 # [R0586's merge of main, 2026-12-13 (R0587 merged first, 65bf8d65): R0586's layer is now the TWENTY-SEVENTH (R0587's, config.txt only, the twenty-sixth); still the very first.
 #  R0587 does not touch main.c, so nothing here changes.]
+# [Amended by ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0589's Gate 3, 2026-12-14 (found by R0589's development pass over the verify
+#  recipe; R0573's precedent for a C block, R0583's for the CMakeLists layer): the TWENTY-EIGHTH LAYER, the very first - R0589's pinned declared patch of the board CMakeLists (the option AMINDS_UNPACED,
+#  its banner token, its refusal, AM_CORES_UNPACED, the witness) comes off before R0586's (tests/r0542_frozen_view.py's R0589_DECLARED), and main.c's one #ifdef AM_CORES_UNPACED block is resolved
+#  OFF (the #else branch stands: the base's exit test). Nothing else about the row changes.]
+if f in V.R0589_DECLARED:
+    _u = V.undo_r0589(".", f, "\n".join(c).encode("utf-8"))
+    if _u is None: bad.append("%s: R0589's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _u.decode("utf-8").split("\n")
+if not f.endswith("CMakeLists.txt"):
+    _o, _st = [], []   # the stack of open conditionals: (is_unpaced, in_else)
+    for _l in c:
+        _m = re.match(r"^\s*#\s*(ifdef|ifndef|if|else|endif)\b\s*(.*)$", _l)
+        if _m:
+            _k, _a = _m.group(1), _m.group(2).strip()
+            if _k in ("ifdef", "ifndef", "if"): _st.append([_k == "ifdef" and _a.split()[0] == "AM_CORES_UNPACED" if _a else False, False])
+            elif _k == "else" and _st: _st[-1][1] = True
+            if _k == "endif" and _st:
+                _x = _st.pop()
+                if _x[0]: continue
+            if _k in ("ifdef", "ifndef", "if") and _st[-1][0]: continue
+            if _k == "else" and _st and _st[-1][0]: continue
+        if any(x[0] and not x[1] for x in _st): continue
+        _o.append(_l)
+    c = _o
 if f in V.R0586_DECLARED:
     _u = V.undo_r0586(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0586's declared patch is missing, differs from its pin or does not reverse-apply" % f)

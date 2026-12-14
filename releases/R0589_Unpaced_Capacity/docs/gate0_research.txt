@@ -1,0 +1,241 @@
+R0589 GATE 0 - THE UNPACED TOOL (clause K of State of the Art): research record
+Model and effort: Sonnet 5.5 (claude-sonnet-5-5), as the brief and his R0588 Q4 "a" say (Gates 0, 1, 4, 5 on Sonnet; Gate 2 blind and Gate 3 on Opus later). This
+repository's .claude/settings.json carries no model key. Written 2026-12-14, base main 2c89f06c. No src/, include/, tests/, tools/ or reference/ line is changed by this Gate.
+Grades: [read] a cited file:line carries the claim; [record] a committed record or his words; [inferred]; [hypothesis]; [proposal] a design choice for ratification.
+All src/ line numbers are of main 2c89f06c (this branch's base). Nothing was built or run for this record (the timing lock is R0591's Gate 3's); every claim is from reading.
+
+0. WHAT IS ASKED, AND WHAT IS ALREADY HIS
+   Roadmap v2.4 section 9B, State of the Art: "the machine's capacity above real time, unpaced, for the acceptance set" [record: STATE_OF_THE_ART_MILESTONE_STATE.md, "The
+   objective" and clause K]. K: State of the Art, Capricorn One, Workbench 1.3, "in board units, recorded. No bar (ADR-0083 D1.8) unless he sets one".
+   His answers (risposte.txt, copied in this release's docs/gate0/): Q3 "a: si', R0589 dopo la seduta" = "Solo la macchina consegnata, misurata a 1,8 GHz, con la frequenza
+   scritta accanto ai numeri" - ONE arm (the shipped machine), the clock written beside the numbers; Q4 "a" = independent review of the design and the implementation on Opus,
+   Gates 0, 1, 4, 5 on Sonnet. The Reference arm (his option b) was not chosen; R-REF-IMG-SIZE stays in the Reference's residual register.
+   Standing constraints [record: the state file]: "an unpaced harness is a HAL mechanism and a new ADR, a blind Gate 2 and his ratification before code (Manifest 6.3). It
+   never enters the shipped image." Scanline determinism (4.4) is above the priority order.
+
+1. WHAT THE PACING IS, EXACTLY (the single place)
+   1.1 [read] src/hal/rpi4/main.c:1437-1446 gov_deadline(cck): primes t0/cck0 on the first call, returns t0 + (cck - cck0) * CNTFRQ / CCK_HZ_PAL - the wall-clock tick at which this
+       machine time is due. Pure arithmetic on machine time.
+   1.2 [read] main.c:1685-1741 gov_field_at(lace, lof, cck), the shared body (its header comment, :1566-1584, says the Kickstart image calls it from ks_field and nothing in it
+       names a machine object): (a) deadline = gov_deadline(cck) :1687; (b) gov_arm_instrument :1689; (c) gov_present_and_track(lace, lof) :1690 = the field's presentation
+       work (gov_present_gated :1584-1630: the flip core's cut/publish or the not-started flip) and am_audio_rpi4_elastic_field :1634; (d) the lead sample :1692-1705
+       (deadline minus cntpct, signed microseconds, handed to am_audio_rpi4_field_lead); (e) THE WAIT :1714-1732:
+           for (;;) { am_audio_rpi4_drain(&g_audio);  [vs_poll() only where AM_CORES_FLIP is not defined];  now = cntpct_el0;
+                      if ((int64_t)(now - deadline) >= 0) break; }
+       The whole pacing of the shipped machine is the condition at :1730-1732. The body of the loop (the audio producer's drain, which on the DMA path refills the freed segments,
+       am_audio_rpi4.c:515-523) runs at least ONCE per field, because the test is after it.
+   1.3 [read] The call site is one: ks_field main.c:4193 `gov_field_at(g_pres_log.field_lace, g_pres_log.field_lof, g_machine.timing.cck)`, the first act of the per-field hook,
+       before kbd_input_poll :4194 and the boundary's HAL-side steps. (gov_field_paced :1747-1752 is compiled only in the stage images, not in the Kickstart image: :1747.)
+   1.4 [read] The only other cntpct reads in main.c/guest.c: vs_now :1344 (dormant, compiled only where AM_CORES_FLIP is not), ks_now_us :1897-1906 (the storage stop's clock),
+       the bring-up stage's reads (:2756-2805, :4997-5087, guest.c:139 timer_now, the status window's mark_t, guest.c:977, :1176, :1421). None is in the machine's step; the machine's
+       time is the cck count (Manifest 17.2). [inferred from the greps, not a proof by exhaustion of every HAL file: Gate 2 is asked to re-derive it, see section 3.]
+   1.5 What a LATE field already does in the shipped image [read]: the first loop iteration's test is true, the loop leaves after ONE drain call. A paced field that overran
+       therefore executes exactly the code an unpaced field would. This is the whole argument that the unpaced image's per-field work is the paced machine's worst-case work and
+       not a different program.
+   1.6 An existing "capacity variant" is NOT this [read]: gov_field_measure main.c:1646-1653, `#ifndef AMINDS_KICKSTART` (:1638), the R-PO bring-up stage's D5 variant (throttle
+       off, "all sync-waits excluded"); it is called only from the stage (main.c:5548), it omits the lead sample and the drain, and it is not in any Kickstart image. The Kickstart
+       image (the shipped configuration) has no unpaced mode. am_audio_rpi4_set_measurement_mode (am_audio_rpi4.c:758-764, header :116-122) is written and never read in the
+       .c file (grep: lines 332 and 763 only): an inert flag. It is not used by the proposal (No Magic: a flag that changes nothing documents nothing).
+
+2. DESIGN QUESTIONS, EACH WITH EVIDENCE
+ Q-U1 WHAT EXACTLY IS UNPACED
+   Proposal: the ONE decision at main.c:1730-1732 only - in the unpaced image the loop runs its body once and leaves ("break" unconditionally). Nothing else is removed.
+   Consequences, each [read]:
+   (i) THE AUDIO OUTPUT. am_audio_rpi4_drain still runs once per field (the producer's work is charged to the capacity, as on a late field). The sink callback audio_on_sample
+       am_audio_rpi4.c:419-442 DROPS and counts when the ring is full ("dev->dropped++", :436), it never blocks; the ring is 4,096 samples (am_audio_rpi4.h:55). The PWM engine drains at its own rate and "holds the last delivered pair when it outruns the producer". So a machine faster than real time
+       OVERRUNS the ring and the output is wrong (dropped samples) and counted: the machine does not wait for the audio. The run's audio is garbage by construction; the claim
+       of the run is capacity, and the audio is not a result of K. The elastic controller (am_audio_rpi4_elastic_field :785-817) still runs once per field; with a full queue its
+       step saturates at +2 % (its own comment, :796-801) - real work, charged.
+   (ii) THE PRESENTATION (flip core). Core 0 does not wait for core 2 anywhere: main.c:1455 "none of it waits for core 2"; smp_flip_cells.h:62-86 fc0_cut: "0 if no buffer is
+       free: the finished field is dropped (d stays, the next field overwrites it; nothing waits)". Core 2 shows at the display's rate in both images. At a machine faster than
+       the display, more fields find no free buffer: cdrop rises and fields are never shown. Those counters (cdrop, fdrop, frep) become CAPACITY facts, not defects (R0588's
+       reading: 28.5 and 31.1 per 1000 at ratio 100, STATE_OF_THE_ART's reading.txt; at 1.3x the share of unshown fields is not below about 23 % [inferred: 1 - 50/65]).
+       One bias, to be stated in the reading: on a field with no free buffer core 0 skips fc0_publish (am_fb_rpi4.c:2235-2257 publishes only closing buffers: one dsb sy, one
+       cntpct read, a few stores per publication) and the clean is on core 2 since R0582 (:2248-2253). Core 0's per-field cost on a dropped field is lower than on a published one by
+       that publication, a few tens of cycles [inferred, not measured]; core 2's cost per WALL second is the display's, the same in both images. So the unpaced ratio is a
+       whole-pipeline figure whose core-0 term is at most a publication cheaper than the shipped machine's [inferred]; the reader prints cdrop so the share is stated.
+   (iii) THE FLIP CORE'S WATCH. fc_field main.c:1497-1537 raises "WARNING flip-stall" when publications stay unconsumed over AM_FC_STALL_FIELDS = 50 fields (smp_flip_ctx.h:52).
+       At 1.3x, 50 fields are 38 ms of wall time against the display's 20 ms: the tail moves in between, so no warning is expected [inferred]; a faster title could raise it.
+       The warning is one line printed once (g_fc_said_stall); the K reader must tolerate it as a capacity fact (proposal: it counts, it does not invalidate).
+   (iv) INPUT. None is needed: Workbench 1.3 idles at its desktop, State of the Art and Capricorn One are demos [record: R0588's run sheet "NESSUN input"]. USB (core 3) runs as in
+       the shipped image and sends only device status; any real input makes the run non-reproducible against the host and is refused by the reader (as R0588's H reader does).
+   (v) THE DISK is machine time (the drive and the DMA are in the bus process); not affected [record: Manifest 17.2; ADR-0071 "disk swap in Amiga time"].
+   (vi) THE STATUS LINE. t is machine time (guest.c:1270-ish, next_status / CCK_HZ), so an unpaced run prints one status line per 5 machine seconds in less wall time. The UART
+       transmit of the line lies inside the next window's wall time, as in every paced ratio (the window's mark_t is re-read at guest.c:1176 after the print) - a cost of the
+       shipped machine's own, not removed.
+   (vii) THE LEAD CHANGES MEANING. gov_deadline is still computed (kept, as R0447's variant did, "to charge its cost", main.c:1649-1651); the lead sample :1692-1705 still runs.
+       In an unpaced run the machine is AHEAD of the wall clock whenever ratio > 100, so lead = (machine time - wall time since the prime) is POSITIVE and grows by
+       5 s * (1 - 100/ratio) per window; am_audio_rs_window_lead counts `late` only for lead < 0 (am_audio_rs_window.c:128-130). So an unpaced capture shows aw late = 0 and a large
+       positive lead_min_us in a window that runs fast: the F reader's LATE/lead rules are MEANINGLESS here and must not be applied (the K reader is its own reader; each refuses the
+       other's banner). lead_min_us is an int32 microsecond figure (main.c:1704): 2^31 us = 2,147 s; a 270 s run at 1.3x leads by about 62 s: no overflow [computed].
+       The lead is a free consistency witness of the ratio (its slope against the windows' ratio); it is printed beside the figures and not judged [proposal].
+   (viii) THE PMU. The 32-bit event counters wrap at INST_RETIRED ~ 2^32 in 1.1 s at 1.8 GHz (am_pmu_rpi4.h:19-25 as R-BOOST-CYC quotes it); the poll is at every LINE boundary
+       (guest.c:1046-1057; a line is 64 us of machine time, the longest step 12.8 ms, guest.c:1049-1055's own comment); an unpaced run shortens that wall gap by the ratio: safer, not riskier [read].
+   Not changed [proposal]: the machine, Denise on core 1 (the queue-full wait is how a pipeline bound on core 1 shows up in the ratio: ADR-0079 D2.5), the cut, the publication, the
+   clean on core 2, the USB core, the disk menu, the drives, the elastic controller, the status line's grammar, the boot, the governor's priming and its /KBRST re-anchor.
+   Rejected inside Q-U1: (a) removing the drain too (it is shipped-machine work); (b) removing the audio sink or the presentation (not the shipped machine: Q3 "Solo la macchina
+   consegnata"); (c) making core 0 wait for core 2 or for the ring (a pacing); (d) reusing gov_field_measure (a stage function, not in the Kickstart image, :1638).
+
+ Q-U2 DOES UNPACING KEEP SCANLINE DETERMINISM AND THE ORACLE?
+   Argument [read]: the wait is the LAST statement of gov_field_at (:1714-1732) and gov_field_at is the FIRST of ks_field (:4193), at the HAL's field hook after the step's drain; it
+   executes between two steps. It changes when the next step is called (wall time), never what a step computes: the step's inputs are the machine's own state and the events that
+   the input port hands over at the field boundary (kbd_input_poll :4194 and the boundary steps; with no input there are none besides the model's own keyboard-reset stream,
+   which is machine time). Machine time is the cck count; the Oracle compares hash and events per barrier of machine time (ADR-0070 D2: "a diagnostic image that hashes every
+   barrier"). So unpacing cannot change the hash stream, as pacing cannot [inferred from the structure; the host build has no governor at all and the host Oracle is epsilon 0].
+   Can the unpaced run ALSO be board-Oracle-checked? NO, and this is a design finding, not a limitation of effort:
+   - the hash image H is built with AMINDS_BOARD_HASH, which is REFUSED with the flip core's image (CMakeLists.txt:821-822 refuses K with the hash; the H image has the flip core
+     off: R0588's builder "H = the cores hash image ... (the flip core off)"), so "H plus unpaced" is not the shipped machine, which Q3 asks the capacity OF;
+   - H prints one [BH] line per barrier through a RAM buffer drained at 115,200 baud; board_hash.c:43-109 counts a partition that did not fit as bh_drops and marks the stream
+     damaged. The UART, not the machine, paces H today (R-UART-RX-DAMAGE: the board's Oracle on State of the Art ran 14,126 fields and was cut by DAMAGED, R0588's reading.txt);
+     an unpaced H would outrun the UART by the ratio and damage the stream sooner. So an unpaced H gives a damaged Oracle and a wrong capacity (the UART binds).
+   What does give evidence that the unpaced machine computed what the host does: (W-a) the structural argument above, re-derived by the blind Gate 2; (W-b) the board Oracle that
+   already exists on the machine code (H: State of the Art PASS over 14,126 fields on 2026-12-14; Workbench 1.3 13,109 at R0584; King's Quest I 14,279 at R0586; Rainbow Islands
+   10,011 at R0585), because the unpaced image's machine code is the shipped image's (the option changes only the HAL's wait, and the identity proof of section 4 shows every other
+   image unchanged); (W-c) a TWIN WITNESS [proposal, his decision, domande Q4]: the status line's machine fields at equal t - frame, pc, dmacon, bplcon0, color00 and the dsk block
+   (guest.c:1268-1290, :1300-1330) - are functions of machine time only, so an unpaced capture and a paced capture of the same title on the same machine code must print them
+   identically; the paced twin is free for State of the Art (R0590 reads F on it) and costs one boot each for Capricorn One and Workbench 1.3. Whether the status tokens
+   at a status boundary are deterministic to the character is a premise Gate 2 and Gate 3 must establish on the PC (the host exporter or the paced capture), not assumed here.
+   The host Oracle (epsilon 0 at every release) is untouched: the option exists only in the board HAL.
+
+ Q-U3 THE UNIT, AND HOW THE STATUS LINE REPORTS IT
+   [read] guest.c:1254-1262: per status window, d_cck = machine cck since the mark, d_t = wall ticks since the mark, ratio = round(d_cck * hz * 100 / (CCK_HZ_PAL * d_t)), an
+   integer percent of machine seconds per wall second, printed as " ratio=" (guest.c:1275). The window is 5 machine seconds (next_status). A paced run caps it at 100; an unpaced
+   one prints the capacity directly: 130 = the machine ran 1.30 times real time over those 5 s.
+   Proposal: the unit IS that ratio, with NO new status token. Per title the reading reports: every window's ratio from t=5 (the first 30 s printed and not hidden: his R0588 Q-F
+   practice, "--ratio-from 0"), the headline over t >= 30: MEDIAN and MINIMUM (the capacity that the machine certainly has in that title) and the WORST PHASE named from the data
+   (the lowest consecutive windows), not chosen in advance. Resolution: the integer percent is 0.77 % at 1.3x, finer than the 6.3 % layout lottery (ADR-0083 C1, :41), so a
+   finer wall time adds nothing at this Gate [inferred]; an option (domande Q3 b) adds ` wall_us=<n>` to the window, the exact d_t (54 MHz timer, 18.5 ns) - it would edit guest.c.
+   Near 1.0 (below about 1.05) the integer percent is coarse (1 % of 5 s = 50 ms); the reading says so.
+   Cycles: the existing " pmu: inst=.. cyc=.." (guest.c:1351-1368) gives core 0's PMCCNTR delta per window. Two derived numbers, both computed by the reader and printed:
+   CLOCK = cyc * ratio / 500 per second (the window lasts 5 * 100/ratio wall seconds, so a paced reader's absolute "cyc about 9.0e9" is NOT valid here); expected about 1.8e9; the
+   CLOCK-FREE COST = cyc / 5 per machine second (core 0's cycles per machine second, comparable across clocks). A CLOCK under 1.7 GHz is BOOST-REFUSED (as R0587/R0588), invalid for
+   the acceptance and repeated. TRAP found: read_f_sota_r0588.py:45 BOOST_MIN_CYC = 8,250,000,000 is an absolute count valid at ratio 100 only; reusing it on an unpaced capture
+   (cyc about 9.0e9 * 5 s * 100/ratio ... i.e. about 6.9e9 at ratio 130) would flag every run as refused. The K reader needs the normalised rule (spec AU-5).
+   Never a host share converted (R0588 gate0_research 4.2 Q-U2, the Components on Cores acceptance wording).
+   At the other clock: capacity scales with the clock only where core 0 binds [inferred]; the figure says 1.8 GHz and nothing is extrapolated.
+   COMPARISON WITH WHAT EXISTS: the floor is Components on Cores' "Capricorn One's heavy phase 1.044" against the Reference at R0540, a paced reading (COMPONENTS_ON_CORES_
+   MILESTONE_STATE.md:414, "State of the Art and Workbench 1.3: R is paced in most windows, so no figure"); an unpaced ratio is not that quotient and the reading never prints a
+   "speedup against the Reference" (one arm).
+
+ Q-U4 THE CLOCK WITNESS
+   arm_boost=1 is in the shipped config.txt since R0587 (the shipped image runs 1.8 GHz, R0588's F reading: pmu cyc min/median/max 8,977,287,960 / 9,005,319,195 / 9,015,985,215
+   per 5 s window, "1.8 GHz", reading.txt). The unpaced images use main's config.txt with only kernel= changed (the R0588 recipe, build_r0588_images.sh): arm_boost=1 present, checked
+   by the builder. The reading's first lines print CLOCK and the firmware's throttled word (status line, the "throttled" token that R0588's reader prints per window); throttled != 0 in a window
+   invalidates that window's figure (the clock may be below the nominal one); a Pi that refuses the boost reads CLOCK 1.5 and is BOOST-REFUSED. [R-BOOST-CYC rows stay open: no
+   record converts cycles at 1.5 GHz after this release without stating the clock.]
+   Heat: the busy-wait burns the same core as work, so the unpaced image's thermal load on core 0 is not higher than the shipped image's [inferred]; the reading prints temp_mC
+   and throttled.
+
+ Q-U5 HOW LONG EACH TITLE RUNS
+   [record: ADR-0083 D1.3, stops 180/205/200 s for the R0540/R0543 reading; R0588's run sheet; STATE_OF_THE_ART state "State of the Art to past 12,770 fields"]
+   - State of the Art: to past the end of the demo, machine time t >= 270 s (12,770 fields + 250; the end page at about frame 13,020, R0588's reader rule), the whole run; at
+     any ratio above 1.0 it takes fewer wall seconds than the paced run's 275 s (R0588's F capture: 55 windows, t = 5..275).
+   - Capricorn One: to t >= 205 (the heavy phase is t = 185-200 [record: ADR-0083 D1.3; COMPONENTS state :414]); the machine time, not the wall time, is the stop: the reader
+     needs a window at t=205 and the capture ends after it.
+   - Workbench 1.3: idle at the desktop; to t >= 200 (the stop of the previous readings); no input; its figure is the machine's idle cost, a plateau.
+   Board time for the three boots: at most 270 + 205 + 200 = 675 machine seconds = 11.3 minutes of wall time if the machine is not slower than real time (it is shorter by the
+   ratio), plus the three power cycles and the card [computed]. The pacing is for ratio >= 100; if a heavy phase reads below 100 (the pre-cores State of the Art heavy phase
+   read 80-94, R0588 research 4.1) the run takes longer: the reader needs t, not wall time, so it still ends.
+
+ Q-U6 BUILD SWITCH, AND THE GUARDS THAT KEEP IT OUT OF THE SHIPPED IMAGE
+   Precedent read [read]: R0562's AMINDS_CORE0_PROBE (ADR-0085 A4) and R0567's AMINDS_USB_PROBE: "the shipped configuration plus the instrument", OFF by default and never turned ON by a
+   computed default, a refusal list, a banner token that says which image it is (CMakeLists.txt:529 " core0-probe=on", :503 " cores-k=on"), source edits only under a macro
+   (AM_CORES_C0P), a pinned declared patch of the board CMakeLists in tests/r0542_frozen_view.py (the layers: R0562's was the eighth, R0587's the twenty-sixth), the closed-
+   world rule CD7 of tests/check_cores_default.sh (every AMINDS_* input is a deny term of the cores default or in a named exemption list with its reason; AMINDS_CORE0_PROBE is
+   exempted "an instrument ADDED to the shipped configuration, not a deny term", tests/check_cores_default.sh:599 region and r0542_frozen_view.py:599), a standing structure
+   check (releases/R0562_Core0_HAL/tests/host/check_r0562_instrument.sh P1-P9, with --selftest mutants), and a build-identity proof (R0576's build_identity_r0576.sh: B vs R, every
+   other image cmp-identical, and "I1 F's kernel8.img at R has the shipped image's sha256").
+   Proposal (the same chain, one more link; names are proposals):
+   - option(AMINDS_UNPACED ... OFF), macro AM_UNPACED; NOT a term of the cores default or of the USB/drives defaults (the image is the shipped configuration plus the option, so every
+     computed default stays ON for it: the defaults at CMakeLists.txt:312-319, :365-373, :414-421 read their deny terms and the unpaced image must not trip them);
+   - refusals (FATAL_ERROR naming R0589): without AMINDS_FLIP_CORE, AMINDS_FLIP_CUT or AMINDS_KICKSTART_ROM, AMINDS_SMP_CORES (it measures the shipped image); with AMINDS_BOARD_HASH
+     (Q-U2), AMINDS_CORES_K, AMINDS_CORES_K_ALLP/PROBE, AMINDS_CORES_FORCE_WAIT, AMINDS_CORE0_PROBE, AMINDS_USB_PROBE (one instrument per image, ADR-0089 D2.2 / ADR-0090 D2.2's
+     pattern), AMINDS_FLIP_CAL, AMINDS_ENGINE_PROFILE, AMINDS_NO_MUSIC (a research variant is not the shipped machine);
+   - banner token " unpaced=on" in _img_cfg (after core0-probe=on, before disk-menu=on: the R0562 slot) and one boot line "[R0589] UNPACED: the pacing wait is removed ..." printed
+     once at start, so a capture says what it is and the readers can refuse it or demand it (the F reader refuses the token, the K reader demands it);
+   - source: ONE conditional in main.c's gov_field_at (the break), nothing else in src/hal; the option's block in the board CMakeLists; no src/machine, include/ or reference/ line;
+   - the shipped image never carries it by three independent witnesses: (1) the cache says AMINDS_UNPACED:BOOL=OFF and the banner of the shipped image holds no "unpaced=on"
+     (the identity script reads both); (2) the shipped configuration's bytes are cmp-identical to the base's (build identity; the option's text is erased by the preprocessor, the
+     LTO layout is therefore unchanged, which is the only way to avoid R0460's layout lottery on the SHIPPED image); (3) a delivery guard, a script run before any image enters
+     /home/francesco/aminds-target-images/ as "shipped": `strings` of the kernel for "unpaced=on" and the boot line must find nothing (a Gate 5 step, not the verify: the verify
+     must not read outside the repository);
+   - the unpaced images are named r0589-u-<title> (image names are embedded in the kernel, which is why the bytes differ per name, ADR-0083 D1.4a) and live only in the sitting's
+     folder, never under the shipped names; they are never put into config.txt-for-shipping.
+   Layout lottery [read: ADR-0083 C1 text :41, R0460's 6.3 %]: the unpaced image is a different binary from the shipped one (the removed branch moves the layout by a few
+   instructions), so its figure is the capacity OF THIS BINARY; the reading says so ("layout lottery, not cancelled", as ADR-0079 D7.5 did for the paced readings); a
+   difference between two titles smaller than about 6 % is not a difference [proposal: the reader prints the sentence; Gate 2 judges the wording].
+   The FP/SIMD scan (R-FLIP-SCAN, ADR-0078): the edit is integer-only (a conditional break); the scan is run on the unpaced ELF as on any image at Gate 3 [proposal; the scan
+   itself was not re-run here].
+
+ Q-U7 WHAT THE ACCEPTANCE READS
+   ADR-0083 D1.8 (docs/adr/0083-cores-acceptance-reading.md:50): "The unpaced capacity stays State of the Art's milestone's ... Nothing is judged: no bar." STATE_OF_THE_ART state:
+   "No bar (ADR-0083 D1.8) unless he sets one". The proposal reads K as RECORDED: the three tables (ratio per window, the headline median/minimum/worst phase, CLOCK, the clock-
+   free cost, cdrop share, temp/throttled) with the sentence "capacity of this binary at <clock> GHz, no bar". Whether he wants a bar is his question (domande Q1); the draft
+   recommends none: a bar is a number guessed before the numbers (ADR-0079 Alternatives 10's own words, "A numeric bar now: a guess before the numbers").
+
+3. THE COST AND THE RISK
+   Cost [proposal, from the precedents]: src: one conditional in main.c (about 6 lines with its comment) and the option's block, refusals and banner in the board CMakeLists
+   (about 40 lines, R0562's block is 10 refusals); tests: a structure check with --selftest mutants (R0562's P1-P9 shape), a build-identity proof (R0576's shape, nine images or
+   the ones then current), the K reader with its injector (R0588's inject_sitting shape: every foreseen failure injected on the PC before delivery, his rule of 2026-11-25), the
+   declared layer (R0587's shape) and the CD7 exemption; one new ADR with its blind Gate 2 on Opus (three attempts is the repository's usual: ADR-0089 had three, ADR-0079 three).
+   Risk, ranked:
+   R1 the shipped image changes by accident (a stray edit moves the LTO layout and the lottery moves the shipped machine's rule L, which held with +7 us margin at times:
+      STATE_OF_THE_ART state "rule L ... proven only with arm_boost=1"): the identity proof is the guard (cmp on kernel8.img and the ELF, B vs R).
+   R2 a figure that says more than it is: the layout lottery (stated), an engine-time effect of cdrop (stated), a clock below nominal (CLOCK/throttled in the reading).
+   R3 a capture that is not what it says (the shipped image booted with the wrong kernel= line): the banner token and the boot line, refused by the readers; the F reader refuses an
+      unpaced capture, the K reader an F one.
+   R4 the unpaced machine wedges (core 0 outruns something that assumed the pace): the places that read wall time are listed in 1.4; the flip core and the audio never block core 0; the
+      USB core 3 and the PMU are independent of the pace. Not proved; Gate 3's PC build and Gate 4's first boot are the test. A wedge is a finding, not a failure of the tool.
+   R5 the scope grows (a second arm, the Reference): refused by his Q3 "a"; R-REF-IMG-SIZE stays open and is not this release's.
+
+4. WHAT THE EVIDENCE OF THE TOOL ITSELF WILL BE (the tests before the code, Gate 3's first step; all on the PC, no board)
+   T-1 structure: the option exists as OFF, is not a term of any computed default, no set() turns it ON; its refusals; the OFF preprocessor view of every edited HAL file equals the
+       base byte for byte; src/machine, include/, reference/ unchanged (R0562's P1-P3d shape).
+   T-2 identity: with the option OFF, kernel8.img and the ELF of the shipped configuration and of every other current image (F, H, the probes) are cmp-identical between base and
+       the code commit under a fixed SOURCE_DATE_EPOCH (R0576's P-1); with the option ON the banner holds " unpaced=on" and the configure line says so.
+   T-3 the break: a mutation check that the unpaced ELF has no deadline-compare branch in gov_field_at's loop and that the OFF ELF keeps it (objdump of the function; R0562's P5-style
+       confinement) - the thing that proves the option does what it says.
+   T-4 the reader: valid, SHORT (no window at the stop), DAMAGED, WRONG-IMAGE (a paced banner), NO-UNPACED-LINE, BOOST-REFUSED normalised by the ratio (a synthetic capture at
+       ratio 130 and cyc 6.92e9 must read CLOCK 1.8 and pass, the F reader's rule must NOT be reused), THROTTLED, INPUT (a [BI] record), FATAL, and the headline's median/minimum/worst-phase
+       on synthetic windows with a hand-computed answer (R0588's inject_sitting_r0588.sh shape).
+   T-5 the declared layer and the CD1/CD7 checks of tests/check_cores_default.sh amended as R0562/R0587 did (the exemption entry with its reason), run on the new text.
+   The tool's PC evidence cannot show the board's ratio: that is the sitting's (his board time, R0590). Said once so it is not a surprise: no unpaced figure exists until then.
+
+5. THE RELEASES AND THE MODEL (decided once; his Q4 a)
+   R0589 (this): Gate 0 + Gate 1 drafts on Sonnet (this record); Gate 2 BLIND on Opus (the reviewer gets the ADR draft, the specification and the source tree, not this record's
+   conclusions; its brief is in the Release Document); Gate 3 on Opus; Gate 4 (the PC evidence; no board sitting of its own, by section 4's last paragraph) and Gate 5 on Sonnet. The
+   board reading belongs to R0590, whose rows are drafted in domande_draft.txt Q4. Escalation decided once: Gate 2 and 3 on Opus, by his Q4 and rule 13 ("genuinely new
+   architecture": a HAL mechanism at the governor).
+   Concurrency: R0591 (Blade Warrior, the $DF custom mirror) is at Gate 3 and holds the timing lock; this release changes only the HAL governor and the board build, so it
+   merges after R0591 by the serial integration rule (CONCURRENT_RELEASE_PROTOCOL rule 4) with no expected conflict in main.c's governor; both touch tests/r0542_frozen_view.py
+   or tests/check_cores_default.sh only if R0591 does [inferred: R0591's scope is the machine's custom-register mirror]. The ADR number below is the next free on every ref read.
+
+6. WHAT IS MISSING (said once)
+   - Nothing was built or run: no unpaced figure exists, no estimate of the capacity is offered (the pre-cores State of the Art heavy phase read 80-94 and the shipped machine's
+     paced slack is not a capacity; R0588's research Q-U5 offered the cheaper bound from the pace-wait counts and the core-0 probe, NOT recommended and not repeated here).
+   - Whether the machine-field tokens of the status line are deterministic to the character between a paced and an unpaced capture is a premise of the twin witness (Q-U2 W-c) and is
+     not established here.
+   - The wording of the layout-lottery sentence and the near-1.0 resolution sentence are proposals for Gate 2.
+   - Whether any HAL unit other than main.c reads the wall clock inside the step (1.4) was read from greps over main.c and guest.c, not over every HAL file; Gate 2 is asked to re-derive.
+   - ADR 0095 is the next free number on origin/main (docs/adr ends at 0094-neon-kernels.md) and on every remote branch read (none carries 0095 or higher); a concurrent release may
+     take it first. R0589 is the next free release id.
+
+
+=====================================================================================================================================================================
+CORRECTED AFTER GATE 2 (2026-12-14, F18). The text above is kept as written; these are the record's errors found by the blind review (docs/gate2/review.txt) and where they are fixed.
+=====================================================================================================================================================================
+ C1 (1.4, "None is in the machine's step"): FALSE as written. The cores schedule's deadline hook runs inside am_machine_step: board_cores.c:24-46 bc_cntpct = am_cores_clock_t.now, called at
+    src/machine/am_bus.c:2238, :2255, :2269. Its only effect on machine state is a FATAL halt (AM_ERROR_WORKER_STALLED after 5,400,000 ticks, or 54,000 for the lock) and the hash-excluded
+    instrument words. The conclusion (the wait changes when, not what) stands. Fixed in ADR-0095 rev 2 D3 (F3). The "greps over main.c and guest.c only" unknown (section 4) is closed:
+    Gate 2 read every HAL unit.
+ C2 (Q-U1 (iii)): "At 1.3x, 50 fields are 38 ms of wall time" is wrong by a factor of 20: 50 fields are 1 s of machine time = 769 ms of wall time at 1.3x, against the display's 20 ms period. The
+    conclusion (no warning expected unless core 2 itself stops) stands.
+ C3 (Q-U2, W-b): "the unpaced image's machine code is the shipped image's" is wrong under -flto (CMakeLists.txt:76): changing gov_field_at can change inlining and layout program-wide. The Oracle
+    rows prove the machine SOURCE under the flip-off H configuration. Fixed in D3 (F3), with a PC test (AT-2b) listing the functions that differ.
+ C4 (Q-U2): "CMakeLists.txt:821-822 refuses K with the hash": the flip-core/hash refusal is refusal (16), CMakeLists.txt:841-842 (:821-822 is refusal (9)).
+ C5 (Q-U3): the "CLOCK-FREE COST ... comparable across clocks" is CLOCK x 100 / ratio, the ratio restated; it is not clock-free (memory stalls do not scale with the clock; in core-1-bound phases it
+    counts core 0's spin in the full-queue wait). Dropped in D4 (F9). The 1.7 GHz BOOST-REFUSED floor was not derived: 1.65 GHz (R0588's reader). "Coarse below about 1.05" names a threshold at
+    which nothing changes: the rounding is +-0.5 point at every ratio (F9).
+ C6 (Q-U4, Heat): "not higher on core 0" is true and insufficient: core 1 loses its per-field wfe idle (smp_den_worker.S:51) and the SoC draws more at 1.8 GHz. Fixed in D4 (F11). The
+    throttled rule is ONE rule: any throttled != 0 is INVALID (the word's bits 17-19 are sticky), not "that window's figure" (F4).
+ C7 (Q-U2, input): "[BI] record" cannot be seen in this image (it exists only in the hash image); INPUT is defined on the usb counters of the status block (F1).

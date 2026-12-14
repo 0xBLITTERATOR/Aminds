@@ -1,0 +1,15 @@
+=== R0589 check_r0589_structure (base 2c89f06c2f) ===
+  [PASS] U1: option(AMINDS_UNPACED ... OFF) once (['OFF']); read by no computed default's condition (10 conditions, reading it: none); never set() (none)
+  [PASS] U2: shipped recipe: cache OFF, witness OFF, no token (True); + ON as r0590-u-sota: configures, witness ON, banner = shipped + ' unpaced=on' after flip-cut=on (True); 32 refusals and 5 names refused as declared (failing: none)
+  [PASS] U3: UNPACED named only in main.c and the board CMakeLists (others: none); one #ifdef AM_CORES_UNPACED (1): ON branch ['(void)now;', 'break;'], #else = the base's exit test (True), inside gov_field_at (True) after the cntpct read (True)
+  [PASS] U3c: main.c with AM_CORES_UNPACED resolved OFF equals the base 2c89f06c2f byte for byte
+  [PASS] U3d: src/machine, include and reference equal the base 2c89f06c2f (differing: none)
+  [PASS] U3e: gov_field_at with AM_CORES_UNPACED resolved OFF is the base's function (sha256 a9a0dde39470c770, pinned a9a0dde39470c770)
+  [PASS] U4: the frozen view's OFF view of main.c holds no UNPACED and keeps the exit test (True) and equals the base's OFF view (True): no main.c layer (F6)
+  [PASS] U5: one ' unpaced=on' APPEND (1; the literal 1 time(s) in code), under if(AMINDS_UNPACED), after core0-probe and before disk-menu (True)
+  [PASS] U6: 35 inputs and 10 computed defaults: each read by the refusal or exempt with a reason (AMINDS_DISK_IMAGE, AMINDS_SIMD_NEON, AMINDS_UNPACED); unclassified none, stale none, both none, R0583_SIMD_NEON read True
+  [PASS] U7: add_compile_definitions(AM_CORES_UNPACED=1) once (1), in the refusal's block after its FATAL_ERROR (True); the witness line (True); main.c reads the same macro
+  [PASS] U8: KS_STATUS_CCK = 5 * CCK_HZ_PAL (True); den and the ratio's expression (True); AM_TIMING_CCK_HZ_PAL 3546895 = the reader's 3546895 (True); quiesce, timer_now and the eight tokens in order inside the status block (True)
+  [PASS] U9: the release's checks registered: add_test missing none, verify missing none
+  [PASS] U10: the name rule ^r[0-9]{4}-u- (True) and a case-folded 'shipped' refusal (True)
+check_r0589_structure: every rule holds

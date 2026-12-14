@@ -1,0 +1,33 @@
+R0589 Gate 3 - the RED run: the acceptance tests on the base tree (branch head 87d3deb7, no implementation yet), 2026-12-14T09:41Z. Model in force: Opus 5.5.
+
+$ python3 -I -B releases/R0589_Unpaced_Capacity/tests/host/check_r0589_structure.py
+=== R0589 check_r0589_structure (base 2c89f06c2f) ===
+  [FAIL] U1: option(AMINDS_UNPACED ... OFF) once ([]); read by no computed default's condition (10 conditions, reading it: none); never set() (none)
+  [FAIL] U2: shipped recipe: cache OFF, witness OFF, no token (False); + ON as r0590-u-sota: configures, witness ON, banner = shipped + ' unpaced=on' after flip-cut=on (False); 32 refusals and 5 names refused as declared (failing: ['rom unset (rc 0)', 'layout align64 (rc 0)', 'smp off (rc 0)', 'smp-cores off (rc 0)', 'flip-core off (rc 0)', 'flip-cut off (rc 0)', 'disk-menu off (rc 0)', 'usb-host off (rc 0)', 'usb-kbd off (rc 0)', 'usb-ptr off (rc 0)', 'usb-pad off (rc 0)', 'usb-pad2 off (rc 0)', 'ext-drives off (rc 0)', 'simd off (rc 0)', 'fault test (rc 0)', 'barrier (rc 0)', 'engine profile (rc 1)', 'vsync align (rc 0)', 'vsync lead (rc 0)', 'vsync probe (rc 0)', 'no music (rc 0)', 'bring-up stages (rc 0)', 'board hash (rc 1)', 'cores K (rc 1)', 'cores K allp (rc 1)', 'cores K probe (rc 1)', 'force wait (rc 1)', 'core0 probe (rc 0)', 'usb probe (rc 0)', 'name r0590-f (rc 0)', 'name r0590-u-sota-shipped (rc 0)', 'name r0590-u-SOTA-Shipped (rc 0)', 'name u-sota (rc 0)', 'name r590-u-sota (rc 0)'])
+  [FAIL] U3: UNPACED named only in main.c and the board CMakeLists (others: none); one #ifdef AM_CORES_UNPACED (0): no block
+  [PASS] U3c: main.c with AM_CORES_UNPACED resolved OFF equals the base 2c89f06c2f byte for byte
+  [PASS] U3d: src/machine, include and reference equal the base 2c89f06c2f (differing: none)
+  [PASS] U3e: gov_field_at with AM_CORES_UNPACED resolved OFF is the base's function (sha256 a9a0dde39470c770, pinned a9a0dde39470c770)
+  [PASS] U4: the frozen view's OFF view of main.c holds no UNPACED and keeps the exit test (True) and equals the base's OFF view (True): no main.c layer (F6)
+  [FAIL] U5: one ' unpaced=on' APPEND (0; the literal 0 time(s) in code), under if(AMINDS_UNPACED), after core0-probe and before disk-menu (False)
+  [FAIL] U6: no refusal block (if(AMINDS_UNPACED) holding 'R0589: AMINDS_UNPACED=ON is refused')
+  [FAIL] U7: add_compile_definitions(AM_CORES_UNPACED=1) once (0), in the refusal's block after its FATAL_ERROR (False); the witness line (False); main.c reads the same macro
+  [PASS] U8: KS_STATUS_CCK = 5 * CCK_HZ_PAL (True); den and the ratio's expression (True); AM_TIMING_CCK_HZ_PAL 3546895 = the reader's 3546895 (True); quiesce, timer_now and the eight tokens in order inside the status block (True)
+  [FAIL] U9: the release's checks registered: add_test missing ['check_r0589_structure.py', 'read_k_unpaced_r0589.py', 'inject_k_r0589.py', 'mutate_k_reader_r0589.py', 'check_not_shipped_r0589.sh'], verify missing ['check_r0589_structure.py', 'read_k_unpaced_r0589.py', 'inject_k_r0589.py', 'mutate_k_reader_r0589.py', 'check_not_shipped_r0589.sh']
+  [FAIL] U10: the name rule ^r[0-9]{4}-u- (False) and a case-folded 'shipped' refusal (False)
+check_r0589_structure: FAILURES above
+rc=1
+
+$ check_elf_r0589.py --on <the base's F ELF> --off <the same ELF>   (the base has no ON: the deadline compare is still there, AT-2 must fail)
+=== R0589 check_elf_r0589: ON /home/francesco/aminds-build/r0586-g5-images.build/build-r0586-f-spooky/aminds_rpi4_boot.elf against OFF /home/francesco/aminds-build/r0586-g5-images.build/build-r0586-f-spooky/aminds_rpi4_boot.elf ===
+AT-2: drain-calling functions OFF ['guest_run_kickstart.constprop.0', 'hal_wait_cb.lto_priv.0', 'ks_drain.lto_priv.0', 'ks_field.lto_priv.0']; compare windows OFF {'ks_field.lto_priv.0': 2}, ON {'ks_field.lto_priv.0': 2}
+  [PASS] OFF: 2 compare window(s), all in ks_field.lto_priv.0
+  [FAIL] ON: compare window(s) {'ks_field.lto_priv.0': 2}: a deadline compare still feeds the wait's exit
+  [PASS] ON: ks_field.lto_priv.0 still calls am_audio_rpi4_drain* and reads cntpct_el0 (9 read(s))
+AT-2b: 1569 functions compared (normalised); differing: none; only in ON: none; only in OFF: none
+check_elf_r0589 AT-2: FAILS
+rc=1
+
+$ check_not_shipped_r0589.sh on the shipped image (exit 0 on the base and after: the guard reads images, not code)
+check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0586-shipped.img (sha256 b1b5ad56c2486c70...)
+rc=0
