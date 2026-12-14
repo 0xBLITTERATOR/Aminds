@@ -150,6 +150,21 @@ hk H17 "INVALID NOT-ADMISSIBLE" 3 "a dirty build" "$S/h_good.log" "$S/c_dirty.cm
 hk H18 "INVALID WRONG-IMAGE" 3 "the F image's banner on the H row's capture" "$S/h_fbanner.log" "$S/c_full.cmp"
 hk H19 "INVALID WRONG-IMAGE" 3 "another diskette (Wb13_1.adf) in the banner" "$S/h_wb13.log" "$S/c_full.cmp"
 hk H20 "INVALID NO-BANNER" 3 "no banner" "$S/h_nobanner.log" "$S/c_full.cmp"
+echo "--- ROW 2 (H): a garbled [BI] line against the compared range (2026-12-14: the first capture's 'INVALID INPUT' on '[BI] 609136dcad' was the reader's defect)"
+python3 -I -B - "$S/h_good.log" "$S" <<'PY'
+import sys
+t = open(sys.argv[1], "rb").read().decode("latin-1").split("\n"); S = sys.argv[2]
+at = {int(l.split()[1]): i for i, l in enumerate(t) if l.startswith("[BH] ") and l.split()[1].isdigit()}
+tail, inside = at[7000], at[3000]          # the compared range is [BH] 0..6999 (PASS over 7000 fields)
+w = lambda n, ins, pos: open(S + "/" + n, "wb").write("\n".join(t[:pos + 1] + ins + t[pos + 1:]).encode("latin-1"))
+w("h_garb_tail.log", ["[BI] 609136dcad"], tail)
+w("h_garb_inside.log", ["[BI] 609136dcad"], inside)
+w("h_input_tail.log", ["[BI] 7005:1 key make 69"], tail)
+PY
+cm c_dmg7000 7000 3 "DAMAGED at field 7000: index 7004 where 7000 was due - fields 0..6999 compared"
+hk H23 "1 garbled [BI] line in the damaged tail, not counted as input" 0 "a garbled [BI] line after the last compared field (PASS over 7000 then DAMAGED): PASS, the note said" "$S/h_garb_tail.log" "$S/c_dmg7000.cmp"
+hk H24 "INVALID DAMAGED: 1 garbled [BI] line(s) inside the compared range" 3 "the same garbled line INSIDE the compared range ([BH] 3000): INVALID" "$S/h_garb_inside.log" "$S/c_dmg7000.cmp"
+hk H25 "INVALID INPUT" 3 "a well-formed key record in the damaged tail: still input" "$S/h_input_tail.log" "$S/c_dmg7000.cmp"
 echo "--- ROW 2 (H): the REAL tools on the scratch captures (they refuse before any replay)"
 export REFEXPORT_NEW="$CMP/refexport_new" REFEXPORT_XD="$CMP/refexport_xd" ORACLE="$CMP/oracle" TMPDIR="${TMPDIR:-/home/francesco/aminds-build/tmp}"
 cp "$HCAP" "$S/h_oldid.log"

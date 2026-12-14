@@ -25,3 +25,15 @@ ROW 2 - kernel8-r0588-h-sota (logs/r0588_h_sota.log, sha256 69634e9cdff7c0638ffe
   today's machine), the reader's INVALID is the defect above.
 
 Not covered by the sitting: Capricorn One and Workbench 1.3 on the board (his Q1 "a"); his eye on the picture (asked).
+
+RE-READING OF ROW 2 (H), 2026-12-14, after his "a: correggi il lettore e rileggi (Recommended)" (risposte_dopo.txt Q3).
+What changed: read_h_sota_r0588.py's rule. A [BI] line that is not a well-formed record (no "field:offset" and device word) and lies AFTER the [BH] line of the last
+compared field (PASS over n fields: [BH] n-1) is damage, not input: it is counted apart, said in the verdict ("garbled [BI] line in the damaged tail, not counted as
+input") and does not change a PASS. A malformed [BI] line INSIDE the compared range (at or before [BH] n-1) is INVALID DAMAGED. A well-formed non-idle record anywhere
+is still INVALID INPUT. No other rule touched. The comparison output is the sitting's own (unchanged); the capture is read with NULs removed, the original untouched.
+Tests: read_h_sota_r0588.py --selftest (six new cases T-a..T-d), inject_sitting_r0588.sh (H23 tail PASS with the note, H24 inside INVALID DAMAGED, H25 well-formed input in
+the tail INVALID INPUT; the earlier cases unchanged): 60 PASS lines, ALL CASES READ AS DECLARED (docs/gate0/evidence/inject_sitting_tail_garble.txt).
+New verdict, verbatim (docs/gate0/evidence/reread_h_sota.txt):
+  capture r0588_h_sota.log: 14218 [BH] lines, 0 input record(s), 1 garbled [BI] line(s) (1 in the damaged tail); comparison EXIT 3
+  PASS: PASS over 14126 fields (>= 3100), no input; COVERAGE FULL: 14126 >= 12770 fields (the whole demo, to the dancer leaving); the run was cut by DAMAGED at field 14126: index 14130 where 14126 was due - fi (the receive path, R-UART-RX-DAMAGE, as R0563 boots 5 and 7); 1 garbled [BI] line in the damaged tail, not counted as input (first: [BI] 609136dcad)
+Row 2 therefore stands as PASS, coverage FULL (the first board Oracle on State of the Art on today's machine); the earlier INVALID INPUT was the reader's defect, now fixed.

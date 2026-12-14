@@ -1,0 +1,81 @@
+  [PASS] F0 R0587's two fixtures present at their pinned sha256 (boosted a433c45a..., 1.5 GHz 8ffe3846...)
+  [PASS] read_f_sota_r0588.py --selftest: read_f_sota_r0588 selftest: PASS
+  [PASS] read_h_sota_r0588.py --selftest: read_h_sota_r0588 selftest: PASS
+--- ROW 1 (F): the good reading and what it prints
+  [PASS] F1 the good capture (77 windows, t=5..385, 1.8 GHz): VALID rc 0; B1 HOLDS; B2 DOES NOT HOLD (the real cdrop/fdrop/frep of the run, printed); B3 not set
+        summary: 77 windows (t=5..385, last frame 19219); from t=30: 17971 fields in 72 windows
+        ratio: 0 window(s) below 100 from t=30; in the first 30 s (t<30): 0 window(s) below 100 (a printed 100 may be 99.5..100.49)
+        health: throttled != 0 in 0 window(s); min/median/max pmu cyc 8962846143/9002728599/9009278730
+        LATE (aw, per paced field, from t=30): 0 late field(s) of 17971 (0.00 per 1000); 0 window(s) with a late field; worst lead_min_us 3105; 0 window(s) with lead_min_us < -5000
+        DROPPED / REPEATED (flip block, increase from t=30): cdrop 321 (17.86 per 1000 fields), fdrop 44 (2.45), frep 388 (21.59); fskip 0, fmis 0, fcl 109, flip late 0, fancbad 0, fstall 0, hfail 0
+        B1 (rule L as on Spooky Town: every window lead_min_us >= -5000, ratio 100, throttled 0): HOLDS
+        B2 (strict from t=30: no late field, no cdrop/fdrop/frep): DOES NOT HOLD (late 0, cdrop 321, fdrop 44, frep 388)
+        B3 (N late per 1000, none later than M ms): N and M are his; not set, the numbers above are the distribution he sets them from
+--- ROW 1 (F): validity failures, each its own name, rc 3 (the row is repeated, never read)
+  [PASS] F2 a capture cut at t=200 (before the demo's end page, field 12,770 = t 255): INVALID SHORT (rc 3): INVALID SHORT: last frame 9984 (t=200) < 13020: the capture ends before the demo's end page (field 12770) and a window past it
+  [PASS] F3 a capture cut in the middle of the t=300 status line (the power-off or the receive path): INVALID DAMAGED (rc 3): INVALID DAMAGED: status line cut or unreadable at t=300
+  [PASS] F4 the t=150 window lost (R-UART-RX-DAMAGE: a lost line): INVALID DAMAGED (rc 3): INVALID DAMAGED: a window is missing between t=145 and t=155
+  [PASS] F5 one damaged byte in the t=150 window: INVALID DAMAGED (rc 3): INVALID DAMAGED: status line cut or unreadable at t=150
+  [PASS] F6 another diskette (Wb13_1.adf) in the banner: INVALID WRONG-IMAGE (rc 3): INVALID WRONG-IMAGE: banner name r0588-f, options missing/forbidden disk=State of the Art (Spaceballs).adf
+  [PASS] F7 another image (r0586-f) in the banner: INVALID WRONG-IMAGE (rc 3): INVALID WRONG-IMAGE: banner name r0586-f, options ok
+  [PASS] F8 the hash image's banner (the H row's image booted on the F row's place): INVALID WRONG-IMAGE (rc 3): INVALID WRONG-IMAGE: banner name r0588-h, options missing/forbidden flip-core=on,flip-cut=on,board-hash
+  [PASS] F9 no banner line (the boot lines lost): INVALID NO-BANNER (rc 3): INVALID NO-BANNER: no '=== Aminds IMAGE:' line in the capture
+  [PASS] F10 the 1.5 GHz capture (the firmware refused arm_boost, or the config.txt was not the folder's): INVALID BOOST-REFUSED (rc 3): INVALID BOOST-REFUSED: median pmu cyc 7502326989 < 8250000000 (1.5 GHz reads about 7.5e9 a 5 s window, 1.8 GHz about 9.0e9)
+  [PASS] F11 a FATAL line at t=200: INVALID FATAL (rc 3): INVALID FATAL: FATAL site=status stall
+  [PASS] F12 a reset in the run (t falls from 200 to 5: /KBRST or a key): INVALID DAMAGED (rc 3): INVALID DAMAGED: t falls from 200 to 5 (a reset in the run)
+  [PASS] F13 a status line with flip: refused: INVALID NO-FLIP (rc 3): INVALID NO-FLIP: a status line says flip: refused or torn
+  [PASS] F14 the coverage boundary: cut after t=265 (the first window with frame >= 13,020): VALID rc 0
+  [PASS] F14 the coverage boundary: cut after t=260: INVALID SHORT (rc 3)
+  [PASS] F15 NUL bytes in the boot lines only: counted (2), the reading VALID rc 0 (they touch no window)
+  [PASS] F16 3 NUL bytes inside the t=150 line: removed and counted (3); the line reads whole, VALID rc 0 (the count is printed so that he can see them)
+--- ROW 1 (F): read failures, rc 1, named
+  [PASS] F17 ratio 99 at t=100 (a slow window; the board was not paced there): FAILS (ratio below 100 at t=100), rc 1
+  [PASS] F18 throttled 0x00000008 at t=150 (a throttled board): FAILS (throttled at t=150), rc 1
+  [PASS] F19 ratio 99 at t=20 (the loading): by default VALID rc 0, and COUNTED aloud ('in the first 30 s (t<30): 1 window(s) below 100 (t=20)'): his question how the first 30 s are read
+  [PASS] F19 the same with --ratio-from 0 (the Roadmap's 'never below 100' read from power-on): FAILS at t=20, rc 1
+--- ROW 1 (F): the bound options B1-B3 each fail on its own count (the reading is VALID rc 0: the bound is his, not judged)
+  [PASS] B1a lead_min_us -5001 at t=100: B1 (rule L as on Spooky Town: every window lead_min_us >= -5000, ratio 100, throttled 0): DOES NOT HOLD (1 window(s) under -5000
+  [PASS] B1b lead_min_us exactly -5000 at t=100 (the boundary): B1 (rule L as on Spooky Town: every window lead_min_us >= -5000, ratio 100, throttled 0): HOLDS
+  [PASS] B2a ONE late field in one window (lead stays > 0 in the edit): B2 (strict from t=30: no late field, no cdrop/fdrop/frep): DOES NOT HOLD (late 1,
+  [PASS] B2b a capture with no late field and no drop or repeat from t=30 (edited from the real one): B2 HOLDS, B1 HOLDS
+  [PASS] B2c the clean capture plus ONE cdrop at t=150 (one field never shown): B2 (strict from t=30: no late field, no cdrop/fdrop/frep): DOES NOT HOLD (late 0, cdrop 1,
+  [PASS] B3a 40 late fields of 250 at t=100 (B3 N=2 per 1000, M=5 ms): B3 (at most 2 late per 1000 and none late by more than 5 ms): DOES NOT HOLD
+  [PASS] B3b the good capture under B3 N=2, M=5: B3 (at most 2 late per 1000 and none late by more than 5 ms): HOLDS
+  [PASS] B3c one window at lead -9000 us (later than M=5 ms) with 0 late fields counted: B3 (at most 2 late per 1000 and none late by more than 5 ms): DOES NOT HOLD (0.00 per 1000; 1 window(s) later than 5 ms)
+  [PASS] B4 50 more fdrop at t=100: the DROPPED line names fdrop 94 (44 real + 50)
+--- ROW 2 (H): the board Oracle on State of the Art, read_h_sota_r0588.py
+  [PASS] H0 the good H capture: R0558's committed capture, banner replaced by the row's own (r0588-h, State of the Art, board-hash=on id=e884ae3e)
+  [PASS] H1 PASS over 13,000 fields: the whole demo: COVERAGE FULL (rc 0)
+  [PASS] H2 R0563's shape, PASS over 6,121 then DAMAGED (EXIT 3): the cut is SAID, the row stands (floor 3,100): COVERAGE PARTIAL: 6121 of 12770 (rc 0)
+  [PASS] H3 the same: the damage named in the verdict line: the run was cut by DAMAGED at [BH] 6121 (rc 0)
+  [PASS] H4 exactly the floor 3,100: PASS: PASS over 3100 fields (rc 0)
+  [PASS] H5 3,099 fields (one under the floor): INVALID SHORT (rc 3)
+  [PASS] H6 --need 12770 (the whole-demo coverage, if he asks it): 12,769 is SHORT: INVALID SHORT: PASS over 12769 fields, 12770 required (rc 3)
+  [PASS] H7 --need 12770: 12,770 passes: PASS: PASS over 12770 fields (rc 0)
+  [PASS] H8 the comparison says FAIL at field 4123: FAIL ORACLE-FAIL: the board and the host first differ at field 4123 (rc 1)
+  [PASS] H9 the comparison says FAIL at [BF] 9001: FAIL ORACLE-FAIL: the board and the host first differ at field 9001 (rc 1)
+  [PASS] H10 a key pressed: INVALID INPUT (rc 3)
+  [PASS] H11 a mouse click: INVALID INPUT (rc 3)
+  [PASS] H12 a [BK] line: INVALID INPUT (rc 3)
+  [PASS] H13 the keyboard attach status 'key status 1' at boot is not input: PASS: PASS over 13000 (rc 0)
+  [PASS] H14 damage before any verdict: INVALID DAMAGED (rc 3)
+  [PASS] H15 the comparison REFUSED (build id, ROM or diskette): INVALID REFUSED (rc 3)
+  [PASS] H16 a comparison output without its EXIT line: INVALID NO-EXIT (rc 3)
+  [PASS] H17 a dirty build: INVALID NOT-ADMISSIBLE (rc 3)
+  [PASS] H18 the F image's banner on the H row's capture: INVALID WRONG-IMAGE (rc 3)
+  [PASS] H19 another diskette (Wb13_1.adf) in the banner: INVALID WRONG-IMAGE (rc 3)
+  [PASS] H20 no banner: INVALID NO-BANNER (rc 3)
+--- ROW 2 (H): a garbled [BI] line against the compared range (2026-12-14: the first capture's 'INVALID INPUT' on '[BI] 609136dcad' was the reader's defect)
+  [PASS] H23 a garbled [BI] line after the last compared field (PASS over 7000 then DAMAGED): PASS, the note said: 1 garbled [BI] line in the damaged tail, not counted as input (rc 0)
+  [PASS] H24 the same garbled line INSIDE the compared range ([BH] 3000): INVALID: INVALID DAMAGED: 1 garbled [BI] line(s) inside the compared range (rc 3)
+  [PASS] H25 a well-formed key record in the damaged tail: still input: INVALID INPUT (rc 3)
+--- ROW 2 (H): the REAL tools on the scratch captures (they refuse before any replay)
+  [PASS] H21 REAL board_compare_exit.sh: another build's capture (R0558's id 3ee7fce8 against the exporter's e884ae3e): INVALID REFUSED (rc 3)
+  [PASS] H21 the real output: REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's e884ae3e6b87994c6ef08e95260472347c518c79
+  [PASS] H22 REAL board_compare_exit.sh on a capture of another diskette (the banner's id is the build's, the [BM] line is Wb13_1's): REFUSED: ADF: the capture's [BM] medium_id '6952ad1b5f02555c', the ADF's 3e93d8e3c0661e2f
+--- what the two rows CANNOT show (not injectable on the PC; said aloud)
+  [NOTE] N1 input on the F row: the shipped image logs no [BI] line, so a key or a click during the F row cannot be told from the capture (the run sheet asks for none; State of the Art's picture and the capture's last frame are the only witnesses: a demo that ended early shows as SHORT)
+  [NOTE] N2 how the picture and the sound looked and sounded: his eye and ear, not the reader
+  [NOTE] N3 a board Oracle mismatch of REAL kind (the machine computing differently on the board): the reader maps the comparison's FAIL; the real mismatch is only ever found by the board (precedent R0586 X1-X4 ran machines for it; this Gate adds no machine change)
+  [NOTE] N4 the receive path's damage lands where it lands: F reads it as DAMAGED (repeat), H as a cut of the coverage (PASS, PARTIAL) or INVALID if before any verdict
+R0588 INJECTION: ALL CASES READ AS DECLARED

@@ -1,0 +1,4 @@
+capture r0588_h_sota.log (sha256 69634e9c..., NULs stripped), comparison docs/gate0/sitting/board_compare_r0588_h_sota.txt, reader read_h_sota_r0588.py (fixed 2026-12-14)
+capture r0588_h_sota.log: 14218 [BH] lines, 0 input record(s), 1 garbled [BI] line(s) (1 in the damaged tail); comparison EXIT 3
+PASS: PASS over 14126 fields (>= 3100), no input; COVERAGE FULL: 14126 >= 12770 fields (the whole demo, to the dancer leaving); the run was cut by DAMAGED at field 14126: index 14130 where 14126 was due - fi (the receive path, R-UART-RX-DAMAGE, as R0563 boots 5 and 7); 1 garbled [BI] line in the damaged tail, not counted as input (first: [BI] 609136dcad)
+rc=0
