@@ -1,5 +1,5 @@
-R0591 - SCHEDA DI SEDUTA (due righe sulla scheda). Gate 3, 2026-12-14. Immagini costruite a e68a7ec72ba9 (il commit del merge di main nel ramo r0591-gate0, in un clone pulito; dopo di lui
-nel ramo sono cambiati solo test, guardie e documenti: nessun byte del kernel); sha256 in fondo.
+R0591 - SCHEDA DI SEDUTA (due righe sulla scheda). Gate 3, 2026-12-14. Immagini costruite a f31c71a92c88 (il commit del ramo r0591-gate0 DOPO il merge di main con R0589, in un clone pulito; le immagini F e consegnata
+hanno gli stessi byte di quelle costruite prima del merge a e68a7ec7, cmp identico; la H e' ricostruita: cambia solo la stringa dell'id); sha256 in fondo.
 La validazione sulla scheda e' solo tua. Le immagini sono in /home/francesco/aminds-build/r0591-g3/images/out/ (una cartella per kernel, con config.txt e SHA256SUMS; SHA256SUMS in cima).
 NIENTE e' stato copiato in /home/francesco/aminds-target-images: la consegna la fa il coordinatore. Il config.txt di ogni cartella e' quello di main (src/hal/rpi4/config.txt, con arm_boost=1,
 1,8 GHz) con SOLO la riga kernel= cambiata, piu' una prima riga di commento in italiano che dice quale avvio e'.
@@ -12,13 +12,13 @@ NIENTE e' stato copiato in /home/francesco/aminds-target-images: la consegna la 
 COME SI FA LA RIGA 2 (Blade Warrior non legge il joystick dalla prima schermata: ha bisogno di SPAZIO e di F1; misurato sul PC)
   1. Accendi con il pad nella porta del giocatore 1 (joystick 1) e la tastiera collegata. NON toccare mouse, ne' joystick 2.
   2. All'inizio compare la schermata del crack (la scritta a blocchi con la griglia): premi SPAZIO una volta (basta una volta), rilascia.
-  3. Compare l'immagine del titolo e poi il menu "F1 New game / F2 Load game" (circa 1 minuto e 30 dall'accensione). Premi F1 una volta, appena compare; non prima (F1 premuto prima
-     che il menu ci sia viene ignorato dal gioco), rilascia.
-  4. Segue la scena con le silhouette (albero, luna, personaggi). Non toccare niente. Quando sono passati 2 minuti dall'accensione (non prima: il lettore rifiuta una pressione prima di
-     110 s di macchina) e comunque entro circa 2 minuti e 15 dall'accensione, premi UNA SOLA direzione del joystick del giocatore 1 (destra, per esempio), tienila circa un secondo e
-     rilasciala. Non il fuoco, non due direzioni, non una diagonale.
-     [Perche' non piu' tardi: la scena legge il joystick per circa 2000-2500 campi (40-50 s) dopo F1, poi finisce e la pressione non viene piu' sentita; PC: F1 a 4400 e pressione a 7000 non e'
-     sentita; F1 a 4750 e pressione a 6000, 6500, 7000 e' sentita; vedi docs/gate3_record.txt.]
+  3. Compare l'immagine del titolo e poi il menu "F1 New game / F2 Load game" (circa 1 minuto e 30 dall'accensione). Aspetta che il menu sia a schermo da qualche secondo e premi
+     F1 una volta, tra 1:35 e 2:00 dall'accensione; rilascia. NON prima: F1 premuto troppo presto (campo 3000, 4000, e anche 4400 = 1:28) e' ignorato dal gioco o lo porta
+     in una scena dove la pressione non e' sentita. Misurato sul PC: F1 a 4750, 5000, 5500, 6000 sentito; a 3000, 4000, 4400 no.
+  4. Segue la scena con le silhouette (albero, luna, personaggi). Non toccare niente per almeno 30 secondi dopo F1. Quando sono passati almeno 2 minuti dall'accensione E almeno 30 secondi
+     da F1 (il lettore rifiuta una pressione prima di 110 s di macchina), premi UNA SOLA direzione del joystick del giocatore 1 (destra, per esempio), tienila circa un secondo e
+     rilasciala. Non il fuoco, non due direzioni, non una diagonale. Misurato sul PC con F1 a 4750: la pressione a 6000, 6500, 7000, 7500 e 8500 e' sentita (nessun limite superiore
+     trovato fino a 8500 = 2:50); la scena legge il joystick a ogni campo dal campo ~4973.
   5. Lascia acceso ALMENO altri 15-20 secondi dopo la pressione, poi spegni (3 minuti dall'accensione vanno bene).
   Non e' input: lo stato di attacco del pad ("pad status") e della tastiera ("key status"). E' input rifiutato (INVALID INPUT): un movimento o un clic del mouse, un tasto diverso da SPAZIO
   e F1, SPAZIO o F1 dopo la direzione, il fuoco, il secondo pulsante, un joystick 2, due direzioni, una seconda pressione.
@@ -28,7 +28,7 @@ Come si leggono (comandi; dalla radice del repository, ramo r0591-gate0):
            esce 0 solo se la regola L tiene E il boost e' attivo. Le righe da guardare: "RULE L (restated) HOLDS|DOES NOT HOLD" e "EXPECT-BOOST HOLDS|DOES NOT HOLD",
            con il motivo ("FAIL: lead_min_us ...", "BOOST REFUSED", "BOOST THROTTLED", "BOOST TRUNCATED").
   riga 2:  bash releases/R0591_Custom_Mirror/tests/target/read_row2_blade_r0591.sh logs/r0591_h_blade.log
-           (un solo comando: l'Oracolo sulla scheda con gli strumenti costruiti alle immagini, id e68a7ec7 - /home/francesco/aminds-build/r0591-g3/images/out.build/build-r0591-cmp -,
+           (un solo comando: l'Oracolo sulla scheda con gli strumenti costruiti alle immagini, id f31c71a9 - /home/francesco/aminds-build/r0591-g3/images/out.build/build-r0591-cmp -,
            il controllo "pressione sentita" - la stessa cattura rigiocata due volte sul PC, con la macchina di prima (e884ae3e, build-r0591-base) e con quella nuova -, e il lettore
            read_h_blade_r0591.py; scrive logs/r0591_h_blade.cmp.out e .felt.out accanto alla cattura).
   Il lettore dice PASS, FAIL (l'Oracolo trova una differenza: il campo e' nominato) o INVALID, con il nome della regola: REFUSED, NOT-ADMISSIBLE, DAMAGED (la riga si ripete una sola volta),
@@ -51,10 +51,12 @@ GUASTI PREVISTI, INIETTATI SUL PC (docs/gate3/evidence/inject_sitting.txt; tests
   TRUNCATED; finestra a -5000 tiene; ratio 99 e throttled nominati; l'immagine di un'altra riga e' rifiutata dall'id.
   Riga 2: PASS (SPAZIO, F1, una direzione a 5600, PASS su 6700 campi, sentita 3 campi dopo, sul PC con le due macchine); nessuna pressione = NO-PRESS; pressione a 5400 = PRESS-EARLY; pressione
   a 5500 con 700 campi dopo = PASS (il bordo); 599 campi dopo = SHORT; due pressioni, un clic, un altro tasto, il fuoco, una diagonale, il giocatore 2, un tasto dopo la pressione, una riga [BK]
-  = INPUT; pressione senza tasti, con F1 troppo presto (3000) o troppo tardi (F1 4400, pressione 7000) = NOT-FELT; primo campo diverso prima della pressione, oltre 10 campi dopo, o meno di
+  = INPUT; pressione senza tasti, con F1 troppo presto (3000, o 4400 con pressione a 7000) = NOT-FELT; primo campo diverso prima della pressione, oltre 10 campi dopo, o meno di
   100 campi diversi = NOT-FELT; file "felt" assente o senza riga FELT = NO-FELT; FAIL al campo k = FAIL ORACLE-FAIL; REFUSED, DAMAGED, niente EXIT, build sporca = INVALID, ciascuno nominato.
 
-sha256 delle immagini (costruite a e68a7ec72ba9):
+sha256 delle immagini (costruite a f31c71a92c88):
   kernel8-r0591-f-spooky.img   bdb2c4945bf627f915a111e2c1aa9308e0102105bcab4e4cb642dcf6e17dd1c9
-  kernel8-r0591-h-blade.img    03f424d5b5c5e276938d040504edc0e0cfded4eb3aa08fece59c7263dc5d439c
+  kernel8-r0591-h-blade.img    8357e272b98ee93e481e055e434294f623dde9df17700634f8b5151d50673ed1
   kernel8-r0591-shipped.img    f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad  (Workbench 1.3; il candidato della consegna, NON una riga della seduta)
+
+check_not_shipped_r0589.sh sull'immagine consegnata (regola fissa dello stato): check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0591-shipped.img (sha256 f7a9033483a7ff56...)

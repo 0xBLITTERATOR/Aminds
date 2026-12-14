@@ -6,8 +6,8 @@
   [PASS] G3 ratio 99: DOES NOT HOLD, 'FAIL: ratio 99'
   [PASS] G3 throttled 0x00000008: DOES NOT HOLD, named
   [PASS] G4 truncated capture: the reader HOLDS on what it read but prints windows/t range '111 5 555' (the good capture: '222 5 1110'): distinguishable by the count and the last t, which the Gate 4 threshold (the demo's length) refuses
-  [PASS] G5 another image's H capture: board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's e68a7ec72ba908c7bcd3639f5fbab7300ef68607
-  [PASS] G6 the wrong diskette (shadowed by G5, see the header): board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's e68a7ec72ba908c7bcd3639f5fbab7300ef68607
+  [PASS] G5 another image's H capture: board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's f31c71a92c88dff5e9fabe7bd2189c4889332c29
+  [PASS] G6 the wrong diskette (shadowed by G5, see the header): board_compare.sh REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's f31c71a92c88dff5e9fabe7bd2189c4889332c29
   [PASS] B0 R0587's two fixtures present at their pinned sha256 (boosted a433c45a..., 1.5 GHz 8ffe3846...)
   [PASS] B1 (a) a boosted capture, --expect-boost: RULE L HOLDS, boost active: median pmu cyc 9002728599 >= 8250000000 (min 8..., EXPECT-BOOST HOLDS (rc 0)
   [PASS] B2 (b) a 1.5 GHz capture, --expect-boost: RULE L HOLDS but BOOST REFUSED: median pmu cyc 7502326989 < 8250000000 (1.5...; EXPECT-BOOST DOES NOT HOLD (rc 1): the boost, not rule L
@@ -46,6 +46,7 @@ B: 77 windows in the boosted fixture; edited window #38
   [PASS] X4 F1 pressed too early (3000, the menu ignores it): the press is not felt: INVALID NOT-FELT: the press at field 5600 was NOT felt: no F line differs between the machine without the rule and the m
   [PASS] X5 the press at 5400 (before 110 s), felt on the machines: INVALID PRESS-EARLY
   [PASS] X6 fire instead of a direction: INVALID INPUT
+  [PASS] X7 F1 at 4400 (too early: measured on the PC, with the press at 5600, 6000, 6400, 6800 or 7000 the base and corrected F lines are identical) and the press at 5600: NOT felt: INVALID NOT-FELT: the press at field 5600 was NOT felt: no F line differs between the machine without the rule
   [NOTE] N1 the write half of the mirror (a store to $DF.. reaching a register): host-only (T-M2, T-M7); Blade Warrior's sitting does not exercise it (his Q4)
   [NOTE] N2 a mirror in another part of the bank than the game reads (JOY1DAT through $DF..): the board row proves the game's own reads only; the other offsets are host-tested (T-M1..T-M10)
   [NOTE] N3 the Spooky timing cost of the wider gate: sitting-detectable only as a rule-L failure on row 1, never as a picture

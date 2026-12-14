@@ -1,0 +1,1 @@
+check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0591-shipped.img (sha256 f7a9033483a7ff56...)

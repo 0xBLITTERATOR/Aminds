@@ -1,9 +1,9 @@
-=== R0591 build_r0591_images.sh from e68a7ec72ba9 (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+=== R0591 build_r0591_images.sh from f31c71a92c88 (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
   [PASS] F build-r0591-f-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0591-f; disk=spooky_town_fixed.adf; disk-menu=on
   [PASS] F build-r0591-f-spooky: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19509744 bytes (g_machine 5099392)
   [PASS] kernel8-r0591-f-spooky/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0591-f-spooky.img), plus the first comment line
   [PASS] kernel8-r0591-f-spooky/config.txt carries arm_boost=1 (R0587, the 1.8 GHz the sitting is read at)
-  [PASS] H build-r0591-h-blade: configure 'R0546 flip: OFF R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON R0522 board hash image: ON'; name r0591-h; disk=Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf; disk-menu=on; board-hash=on id=e68a7ec72ba9
+  [PASS] H build-r0591-h-blade: configure 'R0546 flip: OFF R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON R0522 board hash image: ON'; name r0591-h; disk=Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf; disk-menu=on; board-hash=on id=f31c71a92c88
   [PASS] H build-r0591-h-blade: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 20063112 bytes (g_machine 5099392)
   [PASS] kernel8-r0591-h-blade/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0591-h-blade.img), plus the first comment line
   [PASS] kernel8-r0591-h-blade/config.txt carries arm_boost=1 (R0587, the 1.8 GHz the sitting is read at)
@@ -11,19 +11,19 @@
   [PASS] F build-r0591-shipped: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19509760 bytes (g_machine 5099392)
   [PASS] kernel8-r0591-shipped/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0591-shipped.img), plus the first comment line
   [PASS] kernel8-r0591-shipped/config.txt carries arm_boost=1 (R0587, the 1.8 GHz the sitting is read at)
-  [PASS] build-r0591-cmp: refexport_new --version is e68a7ec72ba9..., the H images' identity
-  [PASS] build-r0591-cmp: refexport_xd --version is e68a7ec72ba9..., the H images' identity
+  [PASS] build-r0591-cmp: refexport_new --version is f31c71a92c88..., the H images' identity
+  [PASS] build-r0591-cmp: refexport_xd --version is f31c71a92c88..., the H images' identity
   [PASS] build-r0591-base: refexport_new of e884ae3e (the machine without the mirror), for felt_blade_r0591.sh
   [INFO] check_cck_structure.sh strict, the shipped image against R0586's F ELF: rc 1: check_cck_structure: FAIL
   [INFO] check_cck_structure.sh strict, the shipped image against R0586's shipped ELF (9d42bc67dc6f...), information only: rc 0: check_cck_structure: FAIL
   [PASS] SHA256SUMS (relative paths): sha256sum -c OK
-# R0591 board images from e68a7ec72ba908c7bcd3639f5fbab7300ef68607 (build_r0591_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+# R0591 board images from f31c71a92c88dff5e9fabe7bd2189c4889332c29 (build_r0591_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
 F build-r0591-f-spooky r0591-f "spooky_town_fixed.adf" 1213196 bdb2c4945bf627f915a111e2c1aa9308e0102105bcab4e4cb642dcf6e17dd1c9 elf 5842f5fb5e0386cdce0b961447d543f835f4d391351c7ade6e9ab189ca99eaa5
-H build-r0591-h-blade r0591-h "Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf" 1180728 03f424d5b5c5e276938d040504edc0e0cfded4eb3aa08fece59c7263dc5d439c elf edfc19fb29d302bfa4907b85c859e7b5dd9f41b2560b58da1390560090a68fca
+H build-r0591-h-blade r0591-h "Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf" 1180728 8357e272b98ee93e481e055e434294f623dde9df17700634f8b5151d50673ed1 elf 2398200b7d1c14e33f2fc87288dbc161f95ab01bf2784e67540dcd44ed7484f7
 F build-r0591-shipped r0591-f "Wb13_1.adf" 1213180 f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad elf 5e71e7c8f01d1e13323a8bd70e071a05ab214448a5c66826ec28368cd352a56c
 --- SHA256SUMS
 bdb2c4945bf627f915a111e2c1aa9308e0102105bcab4e4cb642dcf6e17dd1c9  kernel8-r0591-f-spooky/kernel8-r0591-f-spooky.img
-03f424d5b5c5e276938d040504edc0e0cfded4eb3aa08fece59c7263dc5d439c  kernel8-r0591-h-blade/kernel8-r0591-h-blade.img
+8357e272b98ee93e481e055e434294f623dde9df17700634f8b5151d50673ed1  kernel8-r0591-h-blade/kernel8-r0591-h-blade.img
 f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad  kernel8-r0591-shipped/kernel8-r0591-shipped.img
 824d8667d36529edd7a6ea5ed34b4ff2ab8f4c16af2474906db193278484459c  kernel8-r0591-f-spooky/config.txt
 41c5a52e9c258b24e312b499e6d9d7200c64fa1e05a69f9270942de59d04d118  kernel8-r0591-h-blade/config.txt
