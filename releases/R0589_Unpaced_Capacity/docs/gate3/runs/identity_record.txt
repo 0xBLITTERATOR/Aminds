@@ -1,0 +1,133 @@
+=== build_identity_r0589.sh: B 2c89f06c2f83, R 0312515cf37d; SOURCE_DATE_EPOCH=1795003200; -j3; T=/home/francesco/aminds-build/tmp/r0589-identity/t ===
+  toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 (/home/francesco/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin); cmake: cmake version 3.31.6
+  R's shipped image (its state file's 'What ships'): kernel8-r0586-shipped.img, sha256 b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1, built here as r0586-f
+=== B = 2c89f06c2f831708d84c76d91ce871c11fc0a29d extracted into /home/francesco/aminds-build/tmp/r0589-identity/t ===
+  [INFO] B F: built
+  [INFO] B rp: built
+  [INFO] B H: built
+  [INFO] B W: built
+  [INFO] B K: built
+  [INFO] B core0: built
+  [INFO] B usbprobe: built
+  [INFO] B C: built
+  [INFO] B M: built
+  [INFO] B boot: built
+  [INFO] B xduart: built
+  [INFO] B menuuart: built
+  [INFO] B kbdonly: built
+  [INFO] B ptronly: built
+  [INFO] B pad2off: built
+  [INFO] B xdoff: built
+  [INFO] B menuoff: built
+  [INFO] B simdoff: built
+  [INFO] B HU: built
+=== R = 0312515cf37d18489099150631c781405c1897cd extracted into /home/francesco/aminds-build/tmp/r0589-identity/t ===
+  [INFO] R F: built
+  [INFO] R rp: built
+  [INFO] R H: built
+  [INFO] R W: built
+  [INFO] R K: built
+  [INFO] R core0: built
+  [INFO] R usbprobe: built
+  [INFO] R C: built
+  [INFO] R M: built
+  [INFO] R boot: built
+  [INFO] R xduart: built
+  [INFO] R menuuart: built
+  [INFO] R kbdonly: built
+  [INFO] R ptronly: built
+  [INFO] R pad2off: built
+  [INFO] R xdoff: built
+  [INFO] R menuoff: built
+  [INFO] R simdoff: built
+  [INFO] R HU: built
+  [INFO] R Usota: built
+  [INFO] R Fsota: built
+=== U: the images the option must not change (AT-3, AU-1) ===
+  [PASS] U F kernel8.img cmp-identical at B and R, 1213180 B, sha256 b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1
+  [PASS] U F aminds_rpi4_boot.elf cmp-identical at B and R, 1369448 B, sha256 9d42bc67dc6f5c9c702e246cf9ebdce48604e32f32908f96a357640dcf6eee0d
+  [PASS] U F: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U rp kernel8.img cmp-identical at B and R, 1053636 B, sha256 ecde1046366ee4f6d03d80987976748f99036e7251d0542f2696c1e9011db0b4
+  [PASS] U rp aminds_rpi4_boot.elf cmp-identical at B and R, 1200760 B, sha256 b8724c9151305126fc5b9b6604b66323973d8693e0bf95df335a863998edd004
+  [PASS] U rp: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U H kernel8.img cmp-identical at B and R, 1039584 B, sha256 97aa34e62fdb6434edcd4458fd4dfbba9d956306a162a9e588789415d24f322b
+  [PASS] U H aminds_rpi4_boot.elf cmp-identical at B and R, 1186088 B, sha256 7f18b86498785b42bb697b1d1aefdea56e5339a790d4786ef64b8b71515beaf7
+  [PASS] U H: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U W kernel8.img cmp-identical at B and R, 1010184 B, sha256 bc0a4f509669f3db95c37742de456b910189fa0770dd4e4f0ae503c19eba6bf0
+  [PASS] U W aminds_rpi4_boot.elf cmp-identical at B and R, 1155344 B, sha256 475a7003679abc5d73848d58fe9057cc8ee1fc82ba89124f28b4e5226cb43f42
+  [PASS] U W: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U K kernel8.img cmp-identical at B and R, 1008828 B, sha256 8d687bd00b24f13653fd509700cdd12d1e17dd3a031e13f36bedcb47833f991c
+  [PASS] U K aminds_rpi4_boot.elf cmp-identical at B and R, 1153256 B, sha256 03caf5deb493f8eb16ebd943998cbab0a7f1ca8df86c4d8fccd82b721b384f87
+  [PASS] U K: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U core0 kernel8.img cmp-identical at B and R, 1055932 B, sha256 d1ee42df05afe3c42d759e5af5d1fe231d2854236a26632c08c0b65fccda41cd
+  [PASS] U core0 aminds_rpi4_boot.elf cmp-identical at B and R, 1203008 B, sha256 51ea0b2f434911235f09907ac6b43a137db55ae91d6e9b6f28a23d117c6e424a
+  [PASS] U core0: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U usbprobe kernel8.img cmp-identical at B and R, 1080736 B, sha256 bd4ddcd290d746268721a07d9fcc9474159db4b82c908aeb0344a36892a1855b
+  [PASS] U usbprobe aminds_rpi4_boot.elf cmp-identical at B and R, 1229288 B, sha256 1920670eab56f8cd504b7dc7c0fd3140c3dbf9991ff53695d1b9bcab7e3d106f
+  [PASS] U usbprobe: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U C kernel8.img cmp-identical at B and R, 1029848 B, sha256 8f4e6f6d38ad6244d094069d0ae148897a78dc2b01b5a9b874d44e4d5950fbdd
+  [PASS] U C aminds_rpi4_boot.elf cmp-identical at B and R, 1174472 B, sha256 127439a35aa346d274c443780f90ae6225f6f4e6d93891b017cbbf7f93787a33
+  [PASS] U C: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U M kernel8.img cmp-identical at B and R, 1049540 B, sha256 9580af117df171199bf918954933692ef69e0b75f7e6d9887647e422e70d4bc0
+  [PASS] U M aminds_rpi4_boot.elf cmp-identical at B and R, 1196280 B, sha256 818608914c61396f0ac8211ee3e7b509f3d0c155f0d7091af7034a48fcd24b0d
+  [PASS] U M: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U boot kernel8.img cmp-identical at B and R, 658212 B, sha256 83a8e0cc6611abdb275f0a27226dbe680c71ff1a65710084c6092217921b8e06
+  [PASS] U boot aminds_rpi4_boot.elf cmp-identical at B and R, 798280 B, sha256 63e4053128ff127e4a4aecef2f4385309e12f4cc0dbed0833623f4627ada4512
+  [PASS] U boot: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U xduart kernel8.img cmp-identical at B and R, 1017924 B, sha256 4b84061c21d71c59a1abf01692d3dc2d5a056df51d1b4f2c6c5df322c999f3ed
+  [PASS] U xduart aminds_rpi4_boot.elf cmp-identical at B and R, 1163520 B, sha256 16f1ea78a59ec3994879295e14c2034c3918649059ccd48d3676ff2f3cf7c5bc
+  [PASS] U xduart: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U menuuart kernel8.img cmp-identical at B and R, 1027532 B, sha256 9a5649c39c66e9f5485381ddf198965f87a2a2e950b3639295405640fa96c833
+  [PASS] U menuuart aminds_rpi4_boot.elf cmp-identical at B and R, 1173696 B, sha256 3e308a33ba51eb4e4b229945ceaf8d4f213135fb21125521e8b41cec023f4385
+  [PASS] U menuuart: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U kbdonly kernel8.img cmp-identical at B and R, 1159244 B, sha256 fe89c51138ea43e0049520142e042710246e1f8bd19b752f8a174e61d77e0ea6
+  [PASS] U kbdonly aminds_rpi4_boot.elf cmp-identical at B and R, 1314184 B, sha256 26561d51dd35f08c752ede830218d8e47f962fd82a24f99e6bcdbb56c498a604
+  [PASS] U kbdonly: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U ptronly kernel8.img cmp-identical at B and R, 1177972 B, sha256 82fe117cbc96eb1228ed9305c12d401d4d63745a9cf0a19b3fe7c1a6bbc40c03
+  [PASS] U ptronly aminds_rpi4_boot.elf cmp-identical at B and R, 1333728 B, sha256 bd0e3b2d183d516aa1444f931e2e17800665959ef06448dffc7dc492255f2ab7
+  [PASS] U ptronly: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U pad2off kernel8.img cmp-identical at B and R, 1194668 B, sha256 0a1017789b54b45b650cffa42cf1e1a165571d52b84fa57a5db51acb5106ce92
+  [PASS] U pad2off aminds_rpi4_boot.elf cmp-identical at B and R, 1350936 B, sha256 f8eddd292dc16d69f9f1c65af9cd33b5871b8d462c8087c2b78438907d8975f8
+  [PASS] U pad2off: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U xdoff kernel8.img cmp-identical at B and R, 1177516 B, sha256 a0dab41425314015876950add8aec6b110f51130d6b3a721fd63d560d0b80345
+  [PASS] U xdoff aminds_rpi4_boot.elf cmp-identical at B and R, 1332544 B, sha256 94dc9302de894df7db01e8ca0b9cf00d7e008f0c2aa285c111c03af549978dd5
+  [PASS] U xdoff: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U menuoff kernel8.img cmp-identical at B and R, 1187084 B, sha256 f086c6d3c66cf0292c76fe7c5309425e77155b80b91e9617ca30c115fd2b23da
+  [PASS] U menuoff aminds_rpi4_boot.elf cmp-identical at B and R, 1342752 B, sha256 aa7c8640219d84c859bd1ae6910dccbe53a456113f3b74d24f2aa1706d8da7fa
+  [PASS] U menuoff: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U simdoff kernel8.img cmp-identical at B and R, 1215076 B, sha256 15b3c3ba820aff2e24160b520cb6c0ef3dd640c12d5ded40a25e92bea92a7f20
+  [PASS] U simdoff aminds_rpi4_boot.elf cmp-identical at B and R, 1371080 B, sha256 7d5ed38fc712b9c4449ed258922a2f8bb2507a002357977a68496d7b2813f656
+  [PASS] U simdoff: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+  [PASS] U HU kernel8.img cmp-identical at B and R, 1180608 B, sha256 b84252f7849671a9e359a1c482eb36df11d2a914279bdfc670513f407999ff28
+  [PASS] U HU aminds_rpi4_boot.elf cmp-identical at B and R, 1336560 B, sha256 4addbfe351215e69974394a82cdd1307cd3bc5c41f839d3eac28bd78570cebc9
+  [PASS] U HU: R's configure says 'R0589 unpaced: OFF', its cache OFF, the delivery guard passes it
+=== SHIP: R's F is the shipped image of the commit built at (F5, AU-9) ===
+  [PASS] SHIP R's F (r0586-f) has kernel8-r0586-shipped.img's sha256 b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1
+  [PASS] SHIP cmp-identical to /home/francesco/aminds-target-images/kernel8-r0586-shipped/kernel8-r0586-shipped.img (read only)
+check_not_shipped_r0589: OK: no "unpaced=on" in kernel8.img (sha256 b1b5ad56c2486c70...)
+  [PASS] AT-4 the delivery guard passes R's F (exit 0)
+=== X: the unpaced image and its OFF twin, at R (AU-3, AU-4, AT-2, AT-2b, AT-4, AT-7) ===
+/home/francesco/aminds-build/r0589-gate0-wt/releases/R0589_Unpaced_Capacity/tests/host/build_identity_r0589.sh: line 179: warning: command substitution: ignored null byte in input
+/home/francesco/aminds-build/r0589-gate0-wt/releases/R0589_Unpaced_Capacity/tests/host/build_identity_r0589.sh: line 180: warning: command substitution: ignored null byte in input
+      U: === Aminds IMAGE: r0590-u-sota [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on unpaced=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=State of the Art (Spaceballs).adf]
+      F: === Aminds IMAGE: r0590-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=State of the Art (Spaceballs).adf]
+  [PASS] AU-4 Usota's banner is Fsota's with ' unpaced=on' after 'flip-cut=on' (and its own name)
+  [PASS] AU-1 Usota's configure says 'R0589 unpaced: ON'
+  [PASS] AT-4 the delivery guard REFUSES Usota (exit 1): check_not_shipped_r0589: REFUSED: /home/francesco/aminds-build/r0589-g3/identity/R/Usota/kernel8.img holds "unpaced=on" 
+  [PASS] AT-4 the delivery guard passes Fsota
+      === R0589 check_elf_r0589: ON /home/francesco/aminds-build/r0589-g3/identity/R/Usota/aminds_rpi4_boot.elf against OFF /home/francesco/aminds-build/r0589-g3/identity/R/Fsota/aminds_rpi4_boot.elf ===
+      AT-2: drain-calling functions OFF ['guest_run_kickstart.constprop.0', 'hal_wait_cb.lto_priv.0', 'ks_drain.lto_priv.0', 'ks_field.lto_priv.0']; compare windows OFF {'ks_field.lto_priv.0': 2}, ON none
+        [PASS] OFF: 2 compare window(s), all in ks_field.lto_priv.0
+        [PASS] ON: no compare window in any drain-calling function
+        [PASS] ON: ks_field.lto_priv.0 still calls am_audio_rpi4_drain* and reads cntpct_el0 (8 read(s))
+      AT-2b: 1570 functions compared (normalised); differing: ['am_fb_rpi4_geom_print.part.0.constprop.0', 'am_storage_list', 'am_storage_writeback', 'guest_run_kickstart.constprop.0', 'hal_wait_cb.lto_priv.0', 'handle_move_generic.lto_priv.0', 'hang', 'ks_drain.lto_priv.0', 'ks_field.lto_priv.0', 'ks_menu_step.constprop.0', 'ks_on_start.lto_priv.0', 'smp_secondary_entry']; only in ON: ['am_audio_rpi4_drain']; only in OFF: ['am_audio_rpi4_drain.part.0', 'dma_produce.lto_priv.0']
+      check_elf_r0589 AT-2: HOLDS
+  [PASS] AT-2 the wait's deadline compare is gone in Usota and kept in Fsota (AT-2b's list above, F3)
+  [PASS] AT-7 tools/check_rpi4_boot_image.sh on Usota (the FP/SIMD scan by its banner's rule): 44 PASS, 0 FAIL; SIMD rule: neon (banner: neon)
+      sizes: Usota kernel8.img 1213236 B, Fsota 1213220 B; sha256 Usota e611894dc21db45f..., Fsota 69699d96453ee783...
+=== V: the frozen view and the changed files ===
+  files that differ between B and R under src/ include/ tools/ firmware/ reference/: ['src/hal/rpi4/CMakeLists.txt', 'src/hal/rpi4/main.c']
+  OK    src/hal/rpi4/CMakeLists.txt: R's frozen view == B's, byte for byte (R0589's layer off at R only)
+  OK    src/hal/rpi4/main.c: the frozen view (the declared layers off, AM_CORES* resolved OFF; no R0589 layer) of R == B's
+  [PASS] V the board CMakeLists' frozen view is B's at R (R0589_DECLARED), main.c's OFF view is B's (no layer, F6), only the two files differ
+build_identity_r0589: PASS
