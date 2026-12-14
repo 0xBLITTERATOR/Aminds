@@ -1,0 +1,41 @@
+R0589 - DOMANDE PER FRANCESCO (BOZZA del Gate 1, Sonnet, 2026-12-14). Da porre dopo la revisione cieca su Opus (Gate 2), insieme alla ratifica dell'ADR-0095. Non ancora poste.
+Italiano semplice, senza gergo. Ogni domanda e' autosufficiente. Quattro domande.
+
+Dove siamo, in tre righe: hai detto si' allo strumento "senza freno" (R0588, Q3 "a") e a Opus per il meccanismo nuovo (Q4 "a"). Il progetto dice: si toglie una sola cosa,
+l'attesa che tiene la macchina al tempo reale; l'immagine non viene mai consegnata e la macchina consegnata resta identica byte per byte (lo prova un confronto). Ti chiedo
+solo le scelte che sono tue.
+
+Q1 "Soglia" - "R0589, la capacita': vuoi una soglia da superare? Lo strumento misura quante volte il tempo reale riesce a fare la macchina su State of the Art, Capricorn One e
+  Workbench 1.3 (per esempio 1,30 = il 30 % piu' veloce del tempo reale), sempre a 1,8 GHz."
+  a: no, solo registrato (Recommended) - "Il numero si scrive con la frequenza accanto e basta; nessun passa o non passa, come dice ADR-0083. Una soglia prima di vedere i numeri sarebbe una cifra a caso."
+  b: la scelgo dopo i numeri - "Si misura; la soglia la decidi tu alla seduta finale (R0590), quando i numeri ci sono."
+  c: una soglia adesso - "Dimmi tu il valore (per esempio 1,10 volte il tempo reale per ogni titolo); se la macchina sta sotto, l'accettazione non passa."
+
+Q2 "Cosa si toglie" - "R0589: cosa toglie lo strumento? Oggi la macchina, quando finisce un campo in anticipo, aspetta l'orologio per restare al tempo reale."
+  a: solo l'attesa (Recommended) - "Si toglie quell'unica attesa. Audio, schermo, USB e disco restano come nella macchina consegnata. Durante la corsa l'audio e' sporco (campioni persi, contati) e lo
+     schermo salta immagini: non conta, il numero e' la capacita'. E' cio' che hai chiesto: solo la macchina consegnata."
+  b: tolgo anche audio e schermo - "Il numero viene piu' alto, ma e' di una macchina che non puoi consegnare: non lo consiglio."
+
+Q3 "Unita'" - "R0589: in che unita' si scrive la capacita'? Oggi la riga di stato, ogni 5 secondi di macchina, scrive gia' un numero chiamato ratio (100 = tempo reale, 130 = 1,30 volte)."
+  a: il ratio che c'e' gia' (Recommended) - "Nessuna riga nuova: per ogni titolo si scrivono la mediana, il minimo e la fase piu' pesante, piu' la frequenza ricavata dai cicli (1,8 GHz). La precisione e' sotto l'1 %,
+     piu' fine dello scarto di circa 6 % che dipende da come il compilatore dispone il codice (si scrive anche questo)."
+  b: aggiungo il tempo esatto - "Una voce in piu' nella riga di stato (il tempo in microsecondi): piu' preciso di quanto serva e tocca un altro file; non lo consiglio."
+
+Q4 "La seduta" - "R0589, la seduta (sara' di R0590, con la tua scheda): quali corse? Nessun input in nessuna: non toccare tastiera, mouse o joystick. Il confronto dell'Oracolo sulla scheda
+  non si puo' fare con questa immagine (la seriale non regge la velocita'); che la macchina calcoli giusto lo mostrano le prove gia' passate sulla stessa macchina e la struttura del codice."
+  a: tre corse, una per titolo (Recommended) - "State of the Art fino a 4 min 30 s di tempo di macchina, Capricorn One fino a 3 min 25, Workbench 1.3 fino a 3 min 20: circa 11 minuti di scheda al piu'
+     (meno se la macchina va piu' veloce del tempo reale), piu' tre accensioni."
+  b: tre corse e due gemelle col freno - "Come a, piu' Capricorn One e Workbench 1.3 con la macchina consegnata (col freno): circa 7 minuti in piu'. Si confronta lo stato della macchina agli stessi istanti,
+     con e senza freno, come prova in piu' che il freno non cambia cosa calcola. State of the Art ha gia' la sua gemella nella seduta di fluidita' di R0590."
+  c: una corsa sola, State of the Art - "Meno scheda, ma la Roadmap chiede tre titoli: la clausola resterebbe incompleta."
+
+TABELLA DELLA SEDUTA (bozza per R0590, opzione a; i nomi sono proposte, i file di log non esistono)
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0590-u-sota.img (State of the Art, senza freno, 1,8 GHz, nessun input, fino al tempo di macchina 270 s) | r0590_u_sota.log | il lettore dice VALID, frequenza ~1,8 GHz, mediana/minimo/fase piu' pesante del ratio |
+| kernel8-r0590-u-capricorn.img (Capricorn One, fino a 205 s) | r0590_u_capricorn.log | VALID, frequenza ~1,8 GHz, la fase pesante (185-200 s) nominata |
+| kernel8-r0590-u-wb13.img (Workbench 1.3, fermo sul desktop, fino a 200 s) | r0590_u_wb13.log | VALID, frequenza ~1,8 GHz, ratio quasi costante |
+(con l'opzione b si aggiungono le due corse "gemelle" col freno di Capricorn One e Workbench 1.3, immagine consegnata dello stesso commit.)
+
+NON ti chiedo adesso (e perche'): la ratifica dell'ADR-0095 e' la domanda del dopo-revisione, con il testo che la revisione avra' lasciato; il modello e' gia' deciso (Q4 di R0588).
+Dopo la revisione ti riporto le correzioni e, per ciascuna scelta qui sopra, cosa cambia.

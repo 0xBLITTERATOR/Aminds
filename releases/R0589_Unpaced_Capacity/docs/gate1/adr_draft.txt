@@ -1,0 +1,109 @@
+ADR-0095 - The unpaced image: capacity above real time, measured on the shipped machine with the governor's wait removed (DRAFT, revision 1)
+
+Status: PROPOSED, a release-local draft (R0589 Gate 1, Sonnet 5.5, 2026-12-14). NOT RATIFIED. It is placed in docs/adr/ at Gate 3 (R0566/R0567's practice for ADR-0088/0089) after
+  a blind Gate 2 on Opus and his ratification. No src/ is written before both (Manifest 6.3; STATE_OF_THE_ART_MILESTONE_STATE.md, "Standing constraints").
+Date: 2026-12-14.
+Release: R0589 (the unpaced tool, clause K of State of the Art). Base: main 2c89f06c. Number: ADR-0095 is the next free (docs/adr ends at 0094; no remote branch carries a higher one).
+Serves: Roadmap v2.4 section 9B State of the Art: "the machine's capacity above real time, unpaced, for the acceptance set"; ADR-0079 A-Q3 (c) (the unpaced harness, realised here as
+  ONE arm); ADR-0083 D1.8 (the unpaced capacity is this milestone's, no bar).
+Amends: nothing ratified. Annotates (at Gate 3, in place, text not removed): ADR-0079 A-Q3 (c) "realised by ADR-0095, one arm"; ADR-0083 D1.8 "read by ADR-0095"; ADR-0078's
+  declared-text chain (one more layer) and tests/check_cores_default.sh CD7's exemption list (one more entry). Not amended: ADR-0072, ADR-0056, ADR-0084, ADR-0085.
+Grades: [read] / [record] / [inferred] / [proposal] as in the research record (docs/gate0_research.txt, which this draft cites as G0 section n); every file:line is on main 2c89f06c.
+His words that stand as premises (not reopened): Q3 "a: si', R0589 dopo la seduta (Recommended)" = "Solo la macchina consegnata, misurata a 1,8 GHz, con la frequenza scritta accanto ai
+  numeri. E' cio' che chiede la Roadmap."; Q4 "a: Opus per il meccanismo nuovo (Recommended)" (R0588 docs/gate0/risposte.txt, copied in docs/gate0/risposte.txt).
+
+CONTEXT
+1. The shipped machine is paced by ONE decision: gov_field_at's busy-wait loop, main.c:1714-1732, whose exit test is `(int64_t)(now - deadline) >= 0` at :1730-1732 (G0 1.2). The loop's
+   body (the audio producer's drain) runs at least once per field because the test follows it; a field that overran leaves after that one iteration (G0 1.5). Machine time is the cck
+   count (Manifest 17.2): removing the wait changes how fast fields come, not what a step computes.
+2. A paced run cannot show capacity: the governor holds ratio at 100. Where a title is not paced the ratio already is the capacity (ADR-0079 D7.5). On today's machine no unpaced
+   image exists: gov_field_measure (main.c:1646) is the bring-up stage's variant, compiled out of every Kickstart image (:1638) (G0 1.6).
+3. The Roadmap asks for the figure for State of the Art, Capricorn One and Workbench 1.3. Components on Cores could say only a floor (Capricorn One's heavy phase, 1.044, against the
+   paced Reference at R0540) and "no figure" for the other two (COMPONENTS_ON_CORES_MILESTONE_STATE.md:414).
+4. A new HAL mechanism at the governor is Manifest 6.3's case: this ADR, a blind Gate 2, his ratification, then code.
+
+DECISIONS
+
+D1 - The option. A build option AMINDS_UNPACED (macro AM_UNPACED), OFF by default, never turned ON by a computed default, NOT a deny term of the cores, USB or drives defaults (the
+  image is the shipped configuration plus the option: every default stays what it computes for the shipped configuration). Refused (FATAL_ERROR naming R0589) without AMINDS_FLIP_CORE,
+  AMINDS_FLIP_CUT, AMINDS_SMP_CORES or AMINDS_KICKSTART_ROM; with AMINDS_BOARD_HASH, AMINDS_CORES_K (and _ALLP, _PROBE), AMINDS_CORES_FORCE_WAIT, AMINDS_CORE0_PROBE, AMINDS_USB_PROBE,
+  AMINDS_FLIP_CAL, AMINDS_ENGINE_PROFILE, AMINDS_NO_MUSIC (one instrument per image; a research variant is not the shipped machine) [proposal; R0562's refusal list and ADR-0089 D2.2's
+  rule are the pattern, CMakeLists.txt:893-906, :941-945]. The image name carries "unp" (r0589-u-<title>); its banner holds " unpaced=on" after " core0-probe=on" and before
+  " disk-menu=on" (CMakeLists.txt:529-532's slot), and one boot line "[R0589] UNPACED ..." is printed once.
+
+D2 - What is unpaced: the one decision, and nothing else. Under AM_UNPACED gov_field_at's loop (main.c:1714-1732) runs its body ONCE and leaves unconditionally. gov_deadline is
+  still computed and the lead still sampled (their cost is the shipped machine's; G0 2 Q-U1 (vii)). Unchanged, by construction: the machine, Denise on core 1 and every wait the
+  schedule already has (the queue-full wait is how a bound on core 1 shows in the ratio), the cut and the publication, the clean on core 2, the USB core, the disk and the drives,
+  the audio producer and the elastic controller (which keep running; the ring drops and counts, am_audio_rpi4.c:436, so the output is wrong and is not a result of K), the status
+  line's grammar, the boot, the governor's priming and its /KBRST re-anchor. Core 0 never waits for core 2 or the ring (G0 2 Q-U1 (i), (ii)); at a machine faster than the display
+  cdrop/fdrop/frep rise and are READ AS CAPACITY FACTS, not defects (one stated bias: a dropped field skips one publication, a few tens of cycles, [inferred]).
+  Rejected: removing the drain, the audio sink or the presentation (not the shipped machine); a wait on the ring or on core 2 (a pacing); reuse of gov_field_measure (a stage function).
+
+D3 - Determinism and the Oracle (the heart of the review). Claim: the option cannot change the hash stream, because the removed test is the last statement of the first call of the
+  field hook, between two steps, and the machine's inputs are its own state and the events handed over at the boundary, in machine time (G0 2 Q-U2). The board Oracle is NOT
+  offered on the unpaced image: the hash image H is refused with the flip core (and is not the shipped machine), and it is paced by the 115,200-baud UART (board_hash.c counts
+  bh_drops; R0588's H run ended DAMAGED at field 14,126): an unpaced H damages the stream sooner and reads a UART bound, not a capacity. The evidence that the unpaced machine
+  computes what the host does is (a) the structure above, re-derived by Gate 2; (b) the existing board Oracle rows on the same machine code (State of the Art 14,126 fields on
+  2026-12-14, Workbench 1.3 13,109 at R0584, King's Quest I 14,279 at R0586, Rainbow Islands 10,011 at R0585); (c) the identity proof of D6 (the option's OFF image is the shipped
+  image, so the machine code the Oracle proved is the code that runs under the option); and (d) [his decision, domande Q4] a TWIN WITNESS: the status line's machine fields at equal t
+  (frame, pc, dmacon, bplcon0, color00, the dsk block) from an unpaced and a paced capture of the same title, equal if the machine is deterministic to the status boundary (a premise
+  Gate 3 establishes on the PC first). New register row R-UNP-ORACLE records that no hash stream is taken from the unpaced image and why.
+
+D4 - The unit and the clock. The unit is the status window's own `ratio` (machine seconds per wall second x 100, integer, per 5 machine seconds; guest.c:1254-1275): 130 = 1.30
+  times real time. No status token is added by default (his option, domande Q3 b: a ` wall_us=` exact d_t). The reading, per title: all windows from t=5 and the headline over t >= 30:
+  MEDIAN, MINIMUM, and the WORST PHASE named from the data. The clock witness: pmu `cyc` (guest.c:1351-1368; core 0's PMCCNTR delta) normalised by the ratio - CLOCK = cyc x ratio / 500
+  per second, expected about 1.8e9 - and the clock-free cost cyc / 5 per machine second. A CLOCK under 1.7 GHz, or throttled != 0 in a window, makes that capture not an acceptance
+  reading (BOOST-REFUSED / THROTTLED; repeated). The clock is written beside every figure (his Q3). The F reader's absolute rule (read_f_sota_r0588.py:45, cyc >= 8.25e9) is NOT
+  valid on an unpaced capture (the window is shorter in wall time) and is not reused. The reading prints the layout-lottery sentence (D6), the cdrop share, temp_mC and throttled, and the
+  lead's slope against the ratios as a consistency note (lead is positive and grows when ratio > 100; the F reader's LATE and lead rules do not apply and each reader refuses the other's
+  banner). No speedup against the Reference is printed (one arm).
+
+D5 - What each title runs, and with what input. No input at all (a [BI] record that is not an idle status invalidates the capture, as R0588's H reader). State of the Art from power-on
+  to a window at t >= 270 (past field 12,770 + 250); Capricorn One to a window at t >= 205 (the heavy phase t = 185-200); Workbench 1.3, idle at the desktop, to a window at t >= 200.
+  The stop is machine time, not wall time. [G0 2 Q-U5; the stops are ADR-0083 D1.3's and R0588's reader rule.]
+
+D6 - Guards that keep it out of the shipped image (the point of the ADR). Three independent witnesses plus the chain of the precedents: (1) the cache and the banner: the shipped
+  configuration has AMINDS_UNPACED:BOOL=OFF and no "unpaced=on" (read by the identity script); (2) byte identity: with the option OFF every current image's kernel8.img and ELF are
+  cmp-identical between the base and the code commit under a fixed SOURCE_DATE_EPOCH (R0576's build_identity shape; the edit is under #ifdef AM_UNPACED so the preprocessor erases it
+  and the LTO layout of the shipped image does not move, which is the only protection from R0460's 6.3 % layout lottery on the shipped machine); the shipped image's sha256 (kernel8-r0586-shipped.img, as
+  the state file records it for the base) is reproduced by the base build; (3) a delivery guard run before any image is placed in /home/francesco/aminds-target-images/ as "shipped":
+  `strings` of the kernel finds neither "unpaced=on" nor the boot line (a Gate 5 and a delivery step, not the verify: the verify does not read outside the repository). The chain: a
+  pinned declared patch of the board CMakeLists as the next layer of tests/r0542_frozen_view.py (R0562's was the eighth, R0587's the twenty-sixth; the number is the next on main at
+  Gate 3); the CD7 exemption "an instrument ADDED to the shipped configuration, not a deny term" with the reason, in tests/check_cores_default.sh (and the layer's CD1 pin); a
+  standing structure check with --selftest mutants (R0562's P1-P9 shape); the objdump check that the ON ELF has no deadline-compare branch in the loop and the OFF ELF keeps it. The
+  unpaced kernels are named r0589-u-<title>, live in the sitting's folder, and never under a shipped name. The layout of the unpaced binary is not the shipped binary's, so its
+  figure is the capacity OF THIS BINARY: register row R-UNP-LAYOUT, and the reading's sentence "layout lottery not cancelled; a difference under about 6 % between titles is not a
+  difference" [wording for Gate 2].
+
+D7 - What the acceptance reads. K is RECORDED: the three tables of D4 per title with the sentence "capacity of this binary at <CLOCK> GHz, no bar" (ADR-0083 D1.8). If he sets a bar
+  later it is his number and an amendment of this ADR at R0590; the draft recommends none now (a bar before the numbers is a guess, ADR-0079 Alternatives 10).
+
+D8 - The tests, before the code (Gate 3's first act; all on the PC): the structure check, the identity proof, the objdump check, the reader with its injector (every foreseen failure
+  injected and shown distinguishable: SHORT, DAMAGED, WRONG-IMAGE, NO-UNPACED-LINE, BOOST-REFUSED normalised, THROTTLED, INPUT, FATAL; and a synthetic capture at ratio 130 with
+  cyc 6.92e9 that must read CLOCK 1.8 and PASS where the F reader's rule would refuse it), the FP/SIMD scan (R-FLIP-SCAN, ADR-0078) on the unpaced ELF, the declared layer and CD1/CD7. No
+  board run is a test of this release; the board reading is R0590's (his time, Bare-Metal Target Validation is his alone).
+
+ALTERNATIVES (considered, not recommended)
+ A1. Two arms, the Frozen Reference too (his Q3 b): needs R-REF-IMG-SIZE decided (the Reference's board image does not build: main.c:195 asserts the Reference's sizeof), the corrected
+     Reference built as base plus patches (ADR-0023 A1) and two purpose-built images; the Roadmap asks for one machine's capacity; ADR-0083 D1.8 judges nothing. His Q3 chose one arm.
+ A2. An estimate from the paced machine's slack (R0558's pace-wait counts, R0562's core-0 probe [C0P_PACE]): a bound on core 0 only, not an unpaced figure (his Q3 c): not chosen.
+ A3. Unpace the hash image H and read an Oracle with it: refused by D3 (not the shipped machine; the UART binds).
+ A4. Remove more (the audio drain, the presentation) to measure the machine alone: the figure would not be the shipped machine's; it would be a number nobody can ship.
+ A5. A runtime switch (a config.txt key) instead of a build option: puts the mechanism in the shipped image, which his standing constraint forbids ("It never enters the shipped image").
+ A6. An exact wall_us token in the status line: more precision than the layout lottery allows, an edit to guest.c under the option; offered as his Q3 b, not recommended.
+
+CONSEQUENCES
+ + K gets a figure on the shipped machine at the shipped clock; the milestone can close.
+ + The shipped image is provably unchanged (identity) and carries no trace of the option.
+ - A new option, one conditional in main.c, one CMake block: small, and the precedents' guards add their cost (tests and layers) rather than risk.
+ - The figure is of an image whose layout differs from the shipped one (R-UNP-LAYOUT); the audio of the run is garbage; the figure's near-1.0 resolution is coarse.
+ - No hash stream from the unpaced image (R-UNP-ORACLE).
+
+REGISTER ROWS (proposed, opened at ratification)
+ R-UNP-LAYOUT  the unpaced binary's layout is not the shipped binary's; K's figure is the capacity of that binary; closes: never (a stated limit) or when a layout-stable method exists.
+ R-UNP-ORACLE  no hash stream is taken from the unpaced image (UART bound, flip core off in H); the evidence is structure + existing rows + identity (+ the twin witness if he takes it).
+ R-UNP-REFARM  the Reference arm was not built (his Q3 a); R-REF-IMG-SIZE stays in the Reference's residual register, unchanged.
+ R-UNP-READER  the F reader's absolute cyc rule does not apply at ratio != 100; the K reader's normalised rule is the standing one (annotation to R0588's reader, not an edit).
+
+MODEL AND REVIEW (his Q4 a): this draft on Sonnet; Gate 2 BLIND on Opus (the reviewer is given this draft, the specification, the source tree and the Manifest, not the research record's
+ conclusions); Gate 3 on Opus; Gates 4 and 5 on Sonnet.
