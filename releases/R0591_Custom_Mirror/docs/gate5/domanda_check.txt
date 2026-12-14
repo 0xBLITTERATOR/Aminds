@@ -1,0 +1,52 @@
+R0591 Gate 5: fresh check of domanda_draft.txt (2026-12-14). Read-only against the sources; logs/ not read; no emulator run.
+(One scratch run: check_cck_structure.sh strict, sat F image ELF against the shipped ELF, objdump only.)
+
+CLAIMS
+1. Spooky 277 windows of 277, none late, "circa 23 minuti" (t=5..1385 s): CONFIRMED (gate4/rule_l_r0591_f_spooky.txt: summary 277 windows, 0 fail, 0 late; boost median 9,005,072,359).
+2. Worst window t=325 +3.018 us; R0586's +2.984 us: CONFIRMED (table t=325 3018; R0586 reading_2: 2,984 at t=325, in the macro repeated in main's script header). Next windows t=350 +3,075, t=120 +3,427, t=10 +3,559.
+   Wording "lo specchio non costa nulla di visibile": the board margin is +34 us above R0586's (not a cost), the PC LTO bench -0.16 to -0.30 % (noise ~1 point): fair, but say "nessun costo misurabile" and that
+   the PC measure is the source (see C3).
+3. Blade Warrior "esattamente come il PC su 9.386 campi": CONFIRMED (board_compare: PASS over 9386 fields, EXIT 0). Press at 6847 felt at 6850: CONFIRMED (felt: first=6850, differing 2536; reading: press 6847, 3 after).
+   Gap: the draft says only "la tua pressione a destra"; the row also needed SPACE (2676) and F1 (5303) before it, which he approved (gate4/risposta_spazio_f1.txt). Mention them in one clause, so the pass is not read as "one press only".
+4. Thirteenth correction, tag frozen-reference-r0591, "come da tua ratifica": CONFIRMED (gate1/risposte_ratifica.txt Q3 "a: accetto, tredicesima patch": "Una patch, tag frozen-reference-r0591, dopo quella di R0586").
+   The tag does not exist yet (gate3_record sec. 2): it is made at the freeze; correct as a future act.
+5. Shipped image: kernel8-r0591-shipped.img sha256 f7a9033483a7ff56... CONFIRMED (images.txt, files on disk re-hashed: f7a90334...852ad); Workbench 1.3 (Wb13_1.adf) and config.txt with arm_boost=1: CONFIRMED (config.txt read).
+   check_not_shipped_r0589 line exists: CONFIRMED (evidence/check_not_shipped.txt: OK, f7a9033483a7ff56...). It must be copied into the freeze record (STATE file bullet: R-UNP-DELIVERY).
+   Shipped vs the sat F image: NOT the same disk (F carries spooky_town_fixed.adf, shipped Wb13_1.adf: 1,213,196 vs 1,213,180 bytes; .text sections equal in size but 575 bytes differ: addresses after the shorter string).
+   Re-run here: check_cck_structure.sh strict, F ELF 5842f5fb... as base, shipped ELF 5e71e7c8...: SC0 PASS, SC1 SAME (3604), every SC2 SAME including am_memory_read16/write16: "check_cck_structure: PASS".
+   So the shipped image's machine code is the sat F image's by structure, not byte for byte; the draft already says the shipped image was not sat: keep, and add "stessa struttura del codice dell'immagine provata" or leave it out.
+6. First rollback kernel8-r0586-shipped: CONFIRMED (main CLAUDE.md item 1: shipped is kernel8-r0586-shipped, the rollback order starts r0587, r0585...; after this freeze r0586 is the first back).
+
+SETTLED QUESTIONS
+Q1. check_cck_structure.sh base. TRUE STATE: main (c59286c9) and the branch BOTH pin r0586-f (BASE_NAME r0586-f, BASE_IMG 7b46b9dd..., BASE_ELF 52b9b2a4..., BASE_COMMIT 16660507...), because R0586's freeze commit ba7314c0 moved it.
+    The statement "main still pins r0585-f" (gate3_record sec. 5 and the end of sec. 10) is stale/false: it was written from e884ae3e, before that move was on the checked line, or misread. Fix in the freeze record: say the base moves r0586-f -> r0591-f.
+    Does it move now? Rule (script header, ADR-0023 D-A3.8 item 4 (g)): a freeze moves it when the check read PASS for the release, or read DIFFERS and the sitting carried the Spooky rule-L row on that image's code and rule L held.
+    R0591: the check read DIFFERS (cck_shipped_vs_r0586base/ r0586.txt: SC1 SAME 3604; SC2 FAIL only am_memory_read16 144->144 and am_memory_write16 132->132, one instruction each); row 1 carried Spooky on the sat F image bdb2c494... (ELF 5842f5fb...),
+    rule L held in 277/277 with the boost. So item 4 (g) (ii) applies: CONFIRMED, it moves at the freeze commit (draft right, in substance), to BASE_NAME r0591-f, BASE_IMG bdb2c4945bf627f9..., BASE_ELF 5842f5fb..., BASE_COMMIT the merged commit,
+    built by the F recipe FROM THE FREEZE COMMIT (check that the rebuild gives the same kernel bytes: src/ include/ tools/ third_party/ equal f31c71a9's), as R0586's freeze did (annotation in the script header, like the R0586 one).
+Q2. Full verify: rc 0, 39,781 PASS, 5,869 s: CONFIRMED (evidence/verify_summary.txt; started 14:48:32 on 2026-12-14). Its tree = f31c71a9 (committed 14:46:54, merge of main c59286c9 at 0381c357, 14:46:49).
+    Changes after f31c71a9 up to HEAD 0e88d580 (git diff --name-only): none in src/ include/ reference/ tools/ third_party/ or any CMakeLists.txt; only releases/R0591_Custom_Mirror/docs/** (gate3 record and evidence, gate4, gate5 draft)
+    and ONE test file, releases/R0591_Custom_Mirror/tests/target/inject_sitting_r0591.sh (4 lines; X7 final, commit 980cb2a9, not part of the verify's build). So for everything the verify builds and runs, the tree equals HEAD.
+    Caveat to state in the freeze record: the verify ran on f31c71a9, not on a clean clone of the merge commit that will land; the freeze should say so (R0586 ran its verify on a clean clone of the merge).
+    Main: main = origin/main = c59286c9 (fetched), the branch contains it (merge-base --is-ancestor yes); git merge-tree origin/main HEAD is clean; diff origin/main..HEAD in src/include/reference/tools/third_party/CMake = 6 files (CMakeLists.txt, the three reference files, src/machine/am_memory.c, ...): the merge tree equals the branch tree.
+Q3. Done in claim 5. The sat F image and the shipped one are the same commit f31c71a9 (images_build/images.txt), different disks; structure equal (re-run).
+Q4. Done in claims 1-3. R0586's +2,984 at t=325: CONFIRMED.
+Q5. Register rows R0591 opens (docs/register_rows.txt): R-CUST-MIRROR-HW (no hardware evidence; convention from WinUAE 975a167c and vAmiga 7ae95310, one title, one address $DF000C), R-CUST-MIRROR-RANGE ($DE and $C8-$D7 not modelled; $D8-$DD H-M2),
+    R-CUST-MIRROR-POTGO (the write half never run by a title or by the sitting). The draft says only "le righe di R0591": name them. Also still open and relevant: R-ARM-BOOST-REV (standing), R-AE-PREFETCH (R0586), R-UNP-DELIVERY (standing).
+    "Come da tua ratifica" is exact for the 13th patch and the tag (Q3). Not exact if it is read to cover the base move or the shipped image: those come from the standing rules, not his Q3.
+
+CORRECTIONS TO APPLY TO THE TEXT PUT TO HIM
+C1. 45-title sentence: "tutti uguali al riferimento, cambia solo Blade Warrior" is imprecise. Record: all 45 equal the corrected Reference (F_ref_vs_new 0); 44 equal the machine of before (F lines identical to base e884ae3e), only Blade Warrior differs
+    (4,999 lines from field 16,001). Say: "44 titoli identici a prima, solo Blade Warrior cambia; tutti e 45 uguali al Riferimento corretto".
+C2. Boost caveat (R-ARM-BOOST-REV) is missing; the precedent's check required it. Add: la regola L e' provata solo a 1,8 GHz con arm_boost=1; una Pi 4 piu' vecchia che ignora la riga gira a 1,5 GHz e questa patch non e' misurata li' (the rule: R0586's first sitting at 1.5 GHz had failed rule L;
+    R0591's code adds ~0, so the margin is the same as R0586's, but unmeasured at 1.5 GHz).
+C3. What option a makes permanent is not said. Add: la regola e' una convenzione presa dai due emulatori (nessuna prova da hardware vero, le fonti ufficiali tacciono; Manifesto 6.4 con la tua deroga), provata da un solo titolo a un solo indirizzo ($DF000C),
+    estesa a tutto il blocco $DF come hai scelto (Q2 a); il congelamento la rende permanente nel Riferimento (tredicesima patch). Cost: PC measured only (host -0.10/+0.46/+0.20 %, LTO board flags -0.30/-0.19/-0.16 %); no board cost reading beyond the Spooky margin.
+C4. Name the not-covered list in option a: besides the 45 titles (PC only), the write into the mirror (POTGO; test only), the shipped image (Workbench 1.3 at 1,8 GHz, not run on the board), Workbench 1.3 / the three acceptance titles on the board with this patch (decided on the PC; the Oracle PASS, goldens unchanged).
+    The draft has most of it; add the join "a Pi without the boost" and "other keys than SPACE/F1/right not tried".
+C5. Option b: say what it costs (another sitting, R0590 waits; the freeze waits) and that it is a legitimate choice; "per esempio Workbench 1.3" is fine (it is the shipped image's disk) but the PC already decides it (goldens unchanged).
+C6. Base move: write it as the standing rule's consequence ("per la regola ADR-0023, la riga Spooky e' tenuta") and name old and new base (r0586-f -> r0591-f), not only "passa all'immagine F di R0591".
+C7. Plain Italian: keep sentences short; drop "Riferimento/Oracolo" jargon where possible or gloss once; "campi" = quadri video (glossed in earlier questions): fine for him.
+C8. Gate 3 record sec. 5/10: "main's script still pins R0585's" is wrong (see Q1): amend before the freeze record is written (an annotation, not a deletion).
+
+NOT FOUND WRONG: figures 277, 3.018, 2.984, 9.386, 6847/6850, sha256 f7a90334..., rc 0 / 39,781 PASS, rollback order, the 13th patch/tag wording, option labels ("(Recommended)" on a).
