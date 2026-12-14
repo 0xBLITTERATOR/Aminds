@@ -1,0 +1,7 @@
+R0591 - CORREZIONI APPLICATE ALLE DOMANDE DOPO domande_check.txt (2026-12-14, il coordinatore). Il testo esatto posto e' in risposte_ratifica.txt.
+- Q2: l'unico indirizzo provato e' $DF000C; "tutto il banco" e' piu' largo della prova, motivato da: forma piu' semplice (una riga, una maschera), entrambi gli emulatori decodificano tutto il banco, nessun buco; b e' la zona piu' stretta. Costo delle due forme non misurato.
+- Q3: riscritta sul modello di R0585 Q2: il 2.3.1 corregge il Riferimento solo se "mostrato sbagliato" rispetto alle fonti, qui tacciono; il vantaggio pratico (far confrontare Blade Warrior all'Oracolo) e' il motivo che il 2.3.1 esclude; e' una sua scelta. "Non puo' piu' confrontare" -> la coppia diverge dal frame 16.001.
+- Detta la conseguenza sull'accettazione: la macchina e il Riferimento cambiano prima di R0590; le letture di R0588 restano su main e884ae3e.
+- Q4: la pressione dopo almeno 110 s (non "circa 100 s": il gioco legge il joystick a ogni frame dal frame 4.973, 99,5 s); il controllo che la pressione sia stata sentita si costruisce al Gate 4 e una riga senza pressione sentita si rifiuta e si ripete; il joystick deve essere il giocatore 1 (porta del joystick); la riga non prova la scrittura.
+- Detti: l'audio dell'Oracolo copre 20.000 dei 21.000 frame; le golden misurate sulla forma di prova, da rifare sulla forma finale al Gate 3.
+- Gergo spiegato o tolto (banco, CC-52, 2.3.1, golden, regola L, arm_boost, percorso veloce).
