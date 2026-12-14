@@ -1,0 +1,94 @@
+R0590 GATE 0 - FRESH CHECK OF domande_draft.txt (2026-12-14, a fresh reviewer session; draft not changed)
+Method: every cited line opened; figures recomputed; his words compared with the files in docs/gate0/inherited/, the state file, and the memory files.
+
+THE FIGURE RECOMPUTED
+ OK  60.2 never shown and 62.6 repeated per 1000. Recomputed from logs/r0588_f_sota.log (NULs removed into /home/francesco/aminds-build/tmp/chk_f.log, original untouched),
+     using R0588's own load(), validity() and deltas() (read_f_sota_r0588.py, imported unchanged; validity returned None "ok", 55 windows t=5..275):
+       t=30..270: 49 windows, 12,230 fields, cdrop+fdrop 736 (60.18), frep 765 (62.55)
+       t=30..end: 50 windows, 12,480 fields, 744 (59.62), 765 (61.30)      [= R0588's reading, 59.6 / 61.3: OK]
+       t=35..270: 48 windows, 11,981 fields, 736 (61.43), 755 (63.02)
+       t=35..end: 49 windows, 12,231 fields, 744 (60.83), 755 (61.73)
+     All four match gate0_research.txt section 6.2 exactly. "58.2-61.4 and 58.4-63.0" (the range quoted there for four conventions) is not what the four above give (59.62-61.43 and
+     61.30-63.02); see D7.
+ DEFECT D1 "sotto il limite di circa 18 punti" (Q1). 80 - 60.18 = 19.8 (never shown) and 80 - 62.55 = 17.4 (repeated). "About 18" fits only the second. f_reader_spec.txt:2.4 has the same
+     slip ("under the bound by 17.8 and 17.5"; the first should be 19.8). Correction: "sotto il limite di circa 20 punti (persi) e 17 (ripetuti)", and fix f_reader_spec 2.4.
+
+SOURCES, ITEM BY ITEM
+ OK  research_dropped_frames_risposta.txt: :15 is the ESITO, :3-7 Q1 with his "a: limite con la causa scritta (Recommended)", :4 holds the 80 and "circa due deviazioni sopra ... una sola corsa".
+ OK  r0588_risposte.txt Q2 "a: quanto arriva, min 3.100 (Recommended)" quoted right. r0588_sitting_reading.txt :10-11 (59.6, 61.3 on 12,480) and :38-39 (PASS over 14126, COVERAGE FULL): hold.
+ OK  ADR-0084 :15 "recorded, not judged", ratified 2026-10-15 ("ottobre" holds). ADR-0095 :3 status line (Q1 a, Q2 a, Q3 a, 270/205/200 s) holds.
+ OK  M5 at closure proposta :403-404 holds; :430 holds ("does not count toward State of the Art's acceptance ... MAY move the machine, so M5 applies").
+ OK  R0591 gate3_record.txt:29-37 (goldens unchanged, 44 of 45 titles identical, Blade Warrior only difference), gate0_research.txt:83 (zero hits), gate5_freeze.txt:38 (two functions) hold.
+ OK  R0588 run_sheet_it.txt:14 "circa 5 minuti" holds (also :13).
+ OK  gate5_freeze.txt:17 (Spooky Town row) and :18 (Blade Warrior row) are the board rows: the cited ":17" is in fact :17-18 (cosmetic).
+ DEFECT D2 gate5_freeze.txt:34 does NOT hold the claim "the shipped image was not run". Line 34 is the delivery-folder line. The claim is at gate5_freeze.txt:56 (and the "was NOT run on the board:
+     only the Spooky F and Blade Warrior H images were" sentence, in the same section as :38). Correction: cite :56. Also the draft's "State of the Art not on the board with R0591's binary" is an
+     inference from :17-18/:56 (true, but say "inferred").
+ DEFECT D3 ADR-0095 "docs/adr/0095-unpaced-capacity.md:114" for "270 s": the "to a window at t >= 270" text is on line 115 (114 is the start of D5). Cosmetic; also in gate0_research.txt 1.4/3.4.
+     The preamble's "docs/adr/0095-unpaced-capacity.md:3" for the status line is right.
+ OK  STATE_OF_THE_ART_MILESTONE_STATE.md:16 holds NO-FLIP kept, the six games open, the bound. The preamble's "throttled 0" is the ESITO's text (Claude's summary), not his quoted words; his own
+     option text says "Nessun frame in ritardo oltre 5 ms e ratio 100 (come Spooky)". Fine as the ESITO is committed, but "e' gia' tua decisione, scritta" slightly overstates for throttled 0
+     (see D8, minor).
+
+HIS DECISIONS: QUOTED OR INTERPRETED
+ DEFECT D4 (Q3) "Vuoi la chiusura e 'Aminds 1.0' prima di Natale (entro il 24 dicembre)". The source given is "the brief for this Gate", not his words. His words exist, in memory
+     aminds_one_point_zero_before_christmas.md (2026-12-14): "ok non facciamo altro, puntiamo a chiudere la prossima release. Prima di Natale dobbiamo presentare a tutti aminds 1.0."
+     (and "NO non avviare nulla"). "Entro il 24 dicembre" is derived, not his. Correction: quote his sentence verbatim in the question and mark the 24th as the schedule's choice.
+ DEFECT D5 (Q3) The question asks something he has already decided. "ok non facciamo altro" is the standing instruction that no side work goes on until R0590 closes, which is Q3 option a
+     (no machine-changing release until closure). The draft does not mention it. Correction: either drop Q3 and write it under "COSA NON TI CHIEDO" with his sentence, or keep it ONLY as
+     the narrow exception question: "se una correzione dei giochi diventa urgente per te, la seduta si rifa'; confermi?". Also note the closure proposal's Option 3 was not what he chose
+     (his "a: in State of the Art" put the games in as a block); a here is a temporary stop, say so, so it is not read as a change of that decision.
+ OK  Q1 option a quotes his decision; the preamble bullet on capacity and Oracle floor quote his "a" lines verbatim.
+ DEFECT D6 (Q1) Reading rules that are the draft's, not his, are presented as part of "il testo", and only some are offered as changeable. His words say "da t=30" for the counts. The
+     draft ADDS: the end of the counting at t=270, and ratio/throttled/lead read from t=5 (R0588's reader read ratio from t=30; his ESITO says "lead_min_us >= -5000 in ogni finestra"
+     but "ratio 100" and "throttled 0" without "ogni"). Option b lists as changeable only "il numero, l'inizio a t=30, o la regola sopra il limite", leaving out the t=270 end and the t=5 reading.
+     Correction: say in Q1 in one clause that the end at t=270 and the reading of ratio and throttled from t=5 are the draft's own choices (the t=5 one stricter than R0588's reader), and add
+     them to option b's list. Without it a "a" ratifies two rules he never saw as rules.
+
+OPTIONS ARGUED FAIRLY
+ Q1: option c ("non emendare l'ADR") is not quite fair. Its description ("il limite resta solo nella lettura dell'accettazione") is a different thing from what he chose: he chose a bound judged by
+     the reader, and the research ESITO (his Q1 a) already records "Emendamento di ADR-0084 ... da fare nella release che legge l'accettazione (R0590)". So c contradicts his own decision, not only
+     the ADR; the draft says "lo sconsiglio" but does not say that. DEFECT D9: add "questo contraddice il tuo 'a' sul limite: il lettore non potrebbe piu' giudicarlo" or drop c and keep a/b.
+     Also the draft is silent on one cost of a: a ratified October text is changed by a draft written the same day, with one run behind the 80 (A-5 R5); the draft does say the 80 is from one run
+     in the src note only. Suggest one clause in the question: "il numero 80 viene da una sola corsa" (his own words, he knows; fine to repeat).
+ Q2: option a and b are both stated, but b is thin on what it is based on, and the question leaves out facts that favour b. DEFECT D10: missing for him to answer: (i) R0591's code HAS been
+     on the board with the Oracle: Spooky Town rule L 277 of 277 windows and the Blade Warrior board Oracle PASS over 9,386 fields (gate5_freeze.txt:17-18), on the same two functions; only State of
+     the Art with it is missing. (ii) His skip rule (memory aminds_skip_board_when_pc_identical) is about PC output identical to a board-passed version; here the PC output of State of the Art
+     is identical (goldens 12,800 F lines, zero hits), so the rule, applied literally, SKIPS H; the draft says "due regole si toccano" but never says which way the rule points. The memory also
+     says "a kernel byte-identical to one never run on the board does NOT qualify" - not the case here (the kernel differs, the output is identical), so it does not block the skip. (iii) The F row
+     is NOT in question: only H. Add (i) and (ii) in two lines; otherwise option b looks weaker than it is and the recommendation is not argued against its best counter.
+ Q2 and the closure rule M5: CHECKED, as asked. Skipping H does conflict with M5's letter ("the F, C and K readings must be taken on the image in force at that sitting, or repeated after a
+     later correction", closure proposta:403-404). It is a real, disclosed conflict, and the draft states it. But note M5 says "C" (Oracle) in general, not "State of the Art's C": under skipping
+     H, the acceptance would have NO board Oracle on the final image for any of the three titles; and Capricorn One has none at all on today's machine (last: R0563, 11,769 fields, before NEON
+     and the prefetch queue; gate0_research.txt 3.3). DEFECT D11: the preamble says Capricorn One and Workbench 1.3 "sono della capacita'" and the state file's clause C says "State of the Art
+     included" (STATE_OF_THE_ART_MILESTONE_STATE.md, the acceptance section: "the Oracle passes on the board's own hash stream ..., State of the Art included"), wording that does not exclude the other
+     two. He accepted the two-row plan at R0588 (his Q1 "a: due righe su SotA"), so this is decided, but the draft should carry the one honest sentence the research says the acceptance record will
+     carry: "Capricorn One non ha l'Oracolo sulla scheda con la macchina di oggi, solo il PC a epsilon = 0 e la corsa della capacita'". Add it to the preamble bullet.
+ Q3 option b is a mild strawman: "i giochi continuano" is costed only as the bad case (a correction landing after the images). Corrections landing before the images are built (the images are
+     built Wed 12-16) cost nothing. Fair statement: "una correzione che arriva prima di mercoledi 16 non costa nulla; dopo, si rifanno F, H, K".
+
+FIGURES AND CLAIMS IN Q2/Q3
+ OK  "Cinque righe ... circa 30 minuti" (gate0_research 3.5, marked inferred, none measured). "Quattro righe, circa 25 minuti" is the draft's own subtraction (30 minus H's 5); consistent, marked inferred.
+ OK  "14.126 campi, tutta la demo": the demo is 12,770 fields; 14,126 is the whole demo and more (COVERAGE FULL). OK.
+ OK  R0588 board agreement, "stessi 12.800 frame": the golden holds 12,800 F lines (demo plus tail); "frame" for "campi" is the draft's loose use, harmless.
+ OK  Thursday 17 December 2026 is a Thursday (14 is Monday). It is a proposal and is labelled so in the src note.
+ DEFECT D12 (missing for him): the sitting date and his time are never asked. The question set asks him nothing about being at the board on Thursday 17 for about 30 minutes, five cold boots, no input
+     touched. Not a question the rules require, but the schedule rests on it (gate0_research 7.2). Add one line to the preamble or Q3: "la seduta e' giovedi 17, circa 30 minuti: dimmi se non puoi".
+
+ITALIAN FOR A NON-DEVELOPER
+ DEFECT D13 Terms used without a gloss in the questions: "finestre" (the 5-second status windows of the log), "lettore" (the PC program that reads the log), "ADR", "emendamento A-5", "controllo nuovo",
+     "RISULTATO", "M5", "righe F, H, K". He knows F, H and K and ADR from earlier sittings, but "finestre" and "A-5" are new. Suggested glosses, inline: "finestre (i blocchi di 5 secondi del log)",
+     "A-5 (il paragrafo nuovo dell'ADR)". "ritardo oltre 5 ms" is fine. Q1's first sentence ("registrata, non giudicata") is clear.
+ OK  Option labels (a/b/c) with the Recommended first, quoted answer style as in the other questions. No emojis.
+
+OTHER
+ D7 (cosmetic, in the research, not the draft): gate0_research.txt 6.2 says the four conventions give "58.2-61.4 never shown and 58.4-63.0 repeated". The four rows listed in the same section
+     give 59.62-61.43 and 61.30-63.02. The 58.2 and 58.4 are not reproduced by any of them (a fifth convention not listed, or a slip). The draft's Q1 src note repeats "58.2-61.4 and 58.4-63.0" as the
+     source; the draft's own figures (60.2, 62.6) are right. Correction: cite 59.6-61.4 and 61.3-63.0, or name the fifth convention.
+ D8 (minor) preamble: "e' gia' tua decisione, scritta" includes "throttled 0" and "ratio 100 in ogni finestra", which are in the ESITO (the session's summary under his answer) and not in his option text.
+     Harmless; say "scritta nell'esito".
+ Not a defect: the draft does not ask the K bar, the Oracle floor, the bound, or the capacity runs. No question repeats a decided item except D5.
+
+OVERALL VERDICT: NOT READY AS DRAFTED; READY AFTER CORRECTIONS (no figure of substance is wrong; the recomputed 60.2 / 62.6 are right).
+ Must fix before it reaches him: D5 (Q3 asks what he already decided, and D4 puts the deadline in his mouth), D6 (two draft rules presented as his), D10 and D11 (facts he needs to weigh Q2 are left
+ out), D2 (a cited line that does not hold), D1 (the "18 points" figure). Should fix: D9, D12, D13. Cosmetic: D3, D7, D8.
