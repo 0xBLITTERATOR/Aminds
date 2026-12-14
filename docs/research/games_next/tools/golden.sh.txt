@@ -1,0 +1,9 @@
+#!/bin/bash
+# golden.sh BUILD TAG: refexport_new of rgn/BUILD on the two acceptance demos against golden/<t>/manifest.txt (F lines differing, first)
+B=$1; T=$2; G=/home/francesco/aminds-build/rgn; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom; W=/home/francesco/aminds-build/research-games-next-wt/golden
+for t in state_of_the_art:12800 capricorn_one:12000; do n=${t%%:*}; N=${t##*:}; R=$G/runs/$n.$T; mkdir -p $R
+  nice -n 19 $G/$B/refexport_new --rom $ROM --adf $G/links/$n.adf --fields $N --title $n --commit scratch --stages $W/$n/stages.txt --out $R/new.manifest 2> $R/new.err &
+done; wait
+for n in state_of_the_art capricorn_one; do R=$G/runs/$n.$T
+  d=$(diff <(grep '^F ' $W/$n/manifest.txt) <(grep '^F ' $R/new.manifest) | grep -c '^<'); f=$(diff <(grep '^F ' $W/$n/manifest.txt) <(grep '^F ' $R/new.manifest) | grep -m1 '^<' | awk '{print $3}')
+  echo "golden_$T $n differing=$d first=${f:--}"; done

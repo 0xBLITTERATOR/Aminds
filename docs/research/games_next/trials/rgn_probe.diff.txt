@@ -1,0 +1,81 @@
+diff --git a/tools/refexport/refexport.c b/tools/refexport/refexport.c
+index 88921f18..4ecf89dd 100644
+--- a/tools/refexport/refexport.c
++++ b/tools/refexport/refexport.c
+@@ -408,6 +408,52 @@ static void write_ppm(const rx_state_t *s, const char *dir, uint32_t field)
+ static am_present_log_t g_plog;
+ #endif
+ static rx_state_t g_state;   /* the machine is large; keep it off the stack */
++#ifdef AM_RGN_PROBE
++/* research-games-next (Roadmap sec. 6, scratch instrument, never in a release): env-driven probe.
++ *  RGN_PROBE=file              per field: P line (pc, sr, regs, intena/intreq/dmacon, copper, drive)
++ *  RGN_LINES="fa fb"           per scan line inside fields fa..fb: L line
++ *  RGN_DUMP="f addr len;..."   memory dump at the end of field f (chip or slow)
++ *  RGN_ITRACE="f v0 v1"        per step (Reference: per instruction) pc/sr/regs in field f, lines v0..v1
++ *  RGN_PCHIST="fa fb"          pc histogram over the steps of fields fa..fb, printed at fb's end
++ *  RGN_BTRACE="f v0 v1"        CPU bus cycles (address, R/W, width) in field f, lines v0..v1
++ *  RGN_WATCH="addr fa fb"      the longword at addr checked every step in fields fa..fb; a change prints the previous step's pc */
++#include <stdio.h>
++static FILE *g_pf; static long g_la=-1, g_lb=-1, g_if=-1, g_iv0=0, g_iv1=0, g_ha=-1, g_hb=-1, g_bf=-1, g_bv0=0, g_bv1=0;
++static struct { long f; uint32_t a, n; int done; } g_dm[16]; static int g_ndm;
++static uint32_t *g_hist; static unsigned g_lastv=0xffff; static uint32_t g_curf;
++static long g_wa=-1, g_wfa=-1, g_wfb=-1; static uint32_t g_wv, g_wprevpc; static int g_wn;
++static am_bus_trace_t g_bt; static am_bus_trace_record_t g_btr[65536]; static int g_bton;
++static uint8_t rgn_rd8(const rx_state_t *s, uint32_t a){ a&=0xffffffu; if(a<0x200000u) return s->m.memory.chip[a&0x7ffffu]; if(a>=0xc00000u&&a<0xc80000u) return s->m.memory.slow[a-0xc00000u]; return 0; }
++static uint32_t rgn_rd32(const rx_state_t *s, uint32_t a){ return ((uint32_t)rgn_rd8(s,a)<<24)|((uint32_t)rgn_rd8(s,a+1)<<16)|((uint32_t)rgn_rd8(s,a+2)<<8)|rgn_rd8(s,a+3); }
++static void rgn_regs(const rx_state_t *s){ unsigned k; fprintf(g_pf," pc %06x sr %04x op %08x D",(unsigned)s->m.cpu.pc,(unsigned)s->m.cpu.sr,(unsigned)rgn_rd32(s,s->m.cpu.pc)); for(k=0;k<8;k++) fprintf(g_pf," %08x",(unsigned)s->m.cpu.d[k]); fprintf(g_pf," A"); for(k=0;k<7;k++) fprintf(g_pf," %08x",(unsigned)s->m.cpu.a[k]); fprintf(g_pf," ssp %08x usp %08x",(unsigned)s->m.cpu.ssp,(unsigned)s->m.cpu.usp); }
++static void rgn_init(rx_state_t *s){ const char *e; (void)s; e=getenv("RGN_PROBE"); if(!e) return; g_pf=fopen(e,"w"); if(!g_pf) return;
++  if((e=getenv("RGN_LINES"))) sscanf(e,"%ld %ld",&g_la,&g_lb);
++  if((e=getenv("RGN_ITRACE"))) sscanf(e,"%ld %ld %ld",&g_if,&g_iv0,&g_iv1);
++  if((e=getenv("RGN_PCHIST"))) { sscanf(e,"%ld %ld",&g_ha,&g_hb); g_hist=(uint32_t*)calloc(1u<<23,4); }
++  if((e=getenv("RGN_WATCH"))) { unsigned a; if(sscanf(e,"%x %ld %ld",&a,&g_wfa,&g_wfb)==3) g_wa=(long)a; }
++  if((e=getenv("RGN_BTRACE"))) sscanf(e,"%ld %ld %ld",&g_bf,&g_bv0,&g_bv1);
++  if((e=getenv("RGN_DUMP"))) { const char *p=e; while(*p&&g_ndm<16){ long f; unsigned a,n; int c=0; if(sscanf(p,"%ld %x %u%n",&f,&a,&n,&c)<3) break; g_dm[g_ndm].f=f; g_dm[g_ndm].a=a; g_dm[g_ndm].n=n; g_ndm++; p+=c; while(*p==';'||*p==' ') p++; } } }
++static void rgn_bt_flush(void){ uint32_t i; if(!g_bton) return; for(i=0;i<g_bt.count;i++){ const am_bus_trace_record_t *r=&g_btr[i]; if(r->kind==AM_BUS_TRACE_CYCLE) fprintf(g_pf,"B %llu %06x %s%u\n",(unsigned long long)r->cck,(unsigned)(r->address&0xffffffu),r->is_write?"W":"R",(unsigned)r->width); else fprintf(g_pf,"B %llu boundary n%u\n",(unsigned long long)r->cck,(unsigned)r->published_n); } if(g_bt.dropped) fprintf(g_pf,"B dropped %u\n",(unsigned)g_bt.dropped); g_bt.count=0; g_bt.dropped=0; }
++static void rgn_step(rx_state_t *s){ unsigned v; if(!g_pf) return; v=s->m.timing.vpos; g_curf=s->field;
++  if(g_wa>=0 && (long)s->field>=g_wfa && (long)s->field<=g_wfb){ uint32_t w=rgn_rd32(s,(uint32_t)g_wa); if(g_wn && w!=g_wv && g_wn<2000){ fprintf(g_pf,"W %u v %u %06lx %08x->%08x prevpc %06x",(unsigned)s->field,v,g_wa,(unsigned)g_wv,(unsigned)w,(unsigned)g_wprevpc); rgn_regs(s); fprintf(g_pf,"\n"); g_wn++; } if(!g_wn) g_wn=1; g_wv=w; g_wprevpc=s->m.cpu.pc; }
++  if(g_hist && (long)s->field>=g_ha && (long)s->field<=g_hb) g_hist[(s->m.cpu.pc&0xffffffu)>>1 & ((1u<<23)-1)]++;
++  if((long)s->field==g_if && (long)v>=g_iv0 && (long)v<=g_iv1){ fprintf(g_pf,"I %u v %u cck %llu",(unsigned)s->field,v,(unsigned long long)s->m.timing.cck); rgn_regs(s); fprintf(g_pf," stop %d\n",s->m.cpu.stopped); }
++  if(g_bf>=0){ int in=((long)s->field==g_bf && (long)v>=g_bv0 && (long)v<=g_bv1); if(in && !g_bton){ g_bt.count=0; if(am_bus_trace_attach(&s->m.bus,&g_bt,g_btr,65536)==AM_OK) g_bton=1; else fprintf(g_pf,"B attach refused\n"); } else if(g_bton){ rgn_bt_flush(); if(!in){ am_bus_trace_detach(&s->m.bus); g_bton=0; g_bf=-1; } } }
++  if(v!=g_lastv){ g_lastv=v; if((long)s->field>=g_la && (long)s->field<=g_lb){ fprintf(g_pf,"L %u v %u",(unsigned)s->field,v); rgn_regs(s); fprintf(g_pf," intena %04x intreq %04x dmacon %04x cop %05x stop %d dskpt %06x dsklen %04x act %u cyl %u\n",(unsigned)s->m.chipset.intena,(unsigned)s->m.chipset.intreq,(unsigned)s->m.chipset.dmacon,(unsigned)s->m.chipset.cop_pc,s->m.cpu.stopped,(unsigned)s->m.chipset.dsk_pt,(unsigned)s->m.chipset.dsk_len,(unsigned)s->m.chipset.dsk_active,(unsigned)s->m.drive.cyl); } } }
++static void rgn_field(rx_state_t *s){ int i; uint32_t k; if(!g_pf) return; fprintf(g_pf,"P %u",(unsigned)s->field); rgn_regs(s);
++  fprintf(g_pf," intena %04x intreq %04x dmacon %04x cop %05x c1 %05x c2 %05x stop %d cyl %u side %u motor %u dskpt %06x dsklen %04x act %u lencnt %u sync %04x\n",(unsigned)s->m.chipset.intena,(unsigned)s->m.chipset.intreq,(unsigned)s->m.chipset.dmacon,(unsigned)s->m.chipset.cop_pc,(unsigned)s->m.chipset.cop1lc,(unsigned)s->m.chipset.cop2lc,s->m.cpu.stopped,(unsigned)s->m.drive.cyl,(unsigned)s->m.drive.side,(unsigned)s->m.drive.motor,(unsigned)s->m.chipset.dsk_pt,(unsigned)s->m.chipset.dsk_len,(unsigned)s->m.chipset.dsk_active,(unsigned)s->m.chipset.dsk_lencnt,(unsigned)s->m.chipset.dsk_sync);
++  if(getenv("RGN_AUD")){ fprintf(g_pf,"A %u",(unsigned)s->field); for(i=0;i<4;i++) fprintf(g_pf," ch%d st %u len %04x lc %06x per %04x vol %u lencnt %04x dr %u dmasen %u datpend %u",i,(unsigned)s->m.chipset.aud_state[i],(unsigned)s->m.chipset.aud_len[i],(unsigned)s->m.chipset.aud_lc[i],(unsigned)s->m.chipset.aud_per[i],(unsigned)s->m.chipset.aud_vol[i],(unsigned)s->m.chipset.aud_lencnt[i],(unsigned)s->m.chipset.aud_dr[i],(unsigned)s->m.chipset.aud_dmasen[i],(unsigned)s->m.chipset.aud_datpend[i]); fprintf(g_pf,"\n"); }
++  for(i=0;i<g_ndm;i++) if(!g_dm[i].done && g_dm[i].f==(long)s->field){ g_dm[i].done=1; fprintf(g_pf,"D %u %06x:",(unsigned)s->field,(unsigned)g_dm[i].a); for(k=0;k<g_dm[i].n;k++) fprintf(g_pf,"%02x",rgn_rd8(s,g_dm[i].a+k)); fprintf(g_pf,"\n"); }
++  if(g_hist && (long)s->field==g_hb){ uint32_t j, top[40]={0}, tc[40]={0}; for(j=0;j<(1u<<23);j++){ uint32_t c=g_hist[j]; int t; if(!c) continue; for(t=0;t<40;t++) if(c>tc[t]){ int u; for(u=39;u>t;u--){tc[u]=tc[u-1];top[u]=top[u-1];} tc[t]=c; top[t]=j<<1; break; } } fprintf(g_pf,"H fields %ld-%ld:",g_ha,g_hb); for(j=0;j<40&&tc[j];j++) fprintf(g_pf," %06x:%u",(unsigned)top[j],(unsigned)tc[j]); fprintf(g_pf,"\n"); free(g_hist); g_hist=NULL; }
++  fflush(g_pf); }
++#define RGN_INIT(s) rgn_init(s)
++#define RGN_STEP(s) rgn_step(s)
++#define RGN_FIELD(s) rgn_field(s)
++#else
++#define RGN_INIT(s) ((void)0)
++#define RGN_STEP(s) ((void)0)
++#define RGN_FIELD(s) ((void)0)
++#endif
+ 
+ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+ {
+@@ -563,6 +609,7 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+     am_line_watch_init(&s->watch, &s->m);   /* R0521 (ADR-0069 D6) */
+ #endif
+ 
++    RGN_INIT(s);
+     while (s->field < opt->fields) {
+         /* events due at or before this point of the field */
+         while (next_ev < nev && events[next_ev].frame == RX_EVF(s) && events[next_ev].line <= s->m.timing.vpos) {   /* R0555 (ADR-0085 D6.1) */
+@@ -628,6 +675,7 @@ int rx_run(const rx_options_t *opt, FILE *out, FILE *log)
+ #else
+         if (am_machine_step(&s->m) != AM_OK) { fprintf(out, "ERROR machine step failed at field %u\n", (unsigned)s->field); break; }
+ #endif
++    RGN_STEP(s);
+ #ifdef RX_NEW_MACHINE
+ rx_read_field:
+ #endif
+@@ -650,6 +698,7 @@ rx_read_field:
+                 if (si >= 0) { st_sum[si] += us; st_n[si]++; if (us > st_max[si]) st_max[si] = us; } else { pre_sum += us; pre_n++; if (us > pre_max) pre_max = us; }
+             }
+             if (opt->frames_dir && opt->frames_every && (s->field % opt->frames_every) == 0u) write_ppm(s, opt->frames_dir, s->field);
++            RGN_FIELD(s);
+             s->prev_frame_hash = s->frame_hash; s->frame_hash = RX_FNV_INIT; s->audio_hash = RX_FNV_INIT; s->audio_samples = 0; s->frame_lines = 0; s->field++;
+ #ifndef RX_NEW_MACHINE
+             am_kbd_model_tick(&s->kbd, RX_FIELD_US);   /* the HAL's per-field keyboard tick */

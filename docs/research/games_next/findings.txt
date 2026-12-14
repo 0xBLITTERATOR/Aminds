@@ -1,0 +1,237 @@
+RESEARCH research-games-next - findings (Roadmap v2.4 section 6: no Gates, no Freeze, may be discarded)
+Date: 2026-12-14. Machine: R0586 as frozen (branch research-games-next made from origin/r0586-gate0 at f050318e,
+the R0586 Gate 5 commit; the Frozen Reference is frozen-reference-r0586's).
+Model in force: the session's own (Opus); no subagent was used for the runs.
+
+HOW EACH TITLE WAS RUN
+- Every run is a pair: refexport_new (the new machine) and refexport (the Frozen Reference), same ROM
+  (Kickstart 1.3 34.005), same ADF read in place, same input script; then the Oracle (frames and audio,
+  epsilon = 0) and the F-line comparison of the two manifests. "Oracle PASS" below always means: frames
+  VERDICT PASS, audio 0 failed, and F_ref_vs_new_diff = 0. EVERY run of this research was Oracle PASS, so
+  every behaviour below is the Frozen Reference's as much as the new machine's: no title shows a defect of
+  the new machine alone.
+- Probes: a scratch probe in tools/refexport/refexport.c behind #ifdef AM_RGN_PROBE (per-field CPU and
+  chipset state, memory dumps, per-step or per-line traces, PC histograms, bus-cycle traces, a longword
+  watch, the audio channels' state). Scratch only; its diff is in trials/rgn_probe.diff.txt.
+- Trial patches: only in the research worktree, each behind its own opt-in define, built in its own tree
+  under /home/francesco/aminds-build/rgn/ and run on BOTH exporters. Diffs in trials/*.diff.txt. Nothing
+  on main was changed.
+- Classes: OK-SCRIPT (gameplay reached once the script was right; no model change), DISK (the dump is
+  damaged or wrong for the machine), MACHINE-CONFIG (the title needs a machine Aminds does not model),
+  KO-MODEL (a defect of the machine model, with evidence), UNRESOLVED (cause not found).
+- Scripts written here are in scripts/ (ADF paths are local; no ADF bytes, no screenshots in the repo).
+
+SUMMARY TABLE
+ title                   | status on R0586                                  | class
+ ------------------------+--------------------------------------------------+-------------------------------
+ blade_warrior           | GAMEPLAY with trial AM_CUSTMIRROR, Oracle PASS   | KO-MODEL (custom-register mirror,
+                         | (without it: joystick never read)                |  ADR-0016 H-M2; both machines)
+ paperboy                | GAMEPLAY, Oracle PASS 12,000 fields              | OK-SCRIPT
+ f1_domark               | GAMEPLAY, Oracle PASS 13,500 fields              | OK-SCRIPT
+ dogs_of_war             | GAMEPLAY, Oracle PASS 16,000 fields              | OK-SCRIPT
+ panza_kick_boxing       | GAMEPLAY, Oracle PASS 14,000 fields              | OK-SCRIPT (disk B at the request)
+ robocop_3               | first 3D mission screen; no input moves it       | UNRESOLVED (no model sign)
+ crazy_cars_3            | map responds to input, no race started yet       | SCRIPT, open (no model sign)
+ master_axe              | Guru 00000003, Oracle PASS                       | MACHINE-CONFIG (needs 2 MB chip RAM)
+ road_rash               | noise screen after level load, Oracle PASS       | DISK (bad block in LEV1OBJ.ICE)
+ sinbad                  | hourglass forever, Oracle PASS                   | DISK (DMS!!ERR fill, 44 blocks)
+ harley_davidson         | vector table overwritten, Oracle PASS            | UNRESOLVED (likely DISK; see entry)
+ formula_one_grand_prix  | menu frozen, Oracle PASS                         | UNRESOLVED (model suspected: VERTB/IPL)
+ golden_axe              | SELECT PLAYER static, Oracle PASS                | UNRESOLVED
+ f18_interceptor         | loads, runs, crashes to reset, Oracle PASS       | UNRESOLVED
+ impossible_mission_2    | title static, Oracle PASS                        | KO-MODEL suspected (audio), open;
+                         |                                                  |  the pass-2D trial does NOT reproduce
+
+1. THE ONE MODEL DEFECT FOUND WITH A WORKING TRIAL
+
+blade_warrior - KO-MODEL, both machines: the custom-register mirror at $DF0000-$DFEFFF.
+  Evidence. Bus trace at field 12000 (one field, lines 0-320): the game's input routine reads JOY1DAT at
+  $DF000C, not $DFF00C; the disassembly of its code at $EA82 (64 KB dump at field 12000) shows
+  "move.w $DF000C,d0" (op 3039 00df 000c) and, at $EBAA, "move.w #$0C00,$DF0034" (POTGO through the same
+  window); fire is read at $BFE001 bit 7 and the right button at $DFF016. ADR-0016's table
+  (docs/adr/0016-historical-address-map.md:114) has $DF0000-$DFEFFF UNMAPPED ("inside node00D3's outer
+  reserved row"; H-M2 open for every window but chip RAM and the CIA block): the read returns the
+  placeholder, the joystick never moves, the POTGO write is lost. The game sits in its own silhouette
+  scene (main loop at $E8D8, a wait for line 256 and a frame count) and ignores every input.
+  Trial AM_CUSTMIRROR (both exporters): the whole $DF0000-$DFFFFF bank decodes as the custom registers at
+  (address AND $1FE), class ARBITRATED. Result: blade_warrior diverges from the baseline exactly at field
+  16,001, where the script's first joystick input arrives; the warrior then moves through new screens
+  (a cliff with an enemy, a flight of gargoyles). Oracle PASS over 21,000 fields with the trial on both
+  exporters. Cost on the goldens: State of the Art 0 fields differing (of 12,800), Capricorn One 0 (of
+  12,000), Workbench 1.3 0 (of 6,000).
+  Sources. Authorized: the AHRM memory map (node00D3) lists $DFF000-$DFFFFF "Chip registers" and leaves the
+  rest of $C00000-$DFFFFF as slow memory / reserved: it is a rule for software and is silent on what the
+  decode does (the same reading ADR-0016 A2 ratified for the CIA block, R0584). Hypothesis grade:
+  WinUAE 975a167c memory.cpp:2968 maps custom_bank over $C00000-$DFFFFF for a machine without Gayle or
+  Fat Gary (slow RAM and the $D80000-$DDFFFF dummy are laid over it afterwards, :2970-2972); vAmiga
+  7ae95310 Core/Components/Memory/Memory.cpp:880-897 maps $DE and $DF as CUSTOM (and $C0-$D7 beyond slow
+  RAM as CUSTOM_MIRROR); both read the register at (address AND $1FE) (vAmiga :1269-1295). The two
+  emulators agree on the $DF bank; they differ elsewhere ($D8-$DD, $DE, $C8-$D7), which the trial does
+  not touch.
+  Proposed correction: a declared convention under his section 6.4 waiver, like R0584's CIA mirrors:
+  ADR-0016 Amendment A3, "the $DF0000-$DFEFFF window repeats the custom registers by A8-A1" (H-M2 closed
+  for the $DF bank only), in both machines; a Frozen Reference correction (the thirteenth). Trigger
+  to revisit: an A500 read of $DF000C, or Gary's decode admitted as a source.
+  Scan: of the four titles bus-traced here (one field each: Blade Warrior, Dogs of War, RoboCop 3,
+  Impossible Mission II), only Blade Warrior touches $C80000-$DFEFFF (one read of $DF000C per field).
+
+2. TITLE BY TITLE
+
+paperboy - OK-SCRIPT. Script paperboy.1: F1 after the title (field 8600). The game starts ("Middle Road",
+  the paperboy riding). Oracle PASS over 12,000 fields. The campaign's script never left the cracktro.
+
+f1_domark - OK-SCRIPT. Script f1_domark.1: race start, left click shifts up, the mouse (dy -40 five
+  times per step from 10,500, six steps) drives; the scenery changes by 13,400. Oracle PASS over 13,500.
+
+dogs_of_war - OK-SCRIPT. Script dogs_of_war.2: joystick right held 11,000-11,300 to the EXIT box ("PRESS
+  FIRE TO START YOUR MISSION"), fire; the mission starts at ~12,200 (soldiers on the jungle map, HUD);
+  moves and fire from 12,800; the player is killed and "YOU HAVE FAILED YOUR MISSION / YOUR GAME IS OVER"
+  appears at ~14,700. Gameplay reached; Oracle PASS over 16,000. The game reads JOY0DAT, JOY1DAT and both
+  fire bits every frame (bus trace at 12,750).
+
+panza_kick_boxing - OK-SCRIPT. The campaign's script swapped to disk B at field 3,000, before the game had
+  read disk A's GRAPH/tout.bin, so the menu was drawn from absent data (a noise screen). Without the swap
+  the game itself asks "INSERT DISK B" at ~9,000. Script panza_kick_boxing.3: disk B inserted at 9,200;
+  then fire: the menu (Boxer A / Dom Weak, MATCH, TRAINING) at ~11,400, the match (ROUND 01, clock 0:58,
+  two boxers in the ring) at ~13,300. Oracle PASS over 14,000.
+
+master_axe - MACHINE-CONFIG (out of reach of a 512 KB chip machine). LOADER.EXE copies itself to the
+  absolute address $1F0000 (on 512 KB chip RAM that is chip RAM at $70000, ADR-0016 A1), loads
+  qmxa500.RNC at $C0 and decrunches it in place; the RNC header gives an unpacked size of $133BEE
+  (1,260,526 bytes), ending at $133CAE. The decruncher's output pointer runs into its own code: at field
+  2,046 A5 = $70B59, PC $1F0B5C (= $70B5C); address error frame: status $0011, access address $FE050B57,
+  IR $0000, SR $0018, PC $001F0B5C; Guru 00000003.00C05128. The title needs 2 MB of chip RAM (its own
+  readme says so). The Reference does the same. Not a defect; it needs a machine profile Aminds does not
+  have (and that the Roadmap does not open).
+
+road_rash - DISK. Disk 2's block 1253 has a bad OFS checksum (stored $2A24B11E, computed $2A25B21F); it
+  lies in data/LEV1OBJ.ICE (block 47 of 122, cylinder 56 side 1). The game's own loader reads exactly
+  LEV1OBJ.ICE's tracks (cylinders 54 side 1 to 60 side 0) at fields 9,034-9,210, at the start of its "Busy"
+  phase, loads until ~12,500 and then shows a noise screen. Disk 1 is clean. Another dump is needed.
+
+sinbad - DISK. Disk 2 carries the "DMS!!ERR" fill (a DMS extraction that failed) on cylinders 76 and 79:
+  44 blocks; the files SinbadR, spix/Fal, Border, Curtains and VicSet are damaged. The head parks at
+  cylinder 74 from field 4,505; the hourglass "Scene: Damaron" animates forever. Another dump is needed.
+  (A scan of every ADF for DMS!!ERR also found Assassin disk 2 [a2], cylinder 26.)
+
+harley_davidson - UNRESOLVED, most likely DISK. The ADF is "[cr TRSi][a]" (an alternate crack, no other
+  dump in the collection) with a DOS bootblock and no valid OFS root (a trackloader disk; its blocks
+  cannot be checked). Evidence (Reference, per-instruction trace at field 2,237 and dumps): the animation
+  decoder at $66D08 (a byte-skip/XOR delta: move.b (a0)+; beq skip; eor.b d0,(a1)+; dbra) writes into the
+  second screen, whose base is the longword at $6733C = $00076000 (each screen $A000 bytes: $6C000 and
+  $76000, the second ending exactly at $80000). The delta stream drives A1 past $80000 to $8035D; on a
+  512 KB A500 $80000 is chip RAM at $00000 (ADR-0016 A1, the same on the real machine through Agnus's
+  19 address bits), so the exception vectors are overwritten from the CPU loop at $66D16 (the earlier
+  watch on $74). A delta stream that runs $75+ bytes past its plane is not valid data: either the
+  decompressed LDSQ stream at $10000 is wrong (a damaged or altered dump, or the trackloader's data
+  read wrongly) or the stream is right and something earlier differs. Not decided; the next step is
+  another dump of the title, or comparing the decompressed stream with an external emulator's.
+
+formula_one_grand_prix - UNRESOLVED, model suspected (VERTB visibility in INTREQR against the level-3
+  interrupt). The game (Cirrus/Tynesoft 1988, OS-friendly) shows its menu and freezes. Its frame wait at
+  $137D8 is "move.w $DFF01E,d0; andi.w #$20,d0; beq" - it polls INTREQR for VERTB with VERTB enabled
+  (INTENA $602C) and the CPU at interrupt mask 0, so Kickstart's level-3 handler takes the interrupt and
+  clears the bit; the loop can only see the bit in the few colour clocks between the latch and the
+  exception. In both machines it never does: the Reference's trace of field 7,100 (lines 0-30) is the
+  three-instruction loop and the exception, forever. The machine is deterministic and the loop's phase
+  against the frame is fixed after every handler return, so a miss repeats every frame. Today a chipset
+  EVENT such as VERTB reaches IPL with no delay (R0563 A2 D-A2.3: only register writes get the 3-CCK
+  window). Trial AM_IPLEVLAT (both exporters): VERTB opens the same 3-CCK window a write opens (the delay
+  vAmiga 7ae95310 gives every IPL change, Paula.cpp:146-149 and PaulaEvents.cpp:42-58: a 3-stage pipe
+  shifted per DMA cycle). Result: the menu stays frozen (Oracle PASS, 9,000 fields), and the goldens move
+  (State of the Art 9,615 fields differing from field 141; Capricorn One 5,431 from 141). Rejected. No
+  authorized source gives the INTREQ-to-exception latency; the cause stays open.
+
+golden_axe - UNRESOLVED. With the original clicks to leave the cracktro and the player-2 port (pad status
+  11, script golden_axe.2) or port 2 (the campaign's), the SELECT PLAYER screen (three characters) comes
+  up and freezes after the first input (from ~5,600 to the end, 13,000 fields). The game is not dead: its
+  loop alternates a frame wait at $1066 (cmp.b (a0),d0 on a counter at $DE4 bumped by the Copper
+  interrupt, INTENA $4018) and a blitter wait at $119E (DMACONR bit 14), and the two Copper lists ($F32,
+  $FA6) alternate every field. What it waits for was not found in the time; no model defect is shown.
+
+f18_interceptor - UNRESOLVED. Workbench 1.2 disk; "F-18 Interceptor" (331,232 bytes, the root holds a
+  .fastdir file) is launched at ~2,200; its tracks (40 side 1 down to 0, then 79 and 78) are read once
+  in sequence (~2,000-4,000) and then again from ~4,000 to ~22,650, alternating block by block with the text files
+  texti1-5 (cylinders 67 down to 47), so that each track pair is re-read about ten times (dos.library
+  code in ROM, exec mostly idle in Wait).
+  The program then starts at $C2390E (slow RAM), runs a counted delay loop at $C0D2C2-$C0D2D8 (compiled C)
+  while trackdisk reads two more tracks, and at field 22,898 exec code near $FC5742-$FC5750 ends with PC
+  $000000, SR $2018 and SSP $C7CB9E (inside the program's own code); Kickstart resets at ~22,928 and boots
+  Workbench again. The ADF's OFS structure is consistent. Whether the dump (a cracked release) or a model
+  defect is the cause was not found; the Reference does the same.
+
+impossible_mission_2 - KO-MODEL suspected (audio), still open (register row R-AUD-DATPEND). The campaign's
+  pass 2D reported gameplay with its scratch trial (clear the pending AUDxDAT at 000->001). Re-made on
+  R0586 as AM_AUDDATFIX (both exporters), with pass 2D's own script (byte-identical, "g"): the run
+  differs from the baseline only in fields 2,293-6,448 and the title stays static to 18,000 fields
+  (Oracle PASS). A second variant, AM_AUDDATWU (my reading of WinUAE 975a167c audio.cpp: dat_written
+  is a one-step pulse, cleared at /AUDxON and ignored when the channel's DMA is off, :1876, :1897, :2404,
+  :2433-2436), also leaves the title static, and moves the goldens (State of the Art 11,066 differing from
+  432; Capricorn One 10,924 from 1,076, the same fields as R-AUD-DATPEND's recorded cost). Where it hangs
+  (field 15,000): the title loop at $21BAE reads DMACONR and waits for AUD0EN and AUD1EN both off; AUD1EN
+  is on and channel 1 is in state 2 with AUD1PER = 0 (65,536 colour clocks per sample, as in WinUAE
+  :2531), AUD1VOL = 0, length counter $6F73 of $7D37: it would end in about 18 minutes
+  (28,531 words x 2 samples x 65,536 CCK), so the AUD1 interrupt the game waits for does not come; datpend is 1 on all four channels. Pass 2D's result is not
+  reproduced on R0586 and the audio cause is not proven. No correction proposed now.
+
+robocop_3 - UNRESOLVED, no sign of a model defect. R0586 removed the Guru. With the C script: language menu at ~5,000 (F1
+  English), "Game Options: Movie adventure F1 / Arcade action F2". Script robocop_3.1 (F2, Arcade action):
+  the "HEADLINES F1-F5" mission menu from ~8,250 to 19,750. Script robocop_3.2 (F1, Movie adventure, then
+  fire every 400 fields): the movie intro, then the first mission: "ENGAGE HOSTAGE SITUATION / AVOID
+  HARMING CIVI..." typed over a first-person 3D corridor with the HUD (EFFICIENCY 99%, SCORE 000000,
+  TERMINATIONS 00) and a crosshair at ~10,750. From ~10,990 the picture does not change for 9,000 fields
+  while the sound goes on. Probe at field 15,000: the main loop waits on a word at $1790E ($17504-$1750A);
+  per field the game reads JOY0DAT ($DFF00A, the mouse port), $BFE001 and POTGOR ($DFF016): the 3D
+  section reads port 1 (the mouse port), while the script used port 2. See section 3.
+
+crazy_cars_3 - SCRIPT, open; no sign of a model defect. Title (CHAMPIONSHIP / TRAINING) at ~12,250;
+  the joystick drives an arrow pointer. Script crazy_cars_3.1 (a fire-and-move sweep from 14,500) enters
+  TRAINING and the United States map with its stars at ~19,900; script crazy_cars_3.2 then moves the
+  pointer and fires on the map: the option boxes answer (4-SPEED becomes 5-SPEED at ~22,300), the pointer
+  moves, but no star (race) was hit by 24,200 fields. Oracle PASS over 24,200 fields (frames and F lines;
+  the audio summary covers the first 20,000 fields, see section 5). Disk 2's file OB1K.SQ has one block
+  with a bad checksum (block 17), noted, not shown to matter. A script that aims the pointer at a star
+  is the next step, not a machine change.
+
+3. ROBOCOP 3 - DOES IT REACH GAMEPLAY WITH A FITTING SCRIPT?
+  Not proven. R0586 removed the Guru 0000000B and the game now runs into its first mission: with Movie
+  adventure (F1) the intro plays and the first-person 3D hostage mission comes up with its HUD at ~10,750
+  (Oracle PASS over 20,000 fields). Three ways of driving it were tried on that screen, each Oracle PASS:
+    robocop_3.2  port 2 joystick, fire every 400 fields       -> picture unchanged for 9,000 fields;
+    robocop_3.3  port 1 mouse: clicks, moves of +-30 / +-20, port 2 fire every 300 fields (16,000 fields)
+                 -> each click gives about 50 fields of picture change, the view and the crosshair do not
+                 move;
+    robocop_3.4  port 1 joystick (pad status 11): forward, turns, back, fire (15,000 fields)
+                 -> picture unchanged.
+  The sound goes on throughout; the main loop waits on a word at $1790E and the game reads JOY0DAT,
+  $BFE001 and POTGOR once per field. Why it does not start moving was not found: it may want another
+  control (keyboard, or the Arcade action path's mission choice), or something the machine does not
+  give it. No defect is shown; both machines agree.
+
+4. TRIALS (all behind opt-in defines, research worktree only; diffs in trials/)
+  AM_CUSTMIRROR   ADR-0016 H-M2 for the $DF bank (custom registers at address AND $1FE)
+                  -> Blade Warrior plays; goldens unchanged (SotA 0, Capricorn One 0, WB 1.3 0).
+  AM_AUDDATFIX    clear AUDxDAT pending at 000->001 (pass 2D's trial re-made)
+                  -> IM2 title still static; goldens moved (recorded cost in R-AUD-DATPEND).
+  AM_AUDDATWU     WinUAE-reading variant (clear at /AUDxON, no latch with DMA off)
+                  -> IM2 title still static; goldens moved (11,066 / 10,924).
+  AM_IPLEVLAT     VERTB event through the 3-CCK IPL window
+                  -> F1GP menu still frozen; goldens moved (9,615 / 5,431). Rejected.
+
+5. NOTES ON THE RUNS
+  - In the runs longer than 20,000 fields (blade_warrior 21,000, crazy_cars_3 20,700 and 24,200) the
+    audio Oracle's summary covers the first 20,000 fields; frames and F lines cover the whole run.
+  - Workbench 1.3 golden (6,000 fields): the clean build 0 fields differing (the golden is valid), the
+    AM_CUSTMIRROR build 0 fields differing.
+
+6. RULES
+  - One slip, mine, corrected without effect on the results: two waiters for batch 2 existed (one from a
+    launch I believed had failed). After batch 2 had finished, the second one started batch 2 again under
+    the timing lock. I found it within five minutes, ended it by its own PIDs (no pkill), and stopped the
+    remaining waiter. The duplicate only re-ran deterministic probes (same outputs) and the start of one
+    pair, golden_axe.g1. That run's frames were lost, but it had already been superseded by golden_axe.g2.
+    At no time were more than two emulator processes running.
+  - Everything else as instructed: builds with TMPDIR and nice 19 under /home/francesco/aminds-build/,
+    every emulator batch under flock on .timing.lock (R0586's freeze verify had ended at 23:30 before),
+    no src change on main, no ADF bytes or screenshots committed, the logs captures never read, no board
+    work.

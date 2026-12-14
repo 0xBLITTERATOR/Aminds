@@ -1,0 +1,33 @@
+# adfcat.py ADF PATH : print an OFS file's bytes to stdout (local reading; PATH like s/startup-sequence)
+import sys, struct
+d = open(sys.argv[1], 'rb').read(); B = lambda n: d[n*512:(n+1)*512]; L = lambda b, o: struct.unpack('>I', b[o:o+4])[0]
+ffs = d[3] & 1
+def hashname(nm):
+    h = len(nm)
+    for c in nm.upper(): h = (h*13 + ord(c)) & 0x7ff
+    return h % 72
+def lookup(dirblk, nm):
+    h = L(B(dirblk), 24 + 4*hashname(nm))
+    while h:
+        b = B(h); n = b[433:433+b[432]].decode('latin1')
+        if n.lower() == nm.lower(): return h
+        h = L(b, 496)
+    return 0
+blk = 880
+for part in sys.argv[2].split('/'):
+    blk = lookup(blk, part)
+    if not blk: sys.exit('not found: ' + part)
+hb = B(blk); size = L(hb, 324); out = b''
+if not ffs:
+    db = L(hb, 16)
+    while db and len(out) < size:
+        b = B(db); n = L(b, 12); out += b[24:24+n]; db = L(b, 16)
+else:
+    blocks = []; h = hb
+    while True:
+        cnt = L(h, 8); blocks += [L(h, 308 - 4*i) for i in range(cnt)]
+        ext = L(h, 504)
+        if not ext: break
+        h = B(ext)
+    for x in blocks: out += B(x)
+sys.stdout.buffer.write(out[:size])

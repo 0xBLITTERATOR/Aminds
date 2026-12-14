@@ -1,0 +1,22 @@
+#!/bin/bash
+# run.sh NAME TAG FIELDS SCRIPT|- EVERY [BUILD]
+#   clean pair (refexport_new + refexport of BUILD, default rgn/build) in parallel (2 processes), frames every EVERY from the new machine,
+#   Oracle frames + audio at eps 0, F-line comparison; rows/audio in /dev/shm/rgn (deleted). ADF = rgn/links/NAME.adf. Result runs/NAME.TAG/res.txt
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+G=/home/francesco/aminds-build/rgn; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; tag=$2; N=$3; sc=$4; ev=$5; B=${6:-$G/build}
+adf=$G/links/$n.adf; R=$G/runs/$n.$tag; T=/dev/shm/rgn/$n.$tag
+mkdir -p $R/frames $T; python3 -I $G/tools/rmconf.py $R/frames:.ppm $R/frames:.png
+sa=(); [ "$sc" != "-" ] && sa=(--script "$sc")
+t0=$(date +%s)
+nice -n 19 $B/refexport_new --rom $ROM --adf $adf --fields $N --title $n --commit scratch "${sa[@]}" --out $R/new.manifest --rows $T/new.rows --audio $T/new.audio --frames $R/frames --every $ev 2> $R/new.err & p1=$!
+nice -n 19 $B/refexport --rom $ROM --adf $adf --fields $N --title $n --commit scratch "${sa[@]}" --out $R/ref.manifest --rows $T/ref.rows --audio $T/ref.audio 2> $R/ref.err & p2=$!
+wait $p1; r1=$?; wait $p2; r2=$?
+fo=$(nice -n 19 $B/oracle frames --ref $T/ref.rows --new $T/new.rows 2>&1 | grep -o 'VERDICT.*' | tail -1)
+ao=$(nice -n 19 $B/oracle audio --ref $T/ref.audio --new $T/new.audio --manifest $R/ref.manifest 2>&1 | grep -o 'SUMMARY.*' | tail -1 | cut -c1-110)
+python3 -I $G/tools/rmconf.py $T/new.rows $T/ref.rows $T/new.audio $T/ref.audio; rmdir $T 2>/dev/null
+fd=$(diff <(grep '^F ' $R/ref.manifest) <(grep '^F ' $R/new.manifest) | grep -c '^<')
+er=$(grep -hE 'ERROR|FATAL|REFUSED|SKIPPED|malformed' $R/*.err $R/*.manifest | head -2 | tr '\n' ' ')
+echo "$n.$tag fields=$N rc=$r1/$r2 frames=[$fo] audio=[$ao] F_ref_vs_new_diff=$fd wall=$(( $(date +%s)-t0 ))s ${er:+ERR:$er}" | tee $R/res.txt
+python3 -I $G/tools/frames2png.py $R/frames > /dev/null 2>&1

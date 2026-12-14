@@ -1,0 +1,24 @@
+# adfmap.py ADF B0 B1 : which file/dir owns blocks B0..B1 (OFS)
+import struct, sys
+d=open(sys.argv[1],'rb').read(); B=lambda n:d[n*512:(n+1)*512]; L=lambda b,o:struct.unpack('>I',b[o:o+4])[0]
+own={}
+def walk(blk,pre):
+    b=B(blk)
+    for i in range(72):
+        h=L(b,24+4*i)
+        while h:
+            e=B(h); nm=pre+e[433:433+e[432]].decode('latin1'); st=struct.unpack('>i',e[508:512])[0]; own[h]=nm+':hdr'
+            if st==2: walk(h,nm+'/')
+            else:
+                x=e
+                while True:
+                    for k in range(L(x,8)): own[L(x,308-4*k)]=nm
+                    ext=L(x,504)
+                    if not ext: break
+                    own[ext]=nm+':ext'; x=B(ext)
+            h=L(e,496)
+own[880]='ROOT'; walk(880,'')
+a,b=int(sys.argv[2]),int(sys.argv[3])
+from itertools import groupby
+for k,g in groupby(range(a,b+1),key=lambda n: own.get(n,'-free-')):
+    g=list(g); print(g[0],'-',g[-1],k)

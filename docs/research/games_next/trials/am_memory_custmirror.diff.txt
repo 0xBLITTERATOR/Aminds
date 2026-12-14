@@ -1,0 +1,56 @@
+diff --git a/reference/src/machine/am_memory.c b/reference/src/machine/am_memory.c
+index c1acf1b6..91365fce 100644
+--- a/reference/src/machine/am_memory.c
++++ b/reference/src/machine/am_memory.c
+@@ -142,6 +142,9 @@ static const region_row_t k_window_table[] = {
+     /* $C80000-$D7FFFF: the rest of the slow window is NOT populated in
+      * the ratified configuration -> UNMAPPED fall-through (R0358). */
+     { 0xDC0000u, 0xDCFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: real time clock (absent; placeholder) */
++#ifdef AM_CUSTMIRROR
++    { 0xDF0000u, 0xDFEFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* research-games-next trial: the custom register mirror bank */
++#endif
+     { 0xDFF000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* F-M1: custom chip registers (Custom Chipset milestone claims it); ARBITRATED by inference H-M7, NOT by F-M4 - node0005 addresses only chip/slow/ROM/fast (ADR-0016 C8) */
+     { 0xE80000u, 0xE8FFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: auto-config space */
+     { 0xE90000u, 0xEFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: secondary auto-config space */
+@@ -427,7 +430,13 @@ static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
+     if (memory->chipset == NULL) {
+         return 0;
+     }
++#ifdef AM_CUSTMIRROR
++    /* research-games-next trial (hypothesis only; WinUAE 975a167c memory.cpp:2968, vAmiga 7ae95310 Memory.cpp:897):
++     * the whole $DF0000-$DFFFFF bank decodes as the custom registers at (address AND $1FE) */
++    if ((masked & 0x00FF0000u) != 0x00DF0000u) {
++#else
+     if ((masked & 0x00FFFE00u) != 0x00DFF000u) {
++#endif
+         return 0;
+     }
+     /* The lookup's only failure mode is a NULL out pointer, and both
+diff --git a/src/machine/am_memory.c b/src/machine/am_memory.c
+index a0f279c0..7f174ff7 100644
+--- a/src/machine/am_memory.c
++++ b/src/machine/am_memory.c
+@@ -142,6 +142,9 @@ static const region_row_t k_window_table[] = {
+     /* $C80000-$D7FFFF: the rest of the slow window is NOT populated in
+      * the ratified configuration -> UNMAPPED fall-through (R0358). */
+     { 0xDC0000u, 0xDCFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: real time clock (absent; placeholder) */
++#ifdef AM_CUSTMIRROR
++    { 0xDF0000u, 0xDFEFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* research-games-next trial: the custom register mirror bank */
++#endif
+     { 0xDFF000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* F-M1: custom chip registers (Custom Chipset milestone claims it); ARBITRATED by inference H-M7, NOT by F-M4 - node0005 addresses only chip/slow/ROM/fast (ADR-0016 C8) */
+     { 0xE80000u, 0xE8FFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: auto-config space */
+     { 0xE90000u, 0xEFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: secondary auto-config space */
+@@ -435,7 +438,13 @@ static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
+     if (memory->chipset == NULL) {
+         return 0;
+     }
++#ifdef AM_CUSTMIRROR
++    /* research-games-next trial (hypothesis only; WinUAE 975a167c memory.cpp:2968, vAmiga 7ae95310 Memory.cpp:897):
++     * the whole $DF0000-$DFFFFF bank decodes as the custom registers at (address AND $1FE) */
++    if ((masked & 0x00FF0000u) != 0x00DF0000u) {
++#else
+     if ((masked & 0x00FFFE00u) != 0x00DFF000u) {
++#endif
+         return 0;
+     }
+     /* The lookup's only failure mode is a NULL out pointer, and both

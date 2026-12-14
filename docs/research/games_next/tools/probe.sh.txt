@@ -1,0 +1,14 @@
+#!/bin/bash
+# probe.sh NAME TAG FIELDS SCRIPT|- new|ref [EVERY] : one probe exporter run (env RGN_* passed through); probe file runs/NAME.TAG/probe.<which>.txt; frames from it if EVERY
+set -u
+export TMPDIR=/home/francesco/aminds-build/tmp
+G=/home/francesco/aminds-build/rgn; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; tag=$2; N=$3; sc=$4; w=$5; ev=${6:-0}
+R=$G/runs/$n.$tag; mkdir -p $R
+x=refexport_new; [ "$w" = ref ] && x=refexport
+sa=(); [ "$sc" != "-" ] && sa=(--script "$sc")
+fr=(); [ "$ev" != 0 ] && { mkdir -p $R/pframes.$w; python3 -I $G/tools/rmconf.py $R/pframes.$w:.ppm $R/pframes.$w:.png; fr=(--frames $R/pframes.$w --every $ev); }
+RGN_PROBE=$R/probe.$w.txt nice -n 19 $G/probe/$x --rom $ROM --adf $G/links/$n.adf --fields $N --title $n --commit scratch "${sa[@]}" "${fr[@]}" --out $R/probe.$w.manifest 2> $R/probe.$w.err
+echo "rc=$? $(grep -c '^P ' $R/probe.$w.txt) P lines"
+[ "$ev" != 0 ] && python3 -I $G/tools/frames2png.py $R/pframes.$w > /dev/null 2>&1
+true

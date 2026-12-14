@@ -1,0 +1,142 @@
+diff --git a/reference/src/machine/am_chipset.c b/reference/src/machine/am_chipset.c
+index 723192b0..b6d8f87f 100644
+--- a/reference/src/machine/am_chipset.c
++++ b/reference/src/machine/am_chipset.c
+@@ -5621,6 +5621,9 @@ static int aud_dat_write_event(am_chipset_t *chipset, unsigned channel)
+                                      | (uint16_t)(AM_CHIPSET_INT_AUD0 << channel));
+         return 1;                                                   /* AUDxIR    */
+     }
++#ifdef AM_AUDDATWU
++    if (!aud_on(chipset, channel)) return 0;   /* research-games-next trial: a CPU write with the channel's DMA off latches nothing */
++#endif
+     chipset->aud_datpend[channel] = 1u;
+     return 0;
+ }
+@@ -5735,6 +5738,9 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+             chipset->aud_dr[channel] = 1u;
+             chipset->aud_dmasen[channel] = 1u;
+             chipset->aud_percnt[channel] = chipset->aud_per[channel];
++#ifdef AM_AUDDATFIX
++            chipset->aud_datpend[channel] = 0u;   /* research-games-next: the campaign's pass-2D trial, re-made on R0586: no word pending at 000->001 */
++#endif
+             chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_DMA_START;
+         } else {
+             /* 000 self: [percntrld]. */
+@@ -5746,6 +5752,9 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+         if (!on) {
+             /* 001->000 (/AUDxON). */
+             chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_IDLE;
++#ifdef AM_AUDDATWU
++            chipset->aud_datpend[channel] = 0u;   /* research-games-next trial (WinUAE 975a167c audio.cpp dat_written reading): no word survives /AUDxON */
++#endif
+         } else if (dat) {
+             /*
+              * 001->101 (AUDxON * AUDxDAT): [AUDxIR - the LATCH
+@@ -5770,6 +5779,9 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+         if (!on) {
+             /* 101->000 (/AUDxON). */
+             chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_IDLE;
++#ifdef AM_AUDDATWU
++            chipset->aud_datpend[channel] = 0u;   /* research-games-next trial (WinUAE 975a167c audio.cpp dat_written reading): no word survives /AUDxON */
++#endif
+         } else if (dat) {
+             /*
+              * 101->010 (AUDxON * AUDxDAT): [volcntrld, percntrld,
+@@ -5893,6 +5905,9 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+              * periods, and no timer is invented to produce it.
+              */
+             chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_IDLE;
++#ifdef AM_AUDDATWU
++            chipset->aud_datpend[channel] = 0u;   /* research-games-next trial (WinUAE 975a167c audio.cpp dat_written reading): no word survives /AUDxON */
++#endif
+             return;
+         }
+         /*
+@@ -10671,7 +10686,16 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
+              * observes CCK 0 and no VERTB latches in the first frame.
+              * The first fires at the first TRUE wrap.
+              */
++#ifdef AM_IPLEVLAT
++            {   /* research-games-next trial (hypothesis only): the VERTB event reaches IPL after the same
++                 * AM_CHIPSET_IPL_WRITE_LATENCY_CCK window a register write opens (R0563 A2); today an event has none (D-A2.3) */
++                uint16_t rgn_before = chipset->intreq;
++                chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_VERTB);
++                ipl_note_write(chipset, rgn_before, chipset->intena);
++            }
++#else
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_VERTB);
++#endif
+             changed = 1;
+         }
+ 
+diff --git a/src/machine/am_chipset.c b/src/machine/am_chipset.c
+index 44e3865c..59d51ce9 100644
+--- a/src/machine/am_chipset.c
++++ b/src/machine/am_chipset.c
+@@ -5709,6 +5709,9 @@ static int aud_dat_write_event(am_chipset_t *chipset, unsigned channel)
+                                      | (uint16_t)(AM_CHIPSET_INT_AUD0 << channel));
+         return 1;                                                   /* AUDxIR    */
+     }
++#ifdef AM_AUDDATWU
++    if (!aud_on(chipset, channel)) return 0;   /* research-games-next trial: a CPU write with the channel's DMA off latches nothing */
++#endif
+     chipset->aud_datpend[channel] = 1u;
+     return 0;
+ }
+@@ -5823,6 +5826,9 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+             chipset->aud_dr[channel] = 1u;
+             chipset->aud_dmasen[channel] = 1u;
+             chipset->aud_percnt_stored[channel] = chipset->aud_per[channel];
++#ifdef AM_AUDDATFIX
++            chipset->aud_datpend[channel] = 0u;   /* research-games-next: the campaign's pass-2D trial, re-made on R0586: no word pending at 000->001 */
++#endif
+             chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_DMA_START;
+         } else {
+             /* 000 self: [percntrld]. */
+@@ -5834,6 +5840,9 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+         if (!on) {
+             /* 001->000 (/AUDxON). */
+             chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_IDLE;
++#ifdef AM_AUDDATWU
++            chipset->aud_datpend[channel] = 0u;   /* research-games-next trial (WinUAE 975a167c audio.cpp dat_written reading): no word survives /AUDxON */
++#endif
+         } else if (dat) {
+             /*
+              * 001->101 (AUDxON * AUDxDAT): [AUDxIR - the LATCH
+@@ -5858,6 +5867,9 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+         if (!on) {
+             /* 101->000 (/AUDxON). */
+             chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_IDLE;
++#ifdef AM_AUDDATWU
++            chipset->aud_datpend[channel] = 0u;   /* research-games-next trial (WinUAE 975a167c audio.cpp dat_written reading): no word survives /AUDxON */
++#endif
+         } else if (dat) {
+             /*
+              * 101->010 (AUDxON * AUDxDAT): [volcntrld, percntrld,
+@@ -5981,6 +5993,9 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
+              * periods, and no timer is invented to produce it.
+              */
+             chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_IDLE;
++#ifdef AM_AUDDATWU
++            chipset->aud_datpend[channel] = 0u;   /* research-games-next trial (WinUAE 975a167c audio.cpp dat_written reading): no word survives /AUDxON */
++#endif
+             return;
+         }
+         /*
+@@ -8499,7 +8514,16 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
+              * observes CCK 0 and no VERTB latches in the first frame.
+              * The first fires at the first TRUE wrap.
+              */
++#ifdef AM_IPLEVLAT
++            {   /* research-games-next trial (hypothesis only): the VERTB event reaches IPL after the same
++                 * AM_CHIPSET_IPL_WRITE_LATENCY_CCK window a register write opens (R0563 A2); today an event has none (D-A2.3) */
++                uint16_t rgn_before = chipset->intreq;
++                chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_VERTB);
++                ipl_note_write(chipset, rgn_before, chipset->intena);
++            }
++#else
+             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_VERTB);
++#endif
+             changed = 1;
+         }
+ 

@@ -1,0 +1,36 @@
+# adfcheck.py ADF : OFS consistency - block checksums, data-block chains vs header tables, double-claimed blocks, seq numbers
+import struct, sys
+d=open(sys.argv[1],'rb').read(); B=lambda n:d[n*512:(n+1)*512]; L=lambda b,o:struct.unpack('>I',b[o:o+4])[0]
+def cks(b): s=sum(struct.unpack('>128I',b[:20]+b'\0\0\0\0'+b[24:]))&0xffffffff; return (-s)&0xffffffff
+claim={}; bad=[]
+def own(blk,who):
+    if blk in claim: bad.append('block %d claimed by %s and %s'%(blk,claim[blk],who))
+    claim[blk]=who
+def walk(blk,pre):
+    b=B(blk)
+    for i in range(72):
+        h=L(b,24+4*i)
+        while h:
+            e=B(h); nm=pre+e[433:433+e[432]].decode('latin1'); st=struct.unpack('>i',e[508:512])[0]
+            if cks(e)!=L(e,20): bad.append('header cks %s blk %d'%(nm,h))
+            own(h,nm+':hdr')
+            if st==2: walk(h,nm+'/')
+            else:
+                size=L(e,324); tbl=[]; x=e
+                while True:
+                    c=L(x,8); tbl+=[L(x,308-4*k) for k in range(c)]; ext=L(x,504)
+                    if not ext: break
+                    own(ext,nm+':ext'); x=B(ext)
+                    if cks(x)!=L(x,20): bad.append('ext cks %s blk %d'%(nm,ext))
+                for k,db in enumerate(tbl):
+                    own(db,nm); q=B(db)
+                    if L(q,0)!=8: bad.append('%s data blk %d type %d'%(nm,db,L(q,0)))
+                    if L(q,8)!=k+1: bad.append('%s data blk %d seq %d want %d'%(nm,db,L(q,8),k+1))
+                    if L(q,4)!=h: bad.append('%s data blk %d hdrkey %d'%(nm,db,L(q,4)))
+                    if cks(q)!=L(q,20): bad.append('%s data blk %d cks'%(nm,db))
+                    nx=L(q,16); want=tbl[k+1] if k+1<len(tbl) else 0
+                    if nx!=want: bad.append('%s data blk %d next %d want %d'%(nm,db,nx,want))
+                if sum(L(B(db),12) for db in tbl)!=size: bad.append('%s sizes sum %d != %d'%(nm,sum(L(B(db),12) for db in tbl),size))
+            h=L(e,496)
+walk(880,'')
+print('files/blocks claimed',len(claim),'problems',len(bad)); print('\n'.join(bad[:30]))

@@ -1,0 +1,73 @@
+BOZZA DI DOMANDA PER FRANCESCO - ricerca research-games-next (NON ancora posta; va ricontrollata da un agente fresco prima di arrivargli, come vuole la sua regola del 2026-11-25)
+
+Premessa (da verificare al momento di porla). Il brief di questa ricerca diceva che le release di correzione
+sarebbero andate sotto il registro di SIMD Paths o della milestone successiva, secondo la sua decisione di
+chiusura ancora aperta. Quella decisione nel frattempo è arrivata (2026-12-13, Q1-Q4 tutte "a"): SIMD Paths
+è chiusa, State of the Art è aperta, e le correzioni dei giochi sono piccole release sotto il blocco "giochi"
+del registro di State of the Art (la sua Q4 "a: in State of the Art (Recommended)"). Le release qui sotto
+andrebbero quindi lì. R0588 è già proposta per il Gate 0 di State of the Art: una release dei giochi
+prenderebbe il numero libero successivo.
+
+Testo proposto:
+
+---
+Ho rifatto i 13 titoli aperti, Impossible Mission II e RoboCop 3 sulla macchina di R0586. Ogni corsa è una
+coppia (macchina nuova e Frozen Reference) con l'Oracolo a epsilon 0: tutte PASS. Quindi nessun titolo
+mostra un difetto della sola macchina nuova. Dove c'è un problema, è anche nella Reference.
+
+Cosa ho trovato:
+- 4 titoli arrivano al gioco con il copione giusto, senza toccare la macchina: Paperboy, F1 (Domark),
+  Dogs of War e Panza Kick Boxing (qui il disco B va inserito quando il gioco lo chiede, non prima).
+- 1 difetto del modello con una prova che funziona: Blade Warrior legge il joystick a $DF000C invece che a
+  $DFF00C. Oggi quell'indirizzo è vuoto (ADR-0016, H-M2), quindi il gioco non vede mai il joystick.
+  WinUAE e vAmiga ripetono i registri custom in tutto il banco $DF. Il manuale dice solo "riservato",
+  come per i CIA di R0584. Con la prova (opzionale, su entrambe le macchine) Blade Warrior si gioca,
+  l'Oracolo è PASS e i tre golden non cambiano (State of the Art, Capricorn One e Workbench 1.3:
+  0 campi diversi).
+- 3 titoli non dipendono dalla macchina:
+  - Road Rash ha un blocco rovinato sul disco 2.
+  - Sinbad ha 44 blocchi "DMS!!ERR" sul disco 2.
+  - Master Axe vuole 2 MB di chip RAM.
+- Restano senza causa: Formula One Grand Prix, Golden Axe, F-18 Interceptor e Harley Davidson.
+  In tutti e quattro le due macchine si comportano allo stesso modo.
+  Harley Davidson è probabilmente il disco: è una copia "[a]" e non c'è un'altra copia.
+  Per F1GP ho provato un ritardo dell'interrupt di VERTB, preso da vAmiga: non basta e sposta i golden,
+  quindi è scartato.
+- Impossible Mission II: la prova della ricerca precedente (pass 2D) su R0586 non porta più al gioco.
+  Ho provato anche una seconda variante presa da WinUAE: niente. La riga R-AUD-DATPEND resta aperta e
+  non propongo correzioni.
+- RoboCop 3: con R0586 il Guru non c'è più. Il gioco arriva alla prima missione in 3D (il cruscotto e il
+  mirino), ma nessun comando la fa muovere. Ho provato il joystick sulla porta 2, il mouse e il joystick
+  sulla porta 1. Non vedo un difetto e la causa non l'ho trovata.
+- Crazy Cars 3: arriva alla mappa degli Stati Uniti e risponde ai comandi (le opzioni cambiano), ma non
+  ho ancora centrato una gara. Sembra una questione di copione, non della macchina.
+
+D1 "Blade Warrior": vuoi una piccola release per lo specchio dei registri custom nel banco $DF?
+  a) Sì, una piccola release nel blocco giochi di State of the Art (Recommended). Sarebbe ADR-0016
+     Amendment A3: una convenzione dichiarata da WinUAE e vAmiga con la tua deroga §6.4, come i CIA di
+     R0584. Si applica solo al banco $DF0000-$DFEFFF ed è la tredicesima correzione della Frozen
+     Reference. I golden non cambiano.
+  b) No, aspetto una fonte: una lettura di $DF000C su un A500 vero, oppure gli schemi di Gary ammessi
+     come fonte. Blade Warrior resta aperto.
+  c) Non adesso. Lo metto nel registro e ci torno dopo l'accettazione di State of the Art.
+
+D2 "Titoli senza causa" (F1GP, Golden Axe, F-18, Harley Davidson, RoboCop 3, Crazy Cars 3;
+   Impossible Mission II a parte):
+  a) Restano aperti nel registro del blocco giochi. Un altro giro di ricerca solo se lo chiedi
+     (Recommended).
+  b) Un altro giro di ricerca subito, accanto alla release di D1.
+  c) Li chiudo come "causa non trovata" e non ci torno.
+
+D3 "Dischi rovinati" (Road Rash disco 2, Sinbad disco 2; Harley Davidson probabilmente):
+  a) Restano fuori campo finché non trovi altre copie (Recommended).
+  b) Ho altre copie: te le indico.
+
+Raccomando a, a, a: una correzione piccola, a costo zero sui golden e con un gioco in più; il resto resta
+nel registro senza spendere altro adesso.
+---
+
+Fonti per chi controlla: docs/research/games_next/findings.txt (questo branch). ADR-0016 riga 114 e gli
+emendamenti A1 e A2. WinUAE 975a167c memory.cpp:2968-2972. vAmiga 7ae95310
+Core/Components/Memory/Memory.cpp:880-897 e :1269-1295. STATE_OF_THE_ART_MILESTONE_STATE.md (la sua Q4 "a",
+il blocco giochi, R-AUD-DATPEND). Le corse sono in /home/francesco/aminds-build/rgn/batch*.res (scratch,
+non versionato).

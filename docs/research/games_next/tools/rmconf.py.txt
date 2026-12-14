@@ -1,0 +1,13 @@
+# rmconf.py PATH... : unlink regular files (or files with a suffix in a directory: DIR:SUFFIX) only under /home/francesco/aminds-build/rgn/ or /dev/shm/rgn/
+import os, sys
+OK = ("/home/francesco/aminds-build/rgn/", "/dev/shm/rgn/")
+for a in sys.argv[1:]:
+    if ':' in a:
+        d, suf = a.rsplit(':', 1); d = os.path.realpath(d)
+        if not d.startswith(OK) or not os.path.isdir(d): continue
+        for n in os.listdir(d):
+            p = os.path.join(d, n)
+            if n.endswith(suf) and os.path.isfile(p): os.unlink(p)
+        continue
+    p = os.path.realpath(a)
+    if p.startswith(OK) and os.path.isfile(p): os.unlink(p)
