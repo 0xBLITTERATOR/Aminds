@@ -5917,11 +5917,11 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-1, AT-2, AT-6, AT-9 - the option OFF by default and in no default, the one closed-world refusal configured 32 + 5 ways, the one source edit, the frozen view, the couplings K reads, ADR-0095..."
     COMMAND python3 -I -B ${R0589_HOST}/check_r0589_structure.py
     COMMAND python3 -I -B ${R0589_HOST}/check_r0589_structure.py --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-2 - the ELF rule that finds the wait's deadline compare through LTO, on fixtures, and its mutants..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-2 - the ELF rule that finds the deadline compare of the wait through LTO, on fixtures, and its mutants..."
     COMMAND python3 -I -B ${R0589_HOST}/check_elf_r0589.py --selftest
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-4 - the delivery guard: an image holding unpaced=on is never delivered as shipped..."
     COMMAND bash ${R0589_TARGET}/check_not_shipped_r0589.sh --selftest
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-5 - the K reader: its selftest with F1's calibration on the committed capture, the injected cases on that capture, its mutants..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0589 AT-5 - the K reader: its selftest with the F1 calibration on the committed capture, the injected cases on that capture, its mutants..."
     COMMAND python3 -I -B ${R0589_TARGET}/read_k_unpaced_r0589.py --selftest
     COMMAND python3 -I -B ${R0589_TARGET}/inject_k_r0589.py
     COMMAND python3 -I -B ${R0589_TARGET}/mutate_k_reader_r0589.py
