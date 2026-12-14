@@ -1,0 +1,9 @@
+CORREZIONI APPLICATE ALLA DOMANDA DOPO domanda_check.txt (2026-12-14, il coordinatore). Il testo esatto posto e' in risposta.txt.
+- R0588 e' aperta (sue Q1-Q4 "a" del 2026-12-14): R0589 lo strumento senza freno, R0590 la seduta finale di accettazione. La release dei giochi prende il numero libero quando parte.
+- Detta la conseguenza sull'accettazione: la correzione cambia la macchina e il Riferimento (tredicesima correzione); le letture di R0588 restano quelle di main e884ae3e; la seduta finale R0590 si fa sull'immagine in vigore in quel momento; la release ha una sua seduta (regola L su Spooky + una riga su Blade Warrior). Il costo sul banco non e' misurato ("costo zero" valeva solo per le uscite golden).
+- Opzione c (dopo l'accettazione) detta come quella che lascia l'accettazione ferma.
+- La raccomandazione resta a, ma con i costi scritti: la seduta finale e' R0590, dopo R0589 (ADR, revisione su Opus, ratifica), quindi una release piccola prima non rifa' nessuna lettura finale.
+- Master Axe: "chiede 2 MB di chip" e' dedotto (readme del gioco, non nel repo, e la traccia del decompressore): un A500 OCS non li ha; fuori campo. Spostato fra i fuori campo con i dischi rovinati.
+- Harley-Davidson in una lista sola (senza causa; probabilmente il disco).
+- ADR-0016 A2: citata la sua ratifica ("a: approvo, con la lettura"), non una deroga.
+- Spiegato che l'Oracolo PASS con la prova dice che macchina e Riferimento concordano, non che lo specchio e' giusto; la fonte e' WinUAE/vAmiga (grado ipotesi) piu' "Reserved. Do not use" del manuale.
