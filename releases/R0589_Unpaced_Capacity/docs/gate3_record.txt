@@ -1,0 +1,124 @@
+R0589 Gate 3 record - the unpaced capacity tool (ADR-0095 revision 2, RATIFIED 2026-12-14; clause K of State of the Art). GATE 3 DONE AT THE HOST LAYER (2026-12-14): awaiting Gate 4.
+No freeze is declared here (Gate 5 is a separate step). Model in force: Opus 5.5 (claude-opus-5-5), the gate-new-mechanism-implementation subagent (rule 13, decided once at Gate 0; his Q4 a).
+Worktree /home/francesco/aminds-build/r0589-gate0-wt, branch r0589-gate0, base main 2c89f06c (main had not moved at the end of this Gate; R0591 had not landed, so nothing was merged).
+Bare-Metal Target Validation is Francesco's alone: nothing here was sat, nothing was copied to /home/francesco/aminds-target-images.
+
+0. WHAT HE RATIFIED (docs/gate1/risposte_ratifica.txt), held unchanged by this Gate
+  K is recorded with no bar; the tool removes ONLY the governor's wait; R0590's sitting has three U runs (State of the Art 270 s, Capricorn One 205 s, Workbench 1.3 200 s), built at R0590's
+  commit after R0591. Nothing in this Gate changes any of it. One addition is carried to him, not decided here (section 8, NO-FLIP).
+
+1. THE CONVENTIONS (CPU_MILESTONE_STATE.md's headings, stated for a HAL release)
+  MASK/MATCH: not applicable - no 68000 opcode is decoded, added or changed (no file under src/machine/, include/ or reference/ differs from 2c89f06c; check_r0589_structure.py U3d).
+  CCR formula: not applicable (no instruction). Fallible-operation count: not applicable - the guest's bus and memory are not touched; the one HAL edit removes a branch, it adds no
+  fallible call. A7 aliasing: not applicable. PC advancement: not applicable to the 68000; the governor's own control flow is stated in section 3.
+  Reused vs newly derived: the option/refusal/banner/declared-layer pattern is R0573's (AM_CORES_USB_KBD) and R0535's (substrate probe) reused; the closed-world refusal over the computed
+  defaults and the ELF locator through LTO (section 3) are new.
+
+2. TESTS FIRST (66b63549; Manifest 5.1, 5.5) - all in releases/R0589_Unpaced_Capacity/tests/
+  host/check_r0589_structure.py   AT-1, AT-6, AT-9: rules U1-U10 (U3 also U3c, U3d, U3e) = 13 checks; U2 configures 32 mismatches and 5 refused names; --selftest 21 mutants on a clone.
+  host/check_elf_r0589.py         AT-2 (the wait's compare windows gone in ON, kept in OFF, the drain still called) and AT-2b (the normalised function diff, a LIST); --selftest 12 checks.
+  host/build_identity_r0589.sh    AT-3 (D6, F5): the U set (19 images) cmp-identical at B and R, SHIP, X (the ON image and its OFF twin), V (the frozen view).
+  host/recut_declared_r0589.sh + host/declared/src__hal__rpi4__CMakeLists.txt.patch (3 hunks, sha256 596137cf7b6743e980ab2beffe712d35a41198c46659a77c32e1857e90b560eb): the 28th layer.
+  target/read_k_unpaced_r0589.py  AT-5: the K reader (CLOCK = cyc x ratio / 500, the boost floor 1.65 GHz, the run mean exact from the lead, F1's INPUT counters); --selftest 33 checks.
+  target/inject_k_r0589.py        36 injected cases on the real capture, every class (NO-BANNER, WRONG-IMAGE x9, FATAL x2, WEDGE, SHORT, DAMAGED x3, RE-ANCHOR, CLOCK, BOOST-REFUSED,
+                                  THROTTLED x3, INPUT x5, NO-FLIP, the flip-stall warning, the twin equal and differing, Capricorn One, Workbench 1.3, Workbench short) and the clean
+                                  G0 with a hand answer (wall 209.2716 s; 270 / 209.2716 = 1.2902; median ratio 130, minimum 125, worst phase t=100..110).
+  target/mutate_k_reader_r0589.py 17 mutants of the reader (M1-M17), judged by its selftest and the injector.
+  target/check_not_shipped_r0589.sh AT-4: the delivery guard (exit 0 OK, 1 REFUSED, 2 unreadable); --selftest S1-S4 and two mutants.
+  target/build_u_images_r0589.sh  the three U images at a given commit (section 6); refuses the delivery directory.
+  target/fixtures/r0588_f_sota_capture.txt + README.txt: the NUL-stripped copy of R0588's no-input F capture (sha256 e88b7bfc...057a), the provenance stated.
+  Registered: 7 add_tests (r0589_structure, _structure_selftest, _elf_selftest, _reader_selftest, _reader_inject, _reader_mutants, _guard_selftest) and the same in verify.
+  RED (docs/gate3/runs/red_run.txt): on the base, the structure check U1, U2, U3, U5, U6, U7, U9, U10 FAIL (rc 1); check_elf_r0589 on the base ELF taken as ON FAILS AT-2 (rc 1); the guard OK.
+
+3. THE IMPLEMENTATION (bab802d7; Manifest 6.5)
+  src/hal/rpi4/main.c, gov_field_at, the wait loop: under `#ifdef AM_CORES_UNPACED` the exit test `if ((int64_t)(now - deadline) >= 0) break;` is replaced by `(void)now; break;`; `#else`
+  keeps the base's test byte for byte. Control flow ON: the loop body runs once (the drain, the K_PROBE count, the cntpct read kept as the paced path's volatile asm), then the field goes on;
+  the deadline's computation and the lead sample before the loop still run, so the status line's lead is still produced (the run mean is read from it). Nothing else in main.c changes.
+  src/hal/rpi4/CMakeLists.txt: option AMINDS_UNPACED (default OFF, in no default); the banner token " unpaced=on" after flip-cut=on; the closed-world refusal right after the board-hash
+  option (16 inputs required OFF, 12 required ON, VSYNC_LEAD_US "0", SUBSTRATE_PROBE_SKIP empty, the 10 computed defaults required ON, the name ^r[0-9]{4}-u-<title> and no "shipped",
+  case-folded); it names the first mismatch; ON adds AM_CORES_UNPACED=1; "R0589 unpaced: ON|OFF" printed at configure.
+  The chain: tests/r0542_frozen_view.py R0589_DECLARED + undo_r0589 (the first layer to come off); tests/check_cores_default.sh CD1 step pf89, CD7 exemption; R0577 S-CW exemption;
+  R0567/R0568 structure readers resolve AM_CORES_UNPACED in main.c by name (R0573's precedent); R0536/R0543 mutators copy the new declared directory.
+  ADRs: docs/adr/0095-unpaced-capacity.md placed (ratified text verbatim + section 0095.G3); ADR-0079, ADR-0083, ADR-0078 annotated in place, nothing removed.
+  0312515c: two verify echo lines without apostrophes (F-H). 5267b6fe: section 6's two fixes (F-K).
+
+4. THE ITEMS THE ADR DEFERRED TO GATE 3 (all within the ratified rules; ADR-0095 section 0095.G3)
+  F1 the INPUT counters: 15 INPUT, 11 idle, calibrated on the committed capture (G3.1). F2 the closed world re-read at the code commit (G3.2): AMINDS_FLIP_DIAG gone since R0546;
+  AMINDS_SMP, AMINDS_SMP_FAULT_TEST, AMINDS_VSYNC_LEAD_US, AMINDS_SUBSTRATE_PROBE_SKIP named; the computed defaults read; two combinations refused earlier by older refusals (R0535's
+  substrate probe, R0449's engine profile), declared "earlier". F6 main.c without a layer (G3.3). F7 the state-file text: docs/gate3/state_file_guard_line.txt (G3.4; the coordinator
+  writes it to main). F20 the cntpct read kept (G3.5).
+
+5. VERIFY (run 1, head 0312515c; docs/gate3/runs/verify_run1_excerpt.txt)
+  Configured -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized; flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build . --target verify -j3.
+  rc 0, wall 5,950 s (10:56:06Z - 12:35:16Z), 39,670 [PASS] lines. 415 [FAIL] lines, every one a negative control inside a passing check (mutants KILLED, R0587 T-AB2 cases (2) and (3),
+  quoted broken-scan examples); counted and read, none unaccounted. No flake, no rerun.
+  The R0589 steps: structure every rule holds; its selftest 21 of 21 killed; ELF selftest 12 PASS; guard selftest PASS; reader selftest PASS (33); injector 36 of 36; reader mutants 17 of 17.
+  check_cck_structure --verify: the base (R0586's F, 7b46b9dd..., ELF 52b9b2a4...) rebuilds to its pinned bytes; SC1 enter_one_cck.part.0 SAME; every SC2 function SAME; SC3 guest_run_kickstart,
+  am_bus_cpu_cycle, ks_field the same structure; PASS. Oracle and goldens: verify's own steps PASS; no file under src/machine/, include/ or reference/ differs, so ε = 0 holds by
+  construction (U3d) and no separate Oracle campaign was run. 5267b6fe changes only a test script and a docs text after this run (section 6): the verify was not repeated for it.
+
+6. THE IDENTITY PROOF, THE SHIPPED IMAGE, THE U TRIAL BUILDS (docs/gate3/runs/identity_record.txt, u_images_record.txt)
+  build_identity_r0589.sh B=2c89f06c R=0312515c, SOURCE_DATE_EPOCH=1795003200, aarch64-none-elf-gcc 15.2.1, cmake 3.31.6: rc 0, 370 s, 70 PASS, 0 FAIL.
+  U: all 19 images (F, rp, H, W, K, core0, usbprobe, C, M, boot, xduart, menuuart, kbdonly, ptronly, pad2off, xdoff, menuoff, simdoff, HU) cmp-identical at B and R, kernel8.img and ELF;
+  R's configure says "R0589 unpaced: OFF" and the guard passes each.
+  SHIP: R's F (r0586-f) has sha256 b1b5ad56c2486c7092110c2a7429af6746d31d42d7cea99709e734097b2ac1c1 and is cmp-identical to
+  /home/francesco/aminds-target-images/kernel8-r0586-shipped/kernel8-r0586-shipped.img (read only). The shipped image's bytes are unchanged; the guard on it: OK, exit 0.
+  X: Usota (r0590-u-sota) banner = Fsota's with " unpaced=on" after flip-cut=on; guard REFUSES Usota (1), passes Fsota (0); AT-2 HOLDS (OFF 2 compare windows, all in ks_field.lto_priv.0;
+  ON none; ks_field still drains and reads cntpct_el0, 8 reads); AT-7 check_rpi4_boot_image.sh 44 PASS, SIMD rule neon.
+  V: only src/hal/rpi4/CMakeLists.txt and src/hal/rpi4/main.c differ; the board CMakeLists' frozen view at R equals B's byte for byte; main.c's OFF view equals B's.
+  AT-2b - STATED FOR THE READING (spec AT-2b: "any machine function that differs is reported (not failed) and stated in the reading"). 1570 functions compared; differing:
+  am_fb_rpi4_geom_print.part.0.constprop.0, am_storage_list, am_storage_writeback, guest_run_kickstart.constprop.0, hal_wait_cb.lto_priv.0, handle_move_generic.lto_priv.0, hang,
+  ks_drain.lto_priv.0, ks_field.lto_priv.0, ks_menu_step.constprop.0, ks_on_start.lto_priv.0, smp_secondary_entry; only in ON am_audio_rpi4_drain; only in OFF am_audio_rpi4_drain.part.0,
+  dma_produce.lto_priv.0 (HAL audio, inlined in ON). Against the shipped build (Workbench diskette) r0590-u-sota's list also holds usb0_after_status (HAL USB;
+  not in Usota vs Fsota, same diskette, so a layout effect of the diskette's bytes); Capricorn One's and Workbench's lists are the twelve above. [Corrected before commit: the first draft of
+  this record named Capricorn One here; the logs say State of the Art.]
+  The spec's expectation "only the function(s) containing gov_field_at's loop" is NOT met: the list is wider. ONE MACHINE FUNCTION is in it: handle_move_generic.lto_priv.0, the 68000's
+  MOVE handler (src/machine/am_cpu.c:12829), whose source does not differ. Read at Gate 3 (objdump, addresses masked): ON 1152 instructions, OFF 1163; the callees are the same set, one
+  call site of write_address_register.part.0 fewer in ON; the differences are block order and register/inlining choices. Reading: -flto makes global inlining and layout decisions, so
+  removing a branch in ks_field moves code elsewhere (R-UNP-LAYOUT's stated limit; Gate 2 F3 replaced "same machine code" by "same source under the same flags" for this reason). It is a
+  layout fact about the ON binary, not a behaviour shown; the behavioural evidence is R0590's twin witness (AU-8), which compares pc, frame, dmacon, bplcon0, color00, max_step_cck and the
+  dsk block against the paced run at equal t. R0590's reading states this item.
+  U TRIAL BUILDS (build_u_images_r0589.sh at 0312515c, rc 0, 55 s, 17 PASS, 0 FAIL): (1) the state file's "What ships" carries b1b5ad56...; (2) the shipped recipe at the commit reproduces
+  it; (3) for each title the banner is the shipped one + its name + " unpaced=on" + its diskette, the guard refuses it (1), AT-2 holds against the shipped build, AT-7 44 PASS. Sizes and sums
+  (trial only, not the sitting's: R0590 builds at its own commit): r0590-u-sota e611894dc21db45f..., r0590-u-capricorn 0d443837b3bcaefa..., r0590-u-wb13 6367f4173fa2e030....
+  NOT DELIVERED. A re-run at 5267b6fe (the full AT-2b list printed) is in section 9.
+
+7. FINDINGS (test-authoring and text; recorded, not silently corrected)
+  F-A reader: the "shipped" clause was dead (NAME_U is anchored); a mutant survived; clause removed, M14 re-aimed.
+  F-B injector: G0's boot windows were 130, so M13 (headline from t=5) survived; boot windows 110/118 added, hand answer recomputed (1.2902).
+  F-C injector: no case had a name outside the rule; M9 survived; r0590-x-sota and r0590-u-wb13 (on sota's diskette) added.
+  F-D structure U3 searched "deadline" in comments; the true comment failed it; now on the comment-stripped text.
+  F-E structure U2: the engine-profile case is refused earlier by R0449 (:660); re-declared "earlier".
+  F-F structure --selftest first run 15 of 21: a wrong U1 mutant text; want() gating made U3c/d/e vacuous; the clone lacked third_party (refused for the wrong reason). Fixed: 21 of 21.
+  F-H two verify echo lines held apostrophes (R0585's lesson); removed before any run; sh -n on the 11 generated R0589 lines: 0 bad.
+  F-I reader: a comment claimed a fixture re-read the selftest did not do; four checks and M17 added; a docstring's U9 corrected to U8.
+  F-J structure U9 too loose (a changed argument would survive); tightened to exact invocations.
+  F-K (after the verify) the state-file text I wrote at F7 gave R-UNP-ORACLE the trigger "a machine function in AT-2b's list", which is not in the ratified row and contradicts spec AT-2b
+  ("reported, not failed"); the first ON/OFF diff then showed one (handle_move_generic). The trigger text was put back to the spec (the twin's verdict); the machine function is stated in
+  section 6. And build_u_images_r0589.sh cut AT-2b's list at 150 characters, so R0590's reading could not state it from the record; it now prints the list in full. Commit 5267b6fe.
+  NOTE (not a defect): the records hold bash's "warning: command substitution: ignored null byte in input" (identity record 2, each U record 4): the banner is read out of the binary
+  image inside $(...), and bash drops the NUL that ends it; the banner compared is the text before it, and the equality checks pass on the full expected string. Left as printed.
+
+8. DEVIATIONS AND ITEMS FOR HIM
+  (a) CARRIED TO HIM, NOT DECIDED: the K reader has one INVALID class the ADR does not list, NO-FLIP (a status "flip: refused" or "flip: torn"), as R0588's F reader has it. It can only make a
+      capture be repeated, never change a figure (ADR-0095 G3.6).
+  (b) Within the ratified rule, stated: the refusal matrix differs from the draft's list (section 4, F2); the name rule is case-folded.
+  (c) check_r0589_structure.py U3c and U3d are base-relative (2c89f06c) and become vacuous once the branch is on main; U3e (gov_field_at's OFF view pinned by sha256 a9a0dde3...) stays.
+  (d) build_identity_r0589.sh and build_u_images_r0589.sh clean their own trees with `rm -r` on variables bound to names (*/r0589-identity, */r0589-uimages, */r0589*), checked by a case
+      pattern before deletion; the brief's rule is literal paths. Stated, not hidden; Gate 4 may ask for literal paths.
+  (e) AT-2b's expectation not met (section 6): reported as the spec requires, stated for R0590's reading.
+
+9. THE RE-RUN OF THE U SCRIPT AT 5267b6fe
+  build_u_images_r0589.sh 5267b6fe ... r0586-f b1b5ad56... --prefix r0590 under the timing lock: rc 0, 17 PASS, 0 FAIL (docs/gate3/runs/u_images_record_5267b6fe.txt). The shipped
+  recipe at 5267b6fe reproduces b1b5ad56...; each title's AT-2b list is now printed in full (as in section 6, the same at both commits). The three
+  U sums are the same as at 0312515c (e611894d..., 0d443837..., 6367f417...): between the two commits only a test script and a docs text changed. NOT DELIVERED.
+
+10. WHAT THE BOARD WILL NEED (Bare-Metal Target Validation, Francesco's alone; not performed, not simulated)
+  R0590's sitting: the three U images built by build_u_images_r0589.sh at R0590's commit (after R0591), 270 s / 205 s / 200 s, no input; the paced F run of State of the Art at the same commit
+  for the twin (AU-8); read by read_k_unpaced_r0589.py (K with no bar). Every freeze that delivers a *-shipped image runs check_not_shipped_r0589.sh on it (R-UNP-DELIVERY).
+
+11. RULES
+  One `git add` per path, no -A, no stash; pushes to origin HEAD:r0589-gate0; heavy runs under the timing lock with nice -n 19 and TMPDIR under /home/francesco/aminds-build; at most two
+  emulator processes; no pkill/pgrep loops; one kill, of my own base build PID 1361752 waiting on the lock (not needed); /home/francesco/projects/Aminds's working tree not touched; ROM and
+  ADFs read in place; nothing written to /home/francesco/aminds-target-images. Item (d) of section 8 is the one stated departure from the letter of a rule. Two cache files my runs created
+  (a tracked R0574 .pyc rewritten, tests/__pycache__) were restored or removed by literal path before commit.

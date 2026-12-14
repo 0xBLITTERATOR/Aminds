@@ -1,0 +1,25 @@
+R0589 - RISPOSTE DI FRANCESCO (2026-12-14) alle domande del Gate 1 e alla ratifica, poste con AskUserQuestion dopo la revisione alla cieca su Opus (../gate2/review.txt, PASS WITH CHANGES, applicata: ../gate2/applied.txt), domande_check.txt e domande_corrette.txt. Domande e opzioni come poste; risposte come ricevute.
+
+Q1 "Soglia" - "R0589, la capacità: vuoi una soglia da superare? Lo strumento misura quante volte il tempo reale riesce a fare la macchina su State of the Art, Capricorn One e Workbench 1.3, sempre a 1,8 GHz. Per esempio 1,30 vuol dire il 30 % più veloce del tempo reale."
+  a: no, solo registrato (Recommended) - "I numeri si scrivono nell'accettazione, con la frequenza accanto, senza un valore minimo. È ciò che dice l'ADR-0083."
+  b: la scelgo dopo i numeri - "Decidi dopo la seduta finale, con i numeri veri davanti."
+  c: una soglia adesso - "Un valore minimo da superare. Deve avere un margine di circa il 6 %, perché lo stesso codice compilato in modo diverso cambia il risultato di tanto, e vale solo per l'immagine misurata."
+  SUA RISPOSTA: "a: no, solo registrato (Recommended)"
+
+Q2 "Cosa toglie" - "R0589: cosa toglie lo strumento? Oggi la macchina, quando finisce un frame in anticipo, aspetta l'orologio per restare al tempo reale."
+  a: solo l'attesa (Recommended) - "Tutto il resto resta come nell'immagine consegnata. L'audio di quella corsa non è ascoltabile e lo schermo salta frame, ma la macchina fa lo stesso lavoro."
+  b: anche audio e schermo - "Toglie anche audio e schermo per misurare la sola macchina. La revisione indipendente boccerebbe questa variante: andrebbe rifatta."
+  SUA RISPOSTA: "a: solo l'attesa (Recommended)"
+
+Q3 "Corse" - "R0589: quali corse ci saranno nella seduta finale R0590, sulla tua scheda? Nessun input in nessuna corsa; in R0589 non c'è nessuna prova sulla scheda. Le immagini si costruiscono sullo stesso commit di R0590, dopo Blade Warrior."
+  a: tre corse, una per titolo (Recommended) - "State of the Art 270 s, Capricorn One 205 s, Workbench 1.3 200 s: circa 11 minuti in tutto. State of the Art si confronta con la corsa normale della stessa seduta."
+  b: tre corse + due gemelle normali - "Come a, più Capricorn One e Workbench 1.3 anche con l'attesa, per confrontarli: circa 7 minuti in più."
+  c: una corsa, State of the Art - "Solo State of the Art: la clausola della capacità resta incompleta per gli altri due titoli."
+  SUA RISPOSTA: "a: tre corse, una per titolo (Recommended)"
+
+Q4 "Ratifica" - "R0589: ratifichi l'ADR-0095 (revisione 2)? Ratifichi un'immagine a parte, mai consegnata, che toglie solo l'attesa del tempo reale. Il suo numero può differire fino a circa il 6 % da quello che farebbe l'immagine consegnata. Sulla scheda non c'è l'Oracolo: la prova che la macchina calcola le stesse cose sta nella struttura del codice, verificata dalla revisione su Opus. Tre punti importanti si completano al Gate 3 (codice, su Opus): come si riconosce un input, il controllo che l'immagine abbia la configurazione consegnata, la regola scritta nel file di stato che la tiene fuori dalla consegna."
+  a: ratifico (Recommended) - "Il Gate 3 parte su Opus; se al Gate 3 cambia qualcosa di ciò che hai ratificato, torna da te."
+  b: non ancora - "Mi dici cosa rivedere; la revisione si rifà."
+  SUA RISPOSTA: "a: ratifico (Recommended)"
+
+ESITO: ADR-0095 (revisione 2) RATIFICATO 2026-12-14; K registrata senza soglia; toglie solo l'attesa; la seduta di R0590 con tre corse U (State of the Art 270 s, Capricorn One 205 s, Workbench 1.3 200 s) costruite al commit di R0590 dopo R0591. Gate 3 su Opus (sua R0588 Q4 "a").

@@ -1,0 +1,43 @@
+R0589 - CONTROLLO DELLE DOMANDE (domande_draft.txt rev 2), controllore indipendente, 2026-12-14. Nessun commit.
+
+CIFRE E PREMESSE
+CONFIRMED  Corse 270/205/200 s: stop a macchina in specs/unpaced_capacity.md:32 e ADR D5 (SotA t>=270, Capricorn t>=205, WB13 t>=200); 4:30, 3:25, 3:20 giusti.
+CONFIRMED  675 s = 270+205+200 = 11,25 min ("circa 11"); 205+200 = 405 s = 6,75 min ("circa 7"). (gate0_research.txt:136 dice 11,3 min.)
+CONFIRMED  "6,3 %": R0460 gate4_sitting_result.md:39 (un'immagine su otto, 11,144 s contro 11,84-11,89 s) e ADR-0057:91; review.txt F8 (riga 417): e' lo scarto di UN titolo tra
+           compilazioni della stessa sorgente. Il preambolo e Q1 (c) lo dicono bene ("su un titolo").
+CONFIRMED  Soglia 1,65 GHz: R0588 read_f_sota_r0588.py:26 (8,25e9 cicli / 5 s = 1,65 GHz, meta' tra 1,5 e 1,8); review.txt F9 (riga 425).
+CONFIRMED  "la revisione boccerebbe Q2 (b)": review.txt sez. 13, Q2 (b) "I would move to FAIL for that variant", con le tre ragioni (contraddice "Solo la macchina consegnata", allarga la
+           modifica oltre il rivisto, macchina non consegnabile).
+CONFIRMED  Q1 (c): review sez. 13 Q1 (c) = PASS WITH CHANGES con margine per la lotteria (soglia + 6,3 %) o soglia solo su questo binario.
+CONFIRMED  Q3 (b) "non cambia l'esito" e Q3 (c) "K resta incompleta": review sez. 13 (la sua "Q4 (b)/(c)"; la numerazione della revisione e' sfalsata di uno, nessun errore nel testo).
+CONFIRMED  "8 importanti, 12 minori": applied.txt F1-F8 MAJOR, F9-F20 MINOR (F21-F22 note).
+CONFIRMED  Citazioni R0588: Q3 "a: si', R0589 dopo la seduta (Recommended)" e Q4 "a: Opus per il meccanismo nuovo (Recommended)" sono sue risposte esatte in risposte.txt (origin/r0588-gate0).
+           La frase "Solo la macchina consegnata" e' il testo dell'opzione che ha scelto, non parole sue libere: ok, ma si puo' scrivere "l'opzione che hai scelto".
+CONFIRMED  ADR-0083 D1.8: capacita' registrata, nessuna soglia ("Nothing is judged: no bar").
+CONFIRMED  main.c:1714-1732 e' il ciclo di attesa del governatore (test a :1730-1732).
+CONFIRMED  Nomi immagine coerenti: r0590-u-<titolo> in ADR D1 e spec riga 25; tabella (sota, capricorn, wb13) e nomi log coerenti tra loro e con "u" nel nome.
+CONFIRMED  Roadmap v2.4 §9B (riga 514): "capacity above real time, unpaced, for the acceptance set".
+UNVERIFIABLE  Le righe d'esempio e le tolleranze di "media esatta" non sono nel testo ai domande; coperte da ADR D4 (non ricontrollate cifra per cifra).
+
+ONESTA' DEL PREAMBOLO
+PARZIALE   I rinvii al Gate 3 (nomi dei contatori USB per INPUT; elenco esatto delle opzioni della catena; riga di guardia nel file di stato) NON sono nel preambolo ne' in Q4:
+           Q4 dice solo "correzioni minori che restano al Gate 3 (applied.txt)". Ma tre di questi sono cose MAGGIORI (F1, F2, F7), non minori: la dicitura "minori" e'
+           inesatta. Il file di stato non e' ancora scritto (lo dice applied.txt F7) e Q4 presenta "la guardia di consegna come regola permanente" senza dire che la riga non e' ancora scritta.
+CONFIRMED  "La prima corsa sulla scheda e' la seduta di R0590; nessuna prova sulla scheda in R0589": detto in Q3 e Q4.
+
+Q4 INFORMATA?
+PARZIALE   Q4 e' densa di gergo: "governatore", "opzione spenta di default", "prova di identita' byte per byte", "guardia di consegna". Non dice in una frase cosa e' la scelta di progetto piu'
+           importante per lui: (1) l'immagine senza freno non viene mai consegnata, (2) e' un'immagine a parte, e il numero vale per quella immagine (fino a circa 6 % di differenza dalla consegnata),
+           (3) la corsa e' sporca in audio/schermo, (4) nessun confronto dell'Oracolo sulla scheda. (2)-(4) stanno nel preambolo o in Q2/Q3, quindi e' recuperabile, ma Q4 "ratifico" si regge sul preambolo.
+Gergo residuo: "Oracolo", "governatore", "Gate 3", "Q2 a" (nelle risposte: "Con le scelte che hai dato qui sopra" ok). Opzioni bilanciate: Q1 (a Recommended) e Q2 (b "ATTENZIONE... non lo consiglio") e Q3 (c)
+           sono scritte in modo piu' netto delle altre: accettabile perche' sorrette dalla revisione, ma il tono di Q3 (c) ("lo scopo non sarebbe raggiunto") e' un argomento, non solo una descrizione.
+
+CORREZIONI SUGGERITE
+1. Q4 a: sostituire "le correzioni minori che restano al Gate 3" con "restano al Gate 3 tre cose piu' importanti, perche' dipendono dal codice reale: i nomi esatti dei contatori USB per riconoscere un tocco di
+   tastiera/mouse, l'elenco esatto delle opzioni che l'immagine senza freno deve lasciare come nella consegnata, e la riga di guardia nel file di stato (non ancora scritta); piu' le minori di applied.txt".
+2. Aggiungere a Q4 una frase in italiano semplice: "Si ratifica un solo cambiamento: togliere l'attesa del tempo reale in un'immagine a parte che non viene mai consegnata; il numero che ne esce e' di quell'immagine
+   (la consegnata puo' differire fino a circa 6 %); sulla scheda non c'e' confronto dell'Oracolo".
+3. Q2 a/b: precisare che "Solo la macchina consegnata" e' il testo dell'opzione che ha scelto in R0588 Q3 (a).
+4. Sostituire "governatore" con "l'attesa che tiene il tempo reale" almeno in Q4; spiegare "prova di identita' byte per byte" ("l'immagine consegnata resta identica, lo prova un confronto").
+5. Q3 (c): ridurre l'argomento a un fatto ("la Roadmap chiede tre titoli; con uno solo K resta aperta").
+Nessun dato numerico da correggere.

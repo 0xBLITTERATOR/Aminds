@@ -1,0 +1,15 @@
+R0589 Gate 5 - the fresh check's F1, fixed before the question. 2026-12-14. Coordinator, Opus 5.5.
+
+Finding (domanda_check.txt F1): check_r0589_structure.py took its base as `git merge-base HEAD origin/main`. Once R0589 is on main, any later branch (R0591's first: src/machine/am_memory.c,
+reference/) has a merge-base that is neither HEAD nor R0589's base, so U3c/U3d compared that branch's own changes with main's tip and FAILED it.
+
+Fix (46aeaabd): RELEASE_BASE = 2c89f06c2f831708d84c76d91ce871c11fc0a29d; the base-relative rules (U3c, U3d, U4's base comparison) apply only while the merge-base IS that commit; otherwise vacuous,
+said so. U3e (gov_field_at's OFF view, sha256 pinned) and every other rule stay durable. Only the message texts and the docstring changed besides base_ref().
+
+Evidence:
+- On r0589-gate0 (merge-base 2c89f06c): check_r0589_structure every rule holds, U3c/U3d judged against 2c89f06c2f; --selftest 21 of 21 mutants killed (U3c, U3d mutants included), rc 0.
+- Simulation in a scratch shared clone (removed after, by literal path): main := r0589-gate0 (fast-forward), origin/main moved there; r0591-gate0 merged with it (clean, CMakeLists.txt auto-merged).
+  New script: every rule holds, U3c/U3d vacuous. Old script (b479aee6) at the same point: U3c FAIL, U3d FAIL (reference/MANIFEST.sha256, reference/corrections/R0591_custom_mirror.patch, ...).
+- The full verify was not rerun for this test-only change; R0591 reruns its full verify after taking main, which runs the fixed check on the merged tree.
+
+Not done (the check's F4): the rm guard tightening Gate 4 called optional is NOT applied; the scripts stay as Gate 3 and Gate 4 recorded them (gate3_record 8(d), gate4_record).

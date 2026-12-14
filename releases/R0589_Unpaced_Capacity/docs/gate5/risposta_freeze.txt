@@ -1,0 +1,9 @@
+R0589 Gate 5 - his answers, verbatim (AskUserQuestion, 2026-12-14), to the questions in docs/gate5/domanda_corretta.txt as put:
+
+D1 "R0589, lo strumento senza attesa (spento di default). Gate 3 e Gate 4 sono passati, la verifica completa anche (39.670 PASS). L'immagine consegnata resta identica byte per byte finché R0591 non consegna la sua. Niente di ciò che hai ratificato è cambiato. Ho corretto un controllo che, dopo l'unione, avrebbe fatto fallire R0591 (provato su una simulazione). Congelo e unisco in main adesso?"
+   options: "a: congela e unisci (Recommended)" (R0591 poi prende main e rifà la sua verifica completa) / "b: aspetta R0591" / "c: non congelare, riapri"
+   HIS ANSWER: "a: congela e unisci (Recommended)"
+
+D2 "Il lettore delle corse senza attesa ha un caso in più rispetto all'ADR che hai ratificato. Se il nucleo che mostra le immagini non gira ('flip: refused' o 'flip: torn'), la corsa è dichiarata non valida e va ripetuta. Lo tengo?"
+   options: "a: tienilo (Recommended)" (come il lettore di R0588; può solo far ripetere una corsa, non cambia mai un numero) / "b: toglilo" (una corsa così conterebbe come valida, con un numero preso da una catena che non è quella consegnata; piccola modifica al lettore e test da rifare)
+   HIS ANSWER: "a: tienilo (Recommended)"

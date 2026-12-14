@@ -83,6 +83,10 @@
 # then R0583's. No caller changes. The text above is not removed.]
 # [R0586's merge of main, 2026-12-13 (R0587 frozen and merged first, 65bf8d65): R0587's layer (config.txt) is the twenty-sixth; R0586's becomes the TWENTY-SEVENTH and still comes off
 # first. The two patch disjoint files (R0586's main.c and mmu.h, R0587's config.txt), so the order changes no byte; R0586's patches are unchanged (R0587 does not edit main.c or mmu.h).]
+# [Annotated by ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14 ("a: ratifico (Recommended)"); specs/unpaced_capacity.md revision 2, AU-1, F6; ADR-0078 D7.2 / R-FLIP-DECL, one more
+# layer: a TWENTY-EIGHTH LAYER, the very first. pre_r0542 now takes R0589's declared patch off first for src/hal/rpi4/CMakeLists.txt ONLY (R0589_DECLARED below: the option AMINDS_UNPACED,
+# its banner token ' unpaced=on', its one closed-world refusal, AM_CORES_UNPACED and the witness line - an option no frozen-view reader turns off), then R0586's (which has no CMakeLists
+# entry), R0587's, R0583's and the rest. main.c's one edit is under #ifdef AM_CORES_UNPACED, resolved OFF by mechanism (1): no main.c layer. No caller changes. The text above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -583,6 +587,30 @@ def undo_r0587(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0589_DECLARED = {   # [ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14 ("a: ratifico (Recommended)"); releases/R0589_Unpaced_Capacity/specs/unpaced_capacity.md revision 2, AU-1, F6] rel path -> sha256 of releases/R0589_Unpaced_Capacity/tests/host/declared/<rel with / as __>.patch
+    # [R0589 Gate 3, 2026-12-14: R0589 edits ONE file a frozen-view reader reads, src/hal/rpi4/CMakeLists.txt (main.c's edit is under AM_CORES_UNPACED, resolved OFF). Cut by
+    #  releases/R0589_Unpaced_Capacity/tests/host/recut_declared_r0589.sh (git diff --abbrev=7 against 2c89f06c, main at R0589's branch point). A TWENTY-EIGHTH LAYER, the very first - R0589's
+    #  patch comes off before R0586's (which has no CMakeLists entry; R0583's is the next to touch the file), zero fuzz. It must be RE-CUT in any commit that edits the file
+    #  (recut_declared_r0589.sh --pin); the pin moves with it.]
+    "src/hal/rpi4/CMakeLists.txt": "596137cf7b6743e980ab2beffe712d35a41198c46659a77c32e1857e90b560eb",
+}
+
+
+def undo_r0589(root, rel, data):
+    """R0589's declared patch (the unpaced image: the option, the banner token, the refusal, the definition and the witness in src/hal/rpi4/CMakeLists.txt) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0589_Unpaced_Capacity/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0589_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0589_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 R0583_DECLARED = {   # [ADR-0094 (R0583), RATIFIED by Francesco 2026-12-08 ("a: ratifico (Recommended)"); releases/R0583_NEON_Paths/specs/neon_paths.md revision 4, NP-5.4-NP-5.7; Amends row 4] rel path -> sha256 of releases/R0583_NEON_Paths/tests/host/declared/<rel with / as __>.patch
     # [R0583 Gate 3, 2026-12-08: R0583 edits ONE file a frozen-view reader reads, src/hal/rpi4/CMakeLists.txt. Cut by releases/R0583_NEON_Paths/tests/host/recut_declared_r0583.sh
     #  (git diff --abbrev=7 against 67965c5d, R0583's base after its merge of origin/main). A TWENTY-FIFTH LAYER, the very first - R0583's patch comes off before R0582's (which has no
@@ -905,6 +933,10 @@ def undo_r0568(root, rel, data):
 
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0589_DECLARED:   # [Annotated by ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14] a TWENTY-EIGHTH LAYER, the very first: R0589's board CMakeLists edit comes off before R0586's
+        data = undo_r0589(root, rel, data)
+        if data is None:
+            return None
     if rel in R0586_DECLARED:   # [Annotated by ADR-0035 A1 (R0586), RATIFIED by Francesco 2026-12-12] a TWENTY-SEVENTH LAYER (the twenty-sixth at Gate 3; renumbered at R0586's merge of main, 2026-12-13), the very first: R0586's main.c and mmu.h size edits come off before R0587's
         data = undo_r0586(root, rel, data)
         if data is None:

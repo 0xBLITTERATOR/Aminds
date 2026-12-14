@@ -295,3 +295,10 @@ The clauses above are kept as they were ratified; this note records what ADR-009
 ## Annotation by R0587 (ADR-0049 Amendment A1, RATIFIED by Francesco 2026-12-13, "a: emendamento di ADR-0049 (Recommended)", "a: ratifico (Recommended)"); placed at R0587's Gate 3, 2026-12-13; **FROZEN 2026-12-13 (R0587)** (his "a: congela e unisci (Recommended)")
 
 - **D7.2 / Register R-FLIP-DECL (ANNOTATES).** It fires, as at R0583, although no C file of `src/hal/rpi4` is edited: `src/hal/rpi4/config.txt` is edited (the header sentence and `arm_boost=1` with its comment), and the layer chain of the declared-text readers is what D7.2 governs; a 26th layer R0587_DECLARED in `tests/r0542_frozen_view.py`, for that file only, first in `pre_r0542`, pinned by the sha256 of `releases/R0587_ARM_Boost/tests/host/declared/src__hal__rpi4__config.txt.patch`, with `recut_declared_r0587.sh`.
+
+---
+
+## Annotation by R0589 (ADR-0095, RATIFIED by Francesco 2026-12-14, "a: ratifico (Recommended)"); placed at R0589's Gate 3, 2026-12-14
+
+- **D7.2 / Register R-FLIP-DECL (ANNOTATES).** It fires: `src/hal/rpi4/CMakeLists.txt` is edited (the option AMINDS_UNPACED, its banner token ` unpaced=on`, its one closed-world refusal, `AM_CORES_UNPACED`, the witness line); a 28th layer R0589_DECLARED in `tests/r0542_frozen_view.py`, for that file only, first in `pre_r0542`, pinned by the sha256 of `releases/R0589_Unpaced_Capacity/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch`, with `recut_declared_r0589.sh`. main.c's one edit is under `#ifdef AM_CORES_UNPACED`, which the frozen view's mechanism (1) resolves OFF: no main.c layer (ADR-0095 G3.3).
+- **Register R-FLIP-SCAN (ANNOTATES).** The FP/SIMD scan runs on the unpaced ELF as on any image (ADR-0095 D8; `tools/check_rpi4_boot_image.sh`, by the banner's rule).

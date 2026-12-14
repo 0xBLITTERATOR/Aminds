@@ -1,0 +1,4 @@
+R0589 - CORREZIONI APPLICATE ALLE DOMANDE DOPO domande_check.txt (2026-12-14, il coordinatore). Il testo esatto posto e' in risposte_ratifica.txt.
+- Q4: i rinvii al Gate 3 detti come importanti, non "minori": il controllo dell'input (quali contatori USB), le opzioni della configurazione consegnata, la riga di guardia nel file di stato (non ancora scritta). Q4 dice in due frasi cosa si ratifica: un'immagine a parte, mai consegnata, che toglie solo l'attesa; il suo numero puo' differire fino a circa il 6 % da quello dell'immagine consegnata; sulla scheda non c'e' l'Oracolo, la prova di correttezza e' la struttura del codice. Gergo tolto.
+- "Solo la macchina consegnata" citato come il testo dell'opzione da lui scelta in R0588 Q3 (a).
+- Q3 (c): ridotta al fatto (con un titolo solo la clausola della capacita' resta incompleta).

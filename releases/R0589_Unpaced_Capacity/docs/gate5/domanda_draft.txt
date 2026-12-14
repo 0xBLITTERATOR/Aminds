@@ -1,0 +1,26 @@
+R0589 Gate 5 - domanda di congelamento (bozza, da ricontrollare prima che arrivi a lui). 2026-12-14. Modello: Opus 5.5 (coordinatore).
+
+PREMESSE (ognuna con la sua fonte)
+P1 Gate 3 (Opus) finito, b479aee6: verify completo rc 0, 39.670 PASS, 5.950 s, nessuna ripetizione (docs/gate3/runs/verify_run1_excerpt.txt; gate3_record.txt).
+P2 L'immagine consegnata non cambia: la ricetta shipped al ramo rifà b1b5ad56c2486c70... byte per byte uguale a kernel8-r0586-shipped.img; le 19 immagini del verify identiche tra base e ramo (docs/gate3/runs/identity_record.txt).
+P3 Nessun file sotto src/machine, include, reference cambia; nel src cambiano solo src/hal/rpi4/main.c (un punto in gov_field_at) e src/hal/rpi4/CMakeLists.txt (Gate 4, gate4_record.txt).
+P4 Lo strumento e' spento per default (AMINDS_UNPACED / AM_CORES_UNPACED); le tre immagini U di prova (r0590-u-sota, -capricorn, -wb13) costruite e NON consegnate; il guardiano le rifiuta (u_images_record*.txt).
+P5 Gate 4 (Sonnet) PASS WITH NOTES, e041b572: i 7 controlli propri di R0589 rc 0; nessun difetto nei test (gate4_record.txt).
+P6 Nessuna corsa su scheda in R0589: la prima e' nella seduta di R0590 (sua risposta R0589 Q3 "a: tre corse, una per titolo"; risposte_ratifica.txt).
+P7 Al congelamento: unione in main (prima di R0591, che non e' ancora pronto), le righe del guardiano e del registro scritte nel file di stato di main (gate3/state_file_guard_line.txt); nessuna nuova immagine consegnata, nessuna correzione del Reference (nessun tag frozen-reference).
+
+DOMANDE (italiano, come andranno a lui)
+
+D1 "R0589 (lo strumento senza attesa): congelo e unisco in main?"
+  premessa breve: verifica completa passata; l'immagine consegnata resta identica byte per byte; lo strumento e' spento di default e si usa solo nella seduta R0590.
+  a: congela e unisci (Recommended)
+  b: aspetta R0591 e unisci insieme
+  c: non congelare, riapri
+
+D2 "Il lettore delle corse senza attesa ha un caso in piu' rispetto all'ADR: se il nucleo che mostra le immagini non gira ('flip: refused' o 'flip: torn'), la corsa e' dichiarata non valida e va ripetuta. Non cambia mai un numero. Lo tengo?"
+  a: tienilo (Recommended) - come fa gia' il lettore di R0588
+  b: toglilo
+
+NOTE (gli vanno dette, non chieste)
+N1 Nell'immagine senza attesa una funzione della macchina (la MOVE del 68000) e' compilata un po' diversa, con lo stesso codice sorgente: effetto del compilatore sulla disposizione (LTO). La specifica dice di riportarla, non di fallire; il confronto con la corsa normale in R0590 e' il controllo vero, e la lettura di R0590 lo dira'.
+N2 Al congelamento stringo un controllo di sicurezza nei due script di costruzione (la cartella da cancellare deve stare sotto /home/francesco/aminds-build), suggerito dal Gate 4; non cambia nessuna immagine.
