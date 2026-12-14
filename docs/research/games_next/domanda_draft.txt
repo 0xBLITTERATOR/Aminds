@@ -66,8 +66,7 @@ Raccomando a, a, a: una correzione piccola, a costo zero sui golden e con un gio
 nel registro senza spendere altro adesso.
 ---
 
-Fonti per chi controlla: docs/research/games_next/findings.txt (questo branch). ADR-0016 riga 114 e gli
-emendamenti A1 e A2. WinUAE 975a167c memory.cpp:2968-2972. vAmiga 7ae95310
-Core/Components/Memory/Memory.cpp:880-897 e :1269-1295. STATE_OF_THE_ART_MILESTONE_STATE.md (la sua Q4 "a",
-il blocco giochi, R-AUD-DATPEND). Le corse sono in /home/francesco/aminds-build/rgn/batch*.res (scratch,
-non versionato).
+Fonti per chi controlla: docs/research/games_next/findings.txt (questo branch); gli esiti delle corse in
+docs/research/games_next/runs_results.txt; ADR-0016 riga 114 e gli emendamenti A1 e A2; WinUAE 975a167c
+memory.cpp:2968-2972; vAmiga 7ae95310 Core/Components/Memory/Memory.cpp:880-897 e :1269-1295;
+STATE_OF_THE_ART_MILESTONE_STATE.md (la sua Q4 "a", il blocco giochi, R-AUD-DATPEND).

@@ -1,0 +1,53 @@
+Run results of research-games-next (copied from the scratch batch*.res files before their removal; one line per run or golden check)
+== batch1
+master_axe.b1 fields=3000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 3000 exact 3000 admitted 0 failed_exact 0 failed_spectral 0 samples 3330143 differing 0 admitte] F_ref_vs_new_diff=0 wall=38s 
+harley_davidson.b1 fields=3000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 3000 exact 3000 admitted 0 failed_exact 0 failed_spectral 0 samples 3328139 differing 0 admitte] F_ref_vs_new_diff=0 wall=42s 
+formula_one_grand_prix.b1 fields=8500 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 8500 exact 8500 admitted 0 failed_exact 0 failed_spectral 0 samples 9436088 differing 0 admitte] F_ref_vs_new_diff=0 wall=115s 
+golden_axe.b1 fields=8000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 8000 exact 8000 admitted 0 failed_exact 0 failed_spectral 0 samples 8881002 differing 0 admitte] F_ref_vs_new_diff=0 wall=118s 
+paperboy.b1 fields=11000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 11000 exact 11000 admitted 0 failed_exact 0 failed_spectral 0 samples 12211518 differing 0 admi] F_ref_vs_new_diff=0 wall=151s 
+panza_kick_boxing.b1 fields=12500 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 12500 exact 12500 admitted 0 failed_exact 0 failed_spectral 0 samples 13876776 differing 0 admi] F_ref_vs_new_diff=0 wall=170s 
+road_rash.b1 fields=14000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 14000 exact 14000 admitted 0 failed_exact 0 failed_spectral 0 samples 15542033 differing 0 admi] F_ref_vs_new_diff=0 wall=186s 
+sinbad.b1 fields=14000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 14000 exact 14000 admitted 0 failed_exact 0 failed_spectral 0 samples 15542033 differing 0 admi] F_ref_vs_new_diff=0 wall=196s 
+robocop_3.b1 fields=13500 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 13500 exact 13500 admitted 0 failed_exact 0 failed_spectral 0 samples 14986948 differing 0 admi] F_ref_vs_new_diff=0 wall=179s 
+impossible_mission_2.b1 fields=18000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 18000 exact 18000 admitted 0 failed_exact 0 failed_spectral 0 samples 19982721 differing 0 admi] F_ref_vs_new_diff=0 wall=246s 
+dogs_of_war.b1 fields=13000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 13000 exact 13000 admitted 0 failed_exact 0 failed_spectral 0 samples 14431861 differing 0 admi] F_ref_vs_new_diff=0 wall=178s 
+f1_domark.b1 fields=13000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 13000 exact 13000 admitted 0 failed_exact 0 failed_spectral 0 samples 14431862 differing 0 admi] F_ref_vs_new_diff=0 wall=198s 
+crazy_cars_3.b1 fields=17000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 17000 exact 17000 admitted 0 failed_exact 0 failed_spectral 0 samples 18872549 differing 0 admi] F_ref_vs_new_diff=0 wall=237s 
+blade_warrior.b1 fields=21000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 20000 exact 20000 admitted 0 failed_exact 0 failed_spectral 0 samples 22203065 differing 0 admi] F_ref_vs_new_diff=0 wall=282s 
+f18_interceptor.b1 fields=16500 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 16500 exact 16500 admitted 0 failed_exact 0 failed_spectral 0 samples 18317463 differing 0 admi] F_ref_vs_new_diff=0 wall=231s 
+impossible_mission_2.wu fields=18000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 18000 exact 18000 admitted 0 failed_exact 0 failed_spectral 0 samples 19982721 differing 0 admi] F_ref_vs_new_diff=0 wall=242s 
+golden_wu state_of_the_art differing=11066 first=432
+golden_wu capricorn_one differing=10924 first=1076
+== batch2
+golden_axe.g1 fields=12000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13321690 differing 0 admi] F_ref_vs_new_diff=0 wall=166s 
+paperboy.g1 fields=12000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 12000 exact 12000 admitted 0 failed_exact 0 failed_spectral 0 samples 13323910 differing 0 admi] F_ref_vs_new_diff=0 wall=165s 
+robocop_3.g1 fields=20000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 20000 exact 20000 admitted 0 failed_exact 0 failed_spectral 0 samples 22203065 differing 0 admi] F_ref_vs_new_diff=0 wall=265s 
+dogs_of_war.g1 fields=14000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 14000 exact 14000 admitted 0 failed_exact 0 failed_spectral 0 samples 15542033 differing 0 admi] F_ref_vs_new_diff=0 wall=187s 
+f1_domark.g1 fields=13500 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 13500 exact 13500 admitted 0 failed_exact 0 failed_spectral 0 samples 14986947 differing 0 admi] F_ref_vs_new_diff=0 wall=205s 
+== batch3
+impossible_mission_2.fx fields=18000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 18000 exact 18000 admitted 0 failed_exact 0 failed_spectral 0 samples 19982721 differing 0 admi] F_ref_vs_new_diff=0 wall=242s 
+panza_kick_boxing.g1 fields=11500 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 11500 exact 11500 admitted 0 failed_exact 0 failed_spectral 0 samples 12766604 differing 0 admi] F_ref_vs_new_diff=0 wall=157s 
+golden_axe.g2 fields=13000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 13000 exact 13000 admitted 0 failed_exact 0 failed_spectral 0 samples 14431862 differing 0 admi] F_ref_vs_new_diff=0 wall=195s 
+robocop_3.g2 fields=20000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 20000 exact 20000 admitted 0 failed_exact 0 failed_spectral 0 samples 22203065 differing 0 admi] F_ref_vs_new_diff=0 wall=270s 
+dogs_of_war.g2 fields=16000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 16000 exact 16000 admitted 0 failed_exact 0 failed_spectral 0 samples 17762377 differing 0 admi] F_ref_vs_new_diff=0 wall=214s 
+== batch4
+panza_kick_boxing.g2 fields=11500 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 11500 exact 11500 admitted 0 failed_exact 0 failed_spectral 0 samples 12766604 differing 0 admi] F_ref_vs_new_diff=0 wall=157s 
+== batch6
+formula_one_grand_prix.ipl fields=9000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 9000 exact 9000 admitted 0 failed_exact 0 failed_spectral 0 samples 9991174 differing 0 admitte] F_ref_vs_new_diff=0 wall=121s 
+golden_ipl state_of_the_art differing=9615 first=141
+golden_ipl capricorn_one differing=5431 first=141
+== batch7
+blade_warrior.cm fields=21000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 20000 exact 20000 admitted 0 failed_exact 0 failed_spectral 0 samples 22203065 differing 0 admi] F_ref_vs_new_diff=0 wall=279s 
+golden_cm state_of_the_art differing=0 first=-
+golden_cm capricorn_one differing=0 first=-
+== batch8
+panza_kick_boxing.g3 fields=14000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 14000 exact 14000 admitted 0 failed_exact 0 failed_spectral 0 samples 15542034 differing 0 admi] F_ref_vs_new_diff=0 wall=192s 
+crazy_cars_3.g1 fields=20700 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 20000 exact 20000 admitted 0 failed_exact 0 failed_spectral 0 samples 22203065 differing 0 admi] F_ref_vs_new_diff=0 wall=288s 
+== batch9
+golden_base workbench_13 differing=0 first=-
+golden_cm workbench_13 differing=0 first=-
+robocop_3.g3 fields=16000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 16000 exact 16000 admitted 0 failed_exact 0 failed_spectral 0 samples 17762377 differing 0 admi] F_ref_vs_new_diff=0 wall=212s 
+== batch10
+crazy_cars_3.g2 fields=24200 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 20000 exact 20000 admitted 0 failed_exact 0 failed_spectral 0 samples 22203065 differing 0 admi] F_ref_vs_new_diff=0 wall=311s 
+== batch11
+robocop_3.g4 fields=15000 rc=0/0 frames=[VERDICT PASS] audio=[SUMMARY fields 15000 exact 15000 admitted 0 failed_exact 0 failed_spectral 0 samples 16652205 differing 0 admi] F_ref_vs_new_diff=0 wall=198s 
