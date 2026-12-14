@@ -5933,11 +5933,11 @@ add_custom_target(verify
     COMMAND bash ${R0586_TESTS}/check_reference_correction_r0586.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-BUSDISC - check_bus_discipline.sh check 1 allows only pq_peek status-only storage probe, fail-first on the base guard and mutants G1-G8, ADR-0035 A1 Text 4 extended..."
     COMMAND bash ${R0586_TESTS}/check_bus_discipline_r0586.sh ${CMAKE_SOURCE_DIR}
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-M1..T-M10 - the custom registers repeat across the $DF bank by A8-A1, class ARBITRATED, both directions, the lane rule, the edges, ADR-0016 A3 CC-52, the machine tree..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-M1..T-M10 - the custom registers repeat across the DF bank by A8-A1, class ARBITRATED, both directions, the lane rule, the edges, ADR-0016 A3 CC-52, the machine tree..."
     COMMAND $<TARGET_FILE:test_custom_mirror>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-M1..T-M10 - the same rule in the Frozen Reference tree..."
     COMMAND $<TARGET_FILE:test_custom_mirror_ref>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-TWINS - the bank's table row and decode gate are the same text in both trees, the signature lines present once in each, ADR-0016 A3..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-TWINS - the table row and decode gate of the bank are the same text in both trees, the signature lines present once in each, ADR-0016 A3..."
     COMMAND bash ${R0591_TESTS}/check_r0591_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-REFGUARD - check_reference_frozen.sh passes on the tree with thirteen patches and fails on each tampered copy of the thirteenth, the custom-register mirror, ADR-0016 A3..."
     COMMAND bash ${R0591_TESTS}/check_reference_correction_r0591.sh
