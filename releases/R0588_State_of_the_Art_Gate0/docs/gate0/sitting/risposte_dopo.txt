@@ -1,0 +1,19 @@
+R0588 - RISPOSTE DI FRANCESCO (2026-12-14) alle domande dopo la seduta, poste con AskUserQuestion dopo domande_dopo_check.txt e domande_dopo_corrette.txt. Domande e opzioni come poste; risposte come ricevute.
+
+Q1 "Occhio" - "R0588: guardando State of the Art sulla scheda, hai visto scatti o movimenti non fluidi? Dalla cattura: la macchina non è mai in ritardo, ma circa 6 frame su 100 non arrivano allo schermo e circa altrettanti sono mostrati due volte. Probabilmente è lo stesso fenomeno: un frame saltato e uno ripetuto al suo posto. Su Spooky è circa 2 su 100."
+  a: no, fluida - "Non ho notato scatti."
+  b: sì, qualche scatto - "Ho visto movimenti non fluidi."
+  c: non ho guardato - "Allora il 6 % resta senza un giudizio a occhio."
+  SUA RISPOSTA: "a: no, fluida"
+
+Q2 "Limite" - "R0588: come fisso il limite ai frame persi o in ritardo che chiede la Roadmap? In ritardo: zero su 12.480. Persi o ripetuti: circa 6 su 100, su una sola corsa. La causa non è accertata: sembra il passaggio dei frame allo schermo, non la velocità della macchina."
+  a: prima capire i frame persi (Recommended) - "Una ricerca breve, senza codice, sul perché si perdono e si ripetono; poi ti propongo il limite con la causa in mano. La ricerca può non trovarla, e intanto il limite resta da fissare. La seduta finale (R0590) viene comunque dopo."
+  b: limite = regola L, persi solo scritti - "Nessun frame della macchina in ritardo oltre 5 ms e ratio 100, come per Spooky; i frame persi o ripetuti si scrivono ma senza limite. Tiene già oggi, ma è più stretta della Roadmap, che nomina i frame persi: è una tua reinterpretazione."
+  c: un numero adesso - "Per esempio "nessun frame in ritardo oltre 5 ms e al massimo 70 persi su 1000". Il 70 l'ho scelto io, non viene da una fonte (oggi 60, su una corsa). Tiene oggi, ma accetta un valore di cui non conosciamo la causa."
+  SUA RISPOSTA: "a: prima capire i frame persi (Recommended)"
+
+Q3 "Oracolo" - "R0588, la riga dell'Oracolo: la scheda concorda col PC su 14.126 frame, cioè tutta la demo (12.770) e oltre; poi alcuni byte si sono persi nel percorso seriale. Il lettore ha scritto "INVALID" perché ha contato come input una riga rovinata proprio nel tratto perso. Che non fosse un input è dedotto, non provato: tutte le altre righe sono il mouse fermo."
+  a: correggi il lettore e rileggi (Recommended) - "Correggo il lettore sul PC, con un test per questo caso, e rileggo la stessa cattura, senza un'altra seduta. Come per R0586, quando il lettore fu corretto e la riga riletta."
+  b: vale così - "La conto valida adesso, con il difetto del lettore registrato."
+  c: ripeto la riga - "Un'altra corsa della riga 2 sulla scheda (circa 5 minuti), dopo la correzione del lettore."
+  SUA RISPOSTA: "a: correggi il lettore e rileggi (Recommended)"
