@@ -1,0 +1,565 @@
+Model: Opus 5.5 (claude-opus-5-5), effort high as configured. This is R0589's blind Gate 2, the Architecture Review of ADR-0095 draft rev 1 and specs/unpaced_capacity.md rev 1.
+
+R0589 GATE 2 (BLIND) - ARCHITECTURE REVIEW OF THE UNPACED TOOL (clause K of State of the Art)
+Written 2026-12-14. Branch origin/r0589-gate0 at 9e3c9ac1 (base main 2c89f06c). Worktree /home/francesco/aminds-build/r0589-gate0-wt.
+Escalation: his R0588 Q4 "a: Opus per il meccanismo nuovo (Recommended)" (docs/gate0/risposte.txt). Rule 13 applies; this review does not reopen it.
+Model and effort, read rather than assumed: .claude/settings.json in the repository has no "model" key; ~/.claude/settings.json sets modelSettings
+  "claude-opus-5-5" effortLevel "high". The session runs as claude-opus-5-5. I saw no fallback during this review.
+Authority: this is a recommendation for Francesco's approval (Manifest, Human and AI Collaboration; Roadmap section 3). It does not take the release past Gate 2.
+Files: this is the only file written. Nothing is committed (the coordinator commits). No src/, test or build was changed or run. Every claim below comes from reading the code.
+
+HOW BLIND THIS WAS. The coordinator gave me the Gate 0 record (docs/gate0_research.txt) and the questions draft, together with the ADR draft and the specification, so I am not
+blind to the author's conclusions. To make up for that, I re-derived each load-bearing claim from the source before accepting it. Where the code and the record disagree, the
+difference is a finding below. The census of wall-clock readers (section 2) covers every HAL unit, not only main.c and guest.c.
+
+VERDICT (recommended to Francesco): PASS WITH CHANGES.
+The mechanism is sound. Removing the governor's exit test cannot change any value the machine publishes (section 3). The option can be kept out of the shipped image by
+means the project already uses. A new ADR is justified (section 9). No finding is BLOCKING. Before ratification, eight MAJOR findings must change the text of the ADR and the
+specification: F1, F2, F3, F4, F5, F6, F7 and F8. None of them touches the architecture. The MINOR findings can be applied in the same revision or at Gate 3, as noted.
+Severity scale: BLOCKING (the design cannot stand) / MAJOR (must be in the text Francesco ratifies) / MINOR (apply at the Gate 1 revision or Gate 3) / NOTE (no change asked).
+
+=====================================================================================================================================================================
+1. WHAT IS GENUINELY NEW
+=====================================================================================================================================================================
+- It is the first Kickstart-image build that removes the real-time pacing. Every Kickstart image built so far has busy-waited to the deadline at gov_field_at
+  (src/hal/rpi4/main.c:1714-1732). The only unpaced variant, gov_field_measure (main.c:1638-1653), is compiled out of every Kickstart image (#ifndef AMINDS_KICKSTART).
+- The machine has never run on the board without its pace-wait slack:
+  (a) Core 1 (Denise) never gets the per-field idle in which it used to catch up (it idles in wfe, smp_den_worker.S:51), so it becomes a sustained co-bound.
+  (b) The flip core sees more publications than display periods, so cdrop and fdrop are normal here, not defects.
+  (c) The audio ring overruns.
+  (d) The governor's lead becomes a growing positive surplus.
+- It is the first image whose stated purpose breaks Manifest 4.5.1. That section makes 50 Hz pacing a requirement of Historical Fidelity, so the image is an instrument by
+  construction and must never ship. The guards in D6 protect Historical Fidelity, not convenience. The ADR should say this in one sentence (F19).
+- What is NOT new: no machine state, no CPU state, no new cross-core protocol, no change to the HAL interface. The edit sits on the HAL side of the field hook,
+  in code that already names no machine object (main.c:1676-1683, R16 (h)).
+
+=====================================================================================================================================================================
+2. RE-DERIVATION: EVERY WALL-CLOCK READ IN THE IMAGE (brief item 1)
+=====================================================================================================================================================================
+I searched for cntpct_el0, cntvct_el0, CNTPCT, the system timer, pmccntr and PMCCNTR over src/, include/ and src/hal/ (all units). For each read, the table gives what it
+decides and whether that decision reaches the machine.
+
+| site | what it decides | reaches the machine's published state? |
+|---|---|---|
+| main.c:1437-1446 gov_deadline (t0 at first call) | the deadline | no (HAL only) |
+| main.c:1701 lead sample -> am_audio_rpi4_field_lead | audio window bookkeeping (am_audio_rs_window.c:128-129 counts late only for lead < 0) | no |
+| main.c:1726-1732 THE WAIT | when ks_field returns | no: when, not what |
+| main.c:1898-1906 ks_now_us, used at :2226, :2391-2405, :2451-2472, :2600-2603, :3537, :3548, :3620-3625, :3680-3686, :3902-3905 | card-stop durations; the only decision is gov_prime() when a stop takes 19,967 us or more | no (it re-anchors the governor; unpaced, it resets the lead only) |
+| am_disk_io.c:260, :295 (card.now_us) | the stop's duration, returned to ks_persist (main.c:3390-3397) | no. The write-back trigger is pub_frame, i.e. machine fields (am_disk_io.c:224) |
+| guest.c:134-141 timer_now, used at :1251 (window), :1196 (rewind) | the printed ratio | no (printing only) |
+| am_audio_rpi4.c:495, :527 (dma_produce / polled drain) | producer gap statistics, the DMA watchdog | no (am_audio_rpi4.c:426-442: the sink drops on a full ring and never refuses Paula) |
+| am_pwm_dma_rpi4.c:685; am_audio_rpi4.c:681 (FIFO probe) | DMA service / boot probe | no |
+| am_fb_rpi4.c:2255 publication stamp | fage / fph statistics | no |
+| smp_flip_worker_main.c:77 (core 2) | the flip schedule | no |
+| usb_host_hw.h:37-40, usb_boot.c:785-790, :911-1134 (core 3 / bring-up) | USB timing, wall-clock watchdogs | only through input events (below) |
+| am_pmu_rpi4.c, guest.c:1057 PMU poll | wrap correction | no |
+| smp_rpi4.c:49, smp_entry.S:182-224, boot.S | core release at boot | no (boot only) |
+| smp_bar.c:35, smp_bar_worker.S | R0536's barrier instrument | not in the shipped image (AMINDS_SMP_BARRIER off) |
+| smp_den_worker_main_fw.c:58 | the W image's forced wait | not in the shipped image |
+| **board_cores.c:24-46 bc_cntpct = am_cores_clock_t.now, called INSIDE am_machine_step at src/machine/am_bus.c:2238, :2255, :2269 (every core-0 wait: fq, merge, wrap, drain-*, quiesce, lock)** | (i) **FATAL**: AM_ERROR_WORKER_STALLED after Delta = 5,400,000 ticks (100 ms) with no progress, or Delta_lock = 54,000 (1 ms) (board_cores.h:18-19); (ii) the instrument words fqw_t / mw_t / ww_t / wait_max | **reached, but only as a halt.** The words in (ii) are bus words and depend on the interleaving. They are hash-excluded instrument words (guest.c:1238-1240; ADR-0080 N9). |
+
+Conclusion:
+- The Gate 0 record says the wait is the only wall-clock dependence of the step and lists the other reads as "None is in the machine's step" (G0 1.4). That is false as written.
+  The cores schedule's deadline hook runs inside am_machine_step.
+- The conclusion still holds once it is restated precisely. The only wall-clock reads reachable inside the machine's step are the cores schedule's deadline hooks. Their only
+  effect on machine state is a FATAL halt (never a different value), plus hash-excluded instrument words.
+- The ADR's determinism claim (D3) must be rewritten on that basis. See F3.
+
+Input (does arrival time feed the machine?):
+- YES, in every board image, paced or not. Live events are handed to the models at the first field boundary after core 0 polls them (main.c:4194, :4225; kbd_input_poll also
+  every 32 steps through ks_drain, main.c:3347-3365). Which machine field receives an event therefore depends on the wall clock.
+- Unpacing changes that mapping, as pacing jitter already does. So "no input" is a precondition of the claim, not a detail.
+- Idle traffic is harmless, read at three places:
+  (a) am_kbd_model.c:371-379 ignores AM_KBD_EV_STATUS (attach or detach).
+  (b) am_pointing_model.c:332-333 sets btn from the event, so "mouse btn 0" posted while the button is already up changes nothing; the same holds for "joy sw 0".
+  (c) am_input_port.c:97-107: an ATTACHED status clears refused_make, which no idle state reads.
+  These are the idle records R0588's H capture shows; on the evidence above they change no machine-visible state.
+- See F1: the reader cannot currently tell idle traffic from real input in the unpaced image.
+
+=====================================================================================================================================================================
+3. SCANLINE DETERMINISM (4.4) AND THE ORACLE (brief items 1-2)
+=====================================================================================================================================================================
+Claim, restated so that it holds: given no input and no halt, the unpaced image publishes, at every barrier, the same state as the paced image built from the same machine
+source. Three reasons:
+- The step's inputs are the machine's state, the events handed over at boundaries (none, by F1's precondition), and the cores schedule's interleaving.
+- The interleaving does not reach published state. That is the cores schedule's ratified property (ADR-0080 D9/D11; the host pthread proof runs the board's code).
+- It has been measured on the board under adversarial interleavings. The W image adds an LFSR delay of up to 4,697 ticks before each step call on core 1 at depth 32 and
+  passed the board Oracle at epsilon = 0 over about 138,175 full-queue waits (state file, row R-FQ-BOARD). The Gate 0 record does not cite this; it is the strongest
+  existing evidence that "a different pace on core 0" cannot change results, and the ADR should name it (F3).
+
+The refusal of a board Oracle on the unpaced image is sound, on two grounds:
+- The hash image is refused with the flip core: refusal (16), CMakeLists.txt:841-842. The record cites :821-822, which is refusal (9); see F18.
+- The hash image is UART-bound: board_hash.c counts bh_drops, and R0588's H run ended DAMAGED at field 14,126.
+An unpaced hash image would be neither the shipped machine nor a capacity.
+
+What the existing board Oracle rows prove for the unpaced image:
+- They prove the machine SOURCE, compiled by this toolchain with these flags, under the flip-off H configuration. That is the strength at which the project already lets an
+  H-image Oracle stand for the shipped F image.
+- They do NOT prove "the same machine code". Under -flto (CMakeLists.txt:76), changing gov_field_at can change inlining and layout across the program, so the ON binary is a
+  different binary. ADR D3 (c) says the opposite; see F3.
+
+=====================================================================================================================================================================
+4. "THE SAME WORK AS AN OVERRUN PACED FIELD" (brief item 2)
+=====================================================================================================================================================================
+At the level of core 0's code path, this is TRUE. A paced field that overran:
+- executes the loop body once (am_audio_rpi4_drain, plus vs_poll where compiled; not in the flip image),
+- reads cntpct, and leaves.
+The ON form is that path minus one compare and one taken branch, provided Gate 3 keeps the mrs; see F20.
+
+As a statement about the pipeline's state per field, it is FALSE:
+- A paced machine enters each field with core 1 caught up: Denise drains during the wait, and core 1 then idles in wfe.
+- An unpaced machine enters each field with whatever backlog it has: up to the 256-record queue, a full audio ring, and no free flip buffer on many fields.
+- This is the intended definition of capacity: the throughput of the shipped pipeline in sustained overrun. It is not the cost of one overrun field.
+
+Three consequences the reading must state (F12):
+- (a) The figure is min(core 0, core 1, contention), and the image cannot say which one binds. Image C prints no "cores:" block (guest.c:1388 guard). Full-queue waits and
+  their ticks are invisible in this image, so R-QUEUE-WAIT-READING's trigger ("a full-queue wait on any title") may fire unseen.
+- (b) A FATAL with wait=fq would be the first board event at the shipped depth 256. That is R-FQ-BOARD's trigger and must be named, not only refused as INVALID.
+- (c) The publication saved on a cdrop field is a known bias. It is stated and small. I agree with D2's treatment of it.
+
+=====================================================================================================================================================================
+5. THE UNIT, THE CLOCK, THE LEAD (brief item 3)
+=====================================================================================================================================================================
+ratio:
+- guest.c:1251-1262: ratio = round(100 * (d_cck / CCK_HZ_PAL) / (d_t / f)), with CCK_HZ_PAL = 3,546,895 (am_timing.h:58) and f = CNTFRQ_EL0 (54 MHz).
+- The window closes at the first step with cck >= next_status, where next_status steps by KS_STATUS_CCK = 5 * CCK_HZ_PAL (guest.c:771, :1414). So d_cck = 5 s + e, where
+  e is the difference of two step overshoots, |e| <= one maximum step (max_step_cck about 45,210 CCK = 12.7 ms, R-FQ-BOARD).
+- cyc and d_t cover the same interval: the PMU snapshot is taken at the instant of `now` (guest.c:1251-1253), and mark_t = now (guest.c:1421).
+
+CLOCK, derived:
+- The window's wall time is W = d_t / f. The true clock is cyc / W.
+- From the ratio definition: W = 100 * (5 + e) / ratio_exact.
+- Hence CLOCK_true = cyc * ratio_exact / (100 * (5 + e)).
+- The draft's CLOCK = cyc * ratio / 500 sets e = 0 and ratio_exact = ratio (the integer).
+- Relative error is at most |e| / 5 + 0.5 / ratio: 0.25 % + 0.38 % at ratio 130, 0.25 % + 0.50 % at ratio 100. That is under 0.8 %, or about +-14 MHz at 1.8 GHz.
+- The formula is RIGHT. Its error bound is not written anywhere, and the reader should print it (F9).
+- A wrong reading would look like one of these:
+  - the paced rule cyc / 5: 1.38 GHz at ratio 130, a false BOOST-REFUSED;
+  - the inverse cyc * 500 / ratio;
+  - R0588's absolute BOOST_MIN_CYC = 8.25e9 (read_f_sota_r0588.py:45), which refuses every capture above ratio about 109.
+  AT-5's synthetic case catches the first and the last; it should also catch the inverse.
+
+Resolution near 1.0:
+- The integer rounding is +-0.5 point at every ratio: +-0.50 % relative at 1.00, +-0.48 % at 1.05, +-0.38 % at 1.30.
+- Nothing changes at 1.05. The constant "1.05" in AU-6's sentence is unsourced (7.2).
+- What IS coarse near 1.0 is the margin above real time. Capacity 1.03 is "3 +- 0.5 points", a 17 % relative error on the margin. That is the honest sentence (F9).
+- Both are far below the 6.3 % layout lottery (ADR-0057:91; R0460 gate4_sitting_result.md:39), so rounding never decides a reading.
+
+The lead, which the draft underuses:
+- lead = deadline - now = (cck - cck0) / CCK_HZ - (now - t0) / f = the machine seconds the run is ahead of the wall clock since the governor's prime (main.c:1437-1446,
+  :1697-1705). It is POSITIVE and GROWING while ratio > 100, and falls when ratio < 100.
+- From it, the run's mean capacity is EXACT to microseconds: mean = T_machine / (T_machine - lead_final). No integer rounding, no window jitter.
+- Per window, delta lead_min is about 5 s - W, with W = 500 / ratio. The tolerance is DERIVABLE, so it need not be calibrated:
+  - +-0.5 point of ratio rounding gives +-0.5 * 500 / ratio^2 s (14.8 ms at 130);
+  - +-|e| from window jitter (12.7 ms);
+  - plus at most one field of misalignment between the aw window and the status window, which moves the lead by 20 ms * (1 - 100/ratio) (4.6 ms at 130).
+  About +-32 ms per window at 130. AU-7's "calibrated at Gate 3 on a synthetic" calibrates nothing real; replace it with this derivation (F10).
+- Overflow: int32 microseconds holds 2,147 s; this run's worst lead is about 270 - 270/r s (about 62 s at 1.3x, 133 s at 3x). The int64 intermediate holds. Safe.
+- A card stop of 19,967 us or more calls gov_prime (main.c:3394-3396, :3624-3626) and resets the lead to about 0. The reader must detect a fall of the lead while
+  ratio > 100 and say "re-anchored at t=..". It is not damage.
+- This also makes his Q3 option (b), a wall_us token, unnecessary. The lead already carries microsecond wall information.
+
+=====================================================================================================================================================================
+6. THE GUARDS (brief item 4)
+=====================================================================================================================================================================
+Can AMINDS_UNPACED reach the shipped image? Through four doors.
+- (i) A build directory whose cache holds ON. This is CMake's standard caching, made worse by the computed-once defaults (CMakeLists.txt:296-311) that every recipe already
+  works around with fresh directories.
+- (ii) A U kernel copied under a shipped name.
+- (iii) A source edit outside the #ifdef.
+- (iv) A recipe that turns it on by default.
+
+How D6 closes each:
+- (iii) and (iv): by byte identity with the option OFF (strong) and by CD7 plus the structure check.
+- (i): by the configure witness and banner, read by the identity script on the images it builds. It does not see an operator's ad-hoc build directory.
+- (ii): only by the delivery guard (strings), which has no standing home after R0589 freezes (F7).
+- Missing: a configure-time refusal of a shipped-looking AMINDS_IMAGE_NAME. The name is embedded in the kernel (CMakeLists.txt:559-598), so this is the cheapest door to
+  close and it closes (i) and (ii) together (F2).
+
+Can the byte-identity proof be fooled?
+- LTO: no. If every edit is preprocessed away with the option OFF, the translation units are byte-equal, so the LTO input is equal.
+- Two things could break equality: a __LINE__ or __FILE__ use downstream of the inserted lines, or debug info. I grepped main.c and the rpi4 headers: there is no
+  __LINE__, __FILE__ or __COUNTER__. The build has no -g (CMakeLists.txt:49-77). So both kernel8.img and the ELF can be cmp-identical, as R0562, R0567 and R0576 already
+  achieved.
+- The image name: only if B and R are built under different names. R0576's script builds both under one name and then reproduces the recorded shipped sha256 under the
+  shipped name (I1). D6 must do the same with the shipped image of the commit it is built at, not a hard-coded r0586 (F5).
+- What the proof cannot show, and must not be cited for: that the ON binary's machine code is the shipped binary's (section 3; F3).
+
+The refusal list is not closed-world (F2):
+- D1 enumerates 4 needs and 10 refusals. It omits, among others:
+  - -DAMINDS_USB_HOST=OFF (the RP2040 image),
+  - AMINDS_USB_KBD, _PTR, _PAD, _PAD2 OFF,
+  - AMINDS_EXT_DRIVES OFF,
+  - AMINDS_DISK_MENU OFF,
+  - AMINDS_SIMD_NEON=OFF,
+  - AMINDS_LAYOUT != default,
+  - AMINDS_SMP_BARRIER, AMINDS_SUBSTRATE_PROBE, AMINDS_VSYNC_ALIGN, AMINDS_VSYNC_PROBE, AMINDS_BRINGUP_STAGES, AMINDS_FLIP_DIAG.
+- Several of these produce an image the reader of AU-5 would accept: WRONG-IMAGE checks only unpaced=on, the diskette, and "not F or H".
+- The board CMakeLists already computes the exact predicate of the shipped configuration (_aminds_usb_default plus the chain, CMakeLists.txt:364-403).
+- Refusing AMINDS_UNPACED unless every option of that chain has its shipped value is one condition, and it is closed-world by construction. The reader should demand the
+  shipped token set in the banner.
+
+The macro name (F6):
+- tests/r0542_frozen_view.py resolves only AM_CORES* conditionals OFF (its mechanism (1), :97). A main.c hunk under AM_UNPACED therefore needs its own declared-patch
+  layer for main.c.
+- R0567 paid that cost with AM_USB_PROBE, its twelfth layer. R0562 avoided it with AM_CORES_C0P, and R0568 to R0578 did the same with AM_CORES_USB*.
+- Naming the macro AM_CORES_UNPACED keeps main.c out of the declared chain: only the board CMakeLists needs a layer. That is the smaller change (6.5) and one zero-fuzz
+  hunk fewer in main.c for every later release to re-cut.
+
+=====================================================================================================================================================================
+7. WHAT THE ACCEPTANCE CAN CLAIM (brief item 5)
+=====================================================================================================================================================================
+Claimable:
+- "An unpaced build of the shipped machine source, at commit X, at CLOCK GHz (+-0.8 %), with no input, runs title T at median M and minimum m times real time, worst
+  phase t = a..b. Capacity of that binary."
+- With the lead, add "run mean R" (exact).
+- K is recorded with no bar (ADR-0083 D1.8; his decision pending, Q1).
+
+Not claimable:
+- "The shipped image's capacity is M". The shipped binary differs by layout, and R0460's 6.3 % is a per-title binary-to-binary spread.
+- Any extrapolation to 1.5 GHz.
+- Any speedup against the Reference (one arm).
+
+The proposed lottery sentence is wrong in one clause (F8):
+- "a difference under about 6 % between titles is not a difference" misapplies the lottery. The lottery is the spread of ONE title's speed across binaries of the same
+  source. Two titles on ONE binary are both this binary's numbers, so the lottery does not blur their difference for this binary.
+- What does not transfer is the difference (and each figure) to the shipped binary, because a layout change need not move every title the same way.
+- Proposed wording: "capacity of this binary; the shipped binary's may differ by up to the layout lottery (R0460: 6.3 % on one title), not necessarily the same on every
+  title; differences between titles are this binary's".
+
+=====================================================================================================================================================================
+8. PRIORITY ORDER (7.3) AND THE BOUNDARIES IN FORCE
+=====================================================================================================================================================================
+Priority order:
+- Scanline determinism (above the order): kept, section 3, with F1 and F3.
+- Historical Fidelity: the shipped image is unchanged by identity. The U image deliberately breaks 4.5.1 and is therefore an instrument, never shipped.
+  The guards are what keep that sentence true.
+- Architectural Correctness: HAL-only; one conditional at the HAL's field hook.
+- Performance: the shipped machine is untouched. The U image's figure is the objective.
+- Maintainability:
+  - one more option in a matrix that already has about 30, and one more refusal block;
+  - with F6, one more declared layer (CMakeLists only);
+  - the delivery guard is a recurring obligation (F7).
+  This cost is acceptable and stated.
+- Reproducibility: K is not reproducible across builds (the lottery). It is stated as R-UNP-LAYOUT. Agreed.
+- Development Convenience: not a factor.
+
+Boundaries:
+- 14.2 Layer Responsibility: the governor's pacing is the HAL's. Kept.
+- 14.3 No Leakage: gov_field_at names no machine object (R16 (h), main.c:1676-1683). The ON branch adds none. Kept.
+- 14.4 HAL boundaries: no interface changes (am_machine_step, the hooks and the sinks are unchanged).
+- 15.6 State Ownership: no new state. The reader reads only printed tokens.
+- 16.2 Component Isolation: unchanged.
+- 16.3 No Hidden Coupling: two new couplings that must be pinned (F16).
+  - The reader's CLOCK formula depends on KS_STATUS_CCK = 5 * CCK_HZ_PAL and on guest.c's ratio expression.
+  - The optional twin depends on the status tokens being read after am_bus_cores_quiesce (guest.c:1241-1274).
+- 7.6 Experimental Code Isolation: the option lives in production source under a macro, which is the R0562 and R0567 precedent. The ADR should cite 7.6 explicitly
+  (F19).
+
+=====================================================================================================================================================================
+9. IS A NEW ADR REQUIRED? YES
+=====================================================================================================================================================================
+- Manifest 6.3 and 7.5 apply: it is a new HAL mechanism at the governor. The governor is an architectural element (ADR-0052, ADR-0056, ADR-0072 D8).
+- It adds a build configuration whose purpose contradicts 4.5.1. It adds a reading rule for a Roadmap clause.
+- The state file's standing constraint names it: "an unpaced harness is a HAL mechanism and a new ADR".
+- No existing ADR covers it. ADR-0079 A-Q3 (c) discussed the harness and declined it for Components on Cores. ADR-0083 D1.8 defers it here.
+- ADR-0095 is the next free number on every ref I read. The draft's structure (problem, decisions, alternatives, consequences, register rows) meets 7.5.
+- One alternative is missing and should be named, because it explains a choice the draft makes implicitly: the lead-based exact capacity (section 5; F10). It makes A6
+  (wall_us) dominated, not merely "more precision than the lottery allows".
+
+=====================================================================================================================================================================
+10. WHAT CAN WEDGE WHEN CORE 0 OUTRUNS THE PACE (brief item 5)
+=====================================================================================================================================================================
+- Flip core:
+  - Core 0 never waits for core 2 (fc0_cut, smp_flip_cells.h:70-99).
+  - Unconsumed publications are at most nbuf - 1 (6 or fewer) against FC_Q = 8 slots, so the slot ring cannot wrap.
+  - fstall needs 50 fields with no consumption. At ratio r that is 1 s / r of wall time against a 20 ms display period, so it fires only if core 2 itself stops.
+  - The record's "50 fields are 38 ms at 1.3x" (G0 2 Q-U1 (iii)) is wrong by a factor of 20. It is 769 ms. The conclusion stands (F18).
+- Audio:
+  - The sink drops on a full ring (am_audio_rpi4.c:436).
+  - The DMA producer runs every 32 steps from ks_drain (main.c:3347-3365), not only in the wait, so its cadence rises with the machine. There is no starvation and no
+    fallback trigger.
+  - The elastic step clamps at +2 % (am_audio_rpi4.c:796-808).
+- USB:
+  - Core 3 is independent.
+  - The disable trigger "polls equal at three consecutive untorn status lines" (usb_boot.c:1504-1513) now sees status lines every 5/r s. Core 3 polls far faster, so it
+    cannot misfire at any plausible r.
+- PMU: the wrap poll is per line (guest.c:1057). The wall gap shrinks. Safer.
+- UART:
+  - The TX ring is 4 KiB and blocks only when full (uart0.c:112-200). A status line of under 2 KB every 5/r s is under 10 % of 115,200 baud even at r = 3.
+- Cores waits:
+  - Each wait's deadline is per progress (am_bus.c:2249-2263), so it is not more likely to fire because waits are more frequent.
+  - A FATAL is a real core-1 stall, and is a finding (F12).
+- Thermal (F11):
+  - G0 Q-U4 argues that the thermal load is not higher "on core 0". That is true and insufficient.
+  - In the unpaced image core 1 loses its per-field wfe idle (smp_den_worker.S:51) and runs continuously, so the SoC draws more than in the paced image, at 1.8 GHz under
+    arm_boost.
+  - A throttle event is R-FLIP-POWER's STOP on F boots and must be read the same way here.
+- Wedge without FATAL: status lines stop. The reader should call this SHORT plus "no line after t=..", distinguishable from FATAL. It is in F13's injected set.
+
+=====================================================================================================================================================================
+11. TESTS AND SITTING ROWS (brief items 8-9)
+=====================================================================================================================================================================
+AT-1 to AT-9 are the right shape, and there are gaps.
+- The INPUT case is a dead path (F1).
+- The closed-world banner and refusal checks are missing (F2).
+- Nothing shows which functions differ between ON and OFF (F3).
+- The sticky throttled bits are not tested (F4).
+- Missing injected classes: re-anchor, WEDGE, the inverse CLOCK, banner without a shipped token (F13).
+- AT-9 says "shown on the PC" for something no PC run produces: the board status line (F13).
+- AT-2's objdump step must say how it finds the loop under LTO, since gov_field_at is likely inlined into ks_field (F20).
+- AT-5's contrast case must not import R0588's reader, which is on an unmerged branch (F17).
+
+Sitting rows (domande Q4 a):
+- The three rows are right in number and stop rule (machine time). The machine-time stops are conservative: SotA t >= 270 covers frame about 13,480, against the needed
+  13,020.
+- The names disagree with the ADR (F15).
+- The table's "esito da verificare" must list the failure modes the reader distinguishes: WRONG-IMAGE, FATAL, WEDGE/SHORT, BOOST-REFUSED, THROTTLED, INPUT, RE-ANCHOR.
+- The rows must be built from the same commit as R0590's F and H rows (F5).
+
+=====================================================================================================================================================================
+12. FINDINGS
+=====================================================================================================================================================================
+
+F1 [MAJOR] The INPUT invalidity class cannot fire on the unpaced image.
+  Evidence:
+  - AU-5 and D5 define INPUT as "a [BI] record that is not an idle status".
+  - [BI] lines exist only in the hash image: kbd_input.c:184-215 (record_sink under #ifdef AMINDS_BOARD_HASH); am_input_record.c:145.
+  - D1 refuses AMINDS_BOARD_HASH. So no capture of this image carries a [BI] line, the check passes vacuously, and AT-5 would test a dead path.
+  - Input arrival time does feed the machine (section 2), so "no input" is a premise of D3.
+  Required change:
+  - Define INPUT on tokens the U image prints. Candidates: the kb:/pt:/pd:/px: counters of the USB status block (usb_boot.c:1357-1449), for example kbwr, wr/rd, pt rep,
+    pd rep, px walk, together with kbd_present.
+  - The rule: any increase of a counter that carries machine-bound events, from the first window to the last, beyond the idle pattern, is INPUT.
+  - Calibrate the idle pattern on a committed paced capture taken with no input (R0588's r0588_f_sota.log) and state it before any U capture is read.
+  - Say in D3/D5 that idle STATUS, btn 0 and sw 0 records are machine no-ops: am_kbd_model.c:371-379, am_pointing_model.c:332-333, am_input_port.c:97-107.
+
+F2 [MAJOR] The refusal list and the reader's banner check are not closed-world, so a "U" image need not be the shipped configuration plus the option.
+  Evidence:
+  - D1 and AU-2 enumerate 14 conditions and omit -DAMINDS_USB_HOST=OFF and its chain, AMINDS_EXT_DRIVES/DISK_MENU OFF, AMINDS_SIMD_NEON=OFF, AMINDS_LAYOUT, AMINDS_SMP_BARRIER,
+    SUBSTRATE_PROBE, VSYNC_ALIGN/PROBE, BRINGUP_STAGES and FLIP_DIAG.
+  - AU-5 WRONG-IMAGE checks only unpaced=on, the diskette and "not F/H".
+  - The board CMakeLists already computes the shipped predicate S plus the chain (CMakeLists.txt:364-403).
+  - Nothing ties the image name to "unp".
+  Required change:
+  - Replace the enumerated list with one refusal: AMINDS_UNPACED=ON is refused unless every option of the shipped configuration's computed chain has its shipped value.
+    That means AMINDS_SMP_CORES, FLIP_CORE, FLIP_CUT, USB_HOST, USB_KBD, USB_PTR, USB_PAD, USB_PAD2, EXT_DRIVES, DISK_MENU and R0583_SIMD_NEON ON, with the predicate S true,
+    and AMINDS_CORE0_PROBE, USB_PROBE, CORES_K* and FLIP_DIAG OFF. One message, naming the first mismatch.
+  - Keep "one instrument per image" as part of that condition.
+  - Add: refused unless AMINDS_IMAGE_NAME matches ^r[0-9]{4}-u- and does not contain "shipped".
+  - The reader demands the full shipped banner token set plus unpaced=on.
+  - AT-1 kills a mutant for each of the three: the predicate, the name rule and the token set.
+
+F3 [MAJOR] D3's determinism argument is incomplete in one place and wrong in another.
+  Evidence:
+  - (a) Incomplete: the cores schedule's deadline hook reads CNTPCT inside am_machine_step (board_cores.c:24-46; am_bus.c:2238-2269). The draft and G0 1.4 do not list it.
+    Its effect is a FATAL halt, plus hash-excluded instrument words.
+  - (b) Wrong: D3 (c) and G0 Q-U2 (W-b) say "the unpaced image's machine code is the shipped image's". Under -flto (CMakeLists.txt:76) a change to gov_field_at can change
+    inlining and layout program-wide. Identity with the option OFF proves the OFF images, not the ON image's code.
+  - (c) Not cited: the W image's board Oracle under randomised core-1 delays, the strongest evidence that core-0 pace cannot change results.
+  Required change:
+  - Rewrite D3 as section 3 here: the wall-clock reads reachable from the step (the table in section 2), each one's possible effect (when, halt, or HAL-only), the input
+    precondition (F1), the interleaving argument (ADR-0080 D9/D11, the W image).
+  - Replace "the same machine code" with "the same machine source and preprocessed machine units, compiled under the same flags. The board Oracle stands for it at the
+    strength at which H stands for F".
+  - Add a PC test (AT-2b): disassemble the ON and OFF ELFs, normalise addresses, and list the functions whose bodies differ. Expected: only the function or functions
+    that contain gov_field_at's loop. Any machine function differing is reported, not failed, but must be stated in the reading.
+
+F4 [MAJOR] The throttled rule is stated two ways, and neither handles the sticky bits.
+  Evidence:
+  - ADR D4: "throttled != 0 in a window makes that capture not an acceptance reading".
+  - Spec AU-5: "that window is excluded and named; all windows throttled = INVALID".
+  - The token is the full 32-bit firmware word read by core 2 (main.c:2836-2847). Bits 17-19 are "has occurred since boot" bits that stay set for the rest of the boot
+    (main.c:805-806).
+  - So AU-5's per-window exclusion would exclude every window after the first event and silently keep the earlier ones. The unpaced image also has a higher power
+    draw (F11).
+  Required change:
+  - Pick one rule and write it in both texts. Recommended: as R0588's F reader and R-FLIP-POWER, any throttled != 0 anywhere makes the capture INVALID THROTTLED (repeat it).
+    A per-window rule, if he prefers one, must key on bits 0-3 (current) for the window and report the first window with a sticky bit.
+  - Inject both cases in AT-5.
+
+F5 [MAJOR] The U images are not tied to the commit and the shipped image that R0590 accepts, and D6 hard-codes one.
+  Evidence:
+  - D6 (2) names "kernel8-r0586-shipped.img". R0591 (Blade Warrior, a Reference correction and a machine change) is at Gate 3 and lands before R0590 (state file ledger).
+  - The domande table names "kernel8-r0590-u-*" while D1 and AU-4 say r0589-u-<title> (F15).
+  - K reads the capacity of "the shipped machine". If the U images are built at another commit than R0590's F and H, K is the capacity of another machine.
+  Required change:
+  - D6 and the specification say: the U images are built at the same commit as R0590's F and H images.
+  - The identity proof (AT-3) is re-run at that commit against that commit's shipped image and its recorded sha256, read from the state file at the time.
+  - The ADR names no fixed shipped file.
+  - The reading prints the build commit beside CLOCK.
+
+F6 [MAJOR] The macro name puts a main.c hunk outside the frozen view's mechanism (1).
+  Evidence:
+  - tests/r0542_frozen_view.py:6-8 and :97: only AM_CORES* conditionals resolve OFF. R0567 (AM_USB_PROBE) needed a main.c declared layer (:439-441).
+  - R0562 (AM_CORES_C0P) and R0568-R0578 (AM_CORES_USB*) did not.
+  - Spec AT-2's "with the next layer" implies a main.c layer.
+  Required change:
+  - Name the macro AM_CORES_UNPACED. AU-3 then needs no main.c declared patch.
+  - The only declared layer is the board CMakeLists, as for R0562.
+  - Smallest Correct Change (6.5): every later main.c edit near the hunk avoids a zero-fuzz re-cut.
+
+F7 [MAJOR] The delivery guard has no standing home after R0589 freezes.
+  Evidence:
+  - D6 (3) and AT-4 define check_not_shipped_r0589.sh as "a Gate 5 and a delivery step".
+  - The verify cannot read the delivery directory. The shipped recipes are release-local (for example build_shipped_r0572.sh). Nothing obliges R0590 or any later
+    freeze to run it.
+  Required change:
+  - Record the guard as a standing constraint in STATE_OF_THE_ART_MILESTONE_STATE.md ("every freeze that delivers a *-shipped image runs check_not_shipped_r0589.sh on it and
+    records the line").
+  - Make the identity script check it on the F image it builds.
+  - Give it a register row (R-UNP-DELIVERY) with the trigger "a shipped delivery without the guard's line".
+  - With F2's name rule it becomes belt and braces rather than the only lock on door (ii).
+
+F8 [MAJOR] The layout-lottery sentence misstates what the lottery covers.
+  Evidence:
+  - AU-6 and D6: "a difference under about 6 % between titles is not a difference".
+  - The 6.3 % (ADR-0057:91; R0460 gate4_sitting_result.md:39) is one title's spread across builds.
+  - Section 7.
+  Required change:
+  - Use section 7's wording.
+  - The reading prints "capacity of this binary (commit, name)". The shipped binary's capacity is not claimed.
+
+F9 [MINOR] The clock and resolution constants: one is unsourced and one figure is mislabelled.
+  Evidence:
+  - The 1.7 GHz BOOST-REFUSED floor (D4, AU-5) is not derived. R0588's F reader uses 8.25e9 / 5 s = 1.65 GHz, the midpoint of 1.5 and 1.8.
+  - "coarse below about 1.05" (AU-6) names a threshold at which nothing changes (section 5).
+  - The "clock-free cost cyc/5 per machine second, comparable across clocks" (G0 Q-U3, D2/D4, AU-6) is CLOCK * 100 / ratio, i.e. the ratio restated.
+    - It is not clock-free: memory stalls do not scale with the core clock.
+    - In core-1-bound phases it counts core 0's spin in the full-queue wait.
+    - It invites the very extrapolation the draft forbids.
+  Required change:
+  - Use 1.65 GHz with R0588's derivation, or derive 1.7 explicitly.
+  - Replace the 1.05 sentence with section 5's: +-0.5 point at every ratio; near 1.0 the margin above real time is coarse; the lead gives the exact run mean.
+  - Drop the clock-free cost, or print it labelled "core-0 cycles per machine second at <CLOCK>; not comparable across clocks".
+  - Print CLOCK's error bound (+-0.8 %).
+
+F10 [MINOR] AU-7 calibrates a tolerance instead of deriving it, and leaves the lead's best use unused.
+  Evidence: section 5.
+  Required change:
+  - Derive the per-window tolerance (about +-32 ms at 130, with its formula).
+  - Print the run-mean capacity T_machine / (T_machine - lead_final) as an exact figure beside the median and minimum.
+  - Detect a re-anchor (lead falling while ratio > 100) and name it.
+  - Add the lead-based figure to the alternatives as the reason A6 (wall_us) is dominated.
+
+F11 [MINOR] The thermal claim covers core 0 only.
+  Evidence:
+  - G0 Q-U4 "not higher than the shipped image's [inferred]" on core 0.
+  - Core 1 loses its wfe idle (smp_den_worker.S:51).
+  - R-FLIP-POWER (state file) treats a throttle on an F boot as a STOP.
+  Required change: state that the unpaced image draws more SoC power than the paced one, that throttled and temp_mC are read (F4), and that a throttle event is
+  R-FLIP-POWER's trigger, named in the reading.
+
+F12 [MINOR] The reading cannot attribute the bound, and two register triggers become unobservable or reachable.
+  Evidence:
+  - Section 4.
+  - guest.c:1388 prints the cores block only in the H, W and K images.
+  - R-QUEUE-WAIT-READING's trigger is "a full-queue wait on any title". R-FQ-BOARD's is "a FATAL ... wait=fq".
+  Required change:
+  - D2 and D7 say the figure is the shipped pipeline's sustained-overrun throughput and that this image cannot attribute it to core 0 or core 1.
+  - Add a register note: in U runs R-QUEUE-WAIT-READING's trigger is unobservable, and a FATAL wait=fq fires R-FQ-BOARD.
+  - The reader names FATAL wait=<name> rather than a bare FATAL.
+
+F13 [MINOR] The twin witness and AT-9 can be made cheap and real, and the injected set is incomplete.
+  Evidence:
+  - Under Q4 (a) no twin is taken, yet R0590's paced F run on State of the Art is free and of the same commit (if F5 holds).
+  - AT-9 asks for a PC demonstration of a board status-line property.
+  - The twin tokens are machine reads at a step boundary chosen by machine time (guest.c:1237), with color00 read after the quiesce (guest.c:1241-1274).
+  Required change:
+  - Under Q4 (a), still run the twin on State of the Art (no extra boot): compare frame, pc, dmacon, bplcon0, color00, max_step_cck and the dsk block at equal t.
+  - Restate AT-9 as a structure check of those reads and their order. Pin the line numbers through a check, not prose.
+  - Add to AT-5's injected cases: WEDGE (lines stop, no FATAL), RE-ANCHOR (lead reset), the inverse CLOCK, a banner missing a shipped token, and FATAL wait=fq.
+
+F14 [MINOR] AU-3 ("the one source edit ... No other src/hal line changes") contradicts AU-4 (a boot line printed by core 0).
+  Required change: name where the boot line is printed (for example ks_on_start, under the same macro) and count it in AU-3. Or drop the boot line, because the banner
+  token and the delivery guard's strings already carry the identity. The second option is the smaller change. If it is kept, the delivery guard reads both.
+
+F15 [MINOR] Image names disagree: ADR D1 and AU-4 say r0589-u-<title>; domande Q4's table says kernel8-r0590-u-*.
+  Required change: one convention. Recommended: r0590-u-<title>, because the images are built at R0590's commit (F5). Tie it to F2's name regex.
+
+F16 [MINOR] Hidden coupling (16.3): the reader's CLOCK formula and the twin silently depend on guest.c's text.
+  Evidence: KS_STATUS_CCK = 5 * CCK_HZ_PAL (guest.c:771); the ratio expression (guest.c:1258-1262); the token order.
+  Required change: the reader's --selftest or a structure check pins KS_STATUS_CCK's definition and the ratio expression by text, so that a change fails the check instead of
+  bending K.
+
+F17 [MINOR] AT-5's contrast case ("the F reader's rule would refuse it") relies on R0588's reader, which exists only on origin/r0588-gate0 (main has no R0588 folder).
+  R-UNP-READER proposes "an annotation to R0588's reader".
+  Required change: the K reader embeds the contrast rule (8.25e9 absolute) itself. Annotate R0588's reader only once it is on main.
+
+F18 [MINOR] Errors in the Gate 0 record. Annotate them; do not rewrite.
+  - Q-U1 (iii): "50 fields are 38 ms at 1.3x" should be 769 ms.
+  - Q-U2: "CMakeLists.txt:821-822 refuses K with the hash": the flip-core/hash refusal is (16), :841-842.
+  - 1.4: "None is in the machine's step" (F3).
+  - Q-U4's thermal sentence (F11).
+  - Q-U3's "comparable across clocks" (F9).
+
+F19 [MINOR] Governance sentences missing from the ADR.
+  Required change: one sentence each.
+  - The U image deliberately breaks Manifest 4.5.1 and is an instrument by construction; this is why D6 exists (Historical Fidelity, 7.3 item 1).
+  - The option is experimental code isolated under 7.6, by the R0562 and R0567 precedent.
+
+F20 [MINOR] AU-3 and AT-2 are underspecified for the compiler.
+  Evidence:
+  - With the test removed, `now` becomes set-but-unused, which is a -Werror failure (CMakeLists.txt:49-53).
+  - Under LTO, gov_field_at's loop is probably inlined into ks_field, so "objdump of gov_field_at" may find no symbol.
+  Required change:
+  - AU-3: keep the cntpct read (a volatile asm, so the ON path stays the overrun path) and discard the value explicitly.
+  - AT-2: locate the loop by a property of the linked code that survives inlining (for example the back-edge after the mrs cntpct in the function that calls
+    am_audio_rpi4_drain from ks_field's body), and kill a mutant that keeps the compare.
+
+F21 [NOTE] R0589 has no board run of its own (D8; Gate 4 is PC-only), so the tool's first board run is R0590's acceptance sitting.
+  This keeps board use minimal, as he asks. The cost: a wedge or a reader defect is found in the acceptance sitting.
+  Suggest: R0590's run sheet puts the U rows after F and H, and states that a U failure returns R0589 to Gate 3 without voiding F or H.
+
+F22 [NOTE] Agreed without change:
+  - D2's choice to remove only the exit test (not the drain, the sink or the presentation).
+  - A3 (no unpaced H).
+  - A5 (no runtime switch).
+  - R-UNP-LAYOUT, R-UNP-ORACLE and R-UNP-REFARM.
+  - D7 (recorded, no bar).
+  - The machine-time stops.
+
+=====================================================================================================================================================================
+13. THE OPEN QUESTIONS (domande_draft.txt), AND WHERE A NON-RECOMMENDED ANSWER CHANGES THIS VERDICT
+=====================================================================================================================================================================
+I reviewed the design assuming each recommended option.
+
+Q1:
+- (a) and (b): no change.
+- (c), a bar now: PASS WITH CHANGES still, plus one condition. The bar must be compared with a stated margin for the lottery (bar + 6.3 %, or a bar on this binary only,
+  said so). A pass or fail on the U binary does not certify the shipped binary.
+
+Q2:
+- (a): as reviewed.
+- (b), remove audio and screen: I would move to FAIL for that variant.
+  - It contradicts his R0588 Q3 "Solo la macchina consegnata".
+  - It widens the HAL edit into the presentation and the audio paths, so this review does not cover it.
+  - The figure would be of a machine nobody can ship.
+
+Q3:
+- (a): as reviewed.
+- (b), wall_us: no change to the verdict, but it is unnecessary given the lead (F10). It needs a guest.c edit under the macro (AM_CORES* naming, F6) and a re-pinned
+  status-line grammar.
+
+Q4:
+- (a): PASS WITH CHANGES, with F13's free State of the Art twin.
+- (b): strengthens D3; no other change.
+- (c), State of the Art only: the tool is fine, but clause K stays incomplete. The acceptance (R0590) could not close K, and this release's purpose would be unmet.
+
+=====================================================================================================================================================================
+14. GATE 2 VERDICT (a recommendation for Francesco's approval)
+=====================================================================================================================================================================
+PASS WITH CHANGES.
+
+Conditions before ratification (MAJOR): F1 to F8 applied to adr_draft.txt and specs/unpaced_capacity.md, with domande_draft.txt updated where they touch the questions
+(names, the twin, the throttle rule).
+
+MINOR F9 to F20: in the same revision, preferably; otherwise listed in the ratification text as Gate 3 obligations.
+
+What is NOT asked:
+- No change to the architecture (one conditional at the HAL's field hook, OFF by default, never shipped).
+- No change to the escalation.
+- No change to the number ADR-0095.
+
+Re-review: per the repository's practice (ADR-0089), up to three attempts. A second Opus pass is needed only if the revision changes D2 (what is unpaced) or D3 beyond
+the text of F3. Otherwise the coordinator can check the application against this list.

@@ -219,3 +219,23 @@ All src/ line numbers are of main 2c89f06c (this branch's base). Nothing was bui
    - Whether any HAL unit other than main.c reads the wall clock inside the step (1.4) was read from greps over main.c and guest.c, not over every HAL file; Gate 2 is asked to re-derive.
    - ADR 0095 is the next free number on origin/main (docs/adr ends at 0094-neon-kernels.md) and on every remote branch read (none carries 0095 or higher); a concurrent release may
      take it first. R0589 is the next free release id.
+
+
+=====================================================================================================================================================================
+CORRECTED AFTER GATE 2 (2026-12-14, F18). The text above is kept as written; these are the record's errors found by the blind review (docs/gate2/review.txt) and where they are fixed.
+=====================================================================================================================================================================
+ C1 (1.4, "None is in the machine's step"): FALSE as written. The cores schedule's deadline hook runs inside am_machine_step: board_cores.c:24-46 bc_cntpct = am_cores_clock_t.now, called at
+    src/machine/am_bus.c:2238, :2255, :2269. Its only effect on machine state is a FATAL halt (AM_ERROR_WORKER_STALLED after 5,400,000 ticks, or 54,000 for the lock) and the hash-excluded
+    instrument words. The conclusion (the wait changes when, not what) stands. Fixed in ADR-0095 rev 2 D3 (F3). The "greps over main.c and guest.c only" unknown (section 4) is closed:
+    Gate 2 read every HAL unit.
+ C2 (Q-U1 (iii)): "At 1.3x, 50 fields are 38 ms of wall time" is wrong by a factor of 20: 50 fields are 1 s of machine time = 769 ms of wall time at 1.3x, against the display's 20 ms period. The
+    conclusion (no warning expected unless core 2 itself stops) stands.
+ C3 (Q-U2, W-b): "the unpaced image's machine code is the shipped image's" is wrong under -flto (CMakeLists.txt:76): changing gov_field_at can change inlining and layout program-wide. The Oracle
+    rows prove the machine SOURCE under the flip-off H configuration. Fixed in D3 (F3), with a PC test (AT-2b) listing the functions that differ.
+ C4 (Q-U2): "CMakeLists.txt:821-822 refuses K with the hash": the flip-core/hash refusal is refusal (16), CMakeLists.txt:841-842 (:821-822 is refusal (9)).
+ C5 (Q-U3): the "CLOCK-FREE COST ... comparable across clocks" is CLOCK x 100 / ratio, the ratio restated; it is not clock-free (memory stalls do not scale with the clock; in core-1-bound phases it
+    counts core 0's spin in the full-queue wait). Dropped in D4 (F9). The 1.7 GHz BOOST-REFUSED floor was not derived: 1.65 GHz (R0588's reader). "Coarse below about 1.05" names a threshold at
+    which nothing changes: the rounding is +-0.5 point at every ratio (F9).
+ C6 (Q-U4, Heat): "not higher on core 0" is true and insufficient: core 1 loses its per-field wfe idle (smp_den_worker.S:51) and the SoC draws more at 1.8 GHz. Fixed in D4 (F11). The
+    throttled rule is ONE rule: any throttled != 0 is INVALID (the word's bits 17-19 are sticky), not "that window's figure" (F4).
+ C7 (Q-U2, input): "[BI] record" cannot be seen in this image (it exists only in the hash image); INPUT is defined on the usb counters of the status block (F1).

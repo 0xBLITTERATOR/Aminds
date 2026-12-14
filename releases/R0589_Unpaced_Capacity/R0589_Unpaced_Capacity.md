@@ -1,6 +1,6 @@
 # R0589 - Unpaced Capacity (clause K of State of the Art: the unpaced image)
 
-**Status (2026-12-14): Gate 0 research and Gate 1 drafts WRITTEN; not ratified; no code.** Branch `r0589-gate0` from main `2c89f06c`. Next: Gate 2, BLIND, on Opus; then his ratification;
+**Status (2026-12-14): Gate 0 research and Gate 1 drafts WRITTEN; Gate 2 (blind, Opus) PASS WITH CHANGES, its changes F1-F20 applied to the text (revision 2, `docs/gate2/applied.txt`); not ratified; no code.** Branch `r0589-gate0` from main `2c89f06c`. Next: his ratification (`docs/gate1/domande_draft.txt`, ending in it);
 then Gate 3 (Opus). No `src/`, `include/`, `tests/`, `tools/` or `reference/` line is changed by Gates 0-1.
 
 **Milestone.** *State of the Art* (`STATE_OF_THE_ART_MILESTONE_STATE.md`), ledger row R0589 "the unpaced tool (clause K)". Opened on his R0588 answers of 2026-12-14, verbatim
@@ -55,3 +55,12 @@ established. The wording of the layout-lottery sentence is a proposal. The wall-
 ## Files
 
 `docs/gate0/risposte.txt` (his inherited answers, verbatim) - `docs/gate0_research.txt` - `docs/gate1/adr_draft.txt` - `docs/gate1/domande_draft.txt` (Italian) - `specs/unpaced_capacity.md`.
+
+## Corrected after Gate 2 (2026-12-14; the sections above are kept as written, F18)
+
+The blind review (`docs/gate2/review.txt`, Opus 5.5, PASS WITH CHANGES) found these statements above wrong or incomplete; the ADR (revision 2) and the specification (revision 2) carry the corrections:
+- "**Determinism:** the wait ... changes when a step is called" holds, but "the wait is the only wall-clock dependence" did not: the cores schedule's deadline hook reads CNTPCT inside `am_machine_step` (board_cores.c:24-46; am_bus.c:2238, :2255, :2269); its only effect is a FATAL halt plus hash-excluded instrument words. And "no input" is a precondition (events reach the machine at the first boundary after core 0 polls them in every board image) (F1, F3).
+- "**On the same machine code**" (the existing Oracle rows): they prove the machine SOURCE under the flip-off H configuration; under -flto the ON binary is a different binary (F3).
+- "**Clock:** ... CLOCK = cyc * ratio / 500" stands, with an error bound under 0.8 % that is now printed; the "clock-free cost" and the 1.7 GHz floor are replaced (1.65 GHz; the cost dropped) (F9).
+- "**Guards:** a refusal list" is now ONE closed-world refusal plus a name rule; the macro is `AM_CORES_UNPACED`; the images are built at R0590's commit; the delivery guard is a standing constraint (F2, F5, F6, F7).
+- "What is missing": the wall-clock readers outside `main.c` and `guest.c` WERE checked by Gate 2 (all HAL units; review section 2).
