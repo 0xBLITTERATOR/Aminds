@@ -1,0 +1,54 @@
+R0590 GATE 1 DRAFT - SPECIFICATION OF THE F READER (read_f_sota_r0590.py) AND ITS COMPANIONS (2026-12-14, Sonnet 5.5; NOT FINAL until his answer to Q1 and Gate 2)
+==================================================================================================================================================================
+Base: R0588's read_f_sota_r0588.py (origin/r0588-gate0, 228 lines), copy-adapted into releases/R0590_State_of_the_Art_Acceptance/tests/target/ (docs/gate0/gate0_research.txt section 5). R0588's file is
+not edited. Authority: ADR-0084 Amendment A-5 draft (docs/gate1/adr0084_a5_draft.txt) once ratified; the Roadmap v2.4 section 9B; M5. The reader READS and now JUDGES the bound; validity is
+still judged first and an invalid capture is never read.
+
+1. WHERE IT LIVES
+   releases/R0590_State_of_the_Art_Acceptance/tests/target/read_f_sota_r0590.py (python3 -I -B), with its own --selftest; the injector inject_sitting_r0590.sh and the case maker mk_case_r0590.py
+   (copy-adapted from R0588's) beside it. The H reader read_h_sota_r0590.py is R0588's, name checks only (r0590-h). The K reader is R0589's, unchanged (frozen). The reading script
+   (reading_r0590.sh, wrapper) runs, in order: F reader; the K reader's --calibrate on the F capture; H comparison and reader; the K reader three times with --title, --commit C*, and --twin
+   for State of the Art; the twin-prefix check of section 5; AT-2b's list printed.
+
+2. WHAT CHANGES FROM R0588'S READER (and nothing else)
+   2.1 Validity: banner name must be r0590-f (was r0588-f); the rest of the closed-world banner check, FATAL, NO-FLIP, DAMAGED (cut line, lost window, t falling, first window not t=5), BOOST-REFUSED
+       (median pmu cyc < 8.25e9; valid at ratio 100 only: this reader refuses unpaced captures by banner, "unpaced=on" is WRONG-IMAGE), SHORT, as R0588's.
+   2.2 SHORT is redefined: the capture must hold a window with t >= 270 AND a last frame >= 13,020 (R0588 required only the frame, last frame >= 13,020 is reached at t about 261, so a capture
+       cut at t=265 was VALID under R0588's rule and would leave B-DROP's span t=30..270 incomplete). Both conditions; the first that fails names the reason.
+   2.3 The judged terms (exit 1, valid but failing; each named in the final line, as R0588's "ratio below 100 at t=.."):
+       T1 ratio < 100 in any window from t=5 (R0588: from t=30 by default; the option --ratio-from stays, default now 5; his bound: "every window");
+       T2 throttled != 0 in any window;
+       T3 lead_min_us < -5000 in any window from t=5 (the B1 of R0588, printed there and now judged); an aw late field with lead >= -5000 does not fail (strict `late` stays printed, as 1.1.1 of R0588);
+       T4 NEW: never shown = cdrop + fdrop over the windows t=30..270, 1000 x n > 80 x fields; named "never shown N of F fields (X.XX per 1000) > 80";
+       T5 NEW: repeated = frep over the same windows, 1000 x n > 80 x fields; named likewise.
+   2.4 The counts. D = per-window delta of the cumulative cdrop, fdrop, frep (R0588's deltas()). Counted windows: those with label t in [30, 270]. fields = sum of their aw_fields. Windows with t > 270 are
+       printed, not counted. The comparison is integer (never float): 1000 * n <= 80 * fields holds. The per-1000 figure is printed with two decimals for the reading only.
+       [measured on R0588's capture: 49 windows, 12,230 fields, never shown 348 + 388 = 736 (60.18), repeated 765 (62.55); under the bound by 17.8 and 17.5 per 1000.]
+   2.5 The old B1/B2/B3 lines are replaced by one line per term T1-T5 (HOLDS / FAILS with the figure) and the bound's summary; --b3 and the B2 line are dropped (decided: nothing left to choose).
+   2.6 Exit codes (as R0588's): 0 valid and every term holds; 1 valid and at least one term fails (named); 3 invalid (repeat the row); 2 unreadable; 4 usage. The final line:
+       "F READING: VALID, bound holds (T1-T5)" or "F READING: VALID, FAILS: <named terms>"; an invalid one "F READING: INVALID (not read; the row is repeated)".
+   2.7 Printed context, unchanged from R0588: per-window table (t, frame, ratio, lead_min_us, aw_late, aw_fields, d_cdrop, d_fdrop, d_frep, d_fskip, d_late(flip), throttled), the strict LATE count,
+       fskip/fmis/fcl/flip late/fancbad/fstall/hfail, min/median/max pmu cyc. The reading also prints the cause sentence of A-5 (B-CAUSE) once, so a FAIL carries its explanation.
+
+3. THE INPUT TERM (optional, Gate 1 to decide at Gate 2, proposal)
+   R0588 could not see input on the F row (its sheet says so). ADR-0095 D5 defines INPUT on the USB status counters the shipped F image prints, with an idle pattern calibrated on R0588's
+   no-input capture. If the K reader's INPUT_COUNTERS and idle test can be called without editing R0589's file (importlib from its path; the module's functions are read-only), the F reader
+   gains INVALID INPUT (rc 3). If importing is not clean, the limit stays stated and unchanged ("a key pressed on row 1 is not seen"). Cost: small; benefit: closes R0588's section 8 gap on
+   the acceptance's own row. Either way the run sheet asks for no input.
+
+4. THE H READER (read_h_sota_r0590.py)
+   R0588's, name r0590-h; its tail-garble rule (a malformed [BI] line AFTER the last compared field's [BH] is damage, not input; inside the compared range INVALID DAMAGED; a well-formed non-idle
+   record anywhere INVALID INPUT) is kept with its tests (H23-H25 of R0588's injector). Coverage: COVERAGE FULL when n >= 12,770, otherwise COVERAGE PARTIAL n of 12,770 with n >= 3,100 the floor
+   (his Q2 a). The comparison tool is tools/board_compare_exit.sh with refexport_new, refexport_xd and oracle built at C*'s id.
+
+5. THE TWIN-PREFIX CHECK (a finding of Gate 0: docs/gate0/gate0_research.txt section 9.4)
+   R0589's load_twin (read_k_unpaced_r0589.py:341-348) accepts any paced F banner with the shipped token set and a name r<4 digits>-f; it does not require the same 4-digit prefix as the U capture's
+   (so the same build). reading_r0590.sh compares the two banners' names first: r0590-f for the twin, r0590-u-sota for the U capture; a mismatch stops with "TWIN OF ANOTHER BUILD" before the
+   K reader is called. Tested with R0588's F capture as the twin of a synthetic r0590-u-sota capture.
+
+6. TESTS (Gate 3; the sections of docs/gate0/gate0_research.txt section 8 list the cases)
+   The reader's --selftest (synthetic windows for every validity name and every term at its edge: 80.0 holds, 80.1 fails, each term alone, a window past t=270 not counted, the t=30 window in, a
+   capture cut at t=265 SHORT, ratio 99 at t=5 and at t=20 and at t=40 FAILS, lead -5001 / -5000, throttled), plus the injector on real captures (R0588's logs/r0588_f_sota.log, read in place with
+   NULs removed in memory. Its banner r0588-f is WRONG-IMAGE for the r0590 reader by design, and that case is itself injected; for the positive cases the capture is first re-bannered in a
+   scratch copy (mk_case_r0590.py, as R0588's mk_case did for the Spooky fixture), the original untouched) and mutants of T1-T5 (each comparison and the t=30/t=270 limits and the integer comparison perturbed; the selftest
+   must go red for each). The expected reading of the re-bannered R0588 capture is declared BEFORE the run: VALID, T1-T5 hold, never shown 60.18, repeated 62.55 per 1000.

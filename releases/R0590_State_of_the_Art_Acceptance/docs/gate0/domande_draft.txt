@@ -1,0 +1,44 @@
+R0590 - DOMANDE (bozza, per Francesco). State of the Art, la seduta finale di accettazione. Tre domande, ognuna con la raccomandazione per prima.
+Bozza di Gate 0: prima di arrivare a te passa il controllo di una sessione nuova su ogni cifra (domande_check.txt, come per le altre release). Le note "[src: ...]" sono per chi controlla (in inglese).
+
+PRIMA, COSA NON TI CHIEDO (e' gia' tua decisione, scritta)
+  - Il limite della fluidita': nessun campo in ritardo oltre 5 ms, ratio 100, throttled 0, al massimo 80 persi e 80 ripetuti su 1000 da t=30, la causa scritta.
+    [src: docs/gate0/inherited/research_dropped_frames_risposta.txt:15 (ESITO) and :3-7 (Q1 "a: limite con la causa scritta (Recommended)")]
+  - L'Oracolo sulla scheda: quanto arriva, minimo 3.100 campi. [src: docs/gate0/inherited/r0588_risposte.txt, Q2 "a: quanto arriva, min 3.100 (Recommended)"]
+  - La capacita': nessuna soglia, solo registrata; tre corse (270 s, 205 s, 200 s); solo l'attesa tolta; il NO-FLIP resta. [src: docs/adr/0095-unpaced-capacity.md:3 (status line, his Q1 a, Q2 a, Q3 a)
+    and STATE_OF_THE_ART_MILESTONE_STATE.md:16 (NO-FLIP kept)]
+  - Capricorn One e Workbench 1.3 non hanno una riga F o H sulla scheda: sono della capacita'; il PC li decide a epsilon = 0 e R0591 non li cambia (zero accessi alla nuova regola, stessi risultati).
+    Lo scrivo nell'accettazione. [src: docs/gate0/gate0_research.txt section 3.3; R0591 docs/gate3_record.txt:29-37 and docs/gate0_research.txt:83]
+
+1. L'EMENDAMENTO: IL LIMITE ENTRA NELL'ADR DEL FLIP?
+   A ottobre l'ADR-0084 (A-Q4 b) ha scelto che la cadenza dei frame e' "registrata, non giudicata". Il tuo limite di oggi la giudica: serve scrivere l'emendamento A-5 (docs/gate1/adr0084_a5_draft.txt) e un
+   controllo nuovo nel lettore. Il testo: tutte le finestre da t=5 per ritardo, ratio e throttled; i frame persi e ripetuti contati da t=30 a t=270 (tutta la demo piu' una finestra),
+   confronto esatto (al massimo 80 su 1000: 80,0 passa, 80,1 no); sulla corsa di State of the Art di R0588 darebbe 60,2 persi e 62,6 ripetuti su 1000, cioe' sotto il limite di circa 18 punti
+   [src: docs/gate0/gate0_research.txt section 6.2 (the four conventions, 58.2-61.4 and 58.4-63.0), measured on logs/r0588_f_sota.log]. Se una lettura supera 80, e' un RISULTATO da portare a te,
+   non si ripete la corsa per cercare di passare (una corsa non valida, per cavo o file rovinato, si ripete come sempre).
+   a: ratifico A-5 come scritto (Recommended) - "Il limite entra nell'ADR; il lettore lo giudica; sopra 80 e' un risultato per te. Nessuna modifica al codice della macchina."
+   b: ratifico, ma voglio cambiare qualcosa - "Dimmi cosa (il numero, l'inizio a t=30, o la regola sopra il limite); riscrivo e te lo riporto."
+   c: non emendare l'ADR - "Il limite resta solo nella lettura dell'accettazione; l'ADR dice ancora 'non giudicata' e il lettore giudicherebbe contro un testo ratificato: lo sconsiglio."
+   [src: the 80, "about two deviations above one run": research_dropped_frames_risposta.txt:4 (option a text); 59.6 and 61.3 per 1000 on 12,480 fields: docs/gate0/inherited/r0588_sitting_reading.txt:10-11;
+    "recorded, not judged": docs/adr/0084-flip-core.md:15; the 60.18 and 62.55: measured in this Gate on logs/r0588_f_sota.log with R0588's reader functions, windows t=30..270, 49 windows,
+    12,230 fields, docs/gate0/gate0_research.txt section 6.2; "over 80 is a finding, not repeated": docs/gate1/adr0084_a5_draft.txt rule R3]
+
+2. LA RIGA H: SI RIFA, O SI SALTA?
+   La riga H e' l'Oracolo sulla scheda di State of the Art (circa 5 minuti). Due tue regole si toccano. La tua regola di ridurre le righe dice: se sul PC l'uscita e' identica a una versione gia' passata
+   sulla scheda, si salta. R0591 ha dimostrato sul PC che State of the Art non cambia (stessi 12.800 frame, zero accessi alla regola nuova), e a R0588 la scheda ha concordato col PC su 14.126 campi,
+   tutta la demo. Ma la chiusura che hai approvato (M5) dice che F, C e K si leggono sull'immagine in vigore alla seduta, e il codice di R0591 (due funzioni) non e' mai stato sulla scheda con State of the Art.
+   a: si rifa, sull'immagine finale (Recommended) - "Cinque righe in tutto, circa 30 minuti: F, H, e le tre corse senza freno. L'accettazione dice che l'Oracolo ha controllato proprio il codice accettato."
+   b: si salta - "Quattro righe, circa 25 minuti: l'Oracolo sulla scheda resta quello di R0588 (14.126 campi, versione prima di R0591). L'accettazione lo dice con quella data e quel codice."
+   [src: 14,126 fields PASS, COVERAGE FULL: docs/gate0/inherited/r0588_sitting_reading.txt:38-39; R0591 goldens unchanged, F lines of 44 of 45 titles identical, three acceptance titles included, zero
+    hits of the new decode: R0591 docs/gate3_record.txt:29-37 and docs/gate0_research.txt:83; "two functions": R0591 docs/gate5_freeze.txt:38; State of the Art not on the board with R0591's binary:
+    R0591 docs/gate5_freeze.txt:34 (the shipped image was not run) and :17 (the board rows were Spooky Town and Blade Warrior); his skip rule: memory aminds_skip_board_when_pc_identical (2026-11-15
+    and 2026-11-21); M5: docs/closures/2026-12-13_simd_paths/proposta.txt:403-404; about 5 minutes: R0588 docs/gate0/run_sheet_it.txt:14 (on branch r0588-gate0); about 30 / 25 minutes: docs/gate0/gate0_research.txt
+    section 3.5 [inferred, none measured on the final images]]
+
+3. LA MACCHINA FERMA FINO ALLA CHIUSURA?
+   Le immagini della seduta si costruiscono a una versione precisa. Se prima della chiusura un'altra release (per esempio una correzione dei giochi) cambia la macchina, la seduta va ripetuta (M5).
+   Vuoi la chiusura e "Aminds 1.0" prima di Natale (entro il 24 dicembre); la seduta e' proposta per giovedi 17 dicembre.
+   a: nessuna release che cambia la macchina fino alla chiusura (Recommended) - "Le correzioni dei giochi aspettano dopo la chiusura (non contano per l'accettazione). Se una e' urgente per te, me lo dici e la seduta si rifa'."
+   b: i giochi continuano - "Una correzione che cambia la macchina dopo la seduta obbliga a ripetere le righe F, H e K sull'immagine nuova (circa 30 minuti, e un'altra serie di letture); la data del 24 puo' saltare."
+   [src: M5 and "the games corrections ... do not count for the acceptance": docs/closures/2026-12-13_simd_paths/proposta.txt:403-404 and :430, STATE_OF_THE_ART_MILESTONE_STATE.md:16; the 24 December
+    deadline and the sitting date: the brief for this Gate and docs/gate0/gate0_research.txt section 7.2 (a proposal, not his words); "the six games without a cause stay open": STATE_OF_THE_ART_MILESTONE_STATE.md:16]

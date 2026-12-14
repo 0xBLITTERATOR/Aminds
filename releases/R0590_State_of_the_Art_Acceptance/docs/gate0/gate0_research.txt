@@ -1,0 +1,221 @@
+R0590 GATE 0 - STATE OF THE ART: THE FINAL ACCEPTANCE SITTING - THE RESEARCH RECORD
+===================================================================================
+Date: 2026-12-14 (Monday). Model in force: Sonnet 5.5 (claude-sonnet-5-5), stated by the session; .claude/settings.json carries no model key. The commits carry the trailer the brief gave
+("Co-Authored-By: Claude Opus 5.5"), which names the brief's model family, not the model that ran. Research and drafts only: no src/ line, no image built, nothing run on the board.
+Base: origin/main d2d78f5c (R0591 FROZEN; shipped image kernel8-r0591-shipped, sha256 f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad, STATE_OF_THE_ART_MILESTONE_STATE.md:12).
+Marks: [read] read in a committed file (path:line); [measured] run on the PC in this Gate; [inferred] my reasoning, to be checked; [not found] looked for and absent; [proposal] mine, his or Gate 1's to decide.
+Paths "R0588/..." = releases/R0588_State_of_the_Art_Gate0/ on branch origin/r0588-gate0 (head 18b809eb); "DROPPED/..." = docs/research/dropped_frames/ on origin/research-dropped-frames
+(head e5cf24ec). Neither branch is on main (git merge-base main..r0588-gate0 = e884ae3e; both are documentation and tests only: git diff --name-only main...r0588-gate0 outside
+releases/R0588_* is empty [measured]). His answers are copied byte for byte into docs/gate0/inherited/ so that this release does not depend on those branches staying.
+
+0. THE ANSWER IN ONE PARAGRAPH
+   One sitting, FIVE cold boots, about 30 minutes of his board time (section 3.5), in this order, on images built at ONE commit (R0590's, after R0591, src/ identical to main d2d78f5c):
+   F (State of the Art, shipped configuration, paced) - H (State of the Art, board hash, Oracle) - U-sota - U-capricorn - U-wb13 (the unpaced instrument, three runs: 270, 205, 200 s).
+   Each row is a reading the PC cannot make (section 3.2). Capricorn One and Workbench 1.3 get NO F or H row (section 3.3): the clauses F and C are State of the Art's by the Roadmap's
+   own words, and R0591's own record shows their PC output byte-identical to the base's. One row is a real judgement of his between two of his own rules (the H row: his "minimum" rule
+   against the closure's M5), so it is put to him (domande_draft.txt Q2). The F bound he decided (80 per 1000, from t=30, the cause written) needs the ADR-0084 amendment (A-5, draft in
+   docs/gate1/adr0084_a5_draft.txt) and a new term in the F reader (spec in docs/gate1/f_reader_spec.txt), both Gate 1's. Critical path: his sitting; a dated schedule to the freeze and the
+   milestone-closure question before 2026-12-24 is in section 7.
+
+1. WHAT IS DECIDED AND NOT REOPENED HERE (each with its source)
+   1.1 The acceptance has three clauses F, C, K (STATE_OF_THE_ART_MILESTONE_STATE.md:28-30; Roadmap v2.4 section 9B, line 514). The acceptance set is State of the Art, Capricorn One, Workbench 1.3
+       (Manifest v2.2 section 24.2).
+   1.2 F bound (his "a: limite con la causa scritta (Recommended)", docs/gate0/inherited/research_dropped_frames_risposta.txt:3-7, :15; state file:16): every window lead_min_us >= -5000;
+       ratio 100; throttled 0; at most 80 never shown (cdrop+fdrop) and 80 repeated (frep) per 1000 fields from t=30; the cause written (DROPPED/findings.txt). R-PRES-DROPS open
+       (his "a: lo scrivo e ne riparliamo (Recommended)", same file :8-12).
+   1.3 H as far as the stream goes, floor 3,100 fields, the coverage printed (his "a: quanto arriva, min 3.100 (Recommended)", docs/gate0/inherited/r0588_risposte.txt, Q2).
+   1.4 K: recorded, no bar (ADR-0095 header, Q1 "a: no, solo registrato"); only the wait removed (Q2 a); three U runs, one per title (Q3 a): State of the Art 270 s, Capricorn One 205 s,
+       Workbench 1.3 200 s, built at R0590's commit after R0591 (ADR-0095 header line and D5, docs/adr/0095-unpaced-capacity.md:114). R0589's NO-FLIP class kept (state file:16).
+   1.5 R0590's model: Sonnet (his Q4 "a: Opus per il meccanismo nuovo", docs/gate0/inherited/r0588_risposte.txt Q4: "R0590 ... su Sonnet"; R0588 Release Document, Model section).
+   1.6 M5 (closure proposal, docs/closures/2026-12-13_simd_paths/proposta.txt:403-404, approved as a whole by his "a: tutte come proposto (Recommended)"): "A final acceptance sitting on one frozen
+       image ... the F, C and K readings must be taken on the image in force at that sitting, or repeated after a later correction."
+
+2. THE STATE OF THE MACHINE UNDER ACCEPTANCE, AND WHAT R0591 MOVED
+   2.1 [read] R0591 changed src/machine/am_memory.c in two hunks (the $DF window row and its decode gate); the code differs in two functions, am_memory_read16 and am_memory_write16
+       (R0591 docs/gate5_freeze.txt:38, section 6 SC2; instruction counts 144 -> 144 and 132 -> 132 with one in a changed region).
+   2.2 [read] Its PC evidence (R0591 docs/gate3_record.txt:29-37): the goldens of the three acceptance titles unchanged (workbench_13 6,000, capricorn_one 12,000, state_of_the_art 12,800 F lines,
+       "R0591 GOLDENS UNCHANGED: PASS"); the Oracle serial and cores schedules PASS on all three; the F lines of 44 of 45 titles identical to the base's (only Blade Warrior differs);
+       the counting instrument records ZERO hits of the new decode on the three acceptance titles (R0591 docs/gate0_research.txt:83).
+   2.3 [read] Its cost (gate3_record.txt:43-44): host bench sota +0.20 %, wb13 -0.10 %; board-flags LTO bench sota -0.16 %, wb13 -0.30 %: no cost above the noise (about one point).
+   2.4 [read] Its board row: Spooky Town F rule L 277 of 277 windows, worst lead +3,018 us, at 1.8 GHz (gate5_freeze.txt:17). The shipped image itself (Workbench 1.3) "was NOT run on the board"
+       (gate5_freeze.txt:34); State of the Art has not been on the board on R0591's binary. Its last board readings are R0588's, on main e884ae3e: F VALID (ratio 100 in every window, 0 late of
+       12,480, worst lead +4,686 us, 59.6 never shown and 61.3 repeated per 1000) and H PASS over 14,126 fields, COVERAGE FULL (docs/gate0/inherited/r0588_sitting_reading.txt:7-11 and the
+       re-reading at its end).
+   So: the machine's computation on the acceptance set is, by the PC evidence, unchanged; the BINARY (two functions, the LTO layout) is not. That is exactly the gap M5 names.
+
+3. THE ROWS
+3.1 What each clause needs from the board (and not from the PC)
+   F  ratio, lead, throttled, the flip counters: the board's clock and its flip core. The PC cannot read them. State of the Art only (Roadmap 9B: "State of the Art runs on the board fluidly").
+   C  the board's own hash stream against the PC's replay: the board computing what the host computes, on this binary. The PC cannot read it. State of the Art only (same sentence).
+   K  capacity unpaced: a board number by definition; three titles; no instrument exists on any shipped image, so no earlier reading can stand for it (ADR-0095 context 2).
+3.2 The five rows, each the minimum
+   Row 1  F  kernel8-r0590-f-sota   State of the Art, shipped configuration (the F recipe of R0586/R0588: flip core + cut, cores, USB, ext drives, disk menu, arm_boost=1), no input,
+             power-on to t >= 270. Minimum because: it is the only source of clause F; it is also (a) the paced twin that ADR-0095 D3 (d) and spec AU-8 take "at no extra boot" for U-sota,
+             (b) the idle-pattern calibration for the K reader's INPUT class (ADR-0095 D5; the reader's --calibrate), so it must be read FIRST. It cannot be dropped for the R0588 reading: that is M5's case.
+   Row 2  H  kernel8-r0590-h-sota   State of the Art, cores hash image with USB input (R0577's H+U recipe, flip core off), no input, about 5 minutes. Needed by M5 (C on the image in force)
+             and by the clause's wording. The one row whose necessity he may weigh differently: his standing rule (memory aminds_skip_board_when_pc_identical: "when the PC output is identical
+             to a version that already passed on the board, skip") would skip it, because section 2.2 shows State of the Art's F lines identical to the base's and the base's board Oracle
+             passed over 14,126 fields. Against it: the rule's own text speaks of PC output, M5 speaks of the IMAGE, the acceptance is the one place a board Oracle on the binary being
+             accepted is what the clause says, and the row costs about 5 minutes. Recommendation: KEEP; his, because both are his words (domande_draft.txt Q2).
+   Rows 3-5  U  kernel8-r0590-u-sota / -u-capricorn / -u-wb13   the unpaced instrument (ADR-0095; built per D1, D5, D6, never shipped), no input, each to its stop. Needed: K has no
+             figure on any machine (state file:30); one run per title is what the Roadmap's sentence asks and what he ratified (Q3 a). Not reducible: option "c: one run only" was refused as
+             leaving K incomplete (R0589 docs/gate1/domande_draft.txt:33).
+   Order: F, H, then U-sota, U-capricorn, U-wb13 (ADR-0095 D8: the U rows after F and H; a U failure returns R0589 to Gate 3 without voiding F or H, spec F21).
+3.3 Do Capricorn One and Workbench 1.3 need F or H rows now that the machine moved? NO. The argument:
+   (a) R0588 section 3 (R0588/docs/gate0/gate0_research.txt:91-104, section 3, and section 6, "Not rows") already argued it for the machine of e884ae3e: "clauses F and C are State of the Art's;
+       Capricorn One and Workbench 1.3 enter at K"; he accepted it (his Q1 "a: due righe su SotA", r0588_risposte.txt Q1). The Roadmap sentence is the root: fluidity and correctness are
+       asserted of State of the Art, and only the capacity of "the acceptance set".
+   (b) What R0591 changed on those titles is nothing the PC can see: zero hits of the new decode on Workbench 1.3, Capricorn One and State of the Art; F lines identical to the base's;
+       goldens unchanged (section 2.2). Their board Oracles on today's cores (Workbench 1.3 13,109 fields at R0584; King's Quest I 14,279 at R0586; Rainbow Islands 10,011 at R0585) exercised the
+       transport and the cross-core races, which R0591 did not touch; R0591's own Blade Warrior board Oracle PASS (9,386 fields) ran on R0591's code.
+   (c) The K rows put both titles on the board anyway, on R0590's binary plus the option, for 200 s and 205 s: a crash, a FATAL or a gross misbehaviour would show in their captures (the
+       K reader names FATAL and a stopped status line). That is not an Oracle and is not claimed as one.
+   (d) The M5 sentence is read as the three clauses' readings, each on the title its clause names; if he wants a board Oracle of Capricorn One or Workbench 1.3 on the final image it is one more
+       H boot each (about 5 minutes each) and is NOT proposed (his rule of minimum; R0588's Q1 option b "quattro righe" was not his choice).
+   The honest limit, stated in the reading: Capricorn One's last board Oracle is R0563's (11,769 fields, before NEON and the prefetch queue) [read, R0588/gate0_research.txt:section 1.2]; it has no
+   board Oracle on today's machine, only the PC's epsilon = 0 and K's run. The acceptance record says so in one sentence.
+3.4 The durations, checked in R0589's records
+   State of the Art 270 s: ADR-0095 D5 (docs/adr/0095-unpaced-capacity.md:114: "to a window at t >= 270 (past field 12,770 + 250)"); the K reader's TITLES table; R0589 domande_draft.txt:28;
+   R0589 docs/gate1/risposte_ratifica.txt Q3. Capricorn One 205 s: same places ("to a window at t >= 205 (the heavy phase t = 185-200)"). Workbench 1.3 200 s: "to a window at t >= 200".
+   Total 675 s of MACHINE time (domande_draft.txt:28-29); at ratio r the wall time is 675/r. Note for the record: ADR-0083 D1.3's State of the Art stop was 180 s (older); ADR-0095's 270 s replaces
+   it for K and matches R0588's F reader's SHORT rule (last frame >= 13,020, t about 261, plus one window). Consistent, not a contradiction.
+3.5 Board time, one sitting (estimates, [inferred], none measured on the final images)
+   F 270 s + boot; H about 300 s; U-sota <= 270 s, U-capricorn <= 205 s, U-wb13 <= 200 s (less when the machine outruns real time); boot to the first status line is about 20-30 s (R0588's sheet
+   asks "circa 5 minuti dall'accensione" for t >= 270). Total about 25 minutes of runs plus five power-ups and the shortest cool-down he wants between the F/H pair and the U runs (the U image
+   draws more power: ADR-0095 D4 "THERMAL"). Call it 30 minutes. Less than R0588's and R0589's plans summed (10 + 11 min of runs) only because they are the same rows; nothing here is added to them.
+3.6 What the sitting asks of him besides the captures: his eye and ear on row 1 (fluid? music clean?) as in R0588's run sheet; no input in ANY row (a mouse or pad left plugged sends only
+   status; a key, a click, a direction is input); drives.txt ABSENT on the card for all five rows (R0588 reading's first lines: the profile a500_pal); picocom already running before power-on.
+
+4. WHICH IMAGE EACH ROW RUNS
+   One commit C* = the tip of branch r0590-gate0 at the end of Gate 3, with the property src/ include/ tools/ third_party/ reference/ byte-identical to main d2d78f5c (checked by
+   git diff, the same check R0544/R0546 used; if it fails the images are not built). Every image is built from C* in a clean clone, SOURCE_DATE_EPOCH fixed, toolchain arm-gnu 15.2.Rel1:
+   F  kernel8-r0590-f-sota/    name r0590-f    the shipped configuration with State of the Art (Spaceballs).adf; config.txt = main's with only kernel= changed (arm_boost=1) plus the Italian first
+                               comment line; Gate 3's check: it differs from the shipped build only by the diskette's strings and the image name (as R0588 section 6 for r0588-f).
+   H  kernel8-r0590-h-sota/    name r0590-h    the cores hash image with USB input; refexport_new, refexport_xd and oracle built at C*'s id and kept (build-r0590-cmp) for board_compare.
+   U  kernel8-r0590-u-sota/ -u-capricorn/ -u-wb13/   built ONLY by releases/R0589_Unpaced_Capacity/tests/target/build_u_images_r0589.sh <C*> <out> <shipped build name> f7a90334...852ad --prefix r0590.
+      That script itself requires (1) C*'s state file "What ships" line to carry the shipped sha256 (the line at STATE_OF_THE_ART_MILESTONE_STATE.md:12 does) and (2) the shipped recipe rebuilt at C*
+      to reproduce it, then AT-2 against the shipped build and the delivery guard's REFUSAL of each U image. The U images are never copied under a shipped name and never delivered by any
+      script (ADR-0095 D6); the coordinator copies them into the sitting's folder.
+   No kernel8-*-shipped is delivered by R0590 (the machine does not move), so no new "What ships" entry and R-UNP-DELIVERY's guard is not triggered by this release; if a shipped delivery were
+   made, check_not_shipped_r0589.sh runs on it and its line goes in the freeze record (state file:40).
+   Banner tokens the readers demand are the K reader's SHIPPED_CFG (R0589 tests/target/read_k_unpaced_r0589.py:46-48: layout=default kickstart=yes music=on stages=off smp=on smp-cores=on
+   flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=...). Gate 3 checks that the F image's banner at C* carries
+   exactly that set (a token added by R0591 or later would make every U capture WRONG-IMAGE) [inferred: none was, R0591's patch is one C file].
+   Delivery to /home/francesco/aminds-target-images is the coordinator's, as at R0588, R0589 and R0591; this release writes nothing there.
+
+5. HOW R0588'S READERS AND RECORDS REACH MAIN (R-UNP-READER)
+   5.1 The facts. [measured] r0588-gate0 is 9 commits ahead of main (merge base e884ae3e), its 26 files are all under releases/R0588_State_of_the_Art_Gate0/; research-dropped-frames
+       adds 7 files under docs/research/dropped_frames/; git merge-tree of main with r0588-gate0, and of the two branches together, reports no conflict. The state file names both
+       (":16"), R0589's spec cites R0588's reader (read_k_unpaced_r0589.py:38-39), and R0591-era main has neither: dangling references. R0588 has no freeze; its Release Document still says
+       "awaiting his sitting" (R0588/R0588_State_of_the_Art_Gate0.md, Status), true only until 2026-12-14.
+   5.2 The smallest correct path [proposal]:
+       (1) R0590's branch merges origin/r0588-gate0 and origin/research-dropped-frames with ordinary --no-ff merges (zero src/, zero conflicts), at the START of Gate 3, so one integration into
+           main (serial, CONCURRENT_RELEASE_PROTOCOL rule 4) carries everything. R0590 is "the release that merges R0588's F reader to main" (R-UNP-READER's owner).
+       (2) R0588's frozen text is only ANNOTATED, never edited (state file:41; R0589 spec: "annotated only once on main, not edited"): one dated annotation in R0588's Release Document
+           (Status updated to "sitting done 2026-12-14; merged by R0590"; and the sentence: "read_f_sota_r0588.py:45's absolute cyc >= 8.25e9 is valid only at ratio 100; on an unpaced capture the
+           K reader's CLOCK = cyc x ratio / 500 is the rule (R-UNP-READER)"). The .py is NOT touched. R-UNP-READER closes at that merge.
+       (3) R0590's own readers are COPY-ADAPTED into releases/R0590_State_of_the_Art_Acceptance/tests/target/ (read_f_sota_r0590.py, read_h_sota_r0590.py), the project's precedent
+           (R0588's H reader is "R0586's, adapted"; CLAUDE.md: a release's new tests go in its own tests/): the name checks (banner r0590-f / r0590-h), the new term, the all-window rule, the
+           t=270 span. Importing R0588's module is rejected: its validity() hard-codes the banner name r0588-f (read_f_sota_r0588.py, validity()), so reuse would need an edit of the
+           R0588 file.
+       (4) The R0588 sitting evidence (reading.txt, read_f_sota_r0588.txt, board_compare_r0588_h_sota.txt) arrives with the merge; the captures themselves (logs/r0588_*.log) are in logs/
+           (root-owned) and are not committed, as at every earlier sitting.
+       (5) The merged R0588 folder also fixes a state-file gap: R-PRES-DROPS is named at STATE_OF_THE_ART_MILESTONE_STATE.md:16 but no row text exists anywhere (grep over main and both branches
+           finds the name only in the state file and in the research's risposta) [measured]. Gate 1 writes it (docs/gate1/register_rows_draft.txt).
+   5.3 Alternative considered: merge R0588 on its own first, as a documentation-only release. Costs a second serial integration and a second full verify (R0591's took 5,810 s); gains nothing the
+       merge in (1) does not give. Not recommended.
+
+6. THE AMENDMENT AND THE READER'S NEW TERM (the drafts are files of their own)
+   6.1 ADR-0084 Amendment A-5 (R0590): docs/gate1/adr0084_a5_draft.txt. It changes A-Q4 (b) from "recorded, not judged" to "judged at the bound he set", keeps (a)/(c) as considered-not-chosen,
+       annotates R-FLIP-CADENCE, D12.4 row 9's reopening, writes the cause (DROPPED/findings.txt sections 0-5) into the ADR, and states the reading rules (all-window lead/ratio/throttled; counts from
+       t=30 to the t=270 window; integer comparison; over the bound = a finding, not repeated for a pass). Ratification is his (Manifest 6.3; ADR-0084 itself was ratified by him): Q1.
+   6.2 F reader spec: docs/gate1/f_reader_spec.txt. Measured on R0588's own capture (logs/r0588_f_sota.log, 55 windows, NULs removed in memory only; the logs are untouched) with R0588's
+       functions: counts per 1000 under four reasonable conventions all fall at 58.2-61.4 never shown and 58.4-63.0 repeated, against the bound 80: the convention moves the figure by under 2.5
+       per 1000, the margin to the bound is 17-22 per 1000. [measured]
+            from t=30, to the end (R0588's reading)   50 windows, 12,480 fields   never shown 59.62   repeated 61.30
+            from t=30, to t=270                       49 windows, 12,230 fields   never shown 60.18   repeated 62.55
+            windows t=35..270 (strict "after t=30")    48 windows, 11,981 fields   never shown 61.43   repeated 63.02
+            windows t=35..end                          49 windows, 12,231 fields   never shown 60.83   repeated 61.73   (the research's own reader)
+       The spec takes the second (windows labelled t=30..270): it keeps R0588's convention (his bound was set against figures computed that way), and its end at t=270 makes the denominator
+       independent of how long he leaves the board running after the demo. Its first 30 s: lead_min_us >= -5000, ratio and throttled are read in EVERY window from t=5 (his bound says "every
+       window"; the first 30 s are free: R0588's capture has ratio 100 and the smallest lead of the whole capture +4,686 us in them too [measured]).
+   6.3 A margin note for him (not a question: the bound is decided). The 80 was "about two deviations above today's value, measured on one run" (research risposta, Q1 option a); 59.6 / 61.3 leave
+       about 20 per 1000 (a quarter). No second State of the Art reading exists, so the run-to-run spread on this title is unknown [not measured]; on Spooky Town three captures at 1.8 GHz agree within
+       0.2 per 1000 on cdrop (DROPPED/findings.txt section 0 table: 17.7, 17.9). The A-5 text says what happens if a reading exceeds 80: a finding, never a repeat to find a pass.
+
+7. GATES, MODEL AND SCHEDULE
+   7.1 Gates and model [proposal, decided once here per rule 10; his Q4 "a" already says R0590 on Sonnet]: Gates 0-5 on Sonnet. No Opus: no new architecture, no CPU state, no HAL change (the
+       amendment is a statement of a reading rule on a ratified mechanism; the instrument and the readers are proven patterns: R0586/R0588 readers, R0589's reader and builder). No blind Gate 2 on
+       Opus (rule 13 does not apply); Gate 2 is a Sonnet review of the amendment, the spec and the reader against the closure's rules, plus his question check (a fresh agent over every figure
+       before the questions reach him, memory aminds_question_check_rule). Deviations recorded in the Release Document if any.
+       Gate 0 (this): research record, drafts, questions. Gate 1: his answers; the amendment text and the reader spec final; register rows R-PRES-DROPS and the R0590 rows written; Italian run sheet.
+       Gate 2: the Sonnet review. Gate 3: merges (section 5), readers, builder, injector, images, PC failure injection (section 8), identity checks; no machine change. Gate 4: his sitting and the
+       readings. Gate 5: freeze, verify on the merge commit, the closure question.
+   7.2 Schedule (2026-12-14 is a Monday; the target is the freeze and the milestone-closure question answered or at least asked before Thursday 2026-12-24). His sitting is the critical path.
+       Mon 12-14  Gate 0 and Gate 1 drafts (this record, domande_draft.txt, the three drafts). Questions sent to him after the fresh check.
+       Tue 12-15  his answers; Gate 1 final (A-5 text, spec, register rows, run sheet in Italian); Gate 2 review; his question check on any new question.
+       Wed 12-16  Gate 3: the two branch merges, readers copied and adapted, builder and injector, selftests and mutants, images F/H/U built at C*, identity checks, evidence committed;
+                  images delivered by the coordinator in the evening; the run sheet given to him.
+       Thu 12-17  HIS SITTING (about 30 minutes of board time). Slack day Fri 12-18.
+       Fri 12-18  Gate 4: the five readings, the AT-2b list, the twin witness, the board_compare replay of the H capture (a few minutes on the PC [inferred, not measured]); the questions after the
+                  reading (the F bound verdict, K recorded, the coverage sentence), asked after the fresh check.
+       Mon 12-21  Gate 5: his answer; the freeze record; the merge into main; the full verify on a clean clone of the merge commit (R0591's took 5,810 s, about 97 minutes, and one environmental retry,
+                  R0591 docs/gate5_freeze.txt:23-24); the freeze question.
+       Tue 12-22  the milestone closure record (the register's disposition, as SIMD Paths' closure did) and the closure question to him: State of the Art closed, "Aminds 1.0" presented.
+       Wed 12-23  buffer for a repeated row or a failed verify. Thu 12-24 the stated deadline.
+       The latest sitting day that still leaves the closure question on 12-23 is Monday 12-21 (Gate 4 one day, Gate 5 one day, the closure record one day); every day the sitting slips
+       beyond 12-18 spends the buffer. A repeated row (INVALID capture) costs one more boot of 5 minutes, not a new sitting day if he is at the board; a FAIL of F or H, or a K reader's twin
+       difference, is a finding and returns to Gate 3 (days, not hours).
+   7.3 A dependency the schedule rests on (his decision, Q3): M5 says the readings are taken on the image in force. If any release moves the machine on main between the images' commit C* and
+       the closure (a games correction under R-DM-GAMES, any src/ change), the sitting is repeated. The schedule therefore assumes NO machine-moving release lands before the closure.
+       R0592 and later (games block) wait until after it, unless he says otherwise.
+
+8. THE FORESEEN SITTING FAILURES, AND HOW GATE 3 INJECTS EACH ON THE PC
+   Method (the project's rule, memory aminds_sitting_failure_modes_rule, and R0586/R0588's injector): every failure is manufactured as a capture (from a real committed capture where there is
+   one: R0588's logs/r0588_f_sota.log, R0588's H capture and its cmp output, R0589's committed fixture tests/target/fixtures/r0588_f_sota_capture.txt; synthetic windows otherwise), fed to
+   the reader, and the verdict compared with the one declared BEFORE the run; "ALL CASES READ AS DECLARED" is the pass line, as R0588's inject_sitting.txt (60 lines PASS). Mutants of the new
+   term (R0562's P1-P9 shape): each of the reader's new comparisons is flipped or shifted and the selftest must go red. No capture is read from the board by this release's tests.
+   F row (read_f_sota_r0590.py; exit codes 0 clean, 1 valid-but-fails, 3 invalid, 2 unreadable, 4 usage as R0588's):
+     SHORT (the capture ends before a window at t >= 270 or before frame 13,020: cut a real capture at t=265 and t=255); DAMAGED (a status line cut, a window lost, t falling = a reset: cut/drop/reorder
+     real lines); WRONG-IMAGE (banner of another prefix: the R0588 capture itself must be refused by the r0590 reader; another diskette; a hash image banner; an unpaced banner); NO-BANNER; FATAL;
+     NO-FLIP (flip: refused / torn); BOOST-REFUSED (cyc scaled to 7.5e9: 1.5 GHz); THROTTLED (a throttled word in one window); ratio 99 in one window at t=20 (must now FAIL: all-window rule) and at t=40;
+     lead_min_us -5001 at t=10 (FAIL) and -5000 (HOLDS); the NEW term at the edges: never shown 80.0 per 1000 exactly (HOLDS, integer comparison 1000*n <= 80*fields) and 80.1 (FAILS, named with its
+     number), repeated 80/81 likewise, each term alone; a window after t=270 carrying a huge cdrop (must NOT count; printed); the t=30 window's inclusion pinned by a case that moves one drop
+     across the t=25-30 window; fields = 0 (a capture whose aw fields are none: INVALID, not a division); NUL bytes (counted, not a fault); input pressed (the USB counters of the status block; the
+     K reader's INPUT class [read, ADR-0095 D5], idle pattern from R0588's no-input capture: if Gate 3 imports it the case is injected, otherwise the limit "input on F is not seen" stays stated as
+     R0588 stated it, section 8 last bullet).
+   H row (read_h_sota_r0590.py and tools/board_compare_exit.sh; R0588's 60 cases carried, names changed): ORACLE-FAIL at a field k (flip one hash in a real capture: the verdict names k and exit 1);
+     PASS with COVERAGE PARTIAL and FULL; DAMAGED before the verdict (INVALID, repeat once) and after it (PASS stands, the tail note); a garbled [BI] line in the tail (R0588's H23-H25) and a
+     well-formed input in the tail (INVALID INPUT); INPUT; SHORT (< 3,100); WRONG-IMAGE (the R0588 H capture refused by the r0590 reader; an F banner); NO-EXIT; NOT-ADMISSIBLE; NO-BANNER; the
+     exporters at the wrong id (board_compare refuses: tested by building refexport at one commit and the image at another, as R0591 Gate 3's section 37 lesson, "refexport_xd" absent).
+   U rows (read_k_unpaced_r0589.py and its inject_k_r0589.py, carried by R0589's tests, re-run on R0590's captures' shapes): SHORT and WEDGE, DAMAGED, WRONG-IMAGE (including a U image run as
+     the wrong title: the capricorn diskette under --title sota), BOOST-REFUSED normalised by the ratio, THROTTLED both the current and the sticky bits, INPUT, FATAL and "FATAL wait=fq",
+     RE-ANCHOR, a banner missing a shipped token, the synthetic ratio 130 / cyc 6.92e9 case that must read CLOCK 1.8 and PASS where the F reader's absolute rule would refuse.
+     NEW cases this release adds on top (found in section 9): (i) the twin of another prefix: R0589's load_twin accepts ANY paced F banner with the shipped token set and name r<4 digits>-f
+     (read_k_unpaced_r0589.py:341-348) and does not compare the prefix with the U capture's, so a paced F capture of r0588 would pass as the twin of an r0590-u capture; AU-9's "same
+     commit" is then enforced by the reading procedure only. R0590's reading script (a wrapper in its own tests/, the K reader untouched, R0589 being frozen) must refuse a twin whose banner
+     prefix differs from the U capture's: injected with the R0588 F capture as the twin of a synthetic r0590-u-sota capture. (ii) a twin that differs at one t (the verdict lists the t, exit 1).
+   Images and delivery (builder level, before anything is handed over): the U guard refuses each U image (check_not_shipped_r0589.sh exit 1: run); the three U kernels differ from each other only in
+     the diskette strings and the image name (cmp -l offsets listed); F/H/U banners carry the expected names; sha256 of each kernel and config.txt recorded in the run sheet; the image's commit id
+     equals C* and refexport's id (the builder checks it); the delivery folder names exactly the table's (a swapped or renamed kernel is caught by the banner reading, WRONG-IMAGE, in all three
+     readers).
+   Failures only the board or his eye can show (stated, not injected): a key pressed during row 1 (not visible on F unless the USB counters are read, see above); how the picture and sound
+     look and sound; a real Oracle mismatch (visible only as the H row's FAIL); the board's behaviour after the white page (what the demo does past field 12,770 is not on record; row 1's windows
+     past the end page will show it, and R0588's capture ran to t=275 without an event [measured: windows t=265..275 read ratio 100, no FATAL]).
+
+9. WHAT I FOUND THAT CONTRADICTS OR COMPLETES THE STATE FILE OR THE BRIEF (said once)
+   9.1 STATE_OF_THE_ART_MILESTONE_STATE.md:16 names the register row R-PRES-DROPS ("open; trigger: he sees a stutter or asks") but no row exists in that file or on any branch [measured]. Draft in
+       docs/gate1/register_rows_draft.txt.
+   9.2 R0588's Release Document and its ledger row are stale: "Gate 0 DONE, awaiting his sitting" (the sitting is done and read); the ledger says "sitting PASS; the bound set" and the branch is
+       unmerged. The merge path (section 5) fixes both.
+   9.3 R0588's run sheet claims input on the F row "cannot be detected from the capture (the shipped image logs no [BI])" (R0588/gate0_research.txt, section 8); R0589's ADR-0095 D5 defines INPUT on
+       the USB status counters, which the shipped F image does print. The F reader of R0590 can read the same counters (section 8). Offered as part of Gate 1's spec, not assumed.
+   9.4 R0589's twin check does not enforce "same commit" (section 8 (i)).
+   9.5 The brief says R-UNP-READER's owner is "the release that merges R0588's F reader to main": consistent with section 5; the annotation is in R0588's Release Document, not in the .py (the
+       .py is a test script; this Gate never edits one).
+   9.6 ADR-0084 A-Q4 (b)'s text (docs/adr/0084-flip-core.md:15) still says "no rule judges it": until A-5 is placed, the F reader's new term would contradict a ratified text. Gate 1 places A-5
+       before Gate 3 (schedule: Tue 12-15, his answer to Q1).
+   9.7 Not measured, said once: the host replay time of 14,000 fields for board_compare (R0588 did not measure it either); the thermal behaviour of the U image on this board (ADR-0095 names the
+       risk, nothing is measured); the run-to-run spread of the F counters on State of the Art (one reading exists).
+   9.8 A small thing noticed in the main checkout at the start (not touched): git status shows " D logs/README.md" and two untracked files (runsB.log, vectors_cand.txt) in
+       /home/francesco/projects/Aminds. Not this release's; mentioned so it is not lost.
