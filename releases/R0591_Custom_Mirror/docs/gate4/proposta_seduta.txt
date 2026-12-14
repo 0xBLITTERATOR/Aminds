@@ -1,0 +1,23 @@
+R0591 - proposta di seduta (bozza del coordinatore, da ricontrollare prima che arrivi a lui). 2026-12-14. Opus 5.5.
+Immagini consegnate in /home/francesco/aminds-target-images/ (SHA256SUMS in cima: TOP_OK): kernel8-r0591-f-spooky (bdb2c494...), kernel8-r0591-h-blade (8357e272...). Costruite a f31c71a9 (r0591-gate0 dopo il merge di main con R0589).
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0591-f-spooky | r0591_f_spooky.log | regola L: ogni finestra di 5 s con anticipo >= -5 ms, ratio 100, throttled 0, e il boost a 1,8 GHz attivo; Spooky Town fino alla fine |
+| kernel8-r0591-h-blade | r0591_h_blade.log | la scheda fa come il PC su Blade Warrior (Oracolo PASS) con una direzione del joystick sentita dal gioco |
+
+Per tutte e due:
+- Cartella /aminds/ della scheda SD: il file drives.txt NON deve esserci (solo DF0, il dischetto e' dentro l'immagine).
+- Copia sulla SD l'immagine e il config.txt della SUA cartella (il config.txt ha gia' kernel= giusto e arm_boost=1).
+- Avvia picocom con il nome log della riga PRIMA di accendere la scheda; nomi nuovi (picocom aggiunge in coda a un file esistente).
+
+Riga 1 (Spooky Town): accendi e non toccare niente fino alla fine della demo (circa 6 minuti e mezzo), menu chiuso; poi spegni.
+
+Riga 2 (Blade Warrior): pad nella porta del giocatore 1 e tastiera collegati; niente mouse, niente joystick 2.
+  1. Schermata del crack (scritta a blocchi con griglia): premi SPAZIO una volta.
+  2. Titolo, poi il menu "F1 New game / F2 Load game" (circa 1:30 dall'accensione): premi F1 una volta tra 1:35 e 2:00 dall'accensione. Non prima (troppo presto il gioco lo ignora).
+  3. Scena con le silhouette: non toccare niente per almeno 30 secondi dopo F1. Quando sono passati almeno 2 minuti dall'accensione e almeno 30 s da F1, premi UNA sola direzione (es. destra) circa un secondo, poi rilascia. Non il fuoco, non due direzioni, non diagonale.
+  4. Lascia acceso almeno altri 20 secondi, poi spegni (3 minuti in tutto vanno bene).
+  Qualsiasi altro tasto, il mouse, il fuoco o una seconda pressione rendono la riga non valida: si ripete.
+
+Che cosa cambia rispetto a quanto ratificato: niente nelle righe ("a: Spooky + Blade Warrior (Recommended)"). Si aggiungono SPAZIO e F1 prima della direzione: misurato sul PC, Blade Warrior non legge il joystick nella prima schermata; il lettore li ammette solo prima della direzione.
