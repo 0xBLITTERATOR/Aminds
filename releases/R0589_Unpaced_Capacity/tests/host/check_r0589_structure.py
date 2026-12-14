@@ -28,7 +28,7 @@ below fail, which is the test's first reading. Model in force: Opus 5.5.
   U10 the name rule text in the board CMakeLists: `^r[0-9][0-9][0-9][0-9]-u-` and a case-folded `shipped` refusal
 
   python3 -I -B check_r0589_structure.py [--selftest]     exit 0 iff every rule holds (selftest: iff every mutant is killed by the rule it names)
-  Environment: R0589_BASE (default: git merge-base HEAD origin/main; when that is HEAD - the release merged - the base-relative rules are vacuous and say so),
+  Environment: R0589_BASE (default: git merge-base HEAD origin/main when that is the release's base 2c89f06c; when it is HEAD - the release merged - or any later main, the base-relative rules are vacuous and say so),
   AMINDS_KICKSTART_ROM (default /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom, read in place), RPI4_TOOLCHAIN_BIN, TMPDIR.
 """
 import hashlib, os, re, shutil, subprocess, sys, tempfile
@@ -142,13 +142,19 @@ def gov_fn(t):
     return t[a:b + 3] if b > 0 else None
 
 
+RELEASE_BASE = "2c89f06c2f831708d84c76d91ce871c11fc0a29d"   # main when R0589 branched; the base-relative rules apply only while this is the merge-base
+
+
 def base_ref():
     b = os.environ.get("R0589_BASE")
     if b:
         return b, False
     head = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     mb = subprocess.run(["git", "-C", ROOT, "merge-base", "HEAD", "origin/main"], capture_output=True, text=True).stdout.strip()
-    if not mb or mb == head:
+    # Gate 5 (fresh check F1): the base-relative rules judge R0589's OWN branch only, i.e. while its merge-base with main is
+    # still the release's base. Once main has moved past it (R0589 merged), any later branch - R0591's first - legitimately
+    # changes src/machine, reference or main.c, and comparing it with main's tip would fail it for changes that are not R0589's.
+    if not mb or mb == head or mb != RELEASE_BASE:
         return None, True
     return mb, False
 
@@ -274,8 +280,8 @@ def rules(root, run_cmake=True, base=None, vacuous=False, only=None):
         res["U3"] = (not hal and shape, "UNPACED named only in main.c and the board CMakeLists (others: %s); one #ifdef AM_CORES_UNPACED (%d): %s" % (hal or "none", n_if, why))
         res["U3e"] = (gsha == GOV_SHA, "gov_field_at with AM_CORES_UNPACED resolved OFF is the base's function (sha256 %s, pinned %s)" % ((gsha or "absent")[:16], GOV_SHA[:16]))
         if vacuous or not base:
-            res["U3c"] = (True, "vacuous: HEAD is on origin/main (the release merged); the edit's shape is U3 and U3e's, the image identity is the build-identity record's")
-            res["U3d"] = (True, "vacuous: HEAD is on origin/main (the release merged)")
+            res["U3c"] = (True, "vacuous: the merge-base is not R0589's base 2c89f06c (the release merged); the edit's shape is U3 and U3e's, the image identity is the build-identity record's")
+            res["U3d"] = (True, "vacuous: the merge-base is not R0589's base 2c89f06c (the release merged)")
         else:
             bm = git_show(base, H + "main.c")
             res["U3c"] = (bm is not None and unp_off(mc) == bm, "main.c with AM_CORES_UNPACED resolved OFF equals the base %s byte for byte" % base[:10])
@@ -375,7 +381,7 @@ def report(res):
 
 def selftest():
     base, vac = base_ref()
-    print("=== R0589 check_r0589_structure --selftest (base %s) ===" % (base[:10] if base else "none: HEAD on origin/main, the base-relative mutants not judged"))
+    print("=== R0589 check_r0589_structure --selftest (base %s) ===" % (base[:10] if base else "none: R0589 merged, merge-base not 2c89f06c, the base-relative mutants not judged"))
     d = tempfile.mkdtemp(prefix="r0589_st.", dir=TMP)
     try:
         for rel in ("src", "include", "reference", "tools", "third_party", "firmware", REL + "/tests/target"):
@@ -456,7 +462,7 @@ def main(a):
     if "--selftest" in a:
         return selftest()
     base, vac = base_ref()
-    print("=== R0589 check_r0589_structure (base %s) ===" % (base[:10] if base else "none: HEAD on origin/main"))
+    print("=== R0589 check_r0589_structure (base %s) ===" % (base[:10] if base else "none: R0589 merged, merge-base not 2c89f06c"))
     ok = report(rules(ROOT, run_cmake=True, base=base, vacuous=vac))
     print("check_r0589_structure: %s" % ("every rule holds" if ok else "FAILURES above"))
     return 0 if ok else 1
