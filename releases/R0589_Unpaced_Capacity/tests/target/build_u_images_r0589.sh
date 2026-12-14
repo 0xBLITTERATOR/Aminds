@@ -86,7 +86,9 @@ for t in ${TITLES}; do
     bash "${HERE}/check_not_shipped_r0589.sh" "${b}/kernel8.img" > /dev/null; r=$?
     [ "${r}" = 1 ] && pass "(3) ${n}: the delivery guard refuses it (exit 1): it can never go out as shipped" || fail "(3) ${n}: the delivery guard exit ${r}, not 1"
     python3 -I -B "${HERE}/../host/check_elf_r0589.py" --on "${b}/aminds_rpi4_boot.elf" --off "${W}/build-ship/aminds_rpi4_boot.elf" --objdump "${TCBIN}/aarch64-none-elf-objdump" > "${OUT}/logs/${t}.elf_at2.txt" 2>&1 \
-        && pass "(3) ${n}: AT-2 against the shipped build ($(grep -m1 '^AT-2b' "${OUT}/logs/${t}.elf_at2.txt" | cut -c1-150))" || fail "(3) ${n}: AT-2 (${OUT}/logs/${t}.elf_at2.txt)"
+        && pass "(3) ${n}: AT-2 against the shipped build (the wait's compare gone, the drain kept)" || fail "(3) ${n}: AT-2 (${OUT}/logs/${t}.elf_at2.txt)"
+    # AT-2b's list in full (spec AT-2b: any machine function that differs is reported, not failed, and stated in R0590's reading).
+    grep '^AT-2b' "${OUT}/logs/${t}.elf_at2.txt" | sed 's/^/      /'
     RPI4_NM="${TCBIN}/aarch64-none-elf-nm" RPI4_OBJDUMP="${TCBIN}/aarch64-none-elf-objdump" RPI4_READELF="${TCBIN}/aarch64-none-elf-readelf" \
         bash "${T}/tools/check_rpi4_boot_image.sh" "${b}/aminds_rpi4_boot.elf" "${b}/kernel8.img" > "${OUT}/logs/${t}.boot_image.txt" 2>&1 \
         && pass "(3) ${n}: tools/check_rpi4_boot_image.sh at the commit, by the banner's rule (AT-7: $(grep -c '\[PASS\]' "${OUT}/logs/${t}.boot_image.txt") PASS; $(grep -m1 'SIMD rule:' "${OUT}/logs/${t}.boot_image.txt" | sed 's/^ *//' | cut -c1-100))" \
