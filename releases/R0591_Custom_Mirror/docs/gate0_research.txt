@@ -1,0 +1,118 @@
+R0591 GATE 0 RESEARCH: THE CUSTOM-REGISTER MIRROR IN $DF0000-$DFEFFF (Blade Warrior)
+
+MODEL: Sonnet 5.5 (model id claude-sonnet-5-5), the session in force; effort as configured by the harness. Gate Model Policy default (rule 11); no deviation.
+Escalation decided once (rule 13): NONE, section 9. (Trailer discrepancy, recorded as R0584's D-1: the brief names "Claude Opus 5.5" for commit messages and the attribution reminder
+in force names Sonnet 5.5; the commits carry the brief's trailer as instructed; the session cannot observe which model served a response.)
+Date: 2026-12-14. Host only: no board, no src/ or reference/ change on any branch. Scratch trees (never committed): /home/francesco/aminds-build/r0591-scratch (the research's trial plus
+a counting trace), r0591-fix (the final form in machine AND Reference), r0591-base (main e884ae3e unmodified). The records are under docs/gate0/ (evidence/, tools/ as .txt).
+Protocol: docs/guides/GATE0_RESEARCH_PROTOCOL.md, both families: (1) COMPLETENESS (every source class asked for what it says about the decode of $DF0000-$DFEFFF), (2) SOURCE WEIGHTING
+(authorized, hypothesis grade, original software, kept apart and weighed).
+
+1. THE DEFECT (what the research found, re-verified here)
+   Blade Warrior (ImageWorks 1989, "Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf", read in place) reads JOY1DAT as `move.w $DF000C,d0` (op 3039 00DF 000C at $EA82) and writes POTGO
+   as `move.w #$0C00,$DF0034` (at $EBAA) (research-games-next findings.txt section 1: a 64 KB dump at field 12000 and a bus trace of one field; the raw trace and dumps are not in any repo: no ADF bytes by
+   rule; checked by the fresh agent of domanda_check.txt item 3 as "CONFIRMED as the research's evidence, UNVERIFIABLE independently"). On the machine and on the Frozen Reference $DF0000-$DFEFFF is UNMAPPED
+   (ADR-0016 :114): the read returns $0000, the joystick never moves, the game ignores every input.
+   RE-MEASURED HERE (this session): a counting build of the machine with the research's trial (evidence/blade_mirstats.txt) over the research's own script (docs/research/games_campaign/scripts/A/blade_warrior.txt on
+   branch research-games-campaign, 21,000 fields): the first access to the bank is a read of $DF000C at field 4752 (about 95 s of machine time at 50 Hz), then one read per field from 4973 to the end:
+   21,897 decode hits (a word read counts once), ALL reads, ALL at $DF000C, NONE in $DFF200-$DFFFFF, ZERO WRITES. Consequence stated plainly: in these 21,000 fields the game never executed
+   its POTGO write; the write half of the rule is carried by the emulators and by the host tests, not by this title's run (register row R-CUST-MIRROR-POTGO).
+
+2. WHAT THE AUTHORIZED SOURCES SAY, AND DO NOT SAY (family 1, completeness)
+   - node00D3 (AHRM Appendix D, "A1000, A500 and A2000 Memory Map", /home/francesco/ahrm_adcd21/txt/node00D3.txt, read in place): "C0 0000 - DF EFFF Reserved. Do not use." with the sub-rows
+     "C0 0000 - D7 FFFF Internal expansion (slow) memory (on some systems)", "D8 0000 - DB FFFF Reserved. Do not use.", "DC 0000 - DC FFFF Real time clock (not accessable on all systems)", and
+     "DF F000 - DF FFFF Chip registers." A rule for software; it says nothing about what the address decode does. (ADR-0016 note (a), :143, records the source's own anomaly: the chip-register row
+     falls outside the outer row's end.)
+   - node0011 (AHRM Appendix A, register summary): "To write to these registers with the 680x0, calculate the 680x0 address using this formula: 680x0 address = (chip address) + $DFF000 ... No other
+     access address is valid. Do not attempt to access any documented or unused registers." THIS CUTS AGAINST THE GAME AS A SOFTWARE RULE: Blade Warrior uses an address the manual says is not valid. It still says
+     nothing about what the hardware does there (A2's Overlander case was the same shape against node00D3's row, read there as "a rule for software, not a statement that the decode refuses").
+   - The address decode of the CPU side (Gary, Agnus' chip-select, the RGA bus): the authorized corpus has no schematic and no description of it. Searched: the AHRM text corpus (745 nodes under
+     /home/francesco/ahrm_adcd21/txt): "Gary" 0 hits; "RGA" appears only as the Copper's register-address bus (node002A line 62, "used during IR2 time on RGA bus"), not as a CPU decode statement.
+     ADR-0016's H-M2 trigger ("if Francesco admits schematics as a source", :374) has not fired.
+   - MC68000 Programmer's Reference Manual (§4.3.1's third source): defines the bus cycle and the 24-bit address, nothing about the Amiga's chip selects.
+   - No source admitted by him contains an A500 read of $DF000C. (Not run: no hardware access, by rule.)
+   Verdict of family 1: the authorized sources are SILENT on the decode and ADVISE AGAINST the address as software. The change is therefore NOT a reading of the manual: it is a declared convention
+   (his §6.4 waiver; his "a: piccola release prima di R0590", "b: regola da WinUAE/vAmiga" of R0585), the class R0565's CC-46 (Toki) and R0585's CC-50 have.
+
+3. WHAT THE EMULATORS DO AND AT WHICH LINES (family 2, hypothesis grade; the pinned commits are ADR-0011/0015/0016's)
+   Local copies read: /home/francesco/aminds-build/r0586-g1/winuae_memory.cpp and vamiga_Memory.cpp (the same files the check of domanda_check.txt read).
+   - WinUAE 975a167c memory.cpp:2968 `map_banks (&custom_bank, 0xC0, 0xE0 - 0xC0, 0);` (banks $C0..$DF), :2969 the CIA bank at $A0 (32 banks), :2970-2972 `if (!currprefs.cs_a1000ram && currprefs.cs_rtc != 3)
+     map_banks (&dummy_bank, 0xD8, 6, 0);` ($D8-$DD not mapped), and slow RAM mapped over $C0.. afterwards when configured. custom_bank's handlers live in custom.cpp, NOT in the local copy: the claim that
+     the register is selected by (address AND $1FE) there is UNVERIFIED in this record (the check's caveat (a) stands).
+   - vAmiga 7ae95310 Memory.cpp:880-882 $C0-$D7 = SLOW within the slow RAM pages else CUSTOM_MIRROR; :885-887 $D8-$DB = RTC on an A1000/A2000A else CUSTOM; :890 $DC = CUSTOM on those, else RTC; :893 $DD = NONE;
+     :896-897 `cpuMemSrc[0xDE] = (A1200 ? NONE : CUSTOM); cpuMemSrc[0xDF] = CUSTOM;` Reads and writes: :1469, :1498, :2052, :2081 route CUSTOM and CUSTOM_MIRROR to the same peek/poke; :1268-1281 peek8: even
+     address HI_BYTE(peekCustom16(addr)), odd LO_BYTE(peekCustom16(addr & 0x1FE)); :1283-1295 peek16; :2400-2404 peekCustom16 switches on `(addr >> 1) & 0xFF` = A8-A1 exactly; :1919 poke8
+     `pokeCustom16(addr & 0x1FE, HI_LO(value, value))` (a byte write drives the byte on both lanes, with a comment naming an EAB thread), :1934 poke16, :2646 pokeCustom16.
+   - AGREE: both map the $DF bank, and ALSO $DE and $C0-$D7 (beyond slow RAM), as the custom registers. DIFFER: $D8-$DD (WinUAE: nothing; vAmiga: custom / RTC / nothing by model), and on the byte write path (vAmiga duplicates the
+     byte on both lanes; the machine's lane rule, ADR-0023 D2, does not: a difference that predates this release and is untouched).
+   Two readings of "why the amendment is narrower than the emulators" (asked in the brief): the emulators agree on $DE and $C80000-$D7FFFF too, so narrowness is NOT because they disagree there. The reasons are
+   (a) the only witness is Blade Warrior at $DF000C, one address in the $DF bank; no title found touches $DE or $C80000-$D7FFFF (counting scan, section 7); (b) Smallest Correct Change (§6.5), and each added window
+   is a map change that is his (§6.3); (c) $D80000-$DDFFFF, adjacent, is where the emulators DO disagree, so widening to $DE alone leaves an island next to an unmapped/disputed gap; (d) the trial that was run
+   and the Oracle-tested behaviour is the $DF bank. It SHOULD NOT be called "the emulators' rule": the widening to $DE/$C80000-$D7FFFF is a legitimate alternative, offered as Q2 option c.
+
+4. WHAT THE DECODE WOULD BE, EXACTLY
+   Address bits: A23-A16 = $DF selects the bank (the 64 KB $DF0000-$DFFFFF; the machine's table row is the 24-bit address, A24+ masked as everywhere, ADR-0016 C6); A8-A1 = the register (the
+   chipset's own am_chipset_custom_decode takes `masked & $1FE`, unchanged); A15-A9 are don't-cares (the bank repeats every 512 bytes, 128 times), A0 is the byte lane (the existing lane rule, ADR-0023 D2/R0407).
+   AND mask: the gate in custom_reg_for_cycle changes from (masked & $FFFE00) == $DFF000 to (masked & $FF0000) == $DF0000 - the same two instructions. Reads and writes: both, the register classes unchanged
+   (an offset that is write-only reads $0000, a read-only offset ignores a write, as at $DFF000). Registers: all of them, as at the page. Byte versus word: the word clause (1) for an even word cycle,
+   the lane rule (2) for a byte, unchanged. Timing class: ARBITRATED, from the table row (resolve_timed_cycle reads the row's class before the decode: the row must be ARBITRATED).
+   Whole $DF bank or $DF0000-$DFEFFF: the research's trial decoded the WHOLE bank ($DF0000-$DFFFFF) because the gate is on A23-A16 and the existing $DFF000-$DFFFFF row stays under it: so $DFF200-$DFFFFF
+   (the part of the manual's "chip registers" 4 KB row beyond the 512-byte page) ALSO repeats in the trial, in both emulators, and in the form proposed here. The brief's "$DF0000-$DFEFFF" is therefore narrower than
+   what was tested and what the emulators do; Q2 asks (option b would keep $DFF200-$DFFFFF a placeholder, at the price of an extra compare on the hot path).
+   Where: src/machine/am_memory.c :145 (the row) and :438 (the gate), and the same two lines in reference/src/machine/am_memory.c (:145, :430). specs/spec.md section 2.
+
+5. THE REFERENCE PATCH SHAPE (the thirteenth correction)
+   One file, two hunks, the same two lines in both trees; name reference/corrections/R0591_custom_mirror.patch; tag frozen-reference-r0591; cut after R0586's twelfth. specs/reference_correction_plan.md.
+   Why the Reference must carry it: without it the Oracle (epsilon 0) diverges at the first joystick input; the research's runs were Oracle PASS only because both trees lacked the rule (a PASS of "no change", not of correctness).
+
+6. THE FINAL FORM, BUILT AND RUN (this session)
+   Scratch trees with the final form in BOTH machine and Reference (r0591-fix) and the unmodified machine (r0591-base). Blade Warrior, the research's script, 21,000 fields: machine AND Reference with the final form, Oracle at epsilon = 0: frames VERDICT PASS; audio SUMMARY fields 20000 exact 20000 failed_exact 0 failed_spectral 0 samples 22,203,065 differing 0 (the audio Oracle covers the first 20,000 of the 21,000 fields, as in the research:
+   findings.txt note 5; frames and F lines cover all 21,000); the F lines of final-form machine and final-form Reference are EQUAL (0 differ). Against the unmodified machine the F lines differ from field 16,001 (4,999 lines), exactly where the script's
+   first DIRECTION press arrives, as in the research's trial (evidence/blade_final_form_oracle.txt). The final form reproduces the trial's behaviour.
+   Direction-press timing experiment (does a press near the start of the input loop already diverge? it decides the board row, section 10): the same script cut at field 5,200 with ONE direction press added (`5200 joy sw 0x08`, `5260 joy sw 0`), base machine against final-form machine, 7,000 fields: the F lines first differ at field 5,202 (1,798 lines differ) - the press is
+   felt two fields after it. The same with the press at field 4,800 (6,000 fields): NO F line differs - at that moment the game is not yet reading the joystick every field (it does from field 4,973 on, section 1). So a press is decisive
+   from about field 5,000 (100 s of machine time) onward; before that it is invisible in both machines (evidence/blade_press_timing.txt; scripts tools/blade_x5200_script.txt, blade_x4800_script.txt). Caveat: with his own, different earlier
+   inputs the game's state at a given time may differ from the script's; the board row therefore asks for the press AFTER a margin (110 s) and the reader checks that the press was felt (sitting_plan.txt item 6).
+
+7. THE REGRESSION (counting scan) AND THE GOLDENS
+   Method: a machine build with the research's trial AND a counter in custom_reg_for_cycle (evidence/ tools: one.sh.txt, runall.py.txt, jobs.txt; the counter code is scratch only, never in a tree);
+   ONE process per title; each title's script, ADF and ROM read in place; at most two processes at once under flock. The reasoning that makes a COUNT sufficient: the change is on the decode of addresses in
+   $DF0000-$DFFFFF excluding the register page; a title that never touches those addresses executes the same code on the same inputs, so its F lines are identical by construction; for the three acceptance
+   titles the golden comparison was also run (F lines against golden/<t>/manifest.txt with the stages).
+   Titles: the 35 of R0585's regression list (the acceptance set, R0565's nine, the campaign's twenty-three), plus Blade Warrior and seven titles of research-games-next. RESULT: 44 titles run (the 35 of R0585's list, the seven of research-games-next, Spooky Town and Eon A), ALL rc 0, and in NONE of them did the decode ever see an access to $DF0000-$DFFFFF outside the register page:
+   ZERO hits (no MIRSTATS line) in all 44 (evidence/regression_results.txt). The three acceptance titles (Workbench 1.3 6,000 fields, Capricorn One 12,000, State of the Art 12,800) additionally compared with golden/<t>/manifest.txt (the stages files
+   in use): 0 of 6,000, 0 of 12,000, 0 of 12,800 F lines differ, on the machine with the trial form. Blade Warrior is the only title that touches the bank (45th run): 21,897 hits, reads of $DF000C only (section 1). Spooky Town (18,500 fields) and Eon A
+   (5,700) are included because the board rows read them: zero hits, so the rule-L row measures the new code's cost without a behavioural change. By construction (section 7 method) the other 44 titles' F lines are identical to the unmodified machine's;
+   the Oracle at epsilon = 0 on the pair is Gate 3's (it re-runs all of them with the real implementation).
+   Caveat that bounds every "unchanged" (as R0585's): the scripts are the campaign's; a title whose path never reaches an access to the bank cannot show it. The research's own scan (bus trace of ONE field each, four titles) found only Blade Warrior; this count over 44 whole runs agrees.
+
+8. THE HOST COST
+   Predicted: none on the hot path (no added compare: one row widened, one constant changed). The structural evidence on the board build: check_cck_structure.sh --verify on the final form
+   (evidence/cck_verify_r0591_form.txt): SC1 enter_one_cck.part.0 SAME STRUCTURE (3604 instructions); SC2 am_memory_read16 and am_memory_write16 DIFFER (1 instruction each in changed regions; 144 -> 144 and
+   132 -> 132 instructions); the other eight SC2 functions SAME. By his D-A3.8 rule a release whose F image reads DIFFERS puts a Spooky Town rule-L row in its sitting plan. The host cost itself is MEASURED AT GATE 3
+   (the bench A/B of the bus hot path, SC1/SC2 of R0584's record 11b, threshold +3 %); it is not measured at Gate 0. Note R0584's precedent: its first form of a similar resolver change cost +3.4/+4.9 % and was recovered
+   by keeping the table loop inline; this form changes no loop, no branch layout on the host.
+
+9. ESCALATION (rule 13, decided once): NONE.
+   No new CPU state, no new architecture: a memory-map convention of the same kind as ADR-0016 A1 (CC-46) and A2 (CC-49), two lines in each tree, no new state, no new function, no HAL change. Gate 2 (the blind
+   review) on Sonnet is the default; whether Gate 2 runs on Opus is his Q5. Genuinely new architecture was looked for and not found.
+
+10. THE SITTING (his rows; the board is his alone)
+   Required row: Spooky Town rule L on the F image with --expect-boost (the arm_boost=1 image: R-ARM-BOOST-REV; the cheaper code was not sat at 1.5 GHz) because SC2 DIFFERS.
+   The second row, argued (docs/gate0/sitting_plan.txt for the full text):
+   - A board Oracle on Blade Warrior is FEASIBLE with his joystick: the H image (hash + the Pi 4's own USB, R0577/R0578) records his pad's presses as [BI] "joy sw" lines (am_input_record.c: AM_INREC_JOY),
+     which tools/board_compare.sh replays through the host machine - the R0585 mouse click's mechanism. The pad on the Pi's USB drives the joystick port (JOY1DAT, ADR-0034's "joystick on port 1").
+   - It is the ONLY run that executes the new decode and shows its result: with no joystick input the mirrored read returns $0000, as the placeholder did, and F lines are identical (Gate 0: base and final form
+     identical to field 16,000); the difference appears only when the pad moves. So the row needs a direction press after about field 5,000 (the game reads the joystick once per field from 4973).
+   - What the row does NOT decide: that Blade Warrior "plays" (decided on the PC by the Oracle pair) or the write half (never executed, section 1).
+   - Cost for him: the boot to the input loop is about 100 s of capture plus the press plus about 12 s (600 fields); no gameplay skill.
+   Alternative rows (Q4): Spooky alone (the mirror's decode is not exercised on the board by Spooky); Workbench 1.3 (never touches the bank: it would be a duplicate of rows already sat).
+   R0590, the final sitting, is made later on the image of its moment (his option text); it is not these rows.
+
+11. REGISTER ROWS PROPOSED (text: specs/spec.md section 7)
+   R-CUST-MIRROR-HW, R-CUST-MIRROR-RANGE, R-CUST-MIRROR-POTGO. The convention id CC-52 and the ADR-0016 letter A3 (checked on main e884ae3e: A1, A2 only).
+
+12. WHAT IS MISSING, STATED
+   - WinUAE's custom_bank handlers (custom.cpp) are not in the local copies: the "address AND $1FE" half for WinUAE is unverified; vAmiga's half is verified.
+   - No hardware evidence at all; no schematic in the corpus.
+   - The board row's feasibility is argued from the code (am_input_record.c, board_compare.sh) and measured on the PC, not tried on the board (by rule).

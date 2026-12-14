@@ -1,0 +1,8 @@
+145c145
+<     { 0xDFF000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* F-M1: custom chip registers (Custom Chipset milestone claims it); ARBITRATED by inference H-M7, NOT by F-M4 - node0005 addresses only chip/slow/ROM/fast (ADR-0016 C8) */
+---
+>     { 0xDF0000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* F-M1: custom chip registers (Custom Chipset milestone claims it); ARBITRATED by inference H-M7, NOT by F-M4 - node0005 addresses only chip/slow/ROM/fast (ADR-0016 C8) */
+430c430
+<     if ((masked & 0x00FFFE00u) != 0x00DFF000u) {
+---
+>     if ((masked & 0x00FF0000u) != 0x00DF0000u) {

@@ -1,0 +1,16 @@
+#!/bin/bash
+# one.sh NAME ADF FIELDS SCRIPT|- FMT : the counting machine (trial mirror + MIRSTATS), one process
+export TMPDIR=/home/francesco/aminds-build/tmp
+X=/home/francesco/aminds-build/r0591-scratch; B=$X/b_cm/refexport_new
+G=/home/francesco/aminds-build/r0591-gate0-wt/golden; CAMP=/home/francesco/aminds-build/research-games-campaign-wt/docs/research/games_campaign
+ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+n=$1; adf=$2; N=$3; sc=$4; fmt=$5
+R=$X/runs/stats; mkdir -p $R
+sa=(); if [ "$sc" != "-" ]; then if [ "$fmt" = spec ]; then python3 -I $CAMP/scripts/C2/mk.py.txt $sc > $R/$n.script; sa=(--script $R/$n.script); else sa=(--script $sc); fi; fi
+st=(); [ -f $G/$n/stages.txt ] && st=(--stages $G/$n/stages.txt)
+t0=$(date +%s)
+taskset -c 0,1 nice -n 19 $B --rom $ROM --adf "$adf" --fields $N --title $n --commit scratch "${sa[@]}" "${st[@]}" --out /dev/shm/r0591_$n.manifest 2> $R/$n.err
+rc=$?
+if [ -f $G/$n/manifest.txt ]; then g=" golden_vs_mirror_F_differ=$(diff <(grep '^F ' /dev/shm/r0591_$n.manifest) <(grep '^F ' $G/$n/manifest.txt) | grep -c '^<')"; else g=""; fi
+rm -f /dev/shm/r0591_$n.manifest
+echo "$n fields=$N rc=$rc $(grep MIRSTATS $R/$n.err | tail -1 | sed 's/MIRSTATS //')${g} first_hit=[$(grep -m1 MIRHIT $R/$n.err | sed 's/MIRHIT //')] wall=$(( $(date +%s)-t0 ))s"

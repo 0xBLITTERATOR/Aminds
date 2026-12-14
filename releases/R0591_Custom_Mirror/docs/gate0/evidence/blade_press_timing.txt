@@ -1,0 +1,2 @@
+blade_x5200 fields=7000 F_base_vs_fix_differ=1798 first_changed_field=5202
+blade_x4800 fields=6000 F_base_vs_fix_differ=0 first_changed_field=-

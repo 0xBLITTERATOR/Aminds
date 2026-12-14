@@ -1,0 +1,64 @@
+R0591 - GATE 1 DRAFT: ADR-0016 AMENDMENT A3 (NOT RATIFIED; the text Francesco ratifies or refuses, Q1)
+2026-12-14. Model in force: Sonnet 5.5. The ADR file is NOT edited at Gate 1: A3 is appended at Gate 3 after his ratification (R0584's A2 precedent).
+Letter checked: docs/adr/0016-historical-address-map.md carries A1 (R0565) and A2 (R0584) and nothing else on main e884ae3e, so this is A3. Convention id: CC-52
+(CC-51 is the last in the tree: docs/adr/0035-*.md A1, R0586).
+
+A3 - the custom chip registers repeat across the $DF bank: a CPU access in $DF0000-$DFFFFF is a custom-register access at register offset (address AND $1FE) (H-M2 closed for the $DF bank; convention CC-52)
+
+A3.1 CONTEXT.
+  D1's row ":114" ($DF0000-$DFEFFF UNMAPPED, UNCONDITIONED, "inside node00D3's outer reserved row") makes a CPU access to $DF000C read $0000 and a write to
+  $DF0034 vanish. Blade Warrior (ImageWorks 1989, the cracked ADF read in place) reads JOY1DAT as `move.w $DF000C,d0` (code at $EA82) and its input routine
+  writes POTGO as `move.w #$0C00,$DF0034` (code at $EBAA): the joystick is never read, the game sits in its silhouette scene and ignores every input. The machine
+  and the Frozen Reference agree on that stuck state (research-games-next, findings.txt section 1: Oracle PASS over 21,000 fields). H-M2 named Historical Validation
+  among its triggers (ADR-0016 :374); A1 (R0565) and A2 (R0584) re-decided it for chip RAM and the CIA block; this is the third window.
+
+A3.2 DECISION.
+  Let a be a CPU cycle's 24-bit address. With A23-A16 = $DF (the 64 KB bank $DF0000-$DFFFFF) the cycle resolves to the custom-register decode at
+  register = a AND $1FE (A8-A1, the 512-byte register page), exactly as a cycle at $DFF000 + (a AND $1FE) does today, in both directions, the same
+  register classes (read, write, beam, strobe, beam-write, read-effect), the same word-level and byte-level (lane) rules (ADR-0023 D2, R0407), the same
+  timing class ARBITRATED (H-M7's inference, unchanged). The page $DFF000-$DFF1FF is the bank's last page and is the identity of the fold. An offset no register
+  claims stays the window's placeholder ($0000, writes ignored), as at $DFF000 today. No other window changes. Not a new state; no DMA access changes (the
+  chipset's own register writes, the Copper's, are not CPU cycles at these addresses).
+  FORM (the narrowest, one row and one mask, no added compare on the hot path): D1's row "$DFF000-$DFFFFF DEVICE ARBITRATED" becomes "$DF0000-$DFFFFF" (the table
+  row, not an added row), and custom_reg_for_cycle's gate "(masked AND $FFFE00) == $DFF000" becomes "(masked AND $FF0000) == $DF0000". The second decode
+  line (am_chipset_custom_decode of masked AND $1FE) is unchanged.
+  The range of the amendment follows his Q2 (draft: the whole $DF bank, as tested; the other two options and what they would change are in domande_draft.txt).
+
+A3.3 SOURCES AND CLASS (stated as the protocol requires; see docs/gate0_research.txt section 2 for the full reading).
+  [established, silent] node00D3 (Appendix D memory map): "C0 0000 - DF EFFF Reserved. Do not use." and "DF F000 - DF FFFF Chip registers". A rule for software.
+  [established, AGAINST as a software rule] node0011 (Appendix A): "680x0 address = (chip address) + $DFF000 ... No other access address is valid. Do not attempt to
+  access any documented or unused registers." Blade Warrior does what the manual says not to do; the question is only what the HARDWARE does at that address, and
+  the authorized corpus does not say: it contains no schematic and no description of the address decode of the CPU side (grep "Gary" in the AHRM text corpus: 0 hits;
+  the Agnus/Paula/Denise register decode is the chips' own, not an address decode statement).
+  [hypothesis grade, concordant] WinUAE 975a167c memory.cpp:2968 maps custom_bank over banks $C0-$DF (0xC0, length 0xE0-0xC0) for a machine without Gayle or Fat
+  Gary; vAmiga 7ae95310 Memory.cpp:880-897 maps $DE and $DF as CUSTOM (and $C0-$D7 beyond slow RAM as CUSTOM_MIRROR), peeks and pokes through
+  peekCustom16 / pokeCustom16 with (addr >> 1) & $FF (:2400-2404, :2646), the odd byte at addr AND $1FE (:1278, :1919). They agree on the $DF bank; they also agree on $DE
+  and $C0-$D7; they differ on $D8-$DD.
+  [original software, ADR-0036 A1's class on its terms] Blade Warrior: reads $DF000C 21,897 times in 16,246 fields of the research script (counting build, evidence/);
+  the failure mode of that evidence, stated: one title, one address; it does not distinguish "the whole bank repeats" from "only $DF0000-$DF01FF repeats" or from "A8-A1
+  of every address in the bank" - the amendment chooses the last, as both emulators do.
+  CLASS: a declared convention beyond the authorized sources (his §6.4 waiver, as his "a: piccola release prima di R0590" and "b: regola da WinUAE/vAmiga" of R0585),
+  NOT a reading of the manual; unlike A2 (node014B's decode sentence) there is no sentence of the manual that decodes this address.
+  Trigger to revisit: an A500 read of $DF000C (or of a $DF-bank alias of any register), or Gary's decode admitted as a source.
+
+A3.4 CONVENTION. CC-52: on the 512 KB reference configuration a CPU access in $DF0000-$DFFFFF is a custom-register access at (address AND $1FE), class ARBITRATED. H-M2 is
+  re-decided for the $DF bank only; $DE0000-$DEFFFF, $C80000-$D7FFFF and $D80000-$DDFFFF keep H-M2 (unmapped, as today).
+
+A3.5 WHAT CHANGES, AND THE TEXTS ANNOTATED (Gate 3, annotated not rewritten).
+  - D1's row :114 and the row ":$DFF000-$DFFFFF" (the table): annotated "[R0591, ADR-0016 A3: the custom registers repeat across $DF0000-$DFFFFF by A8-A1, CC-52]".
+  - H-M2 at :356 and :374-379: annotated as for A1 and A2 ("re-decided for the $DF bank by A3").
+  - Note (a) (:143), the outer row C0 0000 - DF EFFF: annotated that the $DF bank is read as a rule for software, as A2 reads $A00000-$BEFFFF.
+  - tests/machine/test_memory_map.c: any assertion that $DF0000-$DFEFFF is unmapped is amended where it lives, annotated "R0591 ADR-0016 A3" (Gate 3 finds them).
+  - CORRECTNESS_CAMPAIGN_STATE.md H-M2 row, CUSTOM_CHIPSET_MILESTONE_STATE.md and HISTORICAL_BOOT_MILESTONE_STATE.md H-M2 disposition rows: annotated.
+  - The Reference carries the same two lines (the thirteenth correction, specs/reference_correction_plan.md).
+
+A3.6 ACCEPTANCE (the host tests are in specs/spec.md section 4; the Oracle, the goldens and the sitting in the Release Document).
+
+A3.7 ALTERNATIVES.
+  - Wait for a source (his research option b): rejected by his "a: piccola release prima di R0590".
+  - After the acceptance (his option c): rejected by the same answer.
+  - Mirror every window the emulators mirror ($DE, $C80000-$D7FFFF): not needed by any title found, untested, and the emulators disagree on $D8-$DD; each added window is a map
+    change that is his (§6.3). Offered in Q2.
+  - A device in the table with its own timing class (UNCONDITIONED): rejected; the access reaches the same chips as $DFF000 and contends for the same bus.
+
+A3.8 REGISTER (rows proposed, specs/spec.md section 7): R-CUST-MIRROR-HW, R-CUST-MIRROR-RANGE, R-CUST-MIRROR-POTGO.

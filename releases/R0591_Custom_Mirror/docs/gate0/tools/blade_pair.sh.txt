@@ -1,0 +1,13 @@
+#!/bin/bash
+# blade_pair.sh TAG SCRIPT FIELDS : base machine vs final-form machine (no stats), F lines compared; one at a time (2 procs)
+export TMPDIR=/home/francesco/aminds-build/tmp
+X=/home/francesco/aminds-build/r0591-scratch; ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+ADF="/home/francesco/Amiga_Floppy/Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf"
+tag=$1; sc=$2; N=$3; R=$X/runs/blade_$tag; mkdir -p $R
+taskset -c 0,1 nice -n 19 /home/francesco/aminds-build/r0591-base/b/refexport_new --rom $ROM --adf "$ADF" --fields $N --title blade_warrior --commit scratch --script $sc --out $R/base.manifest 2> $R/base.err &
+p1=$!
+taskset -c 0,1 nice -n 19 /home/francesco/aminds-build/r0591-fix/b/refexport_new --rom $ROM --adf "$ADF" --fields $N --title blade_warrior --commit scratch --script $sc --out $R/fix.manifest 2> $R/fix.err &
+p2=$!
+wait $p1 $p2
+d=$(diff <(grep '^F ' $R/base.manifest) <(grep '^F ' $R/fix.manifest) | grep -c '^<'); f=$(diff <(grep '^F ' $R/base.manifest) <(grep '^F ' $R/fix.manifest) | grep -m1 '^<' | awk '{print $3}')
+echo "blade_$tag fields=$N F_base_vs_fix_differ=$d first_changed_field=${f:--}"

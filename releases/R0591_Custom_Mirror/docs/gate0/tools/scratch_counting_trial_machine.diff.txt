@@ -1,0 +1,34 @@
+83a84
+> #include <stdio.h>
+144a146,148
+> #ifdef AM_CUSTMIRROR
+>     { 0xDF0000u, 0xDFEFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* research-games-next trial: the custom register mirror bank */
+> #endif
+347a352,357
+> #ifdef AM_MIRSTATS
+> #include <stdio.h>
+> #include <stdlib.h>
+> static unsigned long g_mir_n[2][2], g_mir_first, g_mir_last, g_mir_ev; static int g_mir_reg;
+> static void mir_report(void) { fprintf(stderr, "MIRSTATS DF0000-DFEFFF reads=%lu writes=%lu ; DFF200-DFFFFF reads=%lu writes=%lu first_frame=%lu last_frame=%lu\n", g_mir_n[0][0], g_mir_n[0][1], g_mir_n[1][0], g_mir_n[1][1], g_mir_first, g_mir_last); }
+> #endif
+437a448,452
+> #ifdef AM_CUSTMIRROR
+>     /* research-games-next trial (hypothesis only; WinUAE 975a167c memory.cpp:2968, vAmiga 7ae95310 Memory.cpp:897):
+>      * the whole $DF0000-$DFFFFF bank decodes as the custom registers at (address AND $1FE) */
+>     if ((masked & 0x00FF0000u) != 0x00DF0000u) {
+> #else
+438a454
+> #endif
+442a459,470
+> #ifdef AM_MIRSTATS
+>     if (memory->timing != NULL && (masked & 0x00FFFE00u) != 0x00DFF000u) {
+>         if (!g_mir_reg) { g_mir_reg = 1; atexit(mir_report); }
+>         {
+>             unsigned long k = (masked >= 0x00DFF000u) ? 1u : 0u;   /* 1: $DFF200-$DFFFFF, 0: $DF0000-$DFEFFF */
+>             g_mir_n[k][is_write ? 1 : 0]++;
+>             if (g_mir_n[0][0] + g_mir_n[0][1] + g_mir_n[1][0] + g_mir_n[1][1] == 1) { g_mir_first = memory->timing->frame; }
+>             g_mir_last = memory->timing->frame;
+>             if (g_mir_ev < 60) { g_mir_ev++; fprintf(stderr, "MIRHIT frame %lu vpos %u addr %06X %c\n", (unsigned long)memory->timing->frame, (unsigned)memory->timing->vpos, (unsigned)masked, is_write ? 'W' : 'R'); }
+>         }
+>     }
+> #endif
