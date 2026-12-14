@@ -1,0 +1,16 @@
+R0589 Gate 5 - la domanda corretta dopo domanda_check.txt (F1 corretto prima: f1_fix_record.txt; P1, P3, F2, F3, F4, D1, D2 accolti). 2026-12-14.
+
+Premessa (gli viene detta): Gate 3 e Gate 4 passati (Gate 4: PASS con note). Verifica completa rc 0, 39.670 PASS, al commit 0312515c; dopo, cambiano solo test e testi.
+L'immagine consegnata resta identica byte per byte (b1b5ad56...) finche' R0591 non consegna la sua. Niente di cio' che hai ratificato e' cambiato (K solo registrato, tolta solo l'attesa,
+tre corse in R0590). Corretto un controllo che dopo l'unione avrebbe fatto fallire R0591: ora vale solo sul ramo di R0589 (provato su una simulazione dell'unione); R0591 rifara' la sua verifica completa dopo aver preso main.
+
+D1 "R0589 (lo strumento senza attesa, spento di default): congelo e unisco in main adesso?"
+  a: congela e unisci (Recommended) - R0591 poi prende main e rifa' la verifica
+  b: aspetta R0591 - R0589 resta aperta, R0590 aspetta tutte e due
+  c: non congelare, riapri
+
+D2 "Il lettore delle corse senza attesa ha un caso in piu' rispetto all'ADR che hai ratificato: se il nucleo che mostra le immagini non gira ('flip: refused' o 'flip: torn') la corsa e' non valida e va ripetuta. Lo tengo?"
+  a: tienilo (Recommended) - come il lettore di R0588; puo' solo far ripetere una corsa
+  b: toglilo - una corsa cosi' conterebbe come valida, con un numero preso da una catena che non e' quella consegnata; piccola modifica al lettore e test da rifare
+
+Nota (detta, non chiesta): nell'immagine senza attesa 12 funzioni sono compilate diverse; una e' della macchina (la MOVE del 68000) con il sorgente invariato: effetto del compilatore (LTO). La specifica dice di riportarlo; il controllo vero e' il confronto con la corsa normale in R0590, e la sua lettura lo dira'.
