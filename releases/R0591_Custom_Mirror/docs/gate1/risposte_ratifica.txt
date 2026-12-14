@@ -1,0 +1,30 @@
+R0591 - RISPOSTE DI FRANCESCO (2026-12-14) alle domande di ratifica, poste con AskUserQuestion (due chiamate) dopo domande_check.txt e domande_corrette.txt. Domande e opzioni come poste; risposte come ricevute.
+
+Q1 "Regola" - "R0591 (Blade Warrior), la regola: ratifichi l'emendamento A3 di ADR-0016 come convenzione dichiarata? Oggi la zona $DF0000-$DFEFFF è vuota nella nostra macchina, e il manuale la dice "riservata, non usare". Il manuale dice anche che i registri del chip non hanno altri indirizzi validi: le fonti autorizzate non danno la regola, anzi la sconsigliano. La regola viene da WinUAE e vAmiga, sotto la tua deroga §6.4. Nella prova Blade Warrior legge il joystick a $DF000C (21.897 letture, nessuna scrittura) e arriva a giocare. Altri 44 titoli non toccano la zona e i tre dell'accettazione non cambiano."
+  a: ratifico (Recommended) - "La zona diventa una copia dei registri del chip, come convenzione dichiarata con le righe di registro R-CUST-MIRROR-HW/-RANGE/-POTGO (la scrittura nessun gioco l'ha provata)."
+  b: non ratifico - "La release si ferma; Blade Warrior resta aperto nel registro dei giochi."
+  SUA RISPOSTA: "a: ratifico (Recommended)"
+
+Q2 "Zona" - "R0591: quale zona esatta? L'unico indirizzo provato da un gioco è $DF000C. La prova copriva tutto il blocco $DF0000-$DFFFFF."
+  a: tutto il blocco $DF (Recommended) - "$DF0000-$DFFFFF. È più largo della prova, ma è la forma più semplice (una riga, una maschera), è quello che fanno entrambi gli emulatori e non lascia buchi. Costo in velocità da misurare al Gate 3."
+  b: solo $DF0000-$DFEFFF - "La zona più stretta che contiene l'indirizzo provato; $DFF200-$DFFFFF resta vuota. Costo da misurare."
+  c: anche $DE e $C8-$D7 - "Come gli emulatori, anche $DE0000-$DEFFFF e $C80000-$D7FFFF: nessun gioco provato li usa."
+  SUA RISPOSTA: "a: tutto il blocco $DF (Recommended)"
+
+Q3 "Riferimento" - "R0591, la tredicesima patch del Riferimento Congelato. Il Manifesto (2.3.1) permette di correggere il Riferimento solo se è "mostrato sbagliato" rispetto alle fonti tecniche, e qui le fonti tacciono. Il vantaggio pratico, cioè far confrontare Blade Warrior all'Oracolo (senza la patch macchina e Riferimento divergono dal frame 16.001), è proprio il motivo che il 2.3.1 esclude: è una tua scelta, non un fatto. Come per R0585, la macchina e il Riferimento cambiano prima della seduta finale R0590, che si farà su questa immagine. Le letture di R0588 restano sull'immagine di oggi."
+  a: accetto, tredicesima patch (Recommended) - "Una patch, tag frozen-reference-r0591, dopo quella di R0586."
+  b: non accetto - "Nessuna patch: la regola resta solo nella macchina e l'Oracolo non confronta Blade Warrior oltre il frame 16.001."
+  SUA RISPOSTA: "a: accetto, tredicesima patch (Recommended)"
+
+Q4 "Seduta" - "R0591: quali righe sulla scheda? La riga Spooky con la regola L è obbligatoria, perché cambia il codice che legge e scrive la memoria. Per Blade Warrior: Oracolo sulla scheda con una sola direzione del joystick premuta dopo almeno 110 s, sul joystick del giocatore 1. Il controllo che la pressione sia stata sentita si costruisce al Gate 4: se la pressione non risulta, la riga si ripete. La riga non prova la scrittura."
+  a: Spooky + Blade Warrior (Recommended) - "Spooky con la regola L a 1,8 GHz, più l'Oracolo sulla scheda su Blade Warrior con una direzione dopo 110 s e poi circa 600 frame."
+  b: solo Spooky - "Blade Warrior lo decide il PC; sulla scheda solo la riga obbligatoria."
+  c: Spooky + Workbench 1.3 - "Al posto di Blade Warrior, l'Oracolo sulla scheda su Workbench 1.3 (non tocca la zona)."
+  SUA RISPOSTA: "a: Spooky + Blade Warrior (Recommended)"
+
+Q5 "Modello" - "R0591: quale modello per la revisione del progetto (Gate 2) e l'implementazione (Gate 3)? È una regola della mappa della memoria come gli specchi dei CIA di R0584, fatti tutti su Sonnet. Il codice cambia di due righe per ciascuna delle due macchine; nessuno stato nuovo e nessuna modifica alla parte della scheda."
+  a: Sonnet per tutti (Recommended) - "Come R0584: tutti i Gate su Sonnet."
+  b: Opus per il Gate 2 - "Revisione del progetto su Opus, il resto su Sonnet: più costoso, uno sguardo in più su una convenzione senza fonte."
+  SUA RISPOSTA: "a: Sonnet per tutti (Recommended)"
+
+ESITO: ADR-0016 A3 (CC-52) RATIFICATO 2026-12-14 sul blocco $DF0000-$DFFFFF; la lettura del 2.3.1 accettata per la tredicesima patch (tag frozen-reference-r0591); seduta Spooky regola L + Oracolo sulla scheda su Blade Warrior; tutti i Gate su Sonnet. Il Gate 2 (revisione) segue: se cambia qualcosa di ratificato, torna da lui.
