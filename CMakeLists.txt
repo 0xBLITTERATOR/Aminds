@@ -4640,6 +4640,38 @@ add_test(NAME r0571_life COMMAND r0571_xd_life life ${AMINDS_R0521_ROM} 200)
 add_test(NAME r0571_hash COMMAND test_xd_hash ${AMINDS_R0521_ROM} ${AMINDS_R0521_FLOPPY_DIR}/Wb13_1.adf
     "${AMINDS_R0521_FLOPPY_DIR}/Eon (The Black Lotus) B.adf" "${AMINDS_R0521_FLOPPY_DIR}/State of the Art (Spaceballs).adf")
 set_tests_properties(r0571_life r0571_hash PROPERTIES DISABLED TRUE)
+# R0592 (ADR-0097, RATIFIED by Francesco 2026-12-15; releases/R0592_Kickstart_From_SD/specs/kickstart_from_sd.txt section 13) - the Kickstart read from the card. The host
+# tests: the known list (AT-1), the reader on FAT images (AT-2; one build with and one without AM_EXT_DRIVES), the machine from the reader's bytes against the machine from
+# the path (AT-3; reads the ROM and the ADF in place, serialised on the timing lock), the board's ROM step text (AT-4, with its mutants) and the stop screen's geometry (AT-5,
+# with its mutants). AT-4 and AT-5 are scripts that extract the board's own text at run time and compile it with the system compiler, as R0571's check_xd_boot.sh does.
+set(R0592_TESTS ${CMAKE_SOURCE_DIR}/releases/R0592_Kickstart_From_SD/tests/host)
+add_executable(test_kickstart_rom ${R0592_TESTS}/test_kickstart_rom.c src/hal/am_kickstart_rom.c)
+target_include_directories(test_kickstart_rom PRIVATE src/hal include)
+add_executable(test_ks_reader ${R0592_TESTS}/test_ks_reader.c src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c src/hal/am_kickstart_rom.c)
+target_sources(test_ks_reader PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+target_include_directories(test_ks_reader PRIVATE src/hal/rpi4 third_party/fatfs include src/hal)
+target_link_options(test_ks_reader PRIVATE -Wl,--wrap=f_read)
+target_compile_definitions(test_ks_reader PRIVATE AMINDS_R0521_ROM="${AMINDS_R0521_ROM}"
+    AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0592_ks_images"
+    AM_STORAGE_TEST_GENERATOR="${R0592_TESTS}/make_ks_images.sh")
+add_executable(test_ks_reader_xd ${R0592_TESTS}/test_ks_reader.c src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c src/hal/am_kickstart_rom.c)
+target_sources(test_ks_reader_xd PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+target_include_directories(test_ks_reader_xd PRIVATE src/hal/rpi4 third_party/fatfs include src/hal)
+target_link_options(test_ks_reader_xd PRIVATE -Wl,--wrap=f_read)
+target_compile_definitions(test_ks_reader_xd PRIVATE AM_EXT_DRIVES=1 AMINDS_R0521_ROM="${AMINDS_R0521_ROM}"
+    AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0592_ks_images_xd"
+    AM_STORAGE_TEST_GENERATOR="${R0592_TESTS}/make_ks_images.sh")
+add_executable(test_ks_determinism ${R0592_TESTS}/test_ks_determinism.c src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c src/hal/am_kickstart_rom.c)
+target_sources(test_ks_determinism PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+target_include_directories(test_ks_determinism PRIVATE src/hal/rpi4 third_party/fatfs include src/hal)
+target_link_libraries(test_ks_determinism PRIVATE aminds_machine m)
+add_test(NAME r0592_known_list COMMAND test_kickstart_rom WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+add_test(NAME r0592_reader COMMAND test_ks_reader)
+add_test(NAME r0592_reader_xd COMMAND test_ks_reader_xd)
+add_test(NAME r0592_determinism COMMAND flock -x /home/francesco/aminds-build/.timing.lock $<TARGET_FILE:test_ks_determinism>
+    ${AMINDS_R0521_ROM} ${AMINDS_R0521_FLOPPY_DIR}/Wb13_1.adf 600 ${R0592_TESTS}/make_ks_images.sh ${CMAKE_BINARY_DIR}/r0592_ks_determinism)
+add_test(NAME r0592_rom_step COMMAND bash ${R0592_TESTS}/check_ks_rom_step.sh ${AMINDS_R0521_ROM})
+add_test(NAME r0592_stop_screen COMMAND bash ${R0592_TESTS}/check_stop_screen.sh)
 # R0572 (ADR-0086 Amendment A3 and ADR-0091 Amendment A1, RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)"; releases/R0572_External_Drives_Menu/
 # specs/external_drives_menu.txt section 14) - the F12 menu's four tabs on F1-F4, the drive light, the shipped image switched. The host tests: the menu unit's keys,
 # rows and identity with R0569's composer (T-XD-KEYS, T-XD-ROWS, T-XD-IDENT), the light entry and the form function (T-XD-LIGHT (a), (b)), the board's own menu driver
@@ -5988,6 +6020,17 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0592_Kickstart_From_SD/tests/host/check_no_rom_tool_r0592.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-10 - the logo generator: the SVGs and the social PNG as the unedited script gave them, the guard, tools/gen_splash_logo.py --check on a read-only copy, the table, ADR-0097 KS-8.4..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0592_Kickstart_From_SD/tests/host/check_logo_r0592.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-1 - the known list: size and digest, the UNKNOWN count, the messages, ADR-0097 KS-3..."
+    COMMAND ${CMAKE_COMMAND} -E chdir ${CMAKE_SOURCE_DIR} $<TARGET_FILE:test_kickstart_rom>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-2 - the reader on FAT images: one f_read, the call record, the refusals, the drives.txt bounds, ADR-0097 KS-2 (with and without AM_EXT_DRIVES)..."
+    COMMAND $<TARGET_FILE:test_ks_reader>
+    COMMAND $<TARGET_FILE:test_ks_reader_xd>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-3 - the machine from the reader's bytes against the machine from the path, every barrier hash, ADR-0097 KS-9..."
+    COMMAND flock -x /home/francesco/aminds-build/.timing.lock $<TARGET_FILE:test_ks_determinism> ${AMINDS_R0521_ROM} ${AMINDS_R0521_FLOPPY_DIR}/Wb13_1.adf 600 ${R0592_TESTS}/make_ks_images.sh ${CMAKE_BINARY_DIR}/r0592_ks_determinism
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-4 - the board's ROM step text on every outcome, with its mutants, ADR-0097 KS-4, KS-8..."
+    COMMAND bash ${R0592_TESTS}/check_ks_rom_step.sh ${AMINDS_R0521_ROM}
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-5 - the stop screen's geometry over every grant and the wrapper's presentation, with its mutants, ADR-0097 KS-8.3..."
+    COMMAND bash ${R0592_TESTS}/check_stop_screen.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
