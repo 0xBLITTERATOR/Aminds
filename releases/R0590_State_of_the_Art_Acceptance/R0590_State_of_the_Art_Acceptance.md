@@ -1,6 +1,6 @@
 # R0590 - State of the Art, the final acceptance sitting
 
-**Status (2026-12-14): Gate 0 DONE and the Gate 1 drafts written; awaiting his answers to `docs/gate0/domande_draft.txt` (after the fresh check) and then Gate 1 final.** Research and drafts only: no `src/`
+**Status (2026-12-15): Gate 1 COMPLETE (Sonnet 5.5). His answers of 2026-12-15 (`docs/gate0/risposte.txt`): Q1 "a: ratifico A-5 (Recommended)", Q2 "a: si rifà (Recommended)", Q3 "b: appena pronte, anche il 16". ADR-0084 Amendment A-5 is RATIFIED and placed in `docs/adr/0084-flip-core.md` (Frozen at this release's freeze); the F reader's specification is final; the acceptance tests and register rows are below. Next: Gate 2 (Sonnet review plus his question check), then Gate 3.** Research, specification and the ADR text only: no `src/` line, no image built, nothing run on the board. The sitting is his alone. Branch `r0590-gate0` from main `d2d78f5c` (R0591 FROZEN; shipped image `kernel8-r0591-shipped`, sha256 `f7a90334...852ad`).
 line, no image built, nothing run on the board. The sitting is his alone. Branch `r0590-gate0` from main `d2d78f5c` (R0591 FROZEN; shipped image `kernel8-r0591-shipped`, sha256 `f7a90334...852ad`).
 
 **Milestone.** *State of the Art* (`STATE_OF_THE_ART_MILESTONE_STATE.md`), ledger row R0590 "the final acceptance sitting", after R0589 (the unpaced tool) and R0591 (the custom mirror), both FROZEN
@@ -32,7 +32,7 @@ rows; a bar on K; the Reference arm (R-UNP-REFARM); the reductions of dropped fi
 | 4 | `kernel8-r0590-u-capricorn` (U; to t >= 205) | `r0590_u_capricorn.log` | the K reader, `--title capricorn` |
 | 5 | `kernel8-r0590-u-wb13` (U; to t >= 200) | `r0590_u_wb13.log` | the K reader, `--title wb13` |
 
-Order as listed. No input on any row. If he answers Q2 "b" row 2 is dropped (four rows). About 30 minutes of board time (an estimate, `docs/gate0/gate0_research.txt` section 3.5). The Italian run sheet is
+Order as listed. No input on any row. Five rows (his Q2 "a"); the images are delivered as soon as they are ready (his Q3 "b"). About 30 minutes of board time (an estimate, `docs/gate0/gate0_research.txt` section 3.5). The Italian run sheet is
 a Gate 1 product (after his answers).
 
 ## Dependencies, in order
@@ -78,11 +78,53 @@ Gate 0 (this) -> Gate 1 (his answers; A-5 and the reader spec final; register ro
 | `docs/gate0/gate0_research.txt` | the research record |
 | `docs/gate0/domande_draft.txt` | the questions for him (Italian, three, each with a source note) |
 | `docs/gate0/inherited/` | his answers and R0588's reading, byte for byte (so this release does not depend on the two branches) |
-| `docs/gate1/adr0084_a5_draft.txt` | the ADR-0084 A-Q4 (b) amendment, draft |
-| `docs/gate1/f_reader_spec.txt` | the F reader's specification: the new term, rc semantics, the t=30 start, per-1000 computation |
-| `docs/gate1/register_rows_draft.txt` | R-PRES-DROPS and the rows the reading may add |
+| `docs/gate1/adr0084_a5_draft.txt` | the ADR-0084 A-5 draft (RATIFIED 2026-12-15 and placed in the ADR; kept as the source of the placed text) |
+| `docs/gate1/f_reader_spec.txt` | the F reader's specification, FINAL: the new term, rc semantics, the t=30 start, per-1000 computation, the input term, the twin-prefix check |
+| `docs/gate1/register_rows_draft.txt`, `docs/gate1/register_rows.txt` | R-PRES-DROPS and the rows the reading may add: the draft and the FINAL text |
+| `docs/gate1/gate1_record.txt` | Gate 1: what changed, why, every deviation from the drafts |
 
 ## Authority
 
 Manifest v2.2 -> this document -> the Roadmap v2.4 section 9B and section 14 -> ADR-0084 (A-Q4, A-5 once ratified), ADR-0095, ADR-0083 D1.8, D2 -> the tests -> the implementation (section 11.1).
 Nothing here amends a governing text before his ratification of A-5.
+
+## Gate 1: the approved specification (2026-12-15)
+
+**Rows (five, his Q2 "a"):** F `kernel8-r0590-f-sota`, H `kernel8-r0590-h-sota`, U `kernel8-r0590-u-sota`, `kernel8-r0590-u-capricorn`, `kernel8-r0590-u-wb13`; the table above, in that order, no input on any row.
+**Images:** built at Gate 3 at one commit C*, with `src/` identical to main `d2d78f5c` (no machine, HAL or `config.txt` change; his premise "ok non facciamo altro"); delivered to the delivery folder as soon as ready, even on 2026-12-16 (his Q3 "b"); sha256 of each kernel and `config.txt` recorded in the Italian run sheet (Gate 3).
+**Readers:** F: `tests/target/read_f_sota_r0590.py` per `docs/gate1/f_reader_spec.txt` (final; terms T1-T5, the input term, rc 0/1/2/3/4); H: `read_h_sota_r0590.py` with `tools/board_compare_exit.sh` (coverage floor 3,100 of 12,770); K: R0589's `read_k_unpaced_r0589.py` unchanged (frozen), called by the reading script `reading_r0590.sh`, which enforces the U-sota twin's build prefix (r0590-f with r0590-u-sota).
+**Merges:** at the start of Gate 3 the branch merges `origin/r0588-gate0` and `origin/research-dropped-frames` (`--no-ff`, documentation and tests only, no conflict found at Gate 0, section 5 of `docs/gate0/gate0_research.txt`); R0588's Release Document is annotated, not edited (R-UNP-READER closes).
+**AT-2b statement in the reading:** the reading prints R0589's AT-2b result as stated in R0589's record (`gate4_record.txt` N3, `gate5_freeze.txt:56`): the ON/OFF function diff lists `handle_move_generic.lto_priv.0` (`am_cpu.c`, source unchanged, LTO layout) and a twelve-function list, reported not failed; R0590 re-runs AT-2b on its own ELFs and prints the list it finds, with the twin witness (AU-8) as the behavioural evidence.
+**Register rows:** `docs/gate1/register_rows.txt` (R-PRES-DROPS final text; rows the reading may add), written into the state file at Gate 5.
+
+### Acceptance tests (Gate 3 implements each; each with its declared expected result BEFORE the run; the pass line is "ALL CASES READ AS DECLARED")
+
+| id | test | expected |
+|---|---|---|
+| AT-1a | F reader rc 0: a valid capture, T1-T5 all hold | rc 0, "F READING: VALID, bound holds (T1-T5)" |
+| AT-1b | F reader rc 1, each term alone: T1 (ratio 99 at t=5, t=20, t=40), T2 (throttled), T3 (lead -5001 FAILS, -5000 HOLDS), T4, T5 | rc 1, the term named with its figure |
+| AT-1c | F reader rc 3, each validity name: SHORT, DAMAGED (cut line, lost window, t falling, first window not t=5), WRONG-IMAGE (r0588 banner, other diskette, hash banner, `unpaced=on`), NO-BANNER, FATAL, NO-FLIP, BOOST-REFUSED, INPUT, fields = 0 | rc 3, "INVALID (not read; the row is repeated)", the name |
+| AT-1d | F reader rc 2 (unreadable file) and rc 4 (usage) | rc 2; rc 4 |
+| AT-1e | NUL bytes are counted, not a fault; the original capture is never modified | read as valid |
+| AT-2a | per-1000 rule at exactly 80.0 never shown and 80.0 repeated (integer comparison 1000*n <= 80*fields) | HOLDS, rc 0 |
+| AT-2b | per-1000 rule at 80.1 never shown and 80.1 repeated, each alone | FAILS, named with the number, rc 1 |
+| AT-2c | a window after t=270 carrying a huge cdrop is printed and not counted; the t=30 window is counted (a case moves one drop across t=25-30) | as stated |
+| AT-3a | t=270 completeness: a real capture cut at t=265, and at t=255 | SHORT, rc 3 |
+| AT-3b | last frame below 13,020 with a window at t>=270 | SHORT, rc 3; the first failing condition is named |
+| AT-3c | a window at t>=270 and last frame >= 13,020 | VALID |
+| AT-3d | the input term: a USB input counter increased (K reader's `INPUT_COUNTERS` and idle test imported read-only); idle pattern from R0588's no-input capture | INVALID INPUT, rc 3 (if the import faults, the fallback is recorded in Gate 3's record) |
+| AT-4 | mutants of T1-T5 (each comparison, the t=30 and t=270 limits, the integer comparison perturbed; R0562's P1-P9 shape) | the selftest goes red for each |
+| AT-5 | twin prefix check: R0588's F capture as the twin of a synthetic `r0590-u-sota` capture; a twin of the same prefix; a twin differing at one t | "TWIN OF ANOTHER BUILD", K reader not called; same prefix accepted; the t listed, exit 1 |
+| AT-6a | `check_not_shipped_r0589.sh` on every F image and the H image | exit 0 (no `unpaced=on`); the line recorded |
+| AT-6b | the same guard on each U image | exit 1 (HIT, REFUSED), expected |
+| AT-6c | the guard's `--selftest` and on the shipped image (read only) | PASS; exit 0 |
+| AT-7 | H reader and `board_compare_exit.sh`: R0588's 60 cases carried (names changed): ORACLE-FAIL at field k, PASS FULL and PARTIAL, DAMAGED before and after the verdict, garbled and well-formed `[BI]` in the tail, SHORT (< 3,100), WRONG-IMAGE, NO-EXIT, NOT-ADMISSIBLE, NO-BANNER, exporter at the wrong id | as declared per case |
+| AT-8 | U rows through the K reader: SHORT, WEDGE, DAMAGED, WRONG-IMAGE (including the capricorn diskette under `--title sota`), BOOST-REFUSED, THROTTLED (current and sticky), INPUT, FATAL and `wait=fq`, RE-ANCHOR, a banner missing a shipped token, the synthetic ratio 130 / cyc 6.92e9 case | as declared per case |
+| AT-9 | images and delivery: banners carry the expected names; the three U kernels differ only in diskette strings and image name; commit id equals C* and refexport's id; sha256 recorded; `src/` diff against `d2d78f5c` empty; F `config.txt` equals the shipped one (bytes) | as declared |
+| AT-10 | every foreseen sitting failure injected on the PC and shown distinguishable (`docs/gate0/gate0_research.txt` section 8, in full, F, H, U and images lists); the failures only the board or his eye shows are stated, not injected | "ALL CASES READ AS DECLARED" |
+| AT-11 | the reading script end to end on declared synthetic and re-bannered captures: order, AT-2b list printed, R-UNP-LAYOUT sentence printed, the cause sentence printed once; the re-bannered R0588 capture reads VALID, T1-T5 hold, never shown 60.18, repeated 62.55 per 1000 (declared before the run) | as declared |
+| AT-12 | the merges at the start of Gate 3: no conflict; zero `src/` lines in the merged diff; R0588's annotation present | as stated |
+
+## Model, Gate 1
+
+Sonnet 5.5 (`claude-sonnet-5-5`); no escalation (decided once at Gate 0). Gate 1's record: `docs/gate1/gate1_record.txt`.
