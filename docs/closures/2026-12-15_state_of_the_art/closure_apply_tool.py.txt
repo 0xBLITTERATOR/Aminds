@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+# Closure of State of the Art, 2026-12-15: APPLY and VERIFY of the register move (the tool of closure_tool.py.txt, now with main moved and his answers in).
+# Run from the repository root:
+#   python3 -I docs/closures/2026-12-15_state_of_the_art/closure_apply_tool.py.txt build <out_file>   # writes the register part of STANDING_REGISTER_STATE.md
+#   python3 -I docs/closures/2026-12-15_state_of_the_art/closure_apply_tool.py.txt verify            # checks STANDING_REGISTER_STATE.md against the source at BASE
+# BASE is origin/main after R0590's freeze (30b14517); the source is STATE_OF_THE_ART_MILESTONE_STATE.md at BASE, tables from "### The games block" to "## Rows closed or re-homed".
+import re, subprocess, sys, collections
+
+BASE = '30b14517'
+SOTA = 'STATE_OF_THE_ART_MILESTONE_STATE.md'
+OUT = 'STANDING_REGISTER_STATE.md'
+HIS = '(his "a: registro, mi fermo (Recommended)")'
+REHOMED = (' **RE-HOMED 2026-12-15 to the standing register (`STANDING_REGISTER_STATE.md`) at the closure of State of the Art** ' + HIS + '.')
+CLOSED_AT = 'CLOSED 2026-12-15 at the closure of State of the Art'
+
+GAMES = ['R-AUD-DATPEND', 'R-CIA-CORNER-00', 'R-CIA-CORNER-11', 'R-CIA-NODE014B-PATTERN', 'R-DM-MTR-PREV', 'R-COP-SKIP-MOVEONLY', 'CC-50', 'CC-51',
+         'R-PQ-DISAGREE', 'R-PQ-DMA', 'R-AE-PREFETCH', 'R-CUST-MIRROR-HW', 'R-CUST-MIRROR-RANGE', 'R-CUST-MIRROR-POTGO', 'R-TURRICAN-DSKBLK', 'R-DM-WPROT']
+CLOSE = collections.OrderedDict([
+ ('R-UNP-READER', 'closed by R0590\'s freeze on 2026-12-15 (R0588\'s F reader and its release merged to main, R0588\'s Release Document annotated); the row\'s own text above already says so, and this closure only records it'),
+ ('R-UNP-LAYOUT', 'delivered: its owner was R0590\'s reading, which prints the sentence (R0590 docs/gate4/reading.txt, row 3 note: "The K figures are the capacity OF THE UNPACED BINARY (R-UNP-LAYOUT, printed by the reading)"); the limit now lives in the acceptance record and in STATE_OF_THE_ART_MILESTONE_STATE.md\'s closure section, closed as delivered, not as removed'),
+ ('R-UNP-ORACLE', 'delivered: its owner was R0590; AT-2b is stated and the twin witness AU-8 reads "55 common windows ... all equal" (R0590 docs/gate4/reading.txt, row 3 and AT-2b); its trigger (a differing t) did not fire; the fact that no hash stream exists for the unpaced image stays in ADR-0095 D3'),
+])
+NEWGAMES = [
+ '| **R-GAMES-OPEN6** (new 2026-12-15, the closure of State of the Art; his D2 "a: restano aperti (Recommended)" of research-games-next, 2026-12-14; source `docs/research/games_next/risposta.txt` and `findings.txt` on branch `research-games-next`) | the six titles for which the games research found no cause: Golden Axe, F-18 Interceptor, Formula One Grand Prix ("aspetta un\'interruzione che non vede: possibile difetto, la prova fatta non funziona"), Impossible Mission II (audio channel: R-AUD-DATPEND), RoboCop 3 ("arriva alla prima missione ma non risponde ai comandi") and Harley-Davidson ("probabilmente il disco"); in every one the machine and the Frozen Reference agree. OPEN | the games block | his ordering another research, or a new fact |',
+ '| **R-GAMES-OUT** (new 2026-12-15, the closure of State of the Art; his D3 "a: fuori campo (Recommended)" of research-games-next, 2026-12-14; same source) | out of scope: Road Rash and Sinbad (damaged disks: unreadable blocks in files the game loads), Master Axe (appears to ask for 2 MB of chip memory, which an A500 does not have), and the "17 with protections or discs" that D3 names as already out. OUT OF SCOPE | the games block | he finds other copies (or an A500 version of Master Axe) |',
+]
+GAMES_PARA = ('Each correction is an ordinary small release with the same gates, and does not count toward any acceptance (his Q4 "a: in State of the Art (Recommended)", 2026-12-13); '
+              'from the closure of State of the Art no release starts, games included, without a fired trigger or his order (his Q2 "a: registro, mi fermo (Recommended)", 2026-12-15). '
+              'A correction that changes the machine moves the machine that Aminds 1.0 names (`docs/aminds_1_0.md`): from the first one on the machine is "Aminds 1.0 plus corrections" and 1.0 stays the tagged state.')
+
+def sh(*a):
+    return subprocess.run(a, capture_output=True, text=True, check=True).stdout
+
+RX = re.compile(r"^\*{0,2}([A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9']+)*)")
+def is_row(l):
+    if not l.startswith('| '):
+        return None
+    first = [x.strip() for x in l.split('|')][1]
+    if first in ('', 'row', 'item', 'rows') or set(first) <= set('-: '):
+        return None
+    return RX.match(first).group(1)
+
+def source():
+    L = sh('git', 'show', BASE + ':' + SOTA).split('\n')
+    s = next(i for i, l in enumerate(L) if l.startswith('### The games block'))
+    e = next(i for i, l in enumerate(L) if l.startswith('## Rows closed or re-homed'))
+    return L[s:e]
+
+def build(outf):
+    src = source()
+    out, closed, hdr_for_closed = [], [], None
+    games_end = next(i for i, l in enumerate(src) if l.startswith('### Re-homed from SIMD'))
+    cur_hdr = None
+    for i, l in enumerate(src):
+        if l.startswith('| row') or l.startswith('| ') and is_row(l) is None and not l.startswith('|---'):
+            cur_hdr = l
+        rid = is_row(l)
+        if rid is None:
+            if l.startswith('### The games block'):
+                l = '### The games block - the R-DM-GAMES family (16 rows, plus 2 new at the closure = 18)'
+            elif l.startswith('Each new correction is an ordinary small release'):
+                l = GAMES_PARA
+            elif l.startswith('#### New rows opened by ADR-0095'):
+                l = l.replace(' - 5 rows', ' - 5 rows at the opening; 3 closed (see "Closed" above), 2 open here')
+            out.append(l)
+            if i + 1 == games_end - 1 or False:
+                pass
+            continue
+        if rid in CLOSE:
+            closed.append((rid, l, cur_hdr))
+            continue
+        assert l.endswith(' |'), rid
+        out.append(l[:-2] + REHOMED + ' |')
+        # the two new games rows go after the 16th (last) games row
+        if rid == 'R-DM-WPROT':
+            out.extend(NEWGAMES)
+    sect = ['## Closed at the closure of State of the Art (3 rows)', '',
+            'Recorded as closed, with their reasons; each row is the source\'s text, byte-equal, with one sentence added at the end of its last cell.', '']
+    for rid, l, h in closed:
+        sect += ['| row | what | state | owner; trigger |', '|---|---|---|---|',
+                 l[:-2] + ' **' + CLOSED_AT + '**: ' + CLOSE[rid] + '. |', '']
+    open(outf, 'w').write('\n'.join(sect + out) + '\n')
+
+def verify():
+    fails = []
+    def check(ok, msg):
+        print(('[PASS] ' if ok else '[FAIL] ') + msg)
+        if not ok: fails.append(msg)
+    src = source()
+    srows = collections.OrderedDict()
+    for l in src:
+        r = is_row(l)
+        if r: srows[r] = l
+    cur = open(OUT).read().split('\n')
+    # position of the closed section end = first "###" heading
+    orows, closed_rows = collections.OrderedDict(), collections.OrderedDict()
+    in_closed = False
+    for l in cur:
+        if l.startswith('## Closed at the closure'): in_closed = True
+        elif l.startswith('### The games block'): in_closed = False
+        r = is_row(l)
+        if r and (in_closed or l.split('|')[1].strip().lstrip('*') and True):
+            (closed_rows if in_closed else orows)[r] = l
+    print('BASE %s: %d rows in the source tables' % (BASE, len(srows)))
+    check(len(srows) == 225, '225 rows at BASE = 224 counted by the proposal + R-PRES-DROPS (written by R0590\'s freeze)')
+    check(len(srows) == len(set(srows)), 'every source id distinct')
+    check(set(closed_rows) == set(CLOSE), 'closed section holds exactly the 3: %s' % ', '.join(closed_rows))
+    games_new = ['R-GAMES-OPEN6', 'R-GAMES-OUT']
+    newrows = set(games_new)
+    open_src = [r for r in srows if r not in CLOSE]
+    check(len(open_src) == 222, '222 source rows go on open (225 - 3 closed)')
+    check(set(orows) == set(open_src) | newrows, 'the standing register holds exactly the 222 source rows and the 2 new games rows')
+    n = len(orows)
+    print('standing register open rows: %d  (games block %d, outside it %d)' % (n, len(GAMES) + 2, n - len(GAMES) - 2))
+    check(n == 224, '224 open rows = 205 kept + 16 games + 3 new (R-PRES-DROPS, R-GAMES-OPEN6, R-GAMES-OUT)')
+    keep = [r for r in open_src if r not in GAMES and r != 'R-PRES-DROPS']
+    check(len(keep) == 205, '205 kept (%d)' % len(keep))
+    bad = []
+    for r in open_src:
+        want = srows[r][:-2] + REHOMED + ' |'
+        if orows[r] != want: bad.append(r)
+    check(not bad, 'every re-homed row is byte-equal to its source plus the one re-homing sentence (differing: %s)' % bad)
+    bad = [r for r in CLOSE if not closed_rows[r].startswith(srows[r][:-2])]
+    check(not bad, 'every closed row starts with its source text byte-equal (differing: %s)' % bad)
+    check(all(r in orows for r in GAMES), 'the 16 games rows are in the register')
+    # games rows adjacent
+    names = list(orows)
+    idx = [names.index(r) for r in GAMES + games_new]
+    check(max(idx) - min(idx) == 17, 'the games block is together: 18 consecutive rows')
+    for r in games_new:
+        check('| ' in orows[r] and orows[r].count('|') == 5, '%s has the games table\'s 4 cells' % r)
+    print('\nper-row list (source line at BASE order, id, disposition):')
+    for r in srows:
+        d = 'CLOSE' if r in CLOSE else 'GAMES' if r in GAMES else 'NEW-FROM-R0590' if r == 'R-PRES-DROPS' else 'KEEP'
+        print('  %-26s %s' % (r, d))
+    for r in games_new:
+        print('  %-26s NEW-AT-CLOSURE (games block)' % r)
+    c = collections.Counter('CLOSE' if r in CLOSE else 'GAMES' if r in GAMES else 'NEW' if r == 'R-PRES-DROPS' else 'KEEP' for r in srows)
+    print('\nTOTALS at BASE: CLOSE %d, GAMES %d, KEEP %d, R-PRES-DROPS %d = %d' % (c['CLOSE'], c['GAMES'], c['KEEP'], c['NEW'], sum(c.values())))
+    print('REGISTER: open %d (KEEP %d + GAMES %d + R-PRES-DROPS 1 + R-GAMES-OPEN6/OUT 2), closed %d recorded, %d rows in the file' % (n, c['KEEP'], c['GAMES'], len(closed_rows), n + len(closed_rows)))
+    print('\nRESULT: %s' % ('ALL CHECKS PASS' if not fails else '%d FAILED' % len(fails)))
+    sys.exit(1 if fails else 0)
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'build': build(sys.argv[2])
+    else: verify()
