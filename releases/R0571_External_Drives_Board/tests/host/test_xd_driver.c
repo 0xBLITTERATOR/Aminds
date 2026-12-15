@@ -286,8 +286,10 @@ int main(void)
             dir_default();
             g_next_load_fail_at = c[k].loadfail;
             boot(&am_machine_profile_a500_pal, c[k].pw, 0u, NULL, NULL, NULL, 1);
-            snprintf(dfl, sizeof dfl, "%s", after_lines(g_out, 11u));
-            TCK(strncmp(g_out, "[R0463] sd: fw=", 15) == 0, "case %u: the default view's first line is the SD part", k);
+            /* [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15, KS-6.1/KS-6.2: the SD part (the read-backs, the dump, the initialisation) is ks_card_stop's, in EVERY image, before
+             *  the composition; the default view of ks_storage_load no longer makes it either, so there is nothing to skip and the row says it is absent (it was: "the first line is the SD part"). */
+            snprintf(dfl, sizeof dfl, "%s", after_lines(g_out, 0u));
+            TCK(strstr(g_out, "sd: fw=") == NULL, "case %u: the default view makes no SD part either (ks_card_stop made it)", k);
             g_next_load_fail_at = c[k].loadfail;               /* DF0's load is the first in both views */
             boot(P1, c[k].pw, c[k].n, c[k].d1, NULL, NULL, 0);
             df0_lines(g_out, xdl, sizeof xdl);

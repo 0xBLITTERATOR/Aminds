@@ -28,7 +28,7 @@ B="${OUT}.build"; mkdir -p "${B}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-1795003200}"
-WB13="Wb13_1.adf"; BLADE="Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf"
+WB13="Wb13_1.adf"; SPOOKY="spooky_town_fixed.adf"; BLADE="Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf"
 FAIL=0
 command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not found (RPI4_TOOLCHAIN_BIN=${TCBIN})"; exit 2; }
 CC="$(git -C "${REPO}" rev-parse --verify "${C}^{commit}" 2>/dev/null)" || { echo "[FAIL] ${C} is not a commit of ${REPO}"; exit 2; }
@@ -90,10 +90,13 @@ himg() {   # himg <folder> <dir> <disk> <boot line>
       && check H "$2" r0592-h "$3" "R0546 flip: OFF" "R0564 disk menu: ON" "R0568 usb host: ON" "R0573 usb kbd: ON" "R0574 usb ptr: ON" "R0576 usb pad: ON" "R0522 board hash image: ON" \
       && deliver "$1" "$4" "$2"
 }
-himg kernel8-r0592-h build-r0592-h "${BLADE}" "R0592 riga 1: kernel8-r0592-h.img, immagine H (hash della scheda, Oracolo), Blade Warrior, joystick giocatore 1 (SPAZIO, F1, poi UNA direzione), la ROM SULLA scheda in /aminds/ROM/Kickstart_A500.ROM; log r0592-h-rom.log"
+# the OPTIONAL row (spec section 14): the F image with Spooky Town as DF0, for rule L as in the R0591 sitting - built because R-KS-LAYOUT's nm record moves g_machine by other than a multiple
+# of 64 KiB (KS-5.7); whether Francesco sits it is his decision (the sheet names it optional)
+fimg kernel8-r0592-spooky build-r0592-spooky "${SPOOKY}" "R0592 riga 4, FACOLTATIVA: kernel8-r0592-spooky.img, immagine F (configurazione consegnata, arm_boost=1, menu attivo), Spooky Town fino alla fine, menu chiuso, la ROM sulla scheda; log r0592-spooky.log"
+himg kernel8-r0592-h build-r0592-h "${BLADE}" "R0592 riga 1: kernel8-r0592-h.img, immagine H (hash della scheda, Oracolo), Blade Warrior, NESSUN tasto e nessun joystick toccato (nessuna riga [BK]), la ROM SULLA scheda in /aminds/ROM/Kickstart_A500.ROM; log r0592-h-rom.log"
 fimg kernel8-r0592-shipped build-r0592-shipped "${WB13}" "R0592 righe 2 e 3: kernel8-r0592-shipped.img, l'immagine consegnata (configurazione F), Workbench 1.3; riga 2 senza il file /aminds/ROM/Kickstart_A500.ROM (log r0592-f-norom.log), riga 3 con il file rimesso (log r0592-f-rom.log)"
 # KS-11 (ADR-0097 D8): no ROM-derived byte in either image; the ROM is read in place by the tool, never copied; the delivery guard of R0589 on the shipped one
-for k in h shipped; do
+for k in h shipped spooky; do
     f="${B}/build-r0592-${k}/kernel8.img"
     if sh "${T}/tools/check_no_rom_in_image.sh" "${f}" > "${OUT}/no_rom_${k}.txt" 2>&1; then echo "  [PASS] tools/check_no_rom_in_image.sh on the ${k} image: $(tail -1 "${OUT}/no_rom_${k}.txt" | cut -c1-120)"
     else echo "  [FAIL] tools/check_no_rom_in_image.sh on the ${k} image: $(tail -2 "${OUT}/no_rom_${k}.txt" | tr '\n' ' ')"; FAIL=1; fi

@@ -30,6 +30,10 @@ if [ "${LOAD}" = 1 ]; then
 fi
 {
   d="$(line '^static uint8_t g_df0_drive;')"; need g_df0_drive "$d"; printf '%s\n\n' "$d"
+  # [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15, KS-6.1: g_xd_sd_ok and g_ks_stop_start_us left the XD block - the card stop is in every image - and are
+  #  two unconditional statics; the extracted ks_storage_load reads both]
+  d="$(line '^static int      g_xd_sd_ok;')"; need g_xd_sd_ok "$d"; printf '%s\n' "$d"
+  d="$(line '^static uint64_t g_ks_stop_start_us;')"; need g_ks_stop_start_us "$d"; printf '%s\n\n' "$d"
   for pat in '^static int ks_card_write\(' '^static int ks_card_load\('; do t="$(fn "${pat}")"; need "${pat}" "$t"; printf '%s\n\n' "$t"; done
   c="$(line '^static const am_disk_io_card_t g_ks_card')"; need g_ks_card "$c"; printf '%s\n\n' "$c"
   x="$(blk '\n(#ifdef AM_EXT_DRIVES\n#include "aminds\/am_xd_config.h"\n.*?\n#endif \/\* AM_EXT_DRIVES \*\/\n)')"; need "the XD statics block" "$x"
