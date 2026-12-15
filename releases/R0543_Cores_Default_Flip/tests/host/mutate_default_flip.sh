@@ -40,7 +40,7 @@ CHK = "tools/check_rpi4_boot_image.sh"
 MOD = "tests/r0542_frozen_view.py"
 RULE = H43 + "/default_flip_rule.py"
 CDS = "tests/check_cores_default.sh"
-ROM = "ON"   # [Amended by ADR-0097 (R0592): the option is a boolean; the ROM is on the card, not in the build.]
+# [Amended by ADR-0097 (R0592): the option is a boolean (=ON below); the ROM is on the card, not in the build, and the ROM variable is gone.]
 TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"', "NOT AMINDS_SMP_BARRIER", "NOT AMINDS_SMP_FAULT_TEST", "NOT AMINDS_SUBSTRATE_PROBE",
          "NOT AMINDS_ENGINE_PROFILE", "NOT AMINDS_VSYNC_ALIGN", "NOT AMINDS_BOARD_HASH", "NOT AMINDS_CORES_K", "NOT AMINDS_CORES_FORCE_WAIT", "NOT AMINDS_NO_MUSIC",
          "NOT AMINDS_BRINGUP_STAGES", "NOT AMINDS_VSYNC_PROBE"]
@@ -357,7 +357,7 @@ def build_prebuilt():
     env = {"PATH": os.path.expanduser("~/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin") + ":" + os.environ["PATH"]}
     for v, a in (("on", []), ("off", ["-DAMINDS_SMP_CORES=OFF"])):
         d = os.path.join(PRE, "b-" + v)
-        rc, out = sh(["cmake", "-B", d, "-S", os.path.join(ROOT, "src/hal/rpi4"), "-DCMAKE_TOOLCHAIN_FILE=" + tcf, "-DAMINDS_IMAGE_NAME=r0543-cd", "-DAMINDS_KICKSTART_ROM=" + ROM] + a, env)
+        rc, out = sh(["cmake", "-B", d, "-S", os.path.join(ROOT, "src/hal/rpi4"), "-DCMAKE_TOOLCHAIN_FILE=" + tcf, "-DAMINDS_IMAGE_NAME=r0543-cd", "-DAMINDS_KICKSTART_ROM=ON"] + a, env)
         open(d + ".cfg", "w").write(out)
         if rc: print("ERROR: prebuilt configure failed\n" + out[-800:]); sys.exit(2)
         rc, out = sh(["cmake", "--build", d, "-j4"], env)

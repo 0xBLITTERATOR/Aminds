@@ -1,0 +1,78 @@
+R0592 Gate 3 - inventory_final.txt: every consumer of the Kickstart ROM among the scripts the verify target and ctest run (docs/gate2/f1_inventory.py's derivation, re-run on the final tree),
+each with its class and its disposition (ADR-0097 KS-5; spec section 5). AT-15 (tests/host/check_consumers_r0592.sh) reads this table: every consumer the derivation finds must be listed here
+with its class. Line numbers (verify:N, ctest:N) are those of the commit this table was generated at and move with later edits of CMakeLists.txt; the paths and classes are what is asserted.
+
+Dispositions
+  C  configure consumer: -DAMINDS_KICKSTART_ROM=<path> became =ON; the ROM variable, its default path and its "ROM is required / not present" precondition deleted.
+  D  tests/check_cores_default.sh: path lines -> ON, CD2/CD3 preconditions deleted, CD1 gained the R0592 layer, CD5 amended (cores_default_identity retired).
+  S  tests/check_smp_{barrier,flip,release}.sh: path -> ON, the ROM-absent SKIPs deleted (B13, F1, R18), F10 amended (flip_identity retired); B12/F3/R8 read tests/check_smp_release.sh through the R0592 layer.
+  K  check_cck_structure.sh: base side keeps the path spelling (the pre-R0592 tree, the one whitelisted line), candidate side =ON, the ROM precondition moved into the base-rebuild branch.
+  R  check_reference_recipe.sh RB7 counts the path spelling in R0540's unedited history scripts: unchanged, passes no path.
+  H  host replay: the ROM is read BY PATH as a test input (Oracle, exporter, board_compare, R0592's own tests); unchanged (R0592's own are new), their ROM precondition stays.
+  I  identity by bytes against a pre-R0592 image: the full-mode ctest lines are RETIRED (comments naming ADR-0097; the last commit on which the identity held is dd7689d3); R0592's
+     check_off_identity_r0592.sh keeps the images WITHOUT the ROM byte for byte (plain, SMP off, cores off, substrate probe).
+  B  board_compare.sh: gained the full-digest check against the [KSROM] ok line (KS-5.4e), 34 selftest cases.
+  Y  check_rpi4_driver_syntax.sh: gained the guest.c syntax passes under -DAMINDS_KICKSTART=1 (closes R-BAR-GUESTSYNTAX).
+  (A  check_board_hash.sh: its anchor became g_ks_rom; it no longer matches the derivation's pattern and is not a consumer of the ROM any more.)
+
+The derivation's output follows, verbatim.
+
+recipe: 311 script tokens resolved, 285 exist, 46 consumers (PAT)
+R releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh                         IN-VERIFY verify:6244,ctest:4116   CFG=4  PRE=0  ROMUSE=1
+H releases/R0541_Denise_Core1/tests/host/oracle_cores.sh                                       ctest-only ctest:4201               CFG=0  PRE=1  ROMUSE=5
+C releases/R0542_Denise_Core1_Board/tests/host/check_cores_options.sh                          IN-VERIFY verify:6286              CFG=2  PRE=1  ROMUSE=2
+C releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh                          IN-VERIFY verify:6522,ctest:5181   CFG=1  PRE=0  ROMUSE=1
+H releases/R0546_Flip_Core/tests/host/run_flip_cut_tests.sh                                    ctest-only ctest:5203               CFG=0  PRE=1  ROMUSE=4
+H releases/R0550_Presented_Area/tests/host/run_copy_range.sh                                   IN-VERIFY verify:6565,ctest:5217   CFG=0  PRE=1  ROMUSE=1
+C releases/R0559_Lazy_Audio/tests/target/check_audio_loop_split.sh                             IN-VERIFY verify:6332,verify:6333  CFG=3  PRE=1  ROMUSE=0
+K releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh                    IN-VERIFY verify:6335,verify:6336  CFG=1  PRE=1  ROMUSE=1
+C releases/R0567_USB_Board_Probe/tests/host/check_usbp_refusals.sh                             IN-VERIFY verify:6152,ctest:4002   CFG=6  PRE=1  ROMUSE=0
+C releases/R0568_USB_Enumeration/tests/host/check_usbh_refusals.sh                             IN-VERIFY verify:6169,ctest:4036   CFG=8  PRE=1  ROMUSE=0
+C releases/R0568_USB_Enumeration/tests/host/mutate_usbh.sh                                     ctest-only ctest:4041               CFG=2  PRE=0  ROMUSE=0
+C releases/R0570_External_Drives_Profile/tests/host/hotloop_r0570.sh                           ctest-only ctest:4590               CFG=2  PRE=1  ROMUSE=0
+H releases/R0570_External_Drives_Profile/tests/host/kickstart_r0570.sh                         ctest-only ctest:4588               CFG=0  PRE=0  ROMUSE=6
+H releases/R0570_External_Drives_Profile/tests/host/oracle_r0570.sh                            ctest-only ctest:4589               CFG=0  PRE=1  ROMUSE=9
+C releases/R0572_External_Drives_Menu/tests/host/check_ext_drives_default.sh                   IN-VERIFY verify:6389,ctest:4722   CFG=21 PRE=1  ROMUSE=2
+C releases/R0572_External_Drives_Menu/tests/host/hotloop_r0572.sh                              ctest-only ctest:4725               CFG=2  PRE=1  ROMUSE=0
+H releases/R0572_External_Drives_Menu/tests/host/mutate_r0572.sh                               ctest-only ctest:4723               CFG=0  PRE=0  ROMUSE=0
+C releases/R0573_USB_Keyboard/tests/host/mutate_usbkbd.sh                                      ctest-only ctest:4793               CFG=2  PRE=0  ROMUSE=0
+C releases/R0575_Menu_Frame/tests/host/tid_r0575.sh                                            ctest-only ctest:5143               CFG=2  PRE=1  ROMUSE=0
+C releases/R0577_USB_Default_Switch/tests/host/check_default_switch.sh                         IN-VERIFY verify:6470,ctest:5022   CFG=2  PRE=1  ROMUSE=2
+C releases/R0577_USB_Default_Switch/tests/host/check_hu_refusals.sh                            IN-VERIFY verify:6472,ctest:5023   CFG=2  PRE=1  ROMUSE=0
+I releases/R0577_USB_Default_Switch/tests/host/check_rp_identity.sh                            IN-VERIFY verify:6474,ctest:5024   CFG=2  PRE=0  ROMUSE=0
+C releases/R0577_USB_Default_Switch/tests/host/mutate_r0577.sh                                 ctest-only ctest:5028               CFG=2  PRE=0  ROMUSE=0
+C releases/R0578_USB_Two_Players/tests/host/cck_hot_r0578.sh                                   ctest-only ctest:5134               CFG=2  PRE=1  ROMUSE=0
+C releases/R0578_USB_Two_Players/tests/host/check_tp_options.sh                                IN-VERIFY verify:6498,ctest:5125   CFG=2  PRE=1  ROMUSE=0
+H releases/R0578_USB_Two_Players/tests/host/exporter_identity_r0578.sh                         ctest-only ctest:5131               CFG=0  PRE=1  ROMUSE=1
+C releases/R0578_USB_Two_Players/tests/host/mutate_r0578.sh                                    ctest-only ctest:5135               CFG=2  PRE=0  ROMUSE=0
+C releases/R0578_USB_Two_Players/tests/host/off_preprocessed_identity_r0578.sh                 ctest-only ctest:5130               CFG=2  PRE=1  ROMUSE=0
+H releases/R0579_Visible_Area/tests/host/run_copy_va.sh                                        IN-VERIFY verify:6586,ctest:5235   CFG=0  PRE=1  ROMUSE=1
+H releases/R0581_Full_Height/tests/host/run_copy_fh.sh                                         IN-VERIFY verify:6621,ctest:5260   CFG=0  PRE=1  ROMUSE=1
+H releases/R0583_NEON_Paths/tests/host/run_replay_r0583.sh                                     ctest-only ctest:5334               CFG=0  PRE=0  ROMUSE=2
+H releases/R0584_Games_Campaign_Corrections/tests/host/exporter_identity_r0584.sh              ctest-only ctest:3975               CFG=0  PRE=1  ROMUSE=1
+C releases/R0589_Unpaced_Capacity/tests/host/check_r0589_structure.py                          IN-VERIFY verify:5983,verify:5984  CFG=3  PRE=0  ROMUSE=1
+H releases/R0590_State_of_the_Art_Acceptance/tests/target/inject_sitting_r0590.sh              IN-VERIFY verify:5998,ctest:3956   CFG=0  PRE=0  ROMUSE=3
+C releases/R0592_Kickstart_From_SD/tests/host/check_build_matrix_r0592.sh                      IN-VERIFY verify:6053,ctest:4680   CFG=12 PRE=2  ROMUSE=4
+H releases/R0592_Kickstart_From_SD/tests/host/check_ks_rom_step.sh                             IN-VERIFY verify:6037,ctest:4672   CFG=0  PRE=1  ROMUSE=1
+H releases/R0592_Kickstart_From_SD/tests/host/check_no_rom_in_tree_r0592.sh                    IN-VERIFY verify:6049,ctest:4678   CFG=0  PRE=0  ROMUSE=2
+I releases/R0592_Kickstart_From_SD/tests/host/check_off_identity_r0592.sh                      IN-VERIFY verify:6041,ctest:4674   CFG=0  PRE=0  ROMUSE=0
+H releases/R0592_Kickstart_From_SD/tests/host/make_ks_images.sh                                IN-VERIFY verify:6035              CFG=0  PRE=0  ROMUSE=12
+D tests/check_cores_default.sh                                                                 IN-VERIFY verify:6520,ctest:5179   CFG=49 PRE=1  ROMUSE=4
+S tests/check_smp_barrier.sh                                                                   IN-VERIFY verify:6232,ctest:4103   CFG=4  PRE=0  ROMUSE=4
+S tests/check_smp_flip.sh                                                                      IN-VERIFY verify:6236,ctest:4109   CFG=4  PRE=0  ROMUSE=1
+S tests/check_smp_release.sh                                                                   IN-VERIFY verify:6228,ctest:4101   CFG=4  PRE=0  ROMUSE=1
+B tools/board_compare.sh                                                                       IN-VERIFY verify:6071,verify:6298  CFG=0  PRE=0  ROMUSE=14
+H tools/check_no_rom_in_image.sh                                                               IN-VERIFY verify:6025              CFG=0  PRE=0  ROMUSE=14
+Y tools/check_rpi4_driver_syntax.sh                                                            IN-VERIFY verify:6136              CFG=0  PRE=0  ROMUSE=0
+one hop: 17 further scripts run by the recipe's scripts, 1 of them consumers: releases/R0541_Denise_Core1/tests/host/offbuild_identity.sh
+classes:
+  C  CONFIGURE consumer: -DAMINDS_KICKSTART_ROM=<path> becomes =ON; the ROM variable, its default path and its 'ROM is required / not present' precondition are DELETED (no dead skip left)
+  I  IDENTITY-BY-BYTES consumer: compares image bytes built at a pinned pre-R0592 base (or a recorded/shipped image that embeds the ROM) with the tree's; every Kickstart image changes bytes by design (KS-5.3): cfg-only modes -> ON; full modes -> KS-5.3's rule
+  H  HOST REPLAY: the ROM is read BY PATH as a test input (Oracle, exporter, board_compare); no configure; UNCHANGED, re-run; its ROM precondition stays
+  K  check_cck_structure.sh: base side keeps the path spelling (pre-R0592 tree), candidate side =ON; the ROM precondition moves into the base-rebuild branch (KS-5.2 K)
+  D  check_cores_default.sh: 48 path lines -> ON, CD2/CD3 preconditions deleted, CD1 gains the R0592 layer (KS-5.2 D, KS-5A)
+  S  check_smp_{barrier,flip,release}.sh: path -> ON; the ROM-absent SKIPs (B13, F1, R18) deleted; B11/B12, F3, R8 gain the R0592 layer (KS-5.2 S, KS-5A)
+  R  check_reference_recipe.sh RB7: counts the path spelling in R0540's (history) build scripts; they are unedited, RB7 holds; re-run (KS-5.2 R)
+  A  check_board_hash.sh: the anchor am_memory_load_rom(&m->memory, k_kickstart_rom, -> g_ks_rom, (KS-5.4)
+  B  board_compare.sh: banner grammar unchanged; gains the full-digest check against [KSROM] ok (KS-5.4)
+  Y  check_rpi4_driver_syntax.sh: guest.c syntax pass under -DAMINDS_KICKSTART=1 added (closes R-BAR-GUESTSYNTAX) (KS-5.4)
