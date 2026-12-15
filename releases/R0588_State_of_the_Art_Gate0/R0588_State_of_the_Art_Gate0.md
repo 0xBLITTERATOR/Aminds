@@ -1,5 +1,7 @@
 # R0588 — State of the Art, Gate 0
 
+**Annotation, 2026-12-15 (R0590's freeze).** This release's records, readers and tests reached main through R0590's merge (his "a: congela e unisci (Recommended)", 2026-12-15), together with the research `research-dropped-frames`. R0588 is annotated, not frozen: it has no freeze of its own. R-UNP-READER (its F reader's absolute cyc rule at ratio != 100) is closed by this merge; no `.py` was edited. The status line below is as written at Gate 0.
+
 **Status (2026-12-14): Gate 0 DONE, awaiting his sitting and his answers.** Research only: no `src/` line changes, nothing run on the board. The board sitting is his alone.
 
 **Milestone.** *State of the Art* (`STATE_OF_THE_ART_MILESTONE_STATE.md`), the acceptance milestone of Roadmap v2.4 §9B. Opened on his answer of 2026-12-13, verbatim: *"a: apri con R0588 (Recommended)"*
