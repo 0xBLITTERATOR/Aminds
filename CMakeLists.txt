@@ -3969,6 +3969,8 @@ add_test(NAME custom_mirror COMMAND test_custom_mirror)
 add_test(NAME custom_mirror_ref COMMAND test_custom_mirror_ref)
 add_test(NAME custom_mirror_twins COMMAND bash ${R0591_TESTS}/check_r0591_twins.sh)
 add_test(NAME custom_mirror_refguard COMMAND bash ${R0591_TESTS}/check_reference_correction_r0591.sh)
+add_test(NAME r0592_no_rom_tool COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0592_Kickstart_From_SD/tests/host/check_no_rom_tool_r0592.sh)
+add_test(NAME r0592_logo COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0592_Kickstart_From_SD/tests/host/check_logo_r0592.sh)
 # DISABLED, run by name at Gate 3 (it builds two trees, as R0578's does)
 add_test(NAME camp_exporter_identity COMMAND bash ${R0584_TESTS}/exporter_identity_r0584.sh)
 set_tests_properties(camp_exporter_identity PROPERTIES DISABLED TRUE)
@@ -5982,6 +5984,10 @@ add_custom_target(verify
     COMMAND bash ${R0591_TESTS}/check_r0591_twins.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0591 T-REFGUARD - check_reference_frozen.sh passes on the tree with thirteen patches and fails on each tampered copy of the thirteenth, the custom-register mirror, ADR-0016 A3..."
     COMMAND bash ${R0591_TESTS}/check_reference_correction_r0591.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-12 - tools/check_no_rom_in_image.sh --selftest: S1-S8 on synthetic data and its seven mutants, each killed, ADR-0097 D8..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0592_Kickstart_From_SD/tests/host/check_no_rom_tool_r0592.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-10 - the logo generator: the SVGs and the social PNG as the unedited script gave them, the guard, tools/gen_splash_logo.py --check on a read-only copy, the table, ADR-0097 KS-8.4..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0592_Kickstart_From_SD/tests/host/check_logo_r0592.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."
