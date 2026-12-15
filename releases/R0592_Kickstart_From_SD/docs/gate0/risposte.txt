@@ -1,0 +1,10 @@
+R0592 — sue risposte alle domande corrette (domande_corretta.txt), AskUserQuestion, 2026-12-15, verbatim
+
+A. "R0592 (il Kickstart letto da /aminds/ROM/Kickstart_A500.ROM, nessuna immagine con il Kickstart dentro): la faccio come una sola release per tuo ordine, o apro una revisione della Roadmap?"
+   -> "a: una release (Recommended)"
+B. ""Tutti quelli compatibili con Aminds": la macchina ha posto per un Kickstart da 256 KB (i file da 512 KB non ci stanno). Finora l'unico mai provato è il 1.3 rev 34.5 A500. Quali file accetto?"
+   -> "a: elenco di ROM note (Recommended)" (riconosciute dall'impronta sha256; oggi solo la 1.3; altre quando lui dà il file e passa le prove sul PC)
+C. "Senza il Kickstart dentro, un'immagine Aminds potrà essere data ad altri?"
+   -> "a: decido dopo (Recommended)"
+
+Le sue risposte precedenti: risposte_anticipate.txt.

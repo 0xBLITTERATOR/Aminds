@@ -1,0 +1,13 @@
+R0592 — sue parole, verbatim
+
+1. L'ordine (2026-12-15): "OK io vorrei che il kick start fosse possibile posizionarlo in una directory ROM sull'SD dentro la directory Aminds"
+
+2. Dopo il mio messaggio che elencava le domande che gli avrei portato (come deve chiamarsi il file
+   nella cartella; quali Kickstart accettare; cosa mostrare a schermo se manca; se tenere anche la
+   versione col Kickstart dentro l'immagine), PRIMA che le domande fossero poste e controllate:
+   "Kickstart_A500.ROM, tutti quelli compatibili con Aminds, il logo Aminds con un errore di aasenza rom,  rimuoviamo la versione senza Kickstart"
+
+3. AskUserQuestion, 2026-12-15: "Hai scritto "rimuoviamo la versione senza Kickstart". Intendi togliere la versione che ha il Kickstart DENTRO l'immagine, così da tenere solo quella che lo legge da /aminds/ROM/Kickstart_A500.ROM?"
+   options: "a: tolgo quella CON dentro" (Resta solo l'immagine senza Kickstart, che lo legge dalla SD; se il file manca: logo Aminds e errore.) / "b: tengo entrambe" (L'immagine legge dalla SD; la versione col Kickstart dentro resta per i test e il banco.)
+   (Correction at check: the first record omitted option b's description, which he saw; added from the question as put.)
+   his answer: "a: tolgo quella CON dentro"

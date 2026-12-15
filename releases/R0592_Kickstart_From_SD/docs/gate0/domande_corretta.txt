@@ -1,0 +1,15 @@
+R0592 — domande corrette dopo domande_check.txt
+
+Correzioni:
+1. Q5/Q7: il controllo dice che "tolgo quella CON dentro" non decide le immagini di banco. Ma l'opzione b
+   rifiutata da lui diceva testualmente "la versione col Kickstart dentro resta per i test e il banco"
+   (la prima registrazione l'aveva omessa; aggiunta). Rifiutando b ha deciso: nessuna immagine con la ROM
+   dentro, quindi tutte leggono la scheda (Q5 c, Q7 b). Non si richiede; si dice il costo.
+2. Intestazione/checksum del Kickstart: nessuna fonte nel repository -> tolto (Manifesto 6.4).
+3. B: torna l'opzione dell'elenco di sha256 noti, raccomandata; oggi l'elenco ha solo la 1.3 rev 34.5.
+4. Caso ROM sbagliata, UART, "poi si ferma": nostre aggiunte, dette come tali.
+   Il logo: gli SVG esistono, il codice che disegna prima della macchina no (codice nuovo).
+5. Senza scheda o senza file la macchina non parte più (oggi parte); il ripiego è kernel8-r0591-shipped.
+6. La cartella /aminds/ROM la crea lui sulla scheda. 512 KB: "non ci stanno nella finestra da 256 KB", senza nominare versioni.
+
+Domande poste: A (scopo), B (quali ROM), C (consegna dell'immagine).

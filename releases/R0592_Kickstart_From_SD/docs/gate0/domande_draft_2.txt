@@ -1,0 +1,33 @@
+R0592 — seconda bozza delle domande, dopo le sue risposte anticipate (risposte_anticipate.txt)
+
+Già deciso da lui (non si richiede):
+- file: /aminds/ROM/Kickstart_A500.ROM (la scheda FAT non distingue maiuscole e minuscole: "rom" o
+  "kickstart_a500.rom" funzionano uguale) [Gate 0 Q2, Q8]
+- se manca o è sbagliato: il logo Aminds (esiste: docs/brand/*.svg) con un messaggio d'errore, sullo
+  schermo e sulla UART, poi si ferma [Q4]
+- la ROM dentro l'immagine si toglie [Q5 c]; quindi TUTTE le immagini leggono la scheda [Q7 b]:
+  anche quelle di banco e di prova; nelle immagini senza unità esterne la lettura della scheda si
+  sposta prima della macchina. Il lavoro più grande: l'opzione di build AMINDS_KICKSTART_ROM compare
+  48 volte nel CMake di src/hal/rpi4 e regola circa 20 opzioni; si riscrivono test e script.
+- il PC non cambia: la Frozen Reference e i test sul PC leggono la ROM dal suo percorso come oggi.
+- stessi byte della ROM -> stessi hash dell'Oracle (ε = 0); una nuova immagine *-shipped;
+  kernel8-r0591-shipped resta il ripiego.
+
+Domande:
+
+A. Come parte il lavoro?
+   a) Una sola release, R0592, per tuo ordine, senza revisione della Roadmap (Recommended: un lavoro solo, lato HAL, nessun codice della macchina emulata)
+   b) Roadmap v2.5 con una milestone dedicata
+
+B. "Tutti quelli compatibili con Aminds": la macchina oggi ha una finestra ROM da 256 KB ($FC0000,
+   include/aminds/am_memory.h:155-156); le ROM da 512 KB (Kickstart 2.x e 3.x) non ci stanno, e
+   l'unica ROM mai provata è la 1.3 rev 34.5 A500.
+   a) Accetta qualsiasi file da 256 KB che sia un Kickstart (intestazione e checksum del Kickstart corretti), rifiuta il resto dicendo perché; 1.2 e altre si provano sul PC solo se mi dai il file (Recommended: è la tua regola, con un controllo che scarta file rotti o non-Kickstart)
+   b) Solo la 1.3 rev 34.5, riconosciuta dallo sha256
+
+C. Un'immagine senza ROM dentro potrà essere data ad altri?
+   a) Lo decidi dopo, quando vedi l'immagine e un controllo che prova che non contiene byte della ROM (Recommended: il Manifesto 1.9 oggi parla solo di immagini con la ROM; restano da guardare i file firmware Raspberry Pi che stanno sulla scheda)
+   b) Sì, decidi ora: la release scrive l'emendamento (Manifesto 1.9.1, CLAUDE.md)
+   c) No, mai
+
+Il messaggio sotto il logo lo scrivo in inglese, come il menu F12 ("no diskette in /aminds/disks").

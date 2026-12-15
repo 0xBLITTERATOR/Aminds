@@ -1,0 +1,100 @@
+R0592 - check of domande_draft_2.txt (read-only; no ROM byte read, printed or written; only the ROM file's size was listed: 262144)
+Worktree /home/francesco/aminds-build/r0592-gate0-wt, branch r0592-gate0. Paths below are relative to it.
+
+A. PREMISES
+
+P1 file /aminds/ROM/Kickstart_A500.ROM - CORRECT
+   His words: risposte_anticipate.txt:8 "Kickstart_A500.ROM". Directory "ROM" in his order, :3.
+P2 FAT is case-insensitive as configured - CORRECT (with one precision)
+   third_party/fatfs/ffconf.h:140 FF_USE_LFN 1, :104 FF_CODE_PAGE 437. ff.c:1913-1921 cmp_lfn compares ff_wtoupper(chr) != ff_wtoupper(lfnbuf[ni]); the 8.3 path is upper-cased too.
+   Precision: case-insensitivity is for ASCII letters (code page 437 / FF_LFN_UNICODE 0); "rom" / "kickstart_a500.rom" are fine.
+P3 "missing or wrong: Aminds logo with an error" - INCOMPLETE as "decided by him"
+   His words (:8): "il logo Aminds con un errore di aasenza rom" = logo + error of ROM absence. "Wrong ROM", "on the UART" and "then it stops" are NOT his words; they are the session's
+   extension (reasonable, but it is listed under "Già deciso da lui" with "[Q4]"). Move "wrong file" and "UART + stop" to a one-line "I assume this, say if not", or ask.
+   Logo files exist: docs/brand/aminds-symbol.svg, aminds-logo-*.svg, aminds-wordmark-*.svg, aminds-social-preview.png (docs/brand/README.md: adopted by him 2026-11-22). TRUE.
+   Omitted cost: no logo code exists in src/ or include/ (grep logo: only an unrelated hit in am_cpu.h). The image needs a bitmap of the logo (SVG cannot be drawn on bare metal) and
+   pre-machine drawing code (gate0_research.txt:94-98, R7). This is the biggest new code of the release and the draft says only "esiste". Add one clause.
+P4 "tolgo quella CON dentro" => ROM out of the image [Q5 c] => ALL images read the card [Q7 b] - WRONG as "already decided"; must be ASKED
+   His words: risposte_anticipate.txt:8 "rimuoviamo la versione senza Kickstart" (ambiguous, then corrected :10-12 "togliere la versione che ha il Kickstart DENTRO l'immagine, cosi' da tenere
+   solo quella che lo legge da /aminds/ROM/Kickstart_A500.ROM"; "a: tolgo quella CON dentro": "Resta solo l'immagine senza Kickstart").
+   "La versione" = the image variant he is handed (the shipped one; the earlier message, :5-7, asked "se tenere anche la versione col Kickstart dentro l'immagine"). That maps to Gate 0 Q5 a vs b
+   (does the shipped image keep an embedded fallback?), and "only the image without Kickstart remains" reads naturally as "the shipped image". It does NOT say that every bench, test and diagnostic
+   image (H, Spooky F, check_cores_default, board_compare, ...) must lose the embedded ROM. That is Gate 0 Q5 c, which research section 7 Q5 calls "the largest change: every bench image would need a
+   card with a ROM" and which draft 1 marked as the NOT recommended option. Q7 b follows only from Q5 c. Putting both under "already decided" puts words in his mouth for the costliest reading.
+   Required: ask Q5 again in his terms: (a) the shipped image reads the card; test/bench images keep the embedded option (smallest change, Recommended per gate0_research.txt Q5 a) or (c) every image reads the card.
+   Then Q7 is moot under (a) (shipped has AM_EXT_DRIVES, research 2.4-2.5) and is needed only under (c).
+P5 "48 volte nel CMake di src/hal/rpi4 e regola circa 20 opzioni" - CORRECT with a precision
+   grep -c AMINDS_KICKSTART_ROM src/hal/rpi4/CMakeLists.txt = 48 LINES (59 occurrences by grep -o). "Circa 20 opzioni" is research 1.4's own count ("a term of the default of ~20 options"); I listed
+   AMINDS_SMP_CORES :318, FLIP_CUT :344, USB_HOST :382, SMP_BARRIER :284 and the refusals at :865-1030 but did not recount the 20; it is an estimate, label it "circa" (it is). Say "48 righe".
+P6 "il PC non cambia: Frozen Reference e test sul PC leggono la ROM dal suo percorso" - CORRECT for the machine side, INCOMPLETE for tests
+   tools/refexport/refexport.c:138,215; tools/board_compare.sh:407-408,443-444,521; CMakeLists.txt:2314 AMINDS_R0521_ROM path. Nothing on the host embeds the ROM.
+   But the board-image check scripts that BUILD images with -DAMINDS_KICKSTART_ROM (tests/check_cores_default.sh:48,400-418; check_smp_*.sh:57/63; tools/check_rpi4_driver_syntax.sh:42,99;
+   tests/check_board_hash.sh:151 anchored on k_kickstart_rom) are on the PC and DO change under Q5 c. The draft's own line "si riscrivono test e script" contradicts "il PC non cambia" unless it says
+   "la macchina e i test della macchina". Reword: "la macchina, la Frozen Reference e i test della macchina non cambiano".
+P7 board-only consumer of the embedded ROM - CORRECT
+   grep over src include tools tests: k_kickstart_rom only in src/hal/rpi4/guest.c:889 (+ the CMake generator :750 and check_board_hash.sh:151's anchor); include only guest.c:762.
+P8 same bytes -> same Oracle hashes (eps = 0), new *-shipped image, kernel8-r0591-shipped as fallback - CORRECT, but "stessi hash" is a claim to be PROVEN by test, not decided
+   Gate 0 6.1: the proof is the host test + the H-image board sitting. kernel8-r0591-shipped.img exists at /home/francesco/aminds-target-images/kernel8-r0591-shipped/ (1213180 bytes, config.txt,
+   SHA256SUMS); STANDING_REGISTER_STATE.md:15 names it the shipped image and its rollback. It embeds the ROM and boots without /aminds/ROM: valid fallback.
+   Not stated in the draft: after the change a dead/absent card means NO machine (R6, gate0_research.txt:246-247), where today it still boots Kickstart. This is the price of the whole feature and
+   should be one visible line (he chose it, but he should see it).
+P9 ROM window 256 KB at $FC0000; 512 KB (2.x/3.x) do not fit - CORRECT
+   include/aminds/am_memory.h:155-156 AM_MEMORY_ROM_SIZE 256 KiB, AM_MEMORY_ROM_BASE 0xFC0000; src/machine/am_memory.c:1124-1143 size > AM_MEMORY_ROM_SIZE is rejected, never truncated.
+   "mapped at $F80000" is NOT in the draft (only in research 5.3, which is itself prose, not evidenced by a repository line other than ADR-0016's map): keep it out of the question.
+   Precision: "2.x/3.x are 512 KB" is general Amiga knowledge not stated in the repository; the draft says "(Kickstart 2.x e 3.x)" as fact. Soften: "le ROM da 512 KB (come le 2.x e 3.x)" or cite a source.
+P10 1.3 rev 34.5 is the only ROM ever tested - CORRECT
+   gate0_research.txt:5-6,142-146 (5.1-5.2); only other mention of Kickstart 1.2 is research/Historical_Boot_Readiness/findings.md; no other sha256 in the repository. Pinned
+   src/hal/rpi4/CMakeLists.txt:650-651 (ee05862d...). The file on disk is /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom, 262144 bytes.
+P11 "header and Kickstart checksum correct" is a real, documented check - NOT SUPPORTED by the repository; must not be asserted
+   I searched docs/, research/, releases/R04*, adr, *.md/*.txt/*.c/*.h for "checksum" near kickstart/rom, for $1111 and for end-around-carry sums: no hit. No Authorized source (Amiga HRM, ROM Kernel Manuals,
+   MC68000 PRM) in the repository states a ROM header word or a ROM checksum rule (the A500_R6 Glossary pdf was not searched for one, being a glossary). What I recall ($1111 at offset 0 for 256 KB ROMs, longword
+   sum with end-around carry = $FFFFFFFF) is general knowledge from outside the Authorized Ground Truth: under No Fabricated Knowledge (Manifest 6.4) it cannot go to him as a fact.
+   Also: guest.c:910-913 says "identification words stay unprinted until Francesco rules on them" (the project has held the ROM's header words back on purpose), so a header check is a ROM-derived
+   identification rule that needs its own ruling. And the pinned sha256 is the only check with evidence.
+   Required: remove "intestazione e checksum del Kickstart corretti" from option B a, or mark it "to be researched in Gate 1 against the Hardware Reference Manual / ROM Kernel Manual; no source in the
+   repository today". As written, B a rests on an undocumented rule.
+P12 the F12 menu text is English - CORRECT
+   src/hal/rpi4/am_disk_menu.c:693 and :803 "no diskette in /aminds/disks". UART lines are English too. "Il messaggio lo scrivo in inglese" is a session decision, not his: it is stated as a note, fine,
+   but it is a decision for him in principle (research Q4 flagged "the message words are his"). Keep as a note he can overrule.
+
+B. GATE 0 QUESTIONS Q1-Q9 (domande_draft.txt / research section 7)
+
+Q1 scope/roadmap  - kept as A. CORRECT. Option c (standing-register row) of draft 1 is dropped: fair, he ordered the work (his order :3); say nothing more.
+Q2 file rule      - decided by his words (fixed name Kickstart_A500.ROM). CORRECT, not dropped. Consequence not stated: the "one file, any name" option (Gate 0 Q2 a) and his own ROM's vendor
+                    name (Kickstart_v1.3_Rev_34.005_A500.rom) mean he must rename the file; he chose this knowingly, fine. The `._` macOS-file concern disappears with a fixed name.
+Q3 which ROMs     - kept as B. INCOMPLETE/UNFAIR: see P11 and below.
+Q4 missing/wrong  - decided by his words only for "missing" (P3). INCOMPLETE: wrong-ROM behaviour and UART are assumptions; cost (logo bitmap) omitted.
+Q5 embedded ROM   - WRONGLY marked as decided at the c level (P4). Must be asked.
+Q6 hand out       - kept as C. CORRECT. Its parenthesis "restano da guardare i file firmware Raspberry Pi" matches research 7 Q6 (ii). Note C a's recommendation (decide later) is consistent with CLAUDE.md
+                    item 1 ("the image is never handed out") and Manifest 1.9.1. Option b "la release scrive l'emendamento" is the legal decision and is his; fair as offered.
+Q7 which images   - WRONGLY marked as decided (P4); it depends on Q5.
+Q8 directory name - decided by his order ("directory ROM"), CORRECT; folded into P2. Not dropped.
+Q9 existing card  - no question in Gate 0; the draft omits that /aminds/ROM must be created by him on the card (the release cannot write it). Harmless but add one line to the sitting notes.
+No Gate 0 question is silently dropped except Q9 (not a question). Two are wrongly closed (Q5, Q7).
+
+C. FAIRNESS OF THE OPTIONS AND THE RECOMMENDATION
+
+A  fair. The recommended (a) and the reason ("un lavoro solo, lato HAL, nessun codice della macchina") match research 4.1 and 8.
+B  UNFAIR / INCOMPLETE.
+   - B a is described as "è la tua regola" (his: "tutti quelli compatibili con Aminds"). "Compatible with Aminds" means works on Aminds. The repository has evidence for one ROM only (P10, research 5.2:
+     "no evidence, no claim"). Accepting every 256 KB file that passes a header+checksum test accepts ROMs nobody ever ran (1.2, other 1.3 revisions, A1000/A2000/CDTV 256 KB images, Kickstart 1.x for other
+     models) and tells him they are "compatible". That is not the same as his rule, and it contradicts Gate 0's own recommendation (Q3 a, then b = grow a list of hashes from files he supplies).
+   - The draft's own wording ("1.2 e altre si provano sul PC solo se mi dai il file") shows the honest middle: a list of accepted sha256 values, first entry the pinned 1.3 rev 34.5, others added only after
+     a host run. This option (Gate 0 Q3 b) has vanished from draft 2; B b ("solo la 1.3, riconosciuta dallo sha256") is the list with one entry.
+   - Correct set: (a) a list of known sha256 values, today one, grown only with files he supplies and the host run (Recommended: it is what "compatible" can mean with evidence, and it is the smallest
+     step toward his "tutti"); (b) any 256 KB file that passes a header/checksum test (only if a source for that test is found, P11; accepts untested ROMs); (c) only the pinned 1.3 (a with the list frozen).
+     Offer the refusal message for a good-but-unknown ROM: "Kickstart not known to Aminds: sha256 prefix ...", so he can bring it back.
+   - It also leaves out the 256 KB-but-not-OCS-A500 consequence: a 256 KB ROM of another model is accepted by the machine's loader without complaint (am_memory_load_rom checks size only).
+C  fair. Three options as in Gate 0 Q6.
+
+D. REQUIRED CORRECTIONS (in order of weight)
+ 1. Remove "tutte le immagini leggono la scheda [Q7 b]" and "[Q5 c]" from the already-decided list; ask Q5 (shipped only reads the card, bench/test keep the embedded option; or all images) and drop Q7 unless
+    he picks "all". Quote his "a: tolgo quella CON dentro" as evidence only for "the shipped image has no Kickstart inside".
+ 2. Delete the unsupported claim "intestazione e checksum del Kickstart corretti" (P11) or label it unverified with no source in the repository; do not present it as a documented check. Reshape B to a list of
+    sha256 values (see C), with a general header test only as an option conditional on a source.
+ 3. In the "decided" list, split what he said (file name; logo + error when the ROM is absent) from what the session adds (wrong ROM, UART line, stop). Add the cost of the logo (bitmap + pre-machine
+    drawing code; none exists in src/).
+ 4. "Il PC non cambia" -> "la macchina, la Frozen Reference e i test della macchina non cambiano" (build-and-check scripts do change under Q5 c).
+ 5. State once, plainly, that after this release a missing/dead card means no machine (R6); kernel8-r0591-shipped is the fallback.
+ 6. "48 volte" -> "48 righe"; soften the 512 KB / 2.x-3.x statement to "ROM da 512 KB" (the 2.x/3.x link is outside the repository's sources); drop "$F80000" if it ever reappears.
+ 7. Optional: one line that /aminds/ROM must be created by him on the card (Gate 0 Q9) and that the English message is the session's default, his to overrule.
