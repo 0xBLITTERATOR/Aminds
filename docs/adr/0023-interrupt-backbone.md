@@ -1387,6 +1387,8 @@ D-A3.8: In the new machine, derive_ipl keeps the base's (pre-A2) text.
        15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203". Another compiler is a change of exactly the kind the check exists for: the result
        is DIFFERS (report-only) whatever the comparison prints, since neither image is then the one the reading stands for.
    (d) What fails (exit 2, FAIL, never skipped, as check_audio_loop_split.sh:44-45): no Kickstart ROM (AMINDS_KICKSTART_ROM, read in
+
+> **[ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 ("a: ratifico (Recommended)"); placed 2026-12-15.]** On this item (d): the option AMINDS_KICKSTART_ROM is now a BOOLEAN (ADR-0097 D7, KS-4.3): "AMINDS_KICKSTART_ROM is set" still reads true with `-DAMINDS_KICKSTART_ROM=ON`, and the option still means "this is the Kickstart image"; it no longer takes a ROM path (a path is refused, KS-4.4), and no image embeds a ROM (the ROM is read from /aminds/ROM/Kickstart_A500.ROM on the card). The text above is not rewritten.
        place), no board toolchain, a base commit that cannot be extracted, a configure or build failure, a configure log without the F
        configuration's lines, a base not rebuilt to the pinned bytes by the pinned compiler, an objdump failure. A check that cannot read
        must not read as PASS.

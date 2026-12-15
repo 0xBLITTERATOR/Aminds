@@ -260,6 +260,8 @@ appended to docs/adr/0091-external-drives-profile.md after its Revision log, and
 
     set(_aminds_xd_default OFF)
     if(AMINDS_KICKSTART_ROM AND AMINDS_LAYOUT STREQUAL "default" AND NOT AMINDS_FLIP_CAL
+
+> **[ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 ("a: ratifico (Recommended)"); placed 2026-12-15.]** On this computed default: the option AMINDS_KICKSTART_ROM is now a BOOLEAN (ADR-0097 D7, KS-4.3): "AMINDS_KICKSTART_ROM is set" still reads true with `-DAMINDS_KICKSTART_ROM=ON`, and the option still means "this is the Kickstart image"; it no longer takes a ROM path (a path is refused, KS-4.4), and no image embeds a ROM (the ROM is read from /aminds/ROM/Kickstart_A500.ROM on the card). The text above is not rewritten.
        AND NOT AMINDS_SMP_BARRIER AND NOT AMINDS_SMP_FAULT_TEST AND NOT AMINDS_SUBSTRATE_PROBE AND NOT AMINDS_ENGINE_PROFILE
        AND NOT AMINDS_VSYNC_ALIGN AND NOT AMINDS_CORES_K AND NOT AMINDS_CORES_FORCE_WAIT AND NOT AMINDS_NO_MUSIC
        AND NOT AMINDS_BRINGUP_STAGES AND NOT AMINDS_VSYNC_PROBE AND NOT AMINDS_USB_HOST)

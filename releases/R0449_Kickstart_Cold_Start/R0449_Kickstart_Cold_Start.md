@@ -153,6 +153,7 @@ IN:
    exist only in an ignored directory and in the staged copy on
    Francesco's machine; L1-d's trigger (ROM bytes about to leave the
    machine) is not reached by anything this release does.
+   > **[Superseded by ADR-0097, R0592, RATIFIED by Francesco 2026-12-15 ("a: ratifico (Recommended)"); placed 2026-12-15.]** F-KS5 option A (the ROM embedded through `AMINDS_KICKSTART_ROM=<path>` and a generated `kickstart_image.h`) is replaced: no image embeds the ROM; the option is a boolean and the ROM is read from `/aminds/ROM/Kickstart_A500.ROM` on the card. The text above is history and is not rewritten.
 3. **The runner:** `guest_run_kickstart` in `src/hal/rpi4/guest.c` —
    `am_memory_load_rom(k_kickstart_rom, 262144)`, reset, step under the
    paced governor (`gov_field_paced`, with the flip and the audio drain

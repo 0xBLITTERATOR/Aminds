@@ -173,6 +173,8 @@ and no DMA, so every buffer is CPU-only memory.
 
 > **[ADR-0092 (R0571), RATIFIED by Francesco 2026-11-24 ("a: ratifico (Recommended)"); placed 2026-11-25.]** Amendment A4 (ADR-0092 D3). In an image built with AMINDS_EXT_DRIVES the card has a FIRST stop before the machine is composed: kernel_main's Kickstart block, after am_fb_rpi4_init and am_audio_rpi4_init and before guest_run_kickstart, makes the mailbox read-backs, the as-found dump and am_sd_rpi4_init, then reads /aminds/drives.txt once (ADR-0092 D2, D3.1). No machine exists at that point, so this Decision's definition holds ("an interval in which no colour clocks advance and the card is read or written"); D3.3's placement sentence (the load stop in on_start, before the prime) holds for the load stop, which keeps its place and its part after the SD's initialisation (ADR-0092 D3.3). The SD lines and the [XD] line print before the Kickstart banner in such an image. Without the option this Decision stands as written.
 
+> **[ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 ("a: ratifico (Recommended)"); placed 2026-12-15.]** Amendment A4 (ADR-0092 D3) is widened: the card's first stop before the composition is in EVERY image with the Kickstart stage, not in XD images only (ks_card_stop, unconditional, then ks_rom_step reads the Kickstart ROM from /aminds/ROM/Kickstart_A500.ROM, ADR-0097 D5, KS-6.1). ks_storage_load drops its own first part (the read-backs, the dump, am_sd_rpi4_init) in every image; the SD lines print before the Kickstart banner in every image. The text above is not rewritten.
+
 **A stop point** is an interval in which no colour clocks advance and the
 card is read or written.
 
