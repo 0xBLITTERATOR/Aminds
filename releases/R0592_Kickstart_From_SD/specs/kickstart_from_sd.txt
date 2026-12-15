@@ -1,0 +1,374 @@
+R0592 - GATE 1 SPECIFICATION: THE KICKSTART ROM READ FROM /aminds/ROM ON THE SD CARD (DRAFT; PROPOSED with ADR-0097, NOT RATIFIED)
+
+Model in force: Sonnet 5.5 (claude-sonnet-5-5); effort as configured by the harness (not observable from inside the session). 2026-12-15.
+Worktree /home/francesco/aminds-build/r0592-gate0-wt, branch r0592-gate0 (HEAD 664f5f44 when written). Nothing under src/, tools/, tests/ is changed by Gate 1.
+Authority (Manifest v2.2 section 11.1): Manifest -> Release Document -> ADR-0097 once ratified -> this specification -> tests -> implementation.
+His decisions are binding and are in releases/R0592_Kickstart_From_SD/docs/gate0/risposte_anticipate.txt and risposte.txt (verbatim). Gate 0 research: docs/gate0_research.txt
+(cited "G0 n"). Form precedent: releases/R0591_Custom_Mirror/specs/spec.md; ADR-0092 D2.2 and D3.1 (the one-file read and the boot stop).
+Every file:line below was re-read in this worktree on 2026-12-15 (docs/gate1/gate1_record.txt section 2 lists them). No ROM byte is printed, copied or written anywhere
+by this Gate; the only ROM facts used are the repository's own pinned size and sha256 (src/hal/rpi4/CMakeLists.txt:650-651).
+
+0. WHAT THIS SPECIFICATION DECIDES, IN ONE PARAGRAPH
+
+Every board image that runs the Kickstart stage reads the Kickstart ROM from the card, /aminds/ROM/Kickstart_A500.ROM, BEFORE the machine is composed, checks its size and its
+sha256 against a short list of known ROMs (today one entry: Kickstart 1.3 rev 34.5 A500), and hands the bytes to the stage, which loads them with the same call as today
+(am_memory_load_rom). If the card, the file, its size or its identity is wrong, the board shows the Aminds logo and an error message on the screen, prints the same on the UART,
+and stops. No image carries the ROM: the build option that embedded it is removed for every image. The machine, the Frozen Reference, the Oracle and the host tests are not
+touched (they read the ROM by path). The new code is HAL-only: one reader in the storage unit, one pure unit for the list and the messages, one pre-machine drawing routine,
+one boot-stop extension, a build-option change, a check tool, tests.
+
+1. THE FILE AND THE PATH
+
+KS-1.1 The ROM file is /aminds/ROM/Kickstart_A500.ROM on the card's FAT32 boot partition (the partition the firmware boots kernel8.img from; the one FatFs mounts,
+       am_storage_rpi4.c mount_fat32). The path is spelled ONCE, as a string constant beside AM_STORAGE_DIR (am_storage_rpi4.c:44) and AM_STORAGE_XD_CONFIG (:47):
+       #define AM_STORAGE_KS_ROM "/aminds/ROM/Kickstart_A500.ROM". It is not under AM_EXT_DRIVES (every Kickstart image reads it).
+KS-1.2 Case: FAT names compare case-insensitively in the pinned FatFs (third_party/fatfs/ff.c:1905-1921, quoted by ADR-0092 context item 6), so "rom", "Rom" and
+       "KICKSTART_A500.ROM" are the one file. The documents write the path as in KS-1.1. (His words: "FAT is case-insensitive"; Gate 0 section 2.9.)
+KS-1.3 The folder /aminds/ROM is created by Francesco himself on the card. The image never creates a directory or a file: FA_CREATE_ALWAYS, FA_CREATE_NEW, FA_OPEN_ALWAYS and
+       FA_OPEN_APPEND stay forbidden by tests/check_fatfs_call_sites.sh clause 4 (header :14-16), and the ROM read opens with FA_READ only (KS-2.2).
+KS-1.4 There is ONE name. There is no "the only file in the folder" rule, no other extension, no search. A file with another name in the folder is not seen. A macOS
+       `._Kickstart_A500.ROM` resource-fork file beside the right file is a different name and is never opened (AT-2.9). (Gate 0 Q2 had options (a) fixed name and (b) the one
+       file; he answered with a fixed name in his order, "Kickstart_A500.ROM".)
+KS-1.5 A directory named Kickstart_A500.ROM is read as "absent": FatFs f_open on a directory returns FR_NO_FILE (ff.c:3901-3902), which KS-2.4 maps to ABSENT.
+
+2. THE READ (the storage unit; one file-read in the shape of am_storage_read_config)
+
+KS-2.1 The reader. src/hal/rpi4/am_storage_rpi4.c gains
+           int am_storage_read_rom(const am_storage_blockdev_t *bd, const am_storage_env_t *env, uint8_t *buf, uint32_t cap, uint32_t want, uint32_t *out_len);
+       declared in am_storage_rpi4.h beside am_storage_read_config (:213), NOT under AM_EXT_DRIVES. It is not a second copy of am_storage_read_config's body: the body
+       (path into g.path, begin(bd), mount_fat32, open_read, size test, ONE f_read of the whole file, close_file, g.bd = NULL; am_storage_rpi4.c:1607-1662) becomes ONE static
+       helper `read_whole(path, tag, buf, cap, want, out_len)`, and both public functions call it. Consequences, all intended:
+         - the f_* call sites do NOT multiply: f_mount 1, f_opendir 1, f_readdir 1, f_closedir 1, f_open 2, f_read 2, f_lseek 2, f_write 1, f_sync 1, f_close 1 stay exactly
+           (the config read's f_read becomes the helper's f_read; the helper is also the ROM's). ADR-0060's trigger "any new f_* call site" is NOT fired. See KS-2.7.
+         - `want` is the exact size required: 0 = "any size up to cap" (the configuration's call, unchanged: AM_XD_CFG_MAX, want 0); non-zero = the file must be exactly that
+           size. A file of another size is refused AM_STORAGE_ERR_SIZE WITHOUT READING A BYTE, and *out_len then holds the file's own size (so the message can say it, KS-8).
+         - a size above `cap` is refused without reading, as today (:1637-1640).
+KS-2.2 The call for the ROM is am_storage_read_rom(&g_ks_bd, &g_ks_env, g_ks_rom_buf, AM_MEMORY_ROM_SIZE, AM_MEMORY_ROM_SIZE, &len), with AM_MEMORY_ROM_SIZE = 262,144
+       (include/aminds/am_memory.h:155). ONE f_read of 262,144 bytes: FatFs hands the card driver contiguous runs; one disk_read count is at most 512 sectors, below
+       AM_SD_MAX_BLOCK_COUNT (am_sd_rpi4.c:1103; the controller's own limit, 65,535 blocks, is quoted at am_sd_rpi4.h:308). Whether the pinned FatFs splits the run is Gate 3's to
+       read in the host test (AT-2), not asserted here. Open: FA_READ only; the seam stays idle (no write recording), as for the configuration.
+KS-2.3 The buffer. `static uint8_t g_ks_rom_buf[262144] __attribute__((aligned(64)))` in main.c's Kickstart block, in .bss (src/hal/rpi4/link.ld:82-90; .bss is NOLOAD and
+       cleared by boot.S, so the image shrinks by 262,144 bytes and the RAM cost is the same 256 KiB). It is the same shape as medium->bytes (the DF0 load's static buffer), so
+       the card driver's DMA and the cache rules already proven for it apply unchanged. The machine's own copy stays: am_memory_load_rom copies it into the 256 KiB window
+       (am_memory.c:1124-1143); the buffer is read once, then idle. Reading straight into the machine is not available (the machine does not exist yet, KS-6).
+KS-2.4 Outcomes (AM_STORAGE_*, am_storage_rpi4.h:70-101). ABSENT (:98) leaves AM_EXT_DRIVES's #ifdef and keeps its place in the enum (the enum's order is not changed; the
+       name table am_storage_error_name follows it). FR_NO_FILE and FR_NO_PATH on open -> AM_STORAGE_ERR_ABSENT (a missing /aminds, a missing /aminds/ROM, a missing file and a
+       directory of that name are all ABSENT, and the UART detail line says which FatFs code, KS-9). Another open error -> AM_STORAGE_ERR_OPEN. mount failure ->
+       AM_STORAGE_ERR_MOUNT; mounted but not FAT32 -> AM_STORAGE_ERR_NOT_FAT32. A wrong size (KS-2.1) -> AM_STORAGE_ERR_SIZE. A short read, f_read error or card error ->
+       AM_STORAGE_ERR_READ with the failing LBA through bd->failed_lba (the unit's existing seam_error path, :1647-1651). The unit hashes nothing and decides nothing about
+       identity (KS-3 owns it).
+KS-2.5 After any refusal the buffer may hold partial bytes and nothing clears it: the machine is never composed after a refusal (KS-8.6), so a half-read buffer is never loaded.
+       The caller hands the buffer on only after OK, the exact size and a known digest (KS-6.3). AT-2 asserts that the return code and out_len are right, that a SIZE refusal reads no
+       data block (the buffer's canary is intact), and that the reader never writes beyond `want`.
+KS-2.6 The hash. After AM_STORAGE_OK the caller computes SHA-256 over the 262,144 bytes with the existing unit (src/hal/rpi4/am_sha256.{h,c}: am_sha256_init, _update, _final;
+       R0463, host-tested by releases/R0463_SD_Storage_Path/tests/host/test_sha256.c). No new library. The hash is computed BEFORE the machine exists, so it is outside machine
+       time (KS-10). Its duration is measured at Gate 3/4 and printed (KS-9); no figure is claimed here (G0 2.7).
+KS-2.7 tests/check_fatfs_call_sites.sh: the exact counts DO NOT CHANGE (KS-2.1). What changes is the header text of its clause 5 for f_read and f_open, so that the entry
+       says: "f_read 2: the load's one-cluster loop (D5); and read_whole(), the ONE whole-file read of the card's two small files - /aminds/drives.txt [R0571, ADR-0092 D2.2]
+       and the Kickstart ROM [R0592, ADR-0097], 262,144 bytes in one call". f_open stays 2 (open_read() serves the load, the guard 1 walk, and read_whole()). A mutant is added
+       to the script's own controls: a THIRD f_read site (e.g. an f_read added in am_storage_read_rom) must be caught (AT-6). If Gate 3 finds that read_whole cannot be shared
+       without touching the DF0 loader, the fallback is a separate f_read in am_storage_read_rom: f_read becomes 3, the script's count and reason are edited, ADR-0060's trigger
+       row R-XD-FATFS-class FIRES (the known-problems page re-read before the freeze), and ADR-0097 D3 is amended in place. Gate 2 decides which (open item OI-3).
+KS-2.8 tests/check_storage_confinement.sh: FatFs stays confined to am_storage_rpi4.c (ADR-0060 S3.4); nothing else in the release calls an f_* name.
+
+3. WHICH ROMs ARE ACCEPTED: THE KNOWN LIST
+
+KS-3.1 A new portable unit, src/hal/am_kickstart_rom.c and include/aminds/am_kickstart_rom.h (the shape of am_xd_config: bytes/numbers in, a result out; it calls nothing, prints
+       nothing, allocates nothing, includes no HAL header). It holds:
+           typedef struct { const char *name; const char *evidence; uint32_t size; uint8_t sha256[32]; } am_ksrom_known_t;
+           static const am_ksrom_known_t am_ksrom_known[] = { { "Kickstart 1.3 rev 34.5 A500", "R0449; every Oracle run and board sitting since", 262144u, { <32 digest bytes> } } };
+       [the digest is the pinned ee05862d... of src/hal/rpi4/CMakeLists.txt:650-651; Gate 3 writes its 32 bytes from that hex string and AT-1 compares them with it; this specification
+       does not retype them]
+       The sha256 values are digests, not ROM bytes; the repository already commits this one (CMakeLists.txt:650-651).
+KS-3.2 The rule is the pinned file's, moved from configure time (CMakeLists.txt:712-729) to run time and widened to a list: a file is accepted iff its size equals an entry's
+       `size` AND its SHA-256 equals that entry's `sha256`. NOTHING ELSE is read from the file: no header, no checksum word, no version word. (His decision: "No header/checksum
+       heuristics"; and Manifest 6.4: no repository source states one. Identification words stay unprinted, guest.c:910-913's own comment.)
+KS-3.3 The list is in SOURCE (am_ksrom_known[]), not on the card: a file on the card can add nothing. Today it has ONE entry. Other ROMs are not "supported" because they have a
+       size of 262,144 bytes: they are refused UNKNOWN (KS-8). 512 KB files (do not fit the 256 KiB window, AM_MEMORY_ROM_SIZE, am_memory.h:155; ADR-0016 C7) are refused by SIZE
+       before a byte is read; encrypted ROM files are refused by SIZE or UNKNOWN; neither is named or supported (G0 5.3, 5.4).
+KS-3.4 How the list grows (the only way): a LATER release, opened by his order, on a file he supplies. It adds ONE row to am_ksrom_known[] with the sha256 and a non-empty
+       `evidence` string naming that release and its PC proof; its tests/ run the Workbench or title acceptance on that ROM read by path (the host-side route the Oracle already
+       uses, tools/refexport/refexport.c:215) and pass; the board is Francesco's. The banner KS_BANNER (guest.c:768) says "Kickstart 1.3 cold start" and board_compare.sh greps it
+       (tools/board_compare.sh:442); a release that adds an entry owns changing both together. R0592 adds no entry beyond the 1.3.
+KS-3.5 The unit's functions: am_ksrom_check(size, digest[32]) -> AM_KSROM_OK(+ index) | AM_KSROM_BADSIZE (the size is no entry's) | AM_KSROM_UNKNOWN (the size is an
+       entry's, no entry's digest equals; in the board's flow the reader has already refused a wrong size, KS-8.2, so BADSIZE is for a caller that asks without having read); am_ksrom_name(i);
+       am_ksrom_count(); am_ksrom_hex(digest, out[65]). Constant-time compare is NOT needed (nothing secret).
+
+4. THE BUILD NO LONGER EMBEDS THE ROM; WHAT HAPPENS TO THE OPTION
+
+KS-4.1 Removed, for every image: from src/hal/rpi4/CMakeLists.txt, the whole embedding mechanism of :647-757 - the path cache variable, the placement fail-closed check (b)
+       (:674-709), the path/size/sha256 checks (c) (:712-729), the generated header kickstart_image.h and its READ ... HEX and REGEX REPLACE steps (d) (:731-753), the
+       CMAKE_CONFIGURE_DEPENDS on the ROM file (:754), and the `include_directories(${CMAKE_BINARY_DIR})` if (Gate 3 greps) its only user was the header. src/hal/rpi4/guest.c: the
+       `#include "kickstart_image.h"` (:762), `static const char sha[] = KICKSTART_ROM_SHA256` (:852), the references to k_kickstart_rom and KICKSTART_ROM_SIZE (:889-891, :915). Nothing
+       generates a header with the ROM's bytes any more. The ordinary image (no AMINDS_KICKSTART) never held a ROM and is unchanged.
+KS-4.2 The refusal (a) stays (AMINDS_ENGINE_PROFILE with the Kickstart image, :668-672): it is about the governor, not the ROM.
+KS-4.3 THE OPTION'S OTHER ROLE, KEPT UNDER ITS OWN NAME (Smallest Correct Change, Manifest 6.5). AMINDS_KICKSTART_ROM appears 48 times in src/hal/rpi4/CMakeLists.txt as a term
+       of ~20 computed defaults and refusals (:284, 312, 344, 359, 376, 425, 473, 783-784, 824-825, 840, 865-869, 930, 939, 955, 981, 991, 1029, ...) meaning "this is the Kickstart
+       image", and prints the banner token `kickstart=yes|no` (:473-476) which board_compare.sh (:290-291, :377), check_flip_log_grammar.sh (:132, 135) and
+       check_cores_log_grammar.sh (:371, 392-393) read. R0592 KEEPS THE NAME, keeps every one of those terms and the banner token, and changes only its TYPE and meaning:
+           option(AMINDS_KICKSTART_ROM "R0592 (ADR-0097): the Kickstart image - the stage runs Kickstart, whose ROM it reads from /aminds/ROM/Kickstart_A500.ROM on the card; OFF = no stage" OFF)
+           if(AMINDS_KICKSTART_ROM) add_compile_definitions(AMINDS_KICKSTART=1) endif()
+       so `-DAMINDS_KICKSTART_ROM=ON` replaces `-DAMINDS_KICKSTART_ROM=<absolute path>`. The terms need no edit; R-CORES-STALEDIR's hazard is unchanged (the computed
+       defaults are still evaluated once per build directory; every image is configured in a fresh named directory).
+KS-4.4 A PATH VALUE IS REFUSED, never ignored (No Magic 7.2). If AMINDS_KICKSTART_ROM is set to anything other than a CMake boolean constant (a build directory with the old
+       cache entry, an old build script), configure stops: "R0592: AMINDS_KICKSTART_ROM no longer takes a ROM path - the ROM is read from the card (/aminds/ROM/Kickstart_A500.ROM).
+       Type -DAMINDS_KICKSTART_ROM=ON. No image embeds a ROM." The test is `if(NOT AMINDS_KICKSTART_ROM STREQUAL "" AND NOT AMINDS_KICKSTART_ROM MATCHES "^(ON|OFF|TRUE|FALSE|1|0)$")`.
+KS-4.5 The 9 refusal messages that end "Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>" (:784, 841, 866, 869, 931, 940, 956, 982, 992, 1030, ...) change only that tail to
+       "-DAMINDS_KICKSTART_ROM=ON"; their leading text (matched by tests/check_cores_default.sh's REFUSED: rows, :421-469) is unchanged. The R0589 refusal at :783-785 changes
+       its parenthesis the same way.
+KS-4.6 .gitignore (:29-30) keeps `build-rpi4-kickstart/` and `kickstart_image.h`: harmless, history; removing them is a separate tidy-up (OI-6).
+KS-4.7 Names were considered and kept: renaming the option (AMINDS_KICKSTART, the compile definition's own name) would edit 48 occurrences in CMakeLists, 45 rows of
+       check_cores_default.sh and 305 files that mention it for a cosmetic gain; recorded as register row R-KS-OPTNAME (KS-12), his call (OI-1).
+
+5. WHAT RELIED ON THE EMBEDDED ROM: EVERY SCRIPT AND TEST, AND WHAT CHANGES
+
+KS-5.1 LIVE (run by the verify recipe or by a freeze). Each change is mechanical and is named with its reason "R0592: the ROM is on the card, not in the image":
+   a. tests/check_cores_default.sh: ROM=${AMINDS_KICKSTART_ROM:-/home/.../Kickstart_v1.3_Rev_34.005_A500.rom} (:48), R="-DAMINDS_KICKSTART_ROM=${ROM}" (:400), 45 table rows
+      "-DAMINDS_KICKSTART_ROM=@R@" (:417-472) and the two builds (:478, :500): @R@ becomes ON; the ROM variable and any "file exists" precondition go (the script needs no ROM now).
+      The new refusal rows (AT-5) are added in THIS script's table or in R0592's own file (CLAUDE.md: new tests go in the release's own tests/): R0592's own.
+   b. tests/check_smp_barrier.sh (:57, :1263-1266), tests/check_smp_flip.sh (:57, :211-219), tests/check_smp_release.sh (:63, :968-989): `ROM = os.environ.get(...)` and the
+      `"-DAMINDS_KICKSTART_ROM=" + ROM` arguments become `"-DAMINDS_KICKSTART_ROM=ON"`; the regex rows that name "AMINDS_SMP_BARRIER AND NOT AMINDS_KICKSTART_ROM" (check_smp_barrier.sh:1224)
+      are text of CMake terms and stay.
+   c. tools/check_rpi4_driver_syntax.sh (:41-42, :53-56, :87-90, :99-106): guest.c can now be syntax-checked under -DAMINDS_KICKSTART=1 (no generated header): the pass that the
+      comment at :99 says "is NOT here" is added. This CLOSES R-BAR-GUESTSYNTAX (STANDING_REGISTER_STATE.md:78) once the run is shown (AT-8).
+   d. tests/check_board_hash.sh:151: the anchor `am_memory_load_rom\(&m->memory, k_kickstart_rom,` becomes `am_memory_load_rom\(&m->memory, g_ks_rom,` (KS-6.5 fixes the call text).
+   e. R0571's two views (releases/R0571_External_Drives_Board/tests/host/check_xd_boot.sh B1, B2, B4 and tools/check_rpi4_boot_image.sh:598-605 and tests/check_flip_mbox.sh
+      P2_CALLERS/BOOT :86-91, M2-M4): they pin "the boot stop exists only in the XD view" and "ks_storage_load's first part is PRESENT in the default view". KS-6 makes the boot stop and
+      the removal of that first part unconditional, so those assertions are AMENDED WHERE THEY LIVE, each with its reason (CLAUDE.md: "amending an older release's assertions because a
+      ratified rule changed is the one thing that still belongs where the assertion lives"). The function name ks_xd_boot_stop is KEPT (a rename would touch these pins and the
+      R0571 extract harness for nothing); a comment says it now serves every Kickstart image (OI-4).
+   f. tools/board_compare.sh:442-444: the banner text is matched by "Kickstart 1.3 cold start" and "sha256 <16 hex>..." - unchanged in grammar (KS-9.4). Added (AT-9): when the capture
+      holds a `[KSROM] ok ... sha256=<64 hex>` line, its digest must equal `sha256sum ROM` (the full 64, a stronger check than the 16-hex prefix), else REFUSED.
+   g. tests/check_flip_log_grammar.sh, tests/check_cores_log_grammar.sh: the log grammar of a Kickstart boot gains the `[KSROM]` lines and, in non-XD images, the sd lines BEFORE
+      the Kickstart banner (KS-6.2). Gate 3 reads both for order or tag assertions and amends where they bite; the `kickstart=yes` token is unchanged.
+   h. NEXT_BENCH_SITTING.md:3043 (the recipe): `-DAMINDS_KICKSTART_ROM=ON`; and the sitting recipe says "put the ROM on the card" (his words: no image keeps the ROM embedded, so
+      the bench images too).
+   i. src/hal/rpi4/guest.h:108-111 (comment: "Loads the embedded Kickstart..."), main.c:5285 (comment), guest.c:751-762 (comment): comments only.
+KS-5.2 HISTORY, not edited: the release-owned build scripts that pass the old path (releases/R0540..R0584 tests/target/build_*.sh, R0546 off_identity.sh, R0550 identity_objects.sh,
+   R0574 cck_hot_r0574.sh, R0540 proto_ref.sh, ...) are valid on the commits they were frozen at; on main they would now be refused by KS-4.4 with the message above. They are
+   not in the verify recipe (Gate 3 checks the recipe's list and states it; a script that IS in the recipe is moved to KS-5.1). The nm fixtures that list k_kickstart_rom
+   (releases/R0460_Image_Layout_Policy/docs/evidence/nm/x-r0459-ks.nm.txt:1208, R0573/R0574/R0576) are history. R0540's check_reference_recipe.sh:254 (RB12: no *.rom, kickstart_image.h,
+   kernel8.img or *.elf tracked) stays valid and is, in addition, run over this release's directory (AT-7).
+KS-5.3 The Frozen Reference, tools/refexport (refexport.c:138, :215, :415), tools/board_compare.sh's ROM argument (:407-408, :521) and the root CMakeLists.txt's AMINDS_R0521_ROM cases
+   (:2314, :2324, :2348, :2362, :2788, :2816, :4630-4638) read the ROM BY PATH and do not change. Root CMakeLists.txt:4960 (r0577_test_wire_h_uart, AMINDS_KICKSTART=1) is a host
+   compile definition, not the option, and does not change.
+KS-5.4 kernel8's size: the shipped image loses 262,144 bytes of .rodata (nm fixtures: size 0x40000) and gains the same in .bss. tools/check_rpi4_boot_image.sh's .bss bound
+   (:267-275) and tools/check_layout_pin.sh / ADR-0057's recorded addresses are re-read at Gate 3; a moved pin is moved in this release's freeze commit with its evidence (every size
+   change does this, R0460).
+
+6. THE BOOT ORDER, IN EVERY IMAGE
+
+KS-6.1 In every image with AMINDS_KICKSTART (the shipped F, H, and all research and bench images), kernel_main's Kickstart block (main.c:5282-5348) becomes:
+         1. am_fb_rpi4_init and am_audio_rpi4_init (unchanged). If either fails the existing halt line stands ("[R0449] fb/audio init failed - no Kickstart stage. Halting.", main.c:5344):
+            there is no screen to draw on, so there is no logo; the UART line is the whole report (a second fault; stated, not hidden).
+         2. THE CARD STOP, now unconditional: ks_xd_boot_stop() (name kept, KS-5.1e): the four mailbox read-backs, the as-found dump, the 1v8 line, the base clock, am_sd_rpi4_init
+            with its lines - VERBATIM what main.c:2233-2318 does today. Under AM_EXT_DRIVES nothing about this part changes. A card that does not initialise sets g_xd_sd_ok = 0 (the
+            variable keeps its name, comment amended) and is outcome CARD (KS-8).
+         3. THE ROM STEP (new, KS-2, KS-3): am_storage_read_rom, SHA-256, am_ksrom_check. Outcome OK -> KS-6.3; anything else -> KS-8 (the error stop), and NOTHING after it runs.
+         4. Under AM_EXT_DRIVES only: the drives.txt read, its parse, the [XD] line, guest_set_machine_profile (main.c:2309-2337), unchanged and AFTER the ROM step, so a refused ROM
+            never reads drives.txt.
+         5. The sinks attach, the panel attaches, guest_run_kickstart (main.c:5299-5337). ks_on_start -> ks_storage_load runs inside it as today.
+KS-6.2 ks_storage_load (main.c:2452-2640) drops its own first part (the read-backs, the dump, am_sd_rpi4_init: the `#else` branches at :2452-2470 and :2477-2500) in EVERY image, not
+       only under AM_EXT_DRIVES: the stop made them. A refused card init returns at once (the existing `if (!g_xd_sd_ok) return;` (main.c:2482)). Consequence for a non-XD image: the sd lines now
+       print BEFORE the Kickstart banner, as in an XD image today (ADR-0092 D3.1: "In an XD image these lines print before the Kickstart banner"), and its printed `stop=` covers the
+       catalogue and the load only. That is a change of log order in the bench images; KS-5.1g lists the greps.
+KS-6.3 THE HAND-OVER. A new setter in guest.c/guest.h, in the shape of guest_set_machine_profile (guest.c:77-80; guest.h:80):
+           void guest_set_kickstart_rom(const uint8_t *rom, uint32_t size, const char sha256_hex[65]);
+       called by the ROM step only on OK. guest.c keeps three statics (g_ks_rom, g_ks_rom_size, g_ks_rom_sha). guest_run_kickstart, before am_machine_init, returns 4 with
+       "[R0449 KS] [FAIL] no ROM handed in" if g_ks_rom == NULL (defence: the stage can never run ROM-less).
+KS-6.4 The load is the same call, with the card's bytes: `am_memory_load_rom(&m->memory, g_ks_rom, g_ks_rom_size)` (guest.c:889-894 today). Same function, same 256 KiB window at
+       $FC0000, same reset overlay (ADR-0016 D4), same failure line. The machine learns nothing about where the bytes came from (G0 1.3).
+KS-6.5 The opening banner line (guest.c:915-919) keeps its grammar exactly: `=== Aminds R0449 - Kickstart 1.3 cold start === ROM <size> bytes, sha256 <16 hex>... (checked at run
+       time), reset PC=$...`. Only the parenthesis changes ("configure" -> "run"), and the 16 hex come from the digest the board computed over the bytes it loaded (g_ks_rom_sha),
+       not from a compile-time constant. grep over src/, tests/, tools/ finds "checked at configure time" only at guest.c:920 (verified), so no script pins the old words.
+KS-6.6 The ROM step runs on core 0 before any other stage of the Kickstart block and before the machine exists: "no machine exists, so no clock to stop" (ADR-0059 D3; ADR-0092 D3.1).
+       Cores 1-3: parked or running their own init as today; the error stop (KS-8.6) must not wake any worker (Gate 3 reads kernel_main's earlier core starts - AMINDS_SMP,
+       USB host - and states that a halted board with them running is harmless or stops them: OI-5).
+
+7. DETERMINISM AND THE ORACLE (Manifest 4.4)
+
+KS-7.1 The machine state is a function of the ROM bytes, the diskette bytes, the input script and the machine code. The bytes are the pinned ones (KS-3.2 proves it at run time);
+       the machine code is untouched (the load is the same call on the same bytes); the read, the hash and the screen happen before am_machine_init, outside machine time: no
+       line, barrier, process or cycle changes. Therefore the Oracle at epsilon = 0 and the board's [BH] stream are unchanged BY CONSTRUCTION, and PROVED by AT-3 (host, same fold)
+       and the H sitting (KS-14, board).
+KS-7.2 Nothing in src/machine/, include/aminds/am_machine.h, the Reference, the goldens or the Oracle is edited. A diff that touches them is a defect of this release.
+KS-7.3 The governor is primed in ks_on_start after the machine exists (ADR-0059:213-217); machine time begins later than today by the card read and the hash; the board capture's
+       wall-clock fields shift by a constant. Gate 4 verifies that rule L and the first-field deadlines do not read the boot stop (G0 R4).
+KS-7.4 check_cck_structure.sh (releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh; header :44-60) is run at the freeze as in every freeze. This release
+       changes guest_run_kickstart and main.c's boot stop, not the per-clock functions; a SAME verdict adds no Spooky row; a DIFFERS verdict adds the rule-L row to the sitting
+       (arm_boost=1 on his Pi 4B Rev. 1.5) and the base moves in this release's freeze commit (R0591's precedent). The PC decides before the sitting is proposed.
+
+8. THE ERROR STOP: THE SCREEN, THE MESSAGES, THE HALT
+
+KS-8.1 When it happens. The ROM step ends in one of five REFUSALS, each its own outcome with its own token, texts and UART detail (the standing failure-modes rule: each foreseen
+       failure is injected on the PC and shown distinguishable, AT-4):
+         CARD     the card does not initialise (am_sd_rpi4_init != AM_SD_OK; includes "no card"), or it mounts badly (AM_STORAGE_ERR_MOUNT), or is not FAT32 (ERR_NOT_FAT32)
+         ABSENT   /aminds, /aminds/ROM or the file is not there, or the name is a directory (ERR_ABSENT)
+         SIZE     the file's size is not 262,144 bytes (ERR_SIZE; includes 0 bytes, and 524,288)
+         UNKNOWN  the file is 262,144 bytes read whole, its SHA-256 is in no entry of am_ksrom_known[] (KS-3)
+         READ     the card or FatFs failed during the open or the read (ERR_OPEN, ERR_READ, a short read), with the failing LBA when the card has one
+KS-8.2 SIZE is decided by the reader (KS-2.1, before reading); UNKNOWN by am_ksrom_check on the digest of the bytes read; the two cannot be confused.
+KS-8.3 THE SCREEN. The framebuffer is up (am_fb_rpi4_init, called at main.c:5294; fb->base, pitch, width, height, XRGB8888, am_fb_rpi4.h:321-326,
+       AM_FB_RPI4_REQ_DEPTH 32). Before the machine there is no on-screen text path today (G0 2.6): the panel (am_fb_panel_*, am_fb_rpi4.h:816-832) is attached after the grant and
+       drawn only under the machine's loop. New, in src/hal/rpi4/am_fb_rpi4.c/.h (the unit that owns the framebuffer and its one-writer rules, am_fb_rpi4.h:296-298):
+           void am_fb_rpi4_stop_screen(am_fb_rpi4_t *fb, const char *const *lines, const uint8_t *line_accent, unsigned nlines);
+       It: fills the BACK half (fb->back_parity; the whole buffer when single-buffered) with the screen colour; blits the logo (KS-8.4) centred horizontally with its top at 1/8
+       of the height; draws the text lines below it in the project font at 2x (each glyph an 8x8 cell replicated to 16x16: the same glyph table the menu uses, am_menu_font.h:39,
+       am_menu_font_glyph), left-aligned on a column centred as a block, line pitch 24 rows; then PRESENTS it with the existing am_fb_rpi4_flip(fb, fb->back_parity) (it cleans that
+       half out of the D-cache and moves the scan-out - the tested present path, am_fb_rpi4.h:642-671; no new mailbox caller outside am_fb_rpi4.c, so check_flip_mbox.sh's callers
+       stay). It is called once, then the board stops (KS-8.6). In a single-buffer grant (the fallback rung) it draws into the one buffer and calls am_fb_rpi4_flush (:712).
+       Colours (XRGB8888 = 0x00RRGGBB; each OCS $RGB nibble doubled, as docs/brand/gen_logo.py ocs()): screen $002 (#000022); text $EEF (#EEEEFF); the headline line $E46 (plane 3 of
+       the logo, #EE4466). All three are in docs/brand/README.md's table; no other colour is used.
+       am_menu_font.c is today compiled only under AMINDS_DISK_MENU (CMakeLists.txt:1221): it is added to every Kickstart image's sources (the table is 96-102 glyphs of 8 bytes).
+KS-8.4 THE LOGO, from the project's own art, no third-party art, no hand-drawn pixels.
+       Source: docs/brand/gen_logo.py (the symbol's polygons symbol_polys(), the wordmark's strokes wordmark_prims(), colours PLANES/PIXEL/INK_DARK, and its own raster() at :74-98,
+       the routine that already writes aminds-social-preview.png). The lockup used is the horizontal one on dark (aminds-logo-orizzontale-su-scuro.svg): 120 + 24 + 305.5 = 449.5
+       by 120 SVG units, the symbol plus the wordmark in ink $EEF on the screen colour $002.
+       Generation, at build-prep time and COMMITTED (the tools/gen_menu_font.py precedent: the generated table is committed with its provenance and a --check mode, so the image build
+       needs no Python): `python3 -I docs/brand/gen_logo.py --splash` (a new mode beside --social; the existing modes and their outputs are byte-identical, AT-10) writes
+       src/hal/rpi4/am_splash_logo.c and .h: one array of 450 x 120 palette-index bytes (index 0 = screen colour, 1..5 planes, 6 pixel, 7 ink; 54,000 bytes of .rodata), the
+       palette as eight XRGB8888 words derived by ocs(), and a header comment holding: the provenance statement ("generated from numbers by docs/brand/gen_logo.py; no third-party art"),
+       the sha256 of gen_logo.py's bytes, the scale (1.0: one SVG unit = one framebuffer pixel), and the sha256 of the data. `python3 -I docs/brand/gen_logo.py --splash --check`
+       regenerates to memory and exits 1 if the committed files differ (run by AT-10). The brand README's rules hold: uniform scale only (here 1:1), no redrawing, only the table's colours.
+       Display scale is 1:1 in framebuffer pixels (450 pixels is within every rung's width, 640 at the narrowest: am_chipset.h:1435); the logo is thus uniformly scaled by the grant exactly as
+       every other picture of the machine is. Whether an integer enlargement looks better on the WIDE rung is his eye at the sitting, not a spec clause (OI-8, row R-KS-LOOK).
+       ALTERNATIVE REJECTED: a committed PNG/SVG decoded at boot (a decoder in the image: new code, new attack surface for a boot logo).
+KS-8.5 THE MESSAGES (English, like the F12 menu: the session's default, his to overrule; OI-2). Exact strings. Each line is at most 38 characters (the STD rung's 640 pixels are 40
+       cells at 2x), enforced by AT-5. Line 1 is the headline (accent colour); the last line is common.
+         CARD      1 "Cannot read the SD card"
+                   2 "The card is missing, not FAT32,"
+                   3 "or does not answer."
+                   4 "Switch off and on to try again."
+         ABSENT    1 "Kickstart ROM not found"
+                   2 "Put the file Kickstart_A500.ROM"
+                   3 "in the folder /aminds/ROM on the"
+                   4 "SD card, then switch off and on."
+         SIZE      1 "Kickstart ROM has the wrong size"
+                   2 "The file must be 262144 bytes."
+                   3 "This one is <n> bytes."                      (<n> the file's size in decimal, 0..4294967295)
+                   4 "Switch off and on to try again."
+         UNKNOWN   1 "Kickstart ROM not recognised"
+                   2 "Aminds runs only these ROMs:"
+                   3.. "  <name of entry i>"                       (one line per entry of am_ksrom_known[], KS-3.1; today "  Kickstart 1.3 rev 34.5 A500")
+                   last "Switch off and on to try again."
+         READ      1 "Kickstart ROM could not be read"
+                   2 "The card gave a read error."
+                   3 "Check the card and the file,"
+                   4 "or copy the file again."
+                   5 "Switch off and on to try again."
+       The strings are constants in am_kickstart_rom.c (pure, host-testable); the screen routine draws what it is given.
+KS-8.6 THE HALT. After the UART lines (KS-9) and the screen, `uart0_tx_flush()` and the Kickstart block ends: kernel_main returns into boot.S's wfe loop, exactly as the existing
+       halt paths do (main.c:5339-5346: the STOPPED line, the fb/audio halt line, then `return;` to boot.S's wfe loop). No machine is composed, no governor primed, no audio started, no later stage runs (the R-PO stages are compiled out
+       of a Kickstart image, main.c:445, 1638). The screen stays; he powers off and on. There is NO retry loop and NO fallback to anything: not an embedded ROM (none exists), not a
+       built-in diskette (G0 R6, disclosed to him in the questions).
+KS-8.7 After a refusal drives.txt is not read (KS-6.1 step 4), no diskette is loaded, no [XD] line prints.
+
+9. THE UART LINES (every line prefixed "[KSROM] "; tag new, checked against the log-grammar scripts at Gate 3, KS-5.1g)
+
+KS-9.1 Always, once the card is up and before the read:  `[KSROM] path=/aminds/ROM/Kickstart_A500.ROM`
+KS-9.2 On OK:  `[KSROM] ok size=262144 sha256=<64 hex> rom="<name of the entry>" read_us=<n> hash_us=<n>`  (microseconds from ks_now_us, main.c's clock; the figures are MEASURED, not claimed)
+KS-9.3 On refusal, ONE line, the first token after REFUSED distinguishing the five:
+         `[KSROM] REFUSED card <init|mount|not-fat32> detail=<the storage unit's own error name, or the SD init code>`
+         `[KSROM] REFUSED absent fr=<the FatFs result name or number>`
+         `[KSROM] REFUSED size=<n> want=262144`
+         `[KSROM] REFUSED unknown size=262144 sha256=<64 hex>`
+         `[KSROM] REFUSED read code=<am_storage_error_name> lba=<n>`
+       followed by `[KSROM] STOPPED: no Kickstart ROM - the machine is not started. Halting.` and the existing storage unit's own `[R0463] ...` failure line (the `fail()` helper prints
+       it) is allowed before. No ROM byte is ever printed; the sha256 is a digest.
+KS-9.4 The existing opening banner's grammar is untouched (KS-6.5); `tools/board_compare.sh` keeps working on its 16-hex prefix and gains the stronger check of KS-5.1f.
+KS-9.5 Under AM_EXT_DRIVES the `[XD] boot stop=<n>us` line (main.c:2338-2340; the [XD] drives.txt line is :2323) now covers the ROM read and hash too; its text is unchanged. The `[KSROM]` line's own read_us/hash_us
+       let a reader separate them. In a non-XD image no stop line exists today; none is added (the [KSROM] us fields are the measurement).
+
+10. THE PC SIDE
+
+KS-10.1 The Frozen Reference, tools/refexport, the oracle, board_compare.sh's host replay and every host test keep reading the ROM from a PATH. The only repository code that read
+        it out of an embedded array is guest.c, and it goes (KS-4.1). The same bytes give the same hashes (KS-7).
+KS-10.2 The host test that stands in for the board path is AT-3: the bytes come from the new reader through a FAT image the test builds in a scratch directory (the R0463 harness,
+        releases/R0463_SD_Storage_Path/tests/host/test_storage_rpi4.c and make_storage_images.sh), and a machine run on them gives the same fold as the run on the bytes read
+        from the path (the r0571_life / r0571_hash cases, CMakeLists.txt:4637-4638).
+
+11. THE NO-ROM-BYTES CHECK (so a built image can be shown to carry no ROM; handing out is his later decision)
+
+KS-11.1 tools/check_no_rom_in_image.sh <kernel8-....img> [ROM-path]  and  --selftest. The ROM path defaults to $AMINDS_R0521_ROM, else /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
+        (the default the other scripts use, tests/check_cores_default.sh:48). It reads the ROM IN PLACE, by that path; it never writes, copies, prints or stores a ROM byte, and holds none
+        itself (the tool is committed, the ROM is not). Output carries offsets, counts and digests only.
+KS-11.2 Steps: (1) the ROM argument must be 262,144 bytes and its sha256 the pinned ee05862d... (the script's own constant, the same as KS-3.1's), else exit 2 (a wrong file would give
+        false assurance). (2) The image is read. (3) THE RULE: the image contains no run of 4,096 or more contiguous bytes that also occur contiguously in the ROM. A ROM-contiguous run of
+        4,096 bytes contains whole aligned 32-byte ROM chunks 127 in a row; the implementation indexes the ROM's 8,192 aligned 32-byte chunks and looks every image offset up, and a hit is a
+        run only if it extends, chunk after chunk, to 4,096 bytes. (Any equal algorithm that gives the same verdict on the controls is admitted; the CLAIM is the sentence above.)
+        Exit 0: none; 1: a run found (offsets and length reported; NEVER deliver); 2: unreadable input or wrong ROM.
+KS-11.3 --selftest uses synthetic data only (a "ROM" of random bytes made at run time in a scratch directory, removed by trap; the real ROM is not needed): S1 an image holding the whole
+        synthetic ROM is caught; S2 one holding any 4,096-byte window of it is caught (windows at offset 0, at 1, in the middle, at the end); S3 one holding a 4,095-byte window passes
+        (stated: the rule is 4,096); S4 an image with no ROM bytes passes; S5 an empty or missing image is exit 2; S6 a wrong-size ROM argument is exit 2. Mutants of the script (always exit 0;
+        a stride that skips odd offsets; the run length raised to 8,192) are each KILLED by the controls, as check_not_shipped_r0589.sh's mutants are (its :34-41).
+KS-11.4 Run at the freeze on the real image against the real ROM path: (a) on the NEW shipped kernel: exit 0; (b) a CONTROL on the OLD kernel8-r0591-shipped.img, which embeds the ROM: exit 1.
+        The control is what shows the tool is not blind; its output line is recorded. The old image is read in place and not copied.
+KS-11.5 A new standing delivery guard row (R-KS-DELIVERY, KS-12): every freeze that delivers a *-shipped image runs this tool on it and records the line, beside check_not_shipped_r0589.sh.
+
+12. THE REGISTER ROWS (ADR-0097 lists them with their triggers)
+
+OPEN: R-KS-CARD (the machine now needs the card; rollback kernel8-r0591-shipped.img), R-KS-LIST (the list grows only by his file and a PC proof), R-KS-DELIVERY (KS-11.5),
+R-KS-HANDOUT (handing an image out: his decision; other contents of an image/card not researched), R-KS-TIME (the card read and hash durations: measured at Gate 4 only),
+R-KS-LOOK (the logo's and messages' look: his eye), R-KS-OPTNAME (KS-4.7). CLOSE: R-BAR-GUESTSYNTAX (KS-5.1c, after AT-8).
+
+13. ACCEPTANCE TESTS (all NEW files in releases/R0592_Kickstart_From_SD/tests/host/; never appended to an older release's file)
+
+The harness of AT-2/AT-3 is R0463's (dosfstools/mtools in a scratch directory under TMPDIR; the FAT image is deleted by a trap). The ROM is read IN PLACE from AMINDS_R0521_ROM's path
+(CMakeLists.txt:2314) and written only into that scratch image, never into the tree; synthetic bytes (zeros, a counter) are used wherever the content does not matter. No file under
+releases/R0592_*/ may contain ROM bytes (AT-7).
+AT-1  the pure unit (am_kickstart_rom): the table has the count 1 today; entry 0's size is 262,144 and its 32 digest bytes equal the hex string of CMakeLists.txt:650-651 as it stood at
+      the freeze (the string is read from the file by the test, so a divergence between the two is caught); every entry has a non-empty name and a non-empty evidence; check(262144, pinned
+      digest) = OK index 0; check(262144, the digest with one bit flipped) = UNKNOWN; check(262143/262145/524288/0, pinned digest) = BADSIZE; the five message sets: each line <= 38 characters
+      (AT-5), each set starts with its own headline, the five headlines pairwise different, the SIZE set renders <n> for 0, 1 and 4294967295.
+AT-2  the reader on real FAT32 images (scratch): 1 the file present and exact -> OK, len 262,144, the bytes equal the source's (compared by digest); 2 the file present under a
+      different case ("/AMINDS/rom/kickstart_a500.rom") -> OK; 3 the file absent, /aminds/ROM present -> ABSENT; 4 /aminds/ROM absent -> ABSENT; 5 /aminds absent -> ABSENT; 6 a directory named
+      Kickstart_A500.ROM -> ABSENT; 7 sizes 0, 262,143, 262,145, 524,288 -> SIZE, out_len = the size, NO read issued (the block device counts its read calls: only FAT metadata reads), buffer
+      untouched (a canary fill is intact); 8 right size, one byte changed (a copy in RAM, written to the scratch image only) -> reader OK (digest decides, AT-1); 9 a `._Kickstart_A500.ROM`
+      beside a missing right file -> ABSENT; beside the right file -> OK; 10 a read error injected on the first, a middle and the last data block -> READ with the failing LBA, and the
+      return code is never OK with a short buffer; 11 a FAT16 image -> NOT_FAT32; 12 a zero-filled image -> MOUNT; 13 the wanted size 0 path (the configuration's) still reads a 3-byte and a 4,096-byte drives.txt and refuses 4,097 (AM_XD_CFG_MAX) exactly as R0571's tests do (they are re-run unchanged); 14 the f_* call
+      counts the unit performs: ONE f_read for the whole file (a counting seam).
+AT-3  determinism: the machine (the host build) is run for the same N fields of Workbench 1.3 twice - ROM from the path; ROM through the reader and am_memory_load_rom - and the two folds
+      are equal (the r0571_hash pattern); the sha256 of what the reader returned equals the pinned.
+AT-4  the failure modes, injected and shown distinguishable (his standing rule, 2026-11-25 "Sitting failure modes on the PC"): a driver `ks_rom_step(sd_rc, storage_rc, len, buf)` is the
+      pure decision part of main.c's ROM step (extracted so the host can run it, as R0571's extract_xd_driver.sh extracts others) and yields (outcome, uart_line, screen_lines). The test injects
+      the five failures - no card (sd init fails), file missing, wrong size, unknown sha256, read error - plus OK, and asserts: six different outcomes; the UART lines' first token after
+      "[KSROM] " are `ok`, `REFUSED card`, `REFUSED absent`, `REFUSED size=`, `REFUSED unknown`, `REFUSED read` (pairwise different, none a prefix of another); the five screen sets differ in
+      their headline; the OK case produces no refusal token and no STOPPED line; a refusal never calls guest_set_kickstart_rom (a recording stub) and never reads drives.txt.
+AT-5  the drawing's pure part: text -> glyph cells -> a pixel buffer on the host for the STD (640 x 512) rung: each of the five message sets and the logo fit the buffer; no line wider than
+      the buffer; the logo's top-left, the text block's left edge and the lines' rows are the numbers KS-8.3 states; the pixels drawn are only the three text colours and the logo's
+      palette (a colour census); the logo region equals the committed am_splash_logo array (digest). The screen path on a real framebuffer is the board's (AT-board 2).
+AT-6  tests/check_fatfs_call_sites.sh: passes with the counts of KS-2.7 and its edited header; the new mutant (a third f_read site) FAILS it; tests/check_storage_confinement.sh passes.
+AT-7  the tree holds no ROM: R0540's RB12 recipe (check_reference_recipe.sh:254) run over this release's directory and over src/hal/rpi4/ (no *.rom, no kickstart_image.h, no array of 262,144
+      bytes); `git ls-files` shows none; the generated am_splash_logo.* holds the logo only (its size is 54,000 + palette).
+AT-8  the syntax pass of guest.c under -DAMINDS_KICKSTART=1 (KS-5.1c) runs where verify runs and passes: the evidence that closes R-BAR-GUESTSYNTAX.
+AT-9  tools/board_compare.sh --selftest passes with the full-digest check (KS-5.1f): a capture whose [KSROM] digest differs from the ROM's is REFUSED; the banner's 16-hex check still works.
+AT-10 the logo generator: `gen_logo.py --social` and the SVG outputs are byte-identical to the committed ones; `--splash --check` passes; a mutated am_splash_logo.c (one pixel changed) is
+      caught by --check.
+AT-11 the build matrix (configure only; every image in its own fresh named directory, R-CORES-STALEDIR): -DAMINDS_KICKSTART_ROM=ON configures without any ROM present on the machine; the
+      shipped configuration's computed defaults are the same as before for every row of check_cores_default.sh's table (the table is re-run with ON); a PATH value is REFUSED with KS-4.4's
+      message (a stale directory is simulated); OFF/empty = the ordinary image; every refusal text of KS-4.5 keeps its leading words.
+AT-12 the no-ROM tool: its --selftest (KS-11.3) and its two controls on the real images (KS-11.4) - the second needs the old image, recorded as a PC run at the freeze.
+AT-13 the structure checks of KS-5.1e re-run after their amendments: check_xd_boot.sh (B1-B6 as amended), check_flip_mbox.sh, tools/check_rpi4_boot_image.sh's boot checks, check_board_hash.sh.
+AT-14 the image: kernel8 has no k_kickstart_rom symbol, no kickstart_image.h in its objects, and is 262,144 bytes smaller in file size than the same configuration's R0591 image
+      (as a measurement, recorded), its .bss grew by the same amount, and check_rpi4_boot_image.sh passes (KS-5.4).
+(The full verify recipe is Gate 4's; this specification does not run it.)
+
+14. THE MINIMUM BOARD SITTING (Francesco's alone; CLAUDE.md "the one named exception"). The PC decides everything it can first.
+
+Prepared by him: on the card's boot partition create /aminds/ROM and copy his Kickstart 1.3 rev 34.5 A500 file into it as Kickstart_A500.ROM (the file he already has; its sha256 is checked
+by the board itself). Workbench 1.3's diskette is in /aminds/disks as today. config.txt as today (arm_boost=1).
+| # | kernel | nome log | esito da verificare |
+|---|--------|----------|---------------------|
+| 1 | kernel8-r0592-h.img (the board-hash image H, drives on, built with -DAMINDS_KICKSTART_ROM=ON -DAMINDS_BOARD_HASH=ON ...; names provisional until Gate 4) with the ROM ON the card | r0592-h-rom.log | the log holds `[KSROM] ok size=262144 sha256=ee05862d...`, the banner `Kickstart 1.3 cold start ... (checked at run time)`, no `REFUSED`; `tools/board_compare.sh r0592-h-rom.log <ROM> <ADF>` PASS on the same number of fields as the last H sitting, no [BK] |
+| 2 | kernel8-r0592-shipped.img (the shipped F) with /aminds/ROM EMPTY (file removed) | r0592-f-norom.log | on the screen: the Aminds logo and "Kickstart ROM not found" with the three lines of KS-8.5 ABSENT; in the log `[KSROM] REFUSED absent` then `[KSROM] STOPPED`, and NO Kickstart banner, NO [XD] line; the board stays still; he notes whether the logo and text are legible on his TV (his eye: R-KS-LOOK) |
+| 3 | kernel8-r0592-shipped.img again, the file put back | r0592-f-rom.log | Workbench 1.3 appears as with kernel8-r0591-shipped.img; in the log `[KSROM] ok`; nothing else to read (the same image as row 2: no new kernel) |
+Optional row, ONLY if check_cck_structure.sh reports DIFFERS on the PC at the freeze (KS-7.4): kernel8-r0592-spooky (the F image with Spooky Town as DF0) | r0592-spooky.log | rule L as in the R0591 sitting.
+Three boots, two kernels; rows 2 and 3 are one kernel and one file move. Rows for the other four failures (CARD, SIZE, UNKNOWN, READ) are NOT asked of him: they are proven on the PC by
+AT-2 and AT-4 (the standing "minimise board runs" rule: only what the PC cannot decide), and the screen path they share with row 2 is exercised by row 2.
+The rollback is kernel8-r0591-shipped.img (it embeds the ROM and boots without /aminds/ROM): valid and unchanged.
+
+15. WHAT THIS SPECIFICATION DOES NOT DO
+
+It does not decide: whether an image without the ROM is handed out (his, later; the tool KS-11 only proves the property); any ROM other than the 1.3 (KS-3.4); a menu to pick a ROM
+(it would take effect only at the next power-on; a feature of its own); decryption of any ROM file; reading the ROM through the Pi firmware (G0 section 12); the Italian wording of the
+messages (his to ask for). It states no duration for the card read or the hash: none exists in the repository, they are measured (KS-2.6, R-KS-TIME).
