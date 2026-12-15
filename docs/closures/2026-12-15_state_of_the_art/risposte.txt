@@ -1,0 +1,25 @@
+CHIUSURA DI STATE OF THE ART - RISPOSTE DI FRANCESCO (2026-12-15), alle domande di domanda_corretta.txt poste con AskUserQuestion dopo domanda_check.txt. Domande e opzioni come poste; risposte come ricevute.
+
+Q1 "Chiusura" - "Chiudo State of the Art come accettata? R0590 ha letto le tre clausole su immagini costruite dallo stesso codice di quella consegnata (kernel8-r0591-shipped): fluidità 55,8 campi mai mostrati e 58,1 ripetuti su 1000 (limite 80), nessuno in ritardo, e l'hai vista fluida; correttezza: scheda uguale al PC su 13.512 campi, tutta la demo; capacità senza ritmo 1,95×, 1,97×, 1,55×. Limiti scritti: circa 6 campi su 100 non mostrati e 6 ripetuti (resta un punto aperto); Capricorn One e Workbench 1.3 hanno l'Oracolo sulla scheda solo di prima delle ultime modifiche; il tempo reale è provato solo sulla tua scheda Rev. 1.5 con arm_boost=1."
+  a: chiudi (Recommended) - "State of the Art diventa storia chiusa, con i limiti scritti; Roadmap e Manifesto non si toccano."
+  b: non ancora - "Resta aperta; dimmi cosa vuoi rivedere (per esempio un Oracolo sulla scheda di Capricorn One o Workbench 1.3)."
+  SUA RISPOSTA: "a: chiudi (Recommended)"
+
+Q2 "Righe" - "State of the Art è l'ultima milestone: non c'è una milestone dopo dove spostare i punti aperti del registro. Sono 224: 16 giochi + 3 da chiudere (R-UNP-READER, -LAYOUT, -ORACLE) + 205 da tenere, più 3 nuove (campi persi, 6 giochi senza causa, 3 fuori campo). Il Manifesto vuole che ogni limite resti scritto. Dove li metto?"
+  a: registro, mi fermo (Recommended) - "Un nuovo file con le 224 righe, parola per parola; nessuna milestone aperta. Nessuna release (giochi compresi) parte senza un innesco scattato o un tuo ordine: il permesso di lavorare senza chiedere si restringe a quello che nomini."
+  b: registro, giochi da soli - "Stesso file; le correzioni dei giochi continuano come piccole release senza chiederti, come da R0584 a R0591."
+  c: fermi fino a Roadmap v2.5 - "Le righe restano nel file chiuso; i giochi si fermano; il progetto riparte solo con un tuo documento."
+  d: ne cambio alcune - "Dimmi quali (per esempio 12 righe che sembrano vecchie, non verificate sul codice)."
+  SUA RISPOSTA: "a: registro, mi fermo (Recommended)"
+
+Q3 "Aminds 1.0" - "Cos'è Aminds 1.0? La macchina accettata è quella di main, consegnata come kernel8-r0591-shipped.img (sulla tua scheda Rev. 1.5, arm_boost=1)."
+  a: l'immagine accettata (Recommended) - "Nessuna nuova immagine, nessuna seduta. Un'etichetta (tag) aminds-1.0 sulla chiusura e una pagina breve: cos'è, come è stata accettata, i limiti, su quale scheda."
+  b: nuova immagine con 1.0 - "Cambia la scritta all'avvio: serve una release (R0592) e una tua seduta prima della chiusura. Contro il tuo 'non facciamo altro'."
+  c: un'altra cosa - "Per esempio solo la presentazione, senza etichetta. Dimmi."
+  SUA RISPOSTA: "a: l'immagine accettata (Recommended)"
+
+Q4 "Cosa mostri" - "Cosa presenti a tutti? L'immagine consegnata contiene il Kickstart 1.3 (testo "exec 34.2" e copyright Commodore); la dischetta di Workbench sta sulla SD, non nell'immagine. Il Manifesto dice che Aminds non distribuisce software di sistema protetto. Il progetto non ha ancora una licenza: sorgenti pubblicati senza licenza restano con tutti i diritti riservati. Chi riceve solo i sorgenti deve mettere il suo Kickstart e le sue dischette."
+  a: scheda + sorgenti e documenti (Recommended) - "Dal vivo sulla tua scheda (State of the Art, Workbench 1.3, Capricorn One); l'immagine col Kickstart non esce. La licenza: ti porto le opzioni a parte, quando mi dici cosa vuoi pubblicare."
+  b: do fuori anche l'immagine - "Contro il paragrafo 1.9 del Manifesto: servirebbe una tua modifica, e il rischio legale non so valutarlo. Sconsigliato."
+  c: decido io cosa mostrare - "Chiusura ed etichetta si fanno comunque; immagine e licenza le riparliamo."
+  SUA RISPOSTA: "a: scheda + sorgenti e documenti (Recommended)"

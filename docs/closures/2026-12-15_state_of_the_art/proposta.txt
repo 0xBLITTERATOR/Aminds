@@ -1,0 +1,309 @@
+PROPOSAL: the closure of State of the Art, the last milestone of Roadmap v2.4, and what "Aminds 1.0" is - 2026-12-15
+====================================================================================================================
+
+Status: a DRAFT for Francesco's approval. NOTHING is applied and NOTHING is closed. No state file, CLAUDE.md, Roadmap, Manifest or register text is edited by this
+commit; the only files are under docs/closures/2026-12-15_state_of_the_art/ on branch closure-state-of-the-art (from origin/main d2d78f5c). Written as .txt, in English,
+for the record, on Sonnet 5.5. Companion files: domanda_draft.txt (at most four questions, Italian, to be re-checked by a fresh session before it reaches him: his rule on
+questions with figures), closure_tool.py.txt and closure_tool_output.txt (the register count; read-only; there is no "apply" until he answers).
+Precedents followed: the closure of SIMD Paths (docs/closures/2026-12-13_simd_paths/: proposta.txt, closure_tool.py.txt, domanda_*.txt, risposte.txt) and the closure of Native
+USB Input and External Drives (docs/closures/closure_audit_native_usb_external_drives.txt). Paths are relative to the repository root. ":N" after a state-file name is the line at
+origin/main d2d78f5c unless said otherwise.
+
+ASSUMED, because another session is freezing R0590 into main as this is written (said here so the proposal can be re-read the moment main moves):
+  A1 R0590 is FROZEN and merged: its branch r0590-gate0 (head 40bbae4c) is the text I read; the freeze changes nothing in what the acceptance found.
+  A2 R-UNP-READER is CLOSED by that merge (R0590 Gate 5 question Q1 option a: "R-UNP-READER si chiude, R-PRES-DROPS resta aperto",
+     releases/R0590_State_of_the_Art_Acceptance/docs/gate5/risposta_freeze.txt on the branch).
+  A3 R-PRES-DROPS is OPEN, with the text of docs/gate1/register_rows.txt on the branch ("OPEN, bounded"), written into the state file at the freeze.
+  A4 The shipped image is still kernel8-r0591-shipped (sha256 f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad); R0590 delivered no image (R0590.md "Scope: Out").
+  If the freeze differs from A1-A4 the counts in section 4 change by the rows named there and nothing else: run closure_tool.py.txt again at the new BASE.
+  This tool counts the state file AT d2d78f5c, so R-PRES-DROPS and the R0590 edits to the state file are NOT in its 224; the tool adds R-PRES-DROPS as a "new" row.
+
+0. HIS WORDS
+------------
+
+  2026-12-15, R0590's freeze question Q2 "Chiusura": "State of the Art e' l'ultima milestone della Roadmap. Dopo il congelamento di R0590 preparo la proposta di chiusura come per
+    SIMD Paths (cosa e' stato accettato, i punti aperti e dove vanno, i giochi rimasti), te la porto con le domande, e non chiudo niente senza la tua parola?" His answer, verbatim:
+    "a: prepara la chiusura (Recommended)" (R0590 docs/gate5/risposta_freeze.txt). This proposal is that word's object.
+  2026-12-14, in conversation, as recorded in R0590's docs/gate0/risposte.txt (PREMESSA of Q3; he did not correct it): "ok non facciamo altro, puntiamo a chiudere la prossima release.
+    Prima di Natale dobbiamo presentare a tutti aminds 1.0." R0590's schedule line (R0590 Release Document, "Schedule"): "Tue 12-22 the closure record and the closure question:
+    State of the Art closed, 'Aminds 1.0'"; the day it needs is before Thursday 2026-12-24.
+  2026-12-06: "Ok fermiamoci alla Amiga 500": no AGA or A1200 after the Roadmap; the A500+ (ECS) and a Pi 5 port are not covered, ask him (STATE_OF_THE_ART_MILESTONE_STATE.md:15; memory
+    aminds_stop_at_amiga_500). 2026-12-06 also: no more Pico images (memory aminds_no_more_pico_images). 2026-12-14 (research-games-next, his D2 and D3 "a"): the six games without a cause
+    stay open; Road Rash, Sinbad and Master Axe are out of scope (docs/research/games_next/risposta.txt on branch research-games-next).
+  Governing texts: Manifest v2.2 and Roadmap v2.4 (section 9B "State of the Art"; section 14 "Completion Criteria"). Neither text needs a revision to close this milestone: State of the Art
+  is already a v2.4 milestone, and section 14 says what completes the Roadmap (section 3 below).
+
+1. DOES STATE OF THE ART MEET WHAT THE ROADMAP ASKS
+---------------------------------------------------
+
+1.1 What the Roadmap asks (Aminds_Strategic_Roadmap_v2.4.md section 9B "State of the Art", line 514): "The acceptance milestone. State of the Art runs on the board fluidly - paced, ratio never
+    below 100, with a stated bound on fields dropped or late - and correctly - the Oracle passes on the board's own hash stream. And the answer to the question v2.0 exists for: the machine's
+    capacity above real time, unpaced, for the acceptance set." The state file splits it into three clauses F, C, K (STATE_OF_THE_ART_MILESTONE_STATE.md:27-30, "The acceptance: three clauses"). As on 2026-12-13 and
+    2026-12-03, neither text defines a milestone-level Definition of Done (Roadmap section 11 sends to the Manifest chapter 32, which is a RELEASE property); this section reads the Roadmap's
+    own acceptance paragraph and section 14 clause by clause against the freeze records, and puts the reading to him.
+
+1.2 The sitting. R0590 Gate 4, 2026-12-15 (releases/R0590_State_of_the_Art_Acceptance/docs/gate4/reading.txt on r0590-gate0), five rows on images built at d6822129 (src/ identical to
+    main d2d78f5c; the shipped image stays kernel8-r0591-shipped). His eye and ear are in the file.
+
+  F  Fluid. MET, ON HIS NUMBER.
+     Row 1 (kernel8-r0590-f-sota, State of the Art, the shipped configuration, paced): "F READING: VALID, bound holds (T1-T5)": ratio >= 100 and throttled 0 in every window from t=5;
+     every window lead_min_us >= -5000, the worst lead +4,568 us over 55 windows, strict late fields 0; never shown 682 of 12,230 fields = 55.76 per 1000 (bound 80); repeated 710 of
+     12,230 = 58.05 per 1000 (bound 80), over t=30..270. R0588's capture of the same title: 60.18 and 62.55 over the same span (reading.txt row 1; R0588's own span: 59.6 and 61.3).
+     His eye and ear: "fatto, nessuno scatto, fluida".
+     The bound is HIS number, set 2026-12-14 ("a: limite con la causa scritta (Recommended)"; ADR-0084 Amendment A-5, RATIFIED 2026-12-15 "a: ratifico A-5 (Recommended)"): about 6 per cent of the
+     fields are never shown and about 6 per cent are shown twice, the cause written (the 49.92 Hz machine against the 50 Hz HDMI, the five buffers' hold window, the title's long steps; STATE_OF_THE_ART_MILESTONE_STATE.md:16;
+     R-PRES-DROPS). The Roadmap's words "a stated bound" are met by the bound; whether 6 per cent "never shown" is what he wants to call fluid is his: the eye said yes. It stays an open
+     register row (R-PRES-DROPS, trigger: he sees a stutter or asks).
+  C  Correct. MET ON STATE OF THE ART; STATED LIMIT FOR THE OTHER TWO TITLES.
+     Row 2 (kernel8-r0590-h-sota, board hash, no input): "PASS over 13512 fields (>= 3100), no input; COVERAGE FULL: 13512 >= 12770 fields (the whole demo)": the board's own hash stream equals the
+     Frozen Reference's, epsilon = 0, on the final machine. The Roadmap's clause names State of the Art only ("the Oracle passes on the board's own hash stream"; section 14 asks the whole set on
+     the HOST). Capricorn One and Workbench 1.3 have NO board Oracle on the final machine, by his own R0588 rule ("Capricorn One and Workbench 1.3 enter at K", his Q1 "a: due righe su SotA",
+     R0590 gate0_research.txt:66): Capricorn One's last board Oracle is R0563's, 11,769 fields, before NEON and the prefetch queue (gate0_research.txt:75); Workbench 1.3's is R0584's,
+     13,109 fields (SIMD Paths proposta.txt 1.2 C3), before R0585, R0586 and R0591. For both, the PC's epsilon = 0 holds on the final machine: R0591's goldens unchanged (workbench_13 6,000,
+     capricorn_one 12,000, state_of_the_art 12,800 F lines, "R0591 GOLDENS UNCHANGED: PASS"; the serial and cores schedules PASS on all three; gate0_research.txt:36 quoting R0591
+     docs/gate3_record.txt:29-37), and the full verify of R0590's Gate 3 is rc 0, 40,000 PASS, 0 lines starting FAIL (docs/gate3/verify_record.txt). I read those records; I did not re-run anything.
+  K  Capacity above real time, unpaced. MET AS RECORDED; NO BAR (his rule, ADR-0083 D1.8, ADR-0095 Q1 "a: no, solo registrato").
+     Rows 3-5 (the unpaced instrument, ADR-0095, never shipped), the clock beside each figure (1.80 GHz): State of the Art median 1.95 x real time, minimum 1.75 x (t=55), run mean 1.9598 x
+     (repeat capture r0590_u_sota_2; the first, r0590_u_sota.log, was read INVALID DAMAGED at t=605 and repeated as the run sheet prescribes); Capricorn One median 1.97 x, minimum 1.56 x
+     (t=185..195, the heavy phase), run mean 1.9205 x; Workbench 1.3 median 1.55 x, minimum 1.52 x (t=30..40), run mean 1.5528 x. The twin witness (AU-8), 55 common windows with the paced
+     capture, all equal. What the figure is: the capacity OF THE UNPACED BINARY (R-UNP-LAYOUT: the layout lottery was up to 6.3 per cent on one title at R0460); it is not a speedup against the
+     Frozen Reference (R-UNP-REFARM: the Reference arm was not built, his R0588 Q3 "a"). The question v2.0 exists for - "what does the machine do above real time" - has its answer: about
+     1.5 to 2 times real time on the three titles, on the board, 1.8 GHz, with the minimum no lower than 1.52 x.
+  Verdict of the reading (reading.txt, last paragraph): "clause F holds (the bound, the eye); clause C passes on the board's own hash stream over the whole demo on the final machine; clause K is
+     recorded for the three titles of the acceptance set. The State of the Art milestone's acceptance (Roadmap v2.4 section 9B) is met on the machine of main d2d78f5c, shipped as kernel8-r0591-shipped."
+
+1.3 Roadmap section 14, the four bullets that complete the Roadmap (Aminds_Strategic_Roadmap_v2.4.md:912-917):
+  S14.1 "the scanline machine passes the Perceptual Oracle against the Frozen Reference for the whole acceptance set": MET on the host at every release (SIMD Paths proposta 1.2 C3 for R0583-R0587;
+        R0591's goldens above; R0590's verify 40,000 PASS); on the board, State of the Art over 13,512 fields (clause C).
+  S14.2 "State of the Art runs fluidly and correctly on the board, and the capacity above real time is measured and recorded": MET (clauses F, C, K above).
+  S14.3 "the machine is deterministic at the scanline (Manifest 4.4)": a standing constraint of every release (the Oracle at epsilon = 0 and two runs identical at every barrier,
+        STATE_OF_THE_ART_MILESTONE_STATE.md:41); I did not re-trace it for this proposal and say so; the verify's record is the evidence.
+  S14.4 "the resulting machine fully complies with the Aminds Development Manifest v2.0" (the text says v2.0; the governing Manifest is v2.2): NOT AUDITED AS ONE DOCUMENT. No record exists
+        that reads the Manifest chapter by chapter against the machine. What exists is the per-release Definition of Done (Manifest chapter 32) at every freeze and the register, which is the Manifest's own
+        record of known limitations (Manifest 24.3: "Every known limitation must have: explanation; impact; possible resolution path"). I did NOT run such an audit and I do not propose one without his word;
+        I name it because section 14 names it. Honest options for him: accept the per-release record as the compliance record (this proposal's reading), or order a Manifest-compliance read as a small
+        research (Roadmap section 6) before the closure.
+
+1.4 Standing constraints (STATE_OF_THE_ART_MILESTONE_STATE.md:37-44): the Reference changed only by base plus patch (ADR-0023 A1): MET, the thirteenth correction R0591, tag frozen-reference-r0591,
+    patch sha256 46c1d353...; the unpaced image never ships (ADR-0095 D6): MET, check_not_shipped_r0589 OK on the shipped image (state file :12); Bare-Metal Target Validation by Francesco alone: MET, every
+    sitting above was his and no record claims a board run it did not have; rule L on Spooky Town: holds, proven only with arm_boost=1 (R0591: 277 of 277 windows, STATE_OF_THE_ART_MILESTONE_STATE.md:16).
+
+1.5 Honest weaknesses, to put in front of him, none of which blocks the closure on my reading:
+  W1 The shipped image file ITSELF was not run on the board: its kernel was rebuilt cmp-identical to Gate 3's and its code has the structure of the sat F Spooky image (check_cck_structure strict:
+     SC0 PASS, SC1 SAME, every SC2 SAME), but the board sat the F, H and U images built from the same src/ with different options (state file :12; R0590.md "images built at d6822129").
+  W2 Clause C on the board is State of the Art alone (above); Capricorn One's and Workbench 1.3's last board Oracles pre-date four machine changes. This is his rule, kept; a board Oracle of either on
+     the final image is "one more row" of a sitting (R0590 gate0_research.txt:73).
+  W3 Rule L (real time on Spooky Town) rests on arm_boost=1 on his Rev. 1.5 board: on a Pi 4 without the two-phase supply the CPU stays at 1.5 GHz and R0586's first sitting FAILED there
+     (t=10 -6,354 us, t=120 -12,739 us; SIMD Paths proposta.txt 1.2 C6; rows R-ARM-BOOST-REV, R-ARM-BOOST-THERM, R-BOOST-CYC). "Aminds runs in real time on a Pi 4" is proven for Rev. 1.5 only.
+  W4 About 6 per cent of State of the Art's fields are never shown and 6 per cent are shown twice (R-PRES-DROPS); the machine itself is never late.
+  W5 K is a floor read from three single runs, of the unpaced binary, no bar and no Reference arm.
+  W6 The machine rests on thirteen Reference corrections and conventions taken from two emulators under his Manifest 6.4 waiver (hypothesis-grade evidence), for example R-CUST-MIRROR-HW: no hardware evidence
+     for the $DF mirror; those rows stay open.
+  W7 S14.4 (Manifest compliance) has no single record (above).
+
+2. THE LEDGER OF THE MILESTONE, R0588 TO R0591
+----------------------------------------------
+
+  Opened 2026-12-13 at Gate 0 when he closed SIMD Paths (STATE_OF_THE_ART_MILESTONE_STATE.md:5, "OPENED 2026-12-13"); closes, if he says so, 2026-12-15 to 2026-12-23 (R0590's plan: the closure
+  question on 2026-12-22, buffer 2026-12-23). Four numbers, sequential and permanent (Manifest 10.1).
+
+  R0588  State of the Art Gate 0: research plus ONE board sitting of his, no code (branch r0588-gate0, not merged; its readers and records enter main with R0590's merge, R0588's Release Document only
+         annotated). His four "a" of 2026-12-14. Sitting 2026-12-14: F VALID (ratio 100 in every window, 0 late fields of 12,480, worst lead +4,686 us; about 60 per 1000 never shown and 61 repeated)
+         and the board Oracle PASS over 14,126 fields, the whole demo, COVERAGE FULL after the reader's fix; his eye: "a: no, fluida". The side research research-dropped-frames found the
+         dropped and repeated fields' cause in the presentation and led to his bound (state file :16). Frozen: NOT as a release of its own: Gate 0 only (R0590 uses its readers).
+  R0589  the unpaced tool for clause K (ADR-0095, RATIFIED 2026-12-14). FROZEN 2026-12-14, merge 8ffd2a56, his "a: congela e unisci (Recommended)" and the K reader's NO-FLIP class "a: tienilo (Recommended)".
+         Off by default, shipped image unchanged: the source diff is one hunk in gov_field_at and the option AMINDS_UNPACED (releases/R0589_Unpaced_Capacity/docs/gate5_freeze.txt section 2). Opened
+         five rows R-UNP-*. NO Reference correction.
+  R0591  Blade Warrior: the custom-register mirror in $DF0000-$DFEFFF (ADR-0016 Amendment A3, CC-52). Games block. FROZEN 2026-12-14, merge 71b111a2, his "a: congela e unisci (Recommended)". The
+         THIRTEENTH Frozen Reference correction (tag frozen-reference-r0591). Sitting PASS: Spooky Town rule L 277 of 277 windows, Blade Warrior board Oracle PASS over 9,386 fields (state file :16;
+         R0591 docs/gate5_freeze.txt). The shipped image became kernel8-r0591-shipped. Opened R-CUST-MIRROR-HW, -RANGE, -POTGO.
+  R0590  the final acceptance sitting (section 1.2). Gates 0-5 on Sonnet, no escalation (R0590.md "Model"). FROZEN 2026-12-15, ASSUMED merged (A1); his "a: congela e unisci (Recommended)".
+         Full verify on a clean clone: 40,000 PASS, 0 FAIL, wall 6,072 s (docs/gate3/verify_record.txt). ADR-0084 Amendment A-5 final, with a dated note on its parenthetical (Gate 2's note).
+  What ran under the milestone's register besides the four: nothing. The "games" block took R0591 only; no machine-moving release ran between the sitting's images and the closure (R0590's M5, kept).
+  The state file's ledger (:49-55) still reads R0590 "after R0589 and R0591 (both FROZEN 2026-12-14)" and its "Where it stands" heading reads "(2026-12-13)": the application updates both.
+
+3. THE KEY PROBLEM: THE LAST MILESTONE HAS NO SUCCESSOR TO RE-HOME INTO
+------------------------------------------------------------------------
+
+3.1 What the texts say happens after the last milestone.
+  Roadmap v2.4 section 14 (lines 912-921): "The Strategic Roadmap is considered complete when" the four bullets (1.3 above) are met. "At that point, a new Strategic Roadmap may be created for future machine
+  families or for ARM64 platform portability, while preserving the same engineering principles. Such a roadmap is not necessarily executed by this project's original team." Section 12 puts ECS, AGA,
+  A1200, A4000, RTG, PPC and "other extensions" outside; it adds that the Pi 5 port is "an opportunity the disciplined architecture leaves open to other developers" (line 896). His "Ok fermiamoci alla Amiga 500"
+  already says no new machine; the A500+ and the Pi 5 are asked, not assumed.
+  Manifest v2.2: no text says what happens to open work after the Roadmap's last milestone. "Milestone" is not a structural term of the Manifest (its only uses are in prose, lines 138, 437, 441, 3066, 3182,
+  3540); releases, Gates and the Definition of Done (chapter 32) are. Manifest 24.3 requires every known limitation to be recorded with explanation, impact and resolution path: the register is that record, so it
+  must outlive the milestone. Manifest 6.3 (Architectural Authority): "repository structure, development philosophy" are never modified unilaterally: a standing register that is not a milestone is a
+  structural convention, therefore his.
+  Precedent: when SIMD Paths closed, the games corrections went to State of the Art's register "as a block", "no Roadmap revision" (his Q4 "a"); he REFUSED "una milestone dei giochi" with its Roadmap v2.5
+  (the same Q4's option b, docs/closures/2026-12-13_simd_paths/risposte.txt). Nothing in the texts or in his answers covers a register with no milestone around it.
+
+3.2 The options (the rows are the same under each; what differs is where they live and what may happen to them).
+  OPTION A (recommended). A standing register in a successor state file, which is NOT a milestone. A new state file (name proposed: STANDING_REGISTER_STATE.md) takes every open row byte-equal, owner and trigger
+        unchanged, the games block as a named block, each row's last cell given the sentence "RE-HOMED 2026-12-xx to the standing register at the closure of State of the Art" as on 2026-12-03 and
+        2026-12-13. "Owner: the milestone" and "owner: the closure audit" are read as "the standing register" (as the 2026-12-03 and 2026-12-13 closures read them; 57 rows name one of them,
+        closure_tool_output.txt). No acceptance, no ledger of milestones; small releases only, with the same Gates (Gate Model Policy unchanged): (i) trigger-driven (a row's trigger fires), (ii) games corrections
+        as R0584-R0591 were, (iii) whatever he orders. No Roadmap text changes; Roadmap section 14 is satisfied and said so in the closure record. Anything new beyond the A500 (A500+, Pi 5, a new machine)
+        needs a new Roadmap, which only he opens. Because the machine can still change, the file states its one standing rule: the accepted machine is the image of the closure; a release that changes it
+        runs the release's own Oracle (epsilon = 0) and rule L at its freeze, as every release since R0561 did, and says in its record that it moves what "Aminds 1.0" names (section 6).
+        Costs: a new kind of state file (his, Manifest 6.3); a risk of drift into a milestone by another name, held in check by "no release without a fired trigger or his order".
+  OPTION B. Keep STATE_OF_THE_ART_MILESTONE_STATE.md open as "accepted, in maintenance": no new file, no re-homing. Cost: a milestone that is met but open contradicts section 14 and CLAUDE.md's
+        "ONE open milestone"; the file is 401 lines of a milestone's apparatus (Gate 0 plan, three clauses) that no longer describes anything; the next reader cannot tell what is live. Not recommended.
+  OPTION C. Close the milestone and freeze every open row in the closed file until a Roadmap v2.5, which only he can write, opens something. The strictest reading of "the Roadmap is complete". Cost: the games
+        corrections stop (no register to hold them; the very Q4 option b he refused), and a trigger that fires has nowhere to go. Sound if he wants the project to be finished at 1.0 and nothing more.
+  OPTION D. Close the open rows as "not pursued". Not recommended: it breaks Manifest 24.3, loses every trigger, and I cannot say of any row that it is moot (section 4.3). Named so it is not found later
+        as an omission.
+  Recommendation: A, with C's discipline stated in its header: nothing opens without a fired trigger or his order. It is the closest to what he decided on 2026-12-13 (games as small releases, no Roadmap
+  revision) and to the Manifest's own demand that limitations stay recorded; and it leaves open, rather than closing, the question whether he ever wants a Roadmap v2.5.
+
+4. THE REGISTER: EVERY ROW'S PROPOSED DISPOSITION
+-------------------------------------------------
+
+4.1 Method. The unit is the row of the tables of STATE_OF_THE_ART_MILESTONE_STATE.md from "The games block" to the end of its tables, read at origin/main d2d78f5c. The tool
+    (closure_tool.py.txt, run from the repository root: python3 -I docs/closures/2026-12-15_state_of_the_art/closure_tool.py.txt count; output saved in closure_tool_output.txt) extracts every row, checks
+    the state file's own counts (16 + 202 + 1 + 5 = 224), applies the dispositions below and prints a per-row list with its line at BASE. Nothing is counted by eye. Categories:
+      CLOSE  the row is genuinely resolved or its owner has delivered what it names; reason given;
+      GAMES  re-homed, kept TOGETHER as the successor's games block (the 16 rows of the state file's own block);
+      KEEP   re-homed to the standing register, text byte-equal, owner and trigger unchanged ("the milestone" read as "the standing register").
+    Tags on KEEP rows are the SIMD proposal's [cap] (bears on capacity or fluidity), [oracle] (bears on the board Oracle), [cand] (looks stale, NOT verified against the code, so NOT proposed for closing:
+    closing a row on a guess would be the fabricated knowledge Manifest 6.4 forbids). Those three tags survive the closure as labels only.
+
+4.2 Counts (closure_tool_output.txt, all checks PASS):
+    Rows in the register tables at BASE d2d78f5c                          224   (16 games + 202 re-homed + F-9B + 5 R-UNP)
+      CLOSE                                                                 3   (R-UNP-READER, R-UNP-LAYOUT, R-UNP-ORACLE)
+      GAMES (kept together)                                                16
+      KEEP (to the standing register)                                     205   of which tagged [cand] 12, [cap] 22, [oracle] 11
+    New rows, not at BASE:                                                  3   (R-PRES-DROPS from R0590; R-GAMES-OPEN6 and R-GAMES-OUT proposed here, 4.4)
+    THE STANDING REGISTER WOULD HOLD                                      224   = 205 KEEP + 16 GAMES + 3 new
+      outside the games block                                             206   (205 KEEP + R-PRES-DROPS)
+      in the games block                                                   18   (16 + R-GAMES-OPEN6 + R-GAMES-OUT)
+    Already closed at BASE: none counted here (the 8 rows closed on 2026-12-13 and the 3 closed then are in SIMD Paths' record, not in these tables).
+    Rows whose text carries the word CLOSED, read at the application (not dispositions): C-IP2, R-PA5, R-USB-PTR-MULTI, F-9B (tool output).
+    Open items OUTSIDE the tables, not swept (said plainly, as on 2026-12-13): rows that live only in ADR registers and release documents and were never entered in a state file's tables; and the Frozen
+    Reference's residual register, which STATE_OF_THE_ART_MILESTONE_STATE.md:13 puts in PLATFORM_INPUT_MILESTONE_STATE.md (R-REF-IMG-SIZE and others, 44 lines there contain "OPEN"): I propose it stays
+    where it is and the standing register's header names it. A sweep of ADR registers for rows owned by "State of the Art" or "the milestone" is a step of the application and I did not run it.
+
+4.3 The three closes and what I did not close.
+    R-UNP-READER   closed by R0590's merge of R0588 (A2): the row's own owner is "the release that merges R0588's F reader to main (it is annotated then)"; trigger: that merge
+                   (STATE_OF_THE_ART_MILESTONE_STATE.md:396). Counted as proposed-closed, but its closing is the other session's act; if it does not happen the tool shows 205+1.
+    R-UNP-LAYOUT   a stated limit whose owner was "R0590's reading (it prints the sentence)" (:393). The reading prints it (reading.txt row 3 note: "The K figures are the capacity OF THE UNPACED
+                   BINARY (R-UNP-LAYOUT, printed by the reading)"). Closed as DELIVERED, not as removed: the limit now lives in the acceptance record, and section 1.2 K repeats it.
+    R-UNP-ORACLE   owner R0590; trigger: the twin witness's verdict (AU-8) listing any t that differs (:394). The reading: "55 common windows ... all equal"; AT-2b stated (handle_move_generic.lto_priv.0 in the
+                   function diff; the behavioural evidence is AU-8 and the board Oracle row). The trigger did not fire. Closed as DELIVERED; the fact that no hash stream exists for the unpaced image stays
+                   in ADR-0095 D3 and in section 1.2 K.
+    NOT closed, on purpose: R-UNP-REFARM (trigger: his asking for a speedup against the Reference), R-UNP-DELIVERY (standing: every delivery of a shipped image runs check_not_shipped_r0589.sh; it binds the
+    successor too), the 12 [cand] rows, and every row owned by "the milestone" (57 by the pattern in the tool): I did not verify any of them against the code today, and the Native USB and SIMD closures
+    closed on evidence, not on the milestone's end. The 12 [cand] rows each name "the closure audit" or his retirement as owner (R-FLIP-DECL, R-ENGPROF-STALE, E-PROF, R-VS-DORMANT) or "closing the row is
+    Francesco's to say" (R-IC-ORACLE, R-CORES-STALEDIR) or "not reproduced" (R-SW-BURST); this IS the last closure audit, so for those rows I put the choice in front of him as one line of the register
+    question (domanda_draft.txt Q2 option c), not as a recommendation to close.
+    Rows re-read for this closure because the acceptance touched their trigger, and kept: R-PRES-FULL ([cap]: "any inline_drains above 0 on the acceptance set or in a sitting": the F and U readings do not
+    print inline_drains in what I read; not checked, kept), R-DN6 ([cap]: +17.0 per cent host time at R0518; its own cost question, not answered by K as I read it), R-FQ-BOARD (a FATAL wait=fq did not appear
+    in the readings I read; not checked in the raw captures, kept).
+
+4.4 The three new rows (text for the standing register; R-PRES-DROPS is R0590's, written there, only referred to here).
+    R-PRES-DROPS (R0590, docs/gate1/register_rows.txt on r0590-gate0; assumed written into the state file at the freeze, A3): OPEN, bounded; owner: none; trigger: he sees a stutter or asks, or a reading above
+        the bound. Its text carries the five ways to reduce the drops (a sixth buffer, a fixed-lag take, a display at the machine's rate, pacing to the display (refused), regular publication).
+    R-GAMES-OPEN6 (NEW, proposed): the six titles for which research-games-next found no cause (his D2 "a: restano aperti (Recommended)", 2026-12-14): Golden Axe, F-18 Interceptor, Formula One Grand Prix
+        ("aspetta un'interruzione che non vede: possibile difetto, la prova fatta non funziona"), Impossible Mission II (audio channel: R-AUD-DATPEND), RoboCop 3 ("arriva alla prima missione ma non risponde ai
+        comandi") and Harley-Davidson ("probabilmente il disco"); in every one the machine and the Frozen Reference agree. State: OPEN; owner: the games block; trigger: his ordering another research, or a
+        new fact. Source: docs/research/games_next/risposta.txt and findings.txt on branch research-games-next. Why a row: today they are in no register (the state file names them only as "the six games
+        without a cause stay open", :16): after the closure nothing would say what "stay open" means.
+    R-GAMES-OUT (NEW, proposed): out of scope: Road Rash and Sinbad (damaged disks: unreadable blocks in files the game loads), Master Axe (appears to ask for 2 MB of chip memory, which an A500 does not have) -
+        his D3 "a: fuori campo (Recommended)" - and the "17 with protections or discs" that D3 names as already out. Reopens only if he finds other copies (or an A500 version of Master Axe).
+        The same source. Same reason: today only in the research record.
+    The text of R-GAMES-OPEN6 and R-GAMES-OUT is mine and would be put to him with the rest (an approved closure applies them as written here); I did not read the research's titles table beyond D2 and D3.
+
+4.5 Per row. The per-row list (224 lines: line at BASE, id, disposition, block, tag) is in closure_tool_output.txt; the dispositions that differ from KEEP are exactly the 16 games rows and the three closes
+    above. By block (tool output): the games block 16; SMP Substrate 16; B 18; C 2; D 23; the closure's 2; ADR-0079 3; ADR-0080 5; ADR-0081 5; ADR-0081 A1 3; ADR-0082 2; ADR-0084 8; F 41; Disk Menu 11;
+    Native USB 44; External Drives 13; R0583's findings 6; F-9B 1; ADR-0095 5 = 224.
+
+5. WHAT HAPPENS TO CLAUDE.md ITEM 1 AND THE STATE FILES (the application, if he says "a" to Q1 and Q2)
+--------------------------------------------------------------------------------------------------
+
+  Done in this order, in a worktree, each step one commit, as on 2026-12-13 (docs/closures/2026-12-13_simd_paths/state_of_the_art_state_draft.txt is the model):
+  1. STATE_OF_THE_ART_MILESTONE_STATE.md becomes CLOSED HISTORY: a "CLOSED 2026-12-xx" section at its top (his words, the acceptance verdict of section 1, the ledger R0588-R0591, this proposal's
+     counts), the register tables kept as they stand with each re-homed row's last cell given the "RE-HOMED ..." sentence and each closed row "CLOSED 2026-12-xx at the milestone's closure" with the reason,
+     exactly as SIMD_PATHS_MILESTONE_STATE.md was. The "What is open here" and "Gate 0 proposed" parts are history and are not rewritten (frozen text is only annotated).
+  2. The successor file (Option A: STANDING_REGISTER_STATE.md) is created: header (what it is, what it is not: no milestone, no acceptance; "no release opens without a fired trigger or his order";
+     the Frozen Reference's residual register is PLATFORM_INPUT_MILESTONE_STATE.md; the standing constraints that survive: the Reference only by base plus patch, the unpaced image never ships and
+     check_not_shipped_r0589 on every shipped delivery, Bare-Metal Validation by Francesco alone, rule L on Spooky Town with arm_boost=1, scanline determinism, "Ok fermiamoci alla Amiga 500", no Pico
+     images, the six games open and the three out of scope); the 205 + 16 + 3 rows; a one-table ledger of small releases starting at R0592.
+  3. CLAUDE.md item 1 is rewritten to the successor's shape, and its present text is copied whole to docs/history/claude_md_item1_until_2026-12-15.md (as until_2026-11-25 and until_2026-12-13
+     were): a table with one row, the standing register; "no open milestone"; the shipped image kernel8-r0591-shipped and the rollback order as they stand; the Reference's thirteen corrections. The
+     paragraph "What this project is" says State of the Art is accepted (past tense). CLAUDE.md names the active state file in item 1 and nowhere else, as its own rule says. The standing "COMPREHENSIVE
+     AUTONOMY grant" ("resume work without stopping to ask between releases") is kept as written, and the successor's header says what it means when no release is queued: a session reads the file, works only
+     what a fired trigger or his order names, and otherwise stops and says so. That is a reading of his grant, put to him in Q2.
+  4. The Roadmap v2.4 and Manifest v2.2 are NOT edited. The closure record notes that section 14 is met (section 1.3) and that "a new Strategic Roadmap may be created" is his alone.
+  5. Release numbering goes on (R0592 next): identifiers are sequential and permanent (Manifest 10.1).
+  6. If he chooses a 1.0 mark (section 6): the annotated git tag on the closure's merge commit on main.
+  7. The tool gets its "apply" and "verify" modes after his answer, with the base moved, as SIMD's did; verify checks every re-homed row byte-equal against its source at BASE and the counts. Not before.
+  Not done by the closure: no source line, no image, no board run, no Roadmap or Manifest text.
+  A conflict to fix at the application, found while reading: CLAUDE.md item 1 at BASE (line 42) still says of R0588 "the sitting kernel8-r0588-f-sota + kernel8-r0588-h-sota delivered, awaiting his runs", while the
+  state file records the sitting as PASS on 2026-12-14 (STATE_OF_THE_ART_MILESTONE_STATE.md:16, ledger row R0588). The state file wins (CLAUDE.md's own rule). The rewrite in step 3 removes the sentence.
+
+6. WHAT "AMINDS 1.0" IS - HIS TO DEFINE; MY RECOMMENDATION AND ITS REASONS
+-------------------------------------------------------------------------
+
+6.1 Facts the choice rests on.
+  - The only thing the acceptance accepted is a MACHINE: main d2d78f5c, shipped as kernel8-r0591-shipped.img (sha256 f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad, 1,213,180 bytes; its
+    config.txt, sha256 911739a172a93765187d3c8d28991a44e012e25bd18102d54331b94e35eabad0, carries arm_boost=1; both from /home/francesco/aminds-target-images/kernel8-r0591-shipped/SHA256SUMS; the
+    directory is not versioned). R0590 delivered no image of its own (R0590.md "Scope").
+  - The repository's tags today: 17, of two kinds: release tags (r0001, r0002, r0002.1, ...) and frozen-reference-r*** tags (13 corrections) (git tag at BASE). No tag of the form "1.0" or "aminds-*" exists.
+    No text defines versions for Aminds itself; the string "Aminds 1.0" appears in the repository only in R0590's Release Document ("close the milestone for 'Aminds 1.0' before 2026-12-24") and in his words.
+  - The shipped image file CONTAINS the Kickstart 1.3 ROM: grep -a on kernel8-r0591-shipped.img finds "exec 34.2 (28 Oct 1987)" and "Copyright (C) 1985, Commodore-Amiga, Inc." (I ran the grep;
+    I did not build or run the image). The build takes the ROM as a configure input (AMINDS_KICKSTART_ROM; src/hal/rpi4/CMakeLists.txt), as the user's own file. Manifest 1.9: "Aminds does not distribute
+    copyrighted system software"; 1.9.1: the project's own licence "will be recorded here once defined" and is the maintainer's decision; it is not defined today. Whether Workbench 1.3's diskette is also inside
+    the image I did not check.
+  - Real time (rule L) is proven on his Rev. 1.5 board with arm_boost=1 only (W3).
+
+6.2 The options.
+  1.0-A (recommended): "Aminds 1.0" = the accepted machine, kernel8-r0591-shipped.img, unchanged, no rebuild, no rename. Marker: an annotated git tag on the closure's commit on main (name to be his; suggested
+        aminds-1.0, beside the r-tags) and a short statement in the closure record, in his words if he gives them, saying: what 1.0 is (the sha256 above and the Reference tag frozen-reference-r0591), what it was accepted
+        on (the three clauses, section 1.2, with the stated limits W1-W7), on what hardware (Pi 4B Rev. 1.5 and later with arm_boost; W3), and that it is an A500 PAL, OCS machine. Reasons: it is the one machine
+        R0590 read (the only machine nobody has to re-accept); it keeps his own premise "nessuna release cambia la macchina fino alla chiusura" true to the end; it costs no board time and no release before
+        Christmas; and it avoids a rebuild whose image would, again, not have been run on the board (W1). Cost: the image's own file name and banner still say r0591 (the banner string was not read by me; the
+        file name is r0591), so "1.0" lives in the tag and the statement, not in the image.
+  1.0-B: a new image that says 1.0 (a name or a banner string). The bytes change, so: a new sha256, a new base for check_cck_structure, a board sitting of his (at least Spooky Town's rule L), and a
+        release (R0592) before the closure - against "non facciamo altro". Not recommended unless he wants the number on the screen; if he does, the release is small and its own question.
+  1.0-C: 1.0 is a presentation, not an image: the board shown running State of the Art (and Workbench 1.3, Capricorn One) with the acceptance record behind it. It can accompany A or B; it names no file.
+  1.0-D: no 1.0 label: the closure stands alone and the presentation says "State of the Art accepted". His to choose if "1.0" was a way of speaking.
+  Whatever he picks: later games corrections MOVE the machine (R0591 did); the standing register's header says that from the first one on, the machine is "Aminds 1.0 plus corrections" and 1.0 stays the
+  tagged state (a later image would be named by its release, as now). If he wants those called 1.0.1 and so on, that is his to say; I do not propose a numbering scheme.
+
+6.3 Two things he did not ask for and has to know before "presenting to everyone" (questions Q4):
+  P1 The shipped image cannot be handed out as it is (6.1, Manifest 1.9). What can: showing it running on his board; the source tree, the documents and the build recipe, with the user supplying their own Kickstart
+     (the Manifest's own design: "executes authentic Amiga system software provided by the user").
+  P2 The project has no licence yet (Manifest 1.9.1). Publishing the source before choosing one leaves it unlicensed (all rights reserved by default). Choosing is his; I would put the options to him in a question
+     of their own, with the usual open-source licences and what each means, once he says what he wants to publish.
+
+7. THE QUESTIONS (domanda_draft.txt, Italian, four)
+---------------------------------------------------
+
+  Q1 Chiusura: close State of the Art as met (a), or not yet (b).
+  Q2 Le righe aperte: the standing register (Option A) with 3 closed, 16 in the games block, 205 kept, 3 new (a); or hold them closed until a Roadmap v2.5 of his (Option C) (b); or change some, including
+     the 12 [cand] (c).
+  Q3 Aminds 1.0: the accepted image unchanged with a git tag and a statement (1.0-A) (a); a new image that says 1.0 (1.0-B) (b); something else (c).
+  Q4 What to show: the board running, plus source and documents, no image given out, licence chosen by him first (a); also give out the image, against Manifest 1.9 (b); he decides alone (c).
+
+8. WHAT I DID NOT DO, AND WHAT CONFLICTS
+----------------------------------------
+
+  - No row was traced to code; the [cand] rows are kept open for that reason. No raw capture was read; I read R0590's reading and its records. The Manifest-compliance audit of section 14 does not exist
+    (S14.4). The ADR registers were not swept (4.2).
+  - The "Where it stands" heading of the state file reads "(2026-12-13)" and its ledger cell for R0590 is stale (section 2); CLAUDE.md item 1 says R0588's sitting awaits his runs (section 5). Neither blocks the
+    closure; the application fixes both.
+  - The state file's table of counts says "The games block (kept together) 16 (13, plus ... three) with the head R-DM-GAMES"; the head is text, not a table row, and the six titles without a cause and the
+    out-of-scope titles are in no row (4.4): the two new games rows are proposed so that his D2 and D3 have a home.
+  - R0590's Release Document says "R-UNP-LAYOUT's sentence is printed by the reading (its owner is R0590's reading)", while the row's own trigger says "never (a stated limit)": I read the first as
+    the owner's duty and closed the row as delivered (4.3); if he prefers a stated limit to stay as a row, it moves to KEEP: CLOSE 2, KEEP 206, the standing register still 224.
+
+
+ADDENDUM, 2026-12-15, at the application (written after his four answers, risposte.txt; the text above is not rewritten)
+-----------------------------------------------------------------------------------------------------------------------
+Main moved to 30b14517 (R0590 FROZEN and merged, his "a: congela e unisci (Recommended)"); origin/main was merged into the closure branch. The assumptions A1-A3 held:
+  A1 R0590 is frozen and merged. A2 R-UNP-READER is CLOSED (its row at 30b14517 says "CLOSED 2026-12-15"; the tool's "ASSUMED" reason is now a fact). A3 R-PRES-DROPS is an open row of the state file
+  (block "New row opened by R0590"), text from docs/gate1/register_rows.txt.
+Counts re-run on the merged state file (closure_apply_tool.py.txt, closure_verify_output.txt): the register tables hold 225 rows, not 224: the 224 of section 4.2 plus R-PRES-DROPS, which the proposal counted
+as a new row "not at BASE" and which is now a table row. Nothing else differs: CLOSE 3 (R-UNP-READER, R-UNP-LAYOUT, R-UNP-ORACLE), GAMES 16, KEEP 205, new 3 (R-PRES-DROPS, R-GAMES-OPEN6, R-GAMES-OUT),
+the standing register holds 224 open rows (206 outside the games block, 18 in it) and records the 3 closed: 227 rows in the file. The state file's own text changed in the merge only at its "What is open here" line,
+the count table, the R-UNP-READER row, the R-PRES-DROPS block and its last dated note. src/ and reference/ are unchanged since d2d78f5c (git diff --stat d2d78f5c HEAD -- src reference is empty).
+Aminds 1.0 page: English only (docs/aminds_1_0.md). Nothing in this proposal or in his answers asks for an Italian version; none was written.

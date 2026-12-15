@@ -1,0 +1,249 @@
+BASE 30b14517: 225 rows in the source tables
+[PASS] 225 rows at BASE = 224 counted by the proposal + R-PRES-DROPS (written by R0590's freeze)
+[PASS] every source id distinct
+[PASS] closed section holds exactly the 3: R-UNP-LAYOUT, R-UNP-ORACLE, R-UNP-READER
+[PASS] 222 source rows go on open (225 - 3 closed)
+[PASS] the standing register holds exactly the 222 source rows and the 2 new games rows
+standing register open rows: 224  (games block 18, outside it 206)
+[PASS] 224 open rows = 205 kept + 16 games + 3 new (R-PRES-DROPS, R-GAMES-OPEN6, R-GAMES-OUT)
+[PASS] 205 kept (205)
+[PASS] every re-homed row is byte-equal to its source plus the one re-homing sentence (differing: [])
+[PASS] every closed row starts with its source text byte-equal (differing: [])
+[PASS] the 16 games rows are in the register
+[PASS] the games block is together: 18 consecutive rows
+[PASS] R-GAMES-OPEN6 has the games table's 4 cells
+[PASS] R-GAMES-OUT has the games table's 4 cells
+
+per-row list (source line at BASE order, id, disposition):
+  R-AUD-DATPEND              GAMES
+  R-CIA-CORNER-00            GAMES
+  R-CIA-CORNER-11            GAMES
+  R-CIA-NODE014B-PATTERN     GAMES
+  R-DM-MTR-PREV              GAMES
+  R-COP-SKIP-MOVEONLY        GAMES
+  CC-50                      GAMES
+  CC-51                      GAMES
+  R-PQ-DISAGREE              GAMES
+  R-PQ-DMA                   GAMES
+  R-AE-PREFETCH              GAMES
+  R-CUST-MIRROR-HW           GAMES
+  R-CUST-MIRROR-RANGE        GAMES
+  R-CUST-MIRROR-POTGO        GAMES
+  R-TURRICAN-DSKBLK          GAMES
+  R-DM-WPROT                 GAMES
+  R-LPROF-HMODEL             KEEP
+  R-LPROF-AUDIO              KEEP
+  R-BAR-SPACING              KEEP
+  R-BAR-RING2                KEEP
+  R-BAR-GUESTSYNTAX          KEEP
+  R-SMP-ASYNC                KEEP
+  R-SMP-MAPCOUPLE            KEEP
+  R-SMP-PREFETCH             KEEP
+  R-SMP-LOADADDR             KEEP
+  R-PROBE-L2CTL              KEEP
+  R-PROBE-FWREV              KEEP
+  R-FLIP-DECL                KEEP
+  R-FLIP-SCAN                KEEP
+  R-FLIP-L1D                 KEEP
+  R-ENGPROF-STALE            KEEP
+  R-TEST-WS                  KEEP
+  R-IC-PORTCORE              KEEP
+  R-PA1                      KEEP
+  R-IC-SERIAL                KEEP
+  R-DN6                      KEEP
+  R-DN5                      KEEP
+  R-IC-DISKCORE              KEEP
+  R-IC-DISKSTOP              KEEP
+  E-PROF                     KEEP
+  R-PA6                      KEEP
+  R-PRES-INSTR-CORES         KEEP
+  R-PRES-FULL                KEEP
+  R-PRES-CORES               KEEP
+  R-IP1                      KEEP
+  C-IP2                      KEEP
+  R-0023-PREV                KEEP
+  R-0023-SERVERS             KEEP
+  R-WINDOW-COUPLING          KEEP
+  R-ROW-ALIGN                KEEP
+  R-IC-ORACLE                KEEP
+  O-AUDIO-DMA                KEEP
+  R-DN1                      KEEP
+  R-0068-FIFO                KEEP
+  R-PA3                      KEEP
+  R-DN-FLAG                  KEEP
+  R-0068-TA                  KEEP
+  C-0068-Q                   KEEP
+  R-IC-ADFSIZE               KEEP
+  R-SW-EXP                   KEEP
+  R-0070-MOUSE               KEEP
+  R-0070-LOC                 KEEP
+  R-0070-KV                  KEEP
+  R-0070-TX                  KEEP
+  R-IC-DISKBOARD             KEEP
+  R-SW-POLL                  KEEP
+  R-SW-WRITE-EMPTY           KEEP
+  R-SW-INSERT-WRITE          KEEP
+  R-SW-BURST                 KEEP
+  R-IC-OBS-X                 KEEP
+  C-0069-FLD                 KEEP
+  C-PRES-ERR                 KEEP
+  R-PA5                      KEEP
+  R-MEMCPY-UNALIGNED         KEEP
+  E-IC-CITE                  KEEP
+  G-GIC                      KEEP
+  R-PROBE-FRAGMENT           KEEP
+  R-Q3-RETURN                KEEP
+  R-QUEUE-WAIT-READING       KEEP
+  R-WORKER-DEADLINE          KEEP
+  R-FIELD-WRAP-WAIT          KEEP
+  R-CORES-RMW                KEEP
+  R-HOST-WAKE-MASKED         KEEP
+  R-HOST-STACK               KEEP
+  R-TEARDOWN                 KEEP
+  R-CORES-INSTR              KEEP
+  R-BF-WINDOW                KEEP
+  R-CORES-NOLTO              KEEP
+  R-CORES-DESC               KEEP
+  R-HOST-ASM                 KEEP
+  R-FQ-BOARD                 KEEP
+  R-FW-HOLD                  KEEP
+  R-W-STEPS                  KEEP
+  R-CORES-STALEDIR           KEEP
+  R-C-OUTPUT                 KEEP
+  R-FLIP-PHASE               KEEP
+  R-FLIP-FIRMWARE            KEEP
+  R-FLIP-HOLD                KEEP
+  R-FLIP-CADENCE             KEEP
+  R-FLIP-POWER               KEEP
+  R-FLIP-CAMERA              KEEP
+  R-FLIP-MBOX                KEEP
+  R-VS-DORMANT               KEEP
+  R-0023-I5                  KEEP
+  R-0023-TIMING              KEEP
+  C-SW1                      KEEP
+  R-SW-LOSS                  KEEP
+  R-0061-VISIBLE             KEEP
+  R-0061-HIST                KEEP
+  R-UART-RX-DAMAGE           KEEP
+  R-HOOK-L2                  KEEP
+  R-KBD-SOTA                 KEEP
+  R-WRITETEST-R0549          KEEP
+  R-BPL0DAT-2ND              KEEP
+  C-PA1                      KEEP
+  R-PA-TUBE                  KEEP
+  R-PA-FW                    KEEP
+  R-DIW-WRAP-HW              KEEP
+  R-DIW-NTSC                 KEEP
+  R-DIW-STREQU               KEEP
+  R-DIW-BPL1DAT              KEEP
+  R-DIW-PICEND-COUPLING      KEEP
+  R-SPAN-BOUND               KEEP
+  R-ARM-BOOST-REV            KEEP
+  R-ARM-BOOST-THERM          KEEP
+  R-BOOST-CYC                KEEP
+  R-PA-ROW-ORIGIN            KEEP
+  R-SCALEK-UNSRC             KEEP
+  R-PA-INT2                  KEEP
+  R-PA-REGRANT               KEEP
+  R-LA-OBS                   KEEP
+  R-LA-CLOCK                 KEEP
+  R-STEP-GLUE                KEEP
+  R-PRES-CORE3               KEEP
+  R-SPOOKY-VLINES            KEEP
+  R-DRIVE-MOTOROFF           KEEP
+  R-SPRITE-LASTLINE          KEEP
+  R-SPOOKY-BAND              KEEP
+  R-BPL-CODEGEN              KEEP
+  R-SPOOKY-CATH-AUDIO        KEEP
+  R-IPL-STAMPS               KEEP
+  R-CCK-TEXT-STEER           KEEP
+  R-STOP-BATCH               KEEP
+  R-PERIOD1                  KEEP
+  C-DM1                      KEEP
+  R-DM-FWHASH                KEEP
+  R-DM-OLDIMG                KEEP
+  R-DM-SINGLEBUF             KEEP
+  R-DM-CP437                 KEEP
+  R-DM-CUTSAME               KEEP
+  R-DM-FONTCMP               KEEP
+  R-DM-CALFONT               KEEP
+  R-0070-SWAP                KEEP
+  R-DM-STALEMSG              KEEP
+  R-DM-PROBE-L               KEEP
+  R-USB-PAD-REAL             KEEP
+  R-USB-PAD-IDENT            KEEP
+  R-USB-PAD-MULTICOLL        KEEP
+  R-USB-PAD-MULTIPKT         KEEP
+  R-USB-PAD-DPAD             KEEP
+  R-USB-PAD-LONG             KEEP
+  R-USB-PAD-TOORID           KEEP
+  R-USB-PAD-POOLFULL         KEEP
+  R-USB-TWOPAD-REAL          KEEP
+  R-TP-REPLAY                KEEP
+  R-TP-THIRD                 KEEP
+  R-TP-WB0                   KEEP
+  R-TP-ORDER                 KEEP
+  R-USB-REINIT               KEEP
+  R-USB-INTXHCI              KEEP
+  R-USB-DATASHEET            KEEP
+  R-MMU-LOWPERI              KEEP
+  R-USBP-FWEVID              KEEP
+  R-USBP-RCRESET             KEEP
+  R-USB-RP2040-OUT           KEEP
+  R-USB-PTR-UNPLUG-BOARD     KEEP
+  R-USB-KBD-LOCKRESET        KEEP
+  R-USB-LSFS-SPEED           KEEP
+  R-USB-KBD-MULTI            KEEP
+  R-USB-KBD-STALL            KEEP
+  R-USB-KBD-DROP             KEEP
+  R-HU-UART                  KEEP
+  R-HU-DMA                   KEEP
+  R-USB-PTR-CPI              KEEP
+  R-USB-HATORIGIN            KEEP
+  R-USB-CPRO-CAUSE           KEEP
+  R-USB-PTR-MULTI            KEEP
+  R-USB-PTR-DROP             KEEP
+  R-PAD1                     KEEP
+  R-USB-PAD-FIELDBIG         KEEP
+  R-USB-PAD-EXTUSAGE         KEEP
+  R-USB-PAD-SILENT           KEEP
+  R-USB-PAD-STICKS           KEEP
+  R-USB-PAD-PICO             KEEP
+  R-USB-MTT                  KEEP
+  R-USB-OVERCURRENT          KEEP
+  R-USB-FS-PERIODIC          KEEP
+  R-USB-PIPE-PARENT          KEEP
+  R-USB-XHCI-ERRATA          KEEP
+  R-XD-PROFILE               KEEP
+  R-XD-TWOSEL                KEEP
+  R-XD-PBON                  KEEP
+  R-XD-LIGHT                 KEEP
+  R-XD-BLINK                 KEEP
+  R-XD-SAMEFILE              KEEP
+  R-XD-525                   KEEP
+  R-XD-HOTPLUG               KEEP
+  R-XD-PERSIST               KEEP
+  R-FR-NONEXT                KEEP
+  R-FR-H                     KEEP
+  R-XD-ICONCODE              KEEP
+  R-XD-TABMARK               KEEP
+  F-4                        KEEP
+  F-5                        KEEP
+  F-6                        KEEP
+  F-7                        KEEP
+  F-8                        KEEP
+  F-10                       KEEP
+  F-9B                       KEEP
+  R-UNP-LAYOUT               CLOSE
+  R-UNP-ORACLE               CLOSE
+  R-UNP-REFARM               KEEP
+  R-UNP-READER               CLOSE
+  R-UNP-DELIVERY             KEEP
+  R-PRES-DROPS               NEW-FROM-R0590
+  R-GAMES-OPEN6              NEW-AT-CLOSURE (games block)
+  R-GAMES-OUT                NEW-AT-CLOSURE (games block)
+
+TOTALS at BASE: CLOSE 3, GAMES 16, KEEP 205, R-PRES-DROPS 1 = 225
+REGISTER: open 224 (KEEP 205 + GAMES 16 + R-PRES-DROPS 1 + R-GAMES-OPEN6/OUT 2), closed 3 recorded, 227 rows in the file
+
+RESULT: ALL CHECKS PASS

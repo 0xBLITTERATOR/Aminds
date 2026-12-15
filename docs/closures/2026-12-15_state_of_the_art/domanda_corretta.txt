@@ -1,0 +1,29 @@
+CHIUSURA DI STATE OF THE ART - DOMANDE CORRETTE dopo domanda_check.txt (2026-12-15). Testo come posto con AskUserQuestion (condensato dalla bozza; le cifre e le premesse sono quelle controllate).
+Correzioni:
+  - D1: in Q2 la stretta del permesso di lavorare senza chiedere e' un'opzione a parte (a contro b), non piu' legata al registro.
+  - D2: la dischetta di Workbench 1.3 NON e' nell'immagine. La macchina la carica dalla scheda SD per nome (src/hal/rpi4/main.c:2581 am_disk_io_load(..., AM_KS_DISK_IMAGE, ...)); i blocchi agli offset 0, 11264, 400000 e 880000 di Wb13_1.adf non si trovano nei byte di kernel8-r0591-shipped.img (controllato dal coordinatore il 2026-12-15). Anche la dischetta e' coperta da diritto d'autore e non si distribuisce.
+  - D3: Q4 dice che chi riceve solo i sorgenti deve mettere il suo Kickstart e le sue dischette.
+  - D4: Q1 dice "immagini costruite dallo stesso codice di quella consegnata" invece di "sull'immagine finale".
+  - D5: Q2 scrive 16 + 3 + 205.
+  - D6: Q3 a dice "nessuna nuova immagine, nessuna seduta".
+  - Nota: "etichetta (tag)".
+
+Q1 "Chiusura" - Chiudo State of the Art come accettata? R0590 ha letto le tre clausole su immagini costruite dallo stesso codice di quella consegnata (kernel8-r0591-shipped). Fluidita': 55,8 campi mai mostrati e 58,1 ripetuti su 1000 (limite 80), nessuno in ritardo, e l'hai vista fluida. Correttezza: scheda uguale al PC su 13.512 campi, tutta la demo. Capacita' senza ritmo: 1,95x, 1,97x e 1,55x. I limiti, scritti: circa 6 campi su 100 di State of the Art non mostrati e 6 ripetuti (resta un punto aperto); Capricorn One e Workbench 1.3 hanno l'Oracolo sulla scheda solo di prima delle ultime modifiche; il tempo reale e' provato solo sulla tua scheda Rev. 1.5 con arm_boost=1.
+  a: chiudi (Recommended) - State of the Art diventa storia chiusa, con i limiti scritti; Roadmap e Manifesto non si toccano.
+  b: non ancora - Resta aperta; dimmi cosa vuoi rivedere (per esempio un Oracolo sulla scheda di Capricorn One o Workbench 1.3).
+
+Q2 "Righe aperte" - E' l'ultima milestone, quindi non c'e' una milestone successiva in cui spostare i punti aperti del registro. Sono 224: 16 giochi + 3 da chiudere (R-UNP-READER, R-UNP-LAYOUT, R-UNP-ORACLE) + 205 da tenere, piu' 3 nuove (i campi persi, i 6 giochi senza causa, i 3 fuori campo). Il Manifesto vuole che ogni limite resti scritto. Dove li metto?
+  a: registro permanente, mi fermo senza un tuo ordine (Recommended) - Un nuovo file con le 224 righe, parola per parola; nessuna milestone aperta. Nessuna release (giochi compresi) parte senza che scatti un innesco o senza un tuo ordine: il tuo permesso di lavorare senza chiedere si restringe a quello che nomini.
+  b: registro permanente, i giochi continuano da soli - Stesso file; le correzioni dei giochi continuano come piccole release senza chiederti, come da R0584 a R0591.
+  c: fermi fino a una Roadmap v2.5 tua - Le righe restano nel file chiuso; i giochi si fermano; il progetto riparte solo con un tuo documento.
+  d: ne cambio alcune - Dimmi quali (per esempio 12 righe che sembrano vecchie, non verificate sul codice).
+
+Q3 "Aminds 1.0" - Cos'e' Aminds 1.0? La macchina accettata e' quella di main, consegnata come kernel8-r0591-shipped.img (sulla tua scheda Rev. 1.5, arm_boost=1).
+  a: l'immagine accettata, com'e' (Recommended) - Nessuna nuova immagine, nessuna seduta. Un'etichetta (tag) aminds-1.0 sulla chiusura e una pagina breve: cos'e', come e' stata accettata, i limiti, su quale scheda.
+  b: una nuova immagine che dica 1.0 - Cambia la scritta all'avvio: serve una release (R0592) e una tua seduta prima della chiusura. Contro il tuo 'non facciamo altro'.
+  c: un'altra cosa - Per esempio solo la presentazione, senza etichetta. Dimmi.
+
+Q4 "Cosa mostri" - L'immagine consegnata contiene il Kickstart 1.3 (ci sono il testo "exec 34.2" e il copyright Commodore); la dischetta di Workbench 1.3 invece sta sulla scheda SD, non nell'immagine. Il Manifesto dice che Aminds non distribuisce software di sistema protetto da diritto d'autore. Il progetto non ha ancora una licenza: sorgenti pubblicati senza licenza restano con tutti i diritti riservati. Chi riceve solo i sorgenti deve mettere il suo Kickstart e le sue dischette. Cosa presenti?
+  a: la scheda che gira, piu' sorgenti e documenti (Recommended) - Dal vivo sulla tua scheda (State of the Art, Workbench 1.3, Capricorn One); l'immagine col Kickstart non esce. La licenza: ti porto le opzioni a parte, quando mi dici cosa vuoi pubblicare.
+  b: do fuori anche l'immagine - Contro il paragrafo 1.9 del Manifesto: servirebbe una tua modifica, e il rischio legale non so valutarlo. Sconsigliato.
+  c: decido io cosa mostrare - Chiusura ed etichetta si fanno comunque; immagine e licenza le riparliamo.
