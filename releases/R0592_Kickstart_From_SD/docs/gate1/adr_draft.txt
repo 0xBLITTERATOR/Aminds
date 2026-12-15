@@ -15,7 +15,7 @@ No ADR fixes where the ROM comes from (G0 section 3, re-checked 2026-12-15: `gre
 from; ADR-0016 C7 rejects an oversize ROM and D4 fixes the overlay, neither is about origin). The origin was a HAL build decision of R0449: releases/R0449_Kickstart_Cold_Start/R0449_Kickstart_Cold_Start.md:132-150 (F-KS5 option A) and its research,
 releases/R0449_Kickstart_Cold_Start/docs/research_gate0.md:161-175, which kept the embedding because "no SD file I/O exists in the HAL" and left option C (an SD-card loader) "out of §6.5 for this
 release". That reason no longer holds since R0463 (ADR-0059). So the decision to replace it is new, not an amendment of a text that did not state it. It does, however, change two ratified
-texts, which this ADR names and annotates (Consequences): ADR-0059 Amendment A4's "an XD image only" first card stop, ADR-0092 D3.3's compiled-out first part and, found at Gate 2, ADR-0092 D2.5 ("every refusal is the DF0-only profile") and D3.1 ("none halts"). It touches the HAL
+texts, which this ADR names and annotates (Consequences): ADR-0059 Amendment A4's "an XD image only" first card stop, ADR-0092 D3.3's compiled-out first part and, found at Gate 2, ADR-0092 D2.5 ("every refusal is the DF0-only profile"; "none halts") and D3.3 (a refused SD initialisation is remembered and the boot continues). It touches the HAL
 boundary (Manifest 6.3), so it is his to ratify.
 
 CONTEXT (facts, each with its source)
@@ -81,7 +81,7 @@ C4 Structural checks that pin the old order are amended where they live, each wi
    (docs/gate2/f1_inventory.py; 24 in verify, 29 ctest-only; classes C, D, S, K, R, H, I; KS-5.1-KS-5.3), among them check_cores_default.sh and check_smp_*.sh whose ROM-absent preconditions and SKIPs are DELETED.
 C5 R-BAR-GUESTSYNTAX (STANDING_REGISTER_STATE.md:78) CLOSES: guest.c no longer includes a generated header, so its syntax pass under -DAMINDS_KICKSTART=1 runs where verify runs (AT-8).
 C6 Annotated, not rewritten (at Gate 3): ADR-0059 Amendment A4 (D3: "a first card stop before the composition in XD images" -> in every Kickstart image); ADR-0092 D3.3 (the first part of
-   ks_storage_load compiled out for the XD image only -> in every image); ADR-0092 D2.5 ("every refusal is the DF0-only profile") and D3.1 ("none halts"): a card that does not initialise is now the CARD refusal and the board HALTS,
+   ks_storage_load compiled out for the XD image only -> in every image); ADR-0092 D2.5 ("every refusal is the DF0-only profile"; "none halts") and D3.3 (a refused SD initialisation is remembered and the boot continues): a card that does not initialise is now the CARD refusal and the board HALTS,
    in XD images too (the drives.txt refusals themselves still give a500_pal and continue); R0449's F-KS5 decision (option A, embedding) marked "superseded by ADR-0097, R0592"; ADR-0082 D1 and ADR-0091's computed default read "AMINDS_KICKSTART_ROM is set" - still true
    with `=ON` - and each gets one annotation that the option is now a boolean (D7), not a path (their other ADRs of the 0075-0095 list are read at Gate 2 for the same wording, OI-7).
 C7 The shipped image changes bytes: a new *-shipped image (kernel8-r0592-shipped) with the standing guards - check_not_shipped_r0589.sh (R-UNP-DELIVERY), and the new no-ROM tool (R-KS-DELIVERY) -

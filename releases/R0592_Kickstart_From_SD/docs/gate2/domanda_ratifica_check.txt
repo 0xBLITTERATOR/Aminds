@@ -1,0 +1,74 @@
+R0592 - CHECK of docs/gate2/domanda_ratifica_draft.txt (and of docs/gate2/adr_summary_it.txt) before it reaches Francesco
+Read-only check, 2026-12-15, worktree /home/francesco/aminds-build/r0592-gate0-wt. The ROM file was never opened.
+Sources compared: adr_draft.txt (rev 2), specs/kickstart_from_sd.txt (rev 2), gate2_review.txt, applied.txt, f1_inventory.txt, gate1_record.txt section 4, docs/gate0/risposte*.txt, docs/adr/0092*.md, main.c, am_disk_menu.c, am_menu_font.h, the register, the target-images folder.
+
+VERDICT: SEND AFTER CORRECTIONS. Figures are right; there are 3 substantive problems (Q2 wording, an ADR citation, OI-1 not really put) and several omissions.
+
+PER ITEM
+
+1. "Thirteen byte-identity scripts" - FIGURE OK, WORDING IMPRECISE.
+   f1_inventory.txt has exactly 13 class-I rows (grep -c "^I " = 13): offbuild_identity (R0539, R0541), default_identity (R0543), off_identity (R0546), build_identity_r0567/68/70/72/75/76/77/78, check_rp_identity (R0577). 12 are ctest-only; check_rp_identity is in verify (verify:6403) but only its full mode is retired (KS-5.3a keeps --cfg).
+   What is retired is NOT "those scripts" but their full-mode comparison against a PRE-R0592 image (KS-5.3b: the add_test lines become comments naming ADR-0097). Kept: cfg-only modes (class C), OFF-image identities (KS-5.3d), same-tree "built twice, cmp-identical" (KS-5.3c). The draft says "Si ritirano quelli; restano i confronti sulle immagini senza Kickstart e stessa build due volte": it reads as if 13 whole scripts go. Also not said: none of the retired checks is in `verify` (only ctest), and what replaces their coverage (AT-3 same-fold on the host, the board-hash sitting, the OFF identities).
+   Spec nit: KS-5.3(b) says "the four ctest lines are ..." and then names five-plus; fix the count in the spec (not for him).
+   "Dopo R0592 non possono valere (le immagini cambiano per costruzione)": true (KS-5 class I, ROM leaves .rodata, buffer in .bss, splash/font/code added).
+
+2. ADR-0092 D2.5 / D3.1 change - CITATION PARTLY WRONG.
+   docs/adr/0092*.md: "none halts" is in D2.5 (line 58, with "the card not initialised ... then `unreadable`" -> a500_pal). D3.1 (line 72) says nothing about halting or refusals; grep for "halt" in the ADR hits only line 58. The text that makes a refused SD init continue is D2.5 plus D3.3 ("a refused SD initialisation there is remembered and ks_storage_load returns", line 74). The ADR draft C6 and F7 in applied.txt, the summary ("ADR-0092 D2.5 e D3.1, 'nessun rifiuto ferma la scheda'") and the question all attribute the quote to D3.1.
+   The code agrees with D2.5: main.c:2290-2307 a failed init sets reason UNREAD and continues to a500_pal. The substance of the change (card that does not initialise now halts, also in XD images; drives.txt refusals still continue with DF0 only) is correct.
+   Omitted in the question: the same decision also annotates other ratified texts: ADR-0059 Amendment A4 (card stop "in XD images only" -> every image), ADR-0092 D3.3, R0449's F-KS5 ("superseded"), ADR-0082 D1 / ADR-0091 (option now boolean). The summary names only D2.5/D3.1. Say "and annotates ADR-0059 A4, ADR-0092 D3.3, R0449 F-KS5" in one clause.
+   Also the sentence "(cambia ADR-0092 D2.5/D3.1)" is in the same line as "con i dischi esterni..."; clearer: ALL images now halt on a dead card; ADR-0092 is the one ratified text that said the opposite.
+
+3. "Oggi parte senza dischi" with a dead card - TRUE.
+   XD path: main.c:2290-2307 init failure -> reason UNREAD, g_xd_n = 0, a500_pal, machine composed; ks_storage_load returns at once when !g_xd_sd_ok (main.c:2482 per gate1_record; ADR-0092 D3.3). Non-XD: ks_storage_load's `init refused` return. The machine runs Kickstart to its insert-disk screen. The ROM is embedded (CMakeLists.txt:647-757, guest.c:762, 889).
+
+4. Option name - FIGURES OK, BUT THE CHOICE IS NOT REALLY PUT.
+   AMINDS_KICKSTART_ROM, 48 occurrences (grep -c on src/hal/rpi4/CMakeLists.txt = 48); path value REFUSED; boolean spellings per KS-4.4. R-KS-OPTNAME cost figures (45 rows, 305 files) are in the ADR, not in the question.
+   OI-1 is explicitly his ("keep as boolean (proposed) or rename to AMINDS_KICKSTART now"). The draft folds it into Q1 and gives him only "b) da cambiare (dimmi cosa)". Also the draft says "ora sì/no" without saying a path value now FAILS configure (old build scripts of 25+ releases are refused on main, F4; they are history).
+   Fix: state the alternative (rename now: ~48 + 45 + 305 files, no behaviour gain) and why keep is recommended, or split Q1 into Q1 (ADR) and Q1b (name).
+
+5. Rollback image - OK.
+   kernel8-r0591-shipped.img sha256 f7a9033483a7ff56...3852ad matches CLAUDE.md, the register, /home/francesco/aminds-target-images/SHA256SUMS:114; config.txt sha 911739a1...bad0 (SHA256SUMS:113) and arm_boost in the folder. It embeds the ROM, so it boots without /aminds/ROM. Fine. Not said: Aminds 1.0 (tag aminds-1.0) IS that image, and it stays; the new shipped image is kernel8-r0592-shipped and CLAUDE.md item 1 / docs/aminds_1_0.md:38 ("contains the Kickstart") go stale at the freeze (ADR C9). One clause worth adding.
+
+6. The five messages and their language - TEXT OK, LANGUAGE QUESTION UNDERSOLD.
+   The five texts in the summary match spec KS-8.5 line by line (CARD, ABSENT, SIZE, UNKNOWN, READ); all lines <= 38 characters (longest "Kickstart ROM could not be read" 31, "SD card, then switch off and on." 32 etc.). The summary's message 2 shows lines 2-4 of ABSENT correctly. "English like the F12 menu" is true (am_disk_menu.c strings are English: "no diskette in /aminds/disks", "eject refused: ...").
+   MISSING FACT FOR Q3: option b (Italian) is not free. The project font (am_menu_font.h:17-26, am_menu_font.txt) is ASCII-only, 95 glyphs + substitute: no accented letters (e.g. "e'" / "non e' piu'" would have to be spelled with apostrophes, or glyphs drawn = new work in a frozen font). Also the UART copy of the same text and the 38-column limit would need re-checking. Add one sentence. The recommendation "a" is then justified by: matches the F12 menu, the UART/log text, and the ASCII font.
+   Q3 says "i cinque testi nel riassunto" - fine, but his OI-2 also covers "the five texts as worded"; say that b/other wording changes are welcome ("dimmi cosa").
+
+7. OI-8 (logo look) - SILENTLY DROPPED FROM THE QUESTION (present in the summary).
+   gate1_record OI-8: logo 1:1, 450 px wide, hard edges, centred, text 2x; his eye at the sitting; row 2 asks him a remark. Draft Q1-Q3 never mentions it; the summary says "l'aspetto del logo (lo guardi tu alla prova)". Acceptable only if the question says it is NOT being asked now; add one line.
+
+8. What the sitting asks of him - NOT IN THE DRAFT (in the summary).
+   Draft gives no hint that ratifying leads to a board sitting of 3 boots/2 kernels (r0592-h-rom.log, r0592-f-norom.log, r0592-f-rom.log; optional Spooky row), that he must create /aminds/ROM on the card and copy his ROM there, and that the file is removed and put back. Spec sec. 14 and the summary table match each other (row 1 H + ROM; row 2 shipped F, file removed; row 3 same kernel, file back). Add one line pointing at the table.
+
+9. Other ADR open items - coverage.
+   OI-1 (name): see 4 (weakly covered). OI-2 (language + wording): Q3. OI-8 (logo look): see 7. OI-10: Q2. The ADR itself: Q1. OI-3..OI-7, OI-9, OI-11 are Gate 2's/Gate 3's, not his (OI-7 and OI-9 greps open for Gate 3; OI-11 measured at Gate 4): correctly not asked.
+   Not asked but his-by-nature, worth a clause: (a) the halt-on-dead-card policy itself (fail-closed, no fallback) is OUR addition to his "logo with an error" (gate2_review H1 says "disclosed as our additions"; the question says "poi la scheda si ferma" but not that "no retry/no fallback" was not his word); (b) ADR-0097 adds ten register rows (R-KS-CARD, -LIST, -DELIVERY, -HANDOUT, -TIME, -LOOK, -LAYOUT, -FATFS, -OPTNAME; closes R-BAR-GUESTSYNTAX): the standing rule says new rows come to him; one clause.
+
+10. R-KS-HANDOUT and the music guest - OMITTED, AND THE SUMMARY CAN MISLEAD.
+   ADR register row R-KS-HANDOUT: whether an image without the ROM is handed out is his; the licence of the OTHER contents is NOT researched (Raspberry Pi firmware files beside the image; the music guest embedded in the image: src/hal/rpi4/guest_image_valkyries.h:3-5, Wagner's Walkurenritt "the project's own 4-voice stereo reduction"). The summary's rollback note says the no-ROM tool shows the new image has no verbatim ROM windows and "se distribuire ... decisione tua piu' avanti": it does not say that "no ROM inside" is NOT the same as "free to hand out". Add: "senza ROM non significa distribuibile: restano da verificare le licenze del resto (firmware Pi, guest musicale); riga R-KS-HANDOUT". His answer C was "a: decido dopo", so no decision is asked, but the premise should not be left implicit.
+
+11. Options fair / recommendations justified.
+   Q1: a ratifico / b da cambiare: acceptable for an ADR, but the Recommended has no stated reason beyond "Gate 2 PASS WITH CHANGES, F1-F14 applied". Add two reasons (follows his four decisions verbatim; PC side and Oracle untouched; rollback exists). Q2: b "no" has no consequence stated (if refused: 13 ctest lines stay and FAIL after R0592, or the release cannot freeze with verify green; ctest red). Say so. Q3: see 6.
+   No words are put in his mouth: the quotes in the summary ("a: tolgo quella CON dentro", the path, "elenco di ROM note") are verbatim from docs/gate0/risposte*.txt. One soft spot: the summary's "Nessun ripiego e nessun nuovo tentativo" and the screen/UART copy are presented as the plan, not as his words - fine, but label "nostra aggiunta" for the stop.
+
+ADR_SUMMARY_IT.TXT - STATEMENTS CHECKED
+ - "le 14 correzioni sono applicate": F1-F14 all listed in applied.txt, of which F11, F13, F14 are NOTE items applied as text; F1-F4 blocking applied; OK.
+ - "Anche le immagini senza dischi esterni ora leggono la scheda prima di avviare la macchina (prima lo facevano dopo)": true (ADR Context 3, C3); also the SD log lines now come before the banner in those images (C3) - not mentioned, minor.
+ - "il Kickstart letto dalla SD e' lo stesso identico file, con gli stessi byte ... determinismo invariato per costruzione" OK (KS-7.1) - but the host proof (AT-3) and the board-hash row are specified, not yet run; "la prova sul PC ... lo mostrano" is future tense in truth. Reword "lo mostreranno".
+ - "La scheda ferma e' innocua: ... l'audio e' muto": derived by reading (KS-6.6, H7: "confirm at Gate 3: one line in the record"). Say "dovrebbe essere ... (si conferma in Gate 3)"; "innocua" is a reading, not a run.
+ - "Se manca anche lo schermo ... '[R0449] fb/audio init failed - no Kickstart stage. Halting.'": the string exists (main.c:5344). OK.
+ - "SE LA SCHEDA MUORE ... compare il messaggio 1 (o 5 se muore durante la lettura)": consistent with KS-9.3 (card init|mount|not-fat32 -> message 1; read error -> 5).
+ - Sitting rows: match spec sec. 14 and gate1_record sec. 5. Row 1 says "board_compare PASS sullo stesso numero di campi dell'ultima H" (spec row 1). OK. Image names are provisional until Gate 4 (spec says so; the summary does not): add "nomi provvisori".
+ - "(ADR-0092 D2.5 e D3.1, 'nessun rifiuto ferma la scheda')": quotation marks suggest ADR wording; the ADR says "none halts" (English, D2.5 only). Use D2.5 and D3.3, drop quotes or give the English.
+ - "Decisioni ancora tue: ... lingua dei messaggi (inglese, come il menu F12) e l'aspetto del logo": OK as list; Italian-option cost missing (6).
+ - "Aminds runs only these ROMs: Kickstart 1.3 rev 34.5 A500, quello che usi gia'": the sha ee05862d... pinned at CMakeLists.txt:650-651; OK.
+
+REQUIRED CORRECTIONS (short)
+ C1. Q2: say "ritirare le righe ctest di confronto a byte con immagini PRIMA di R0592 (13 script, 12 solo ctest; i modi cfg, le identita' delle immagini senza Kickstart e 'stessa build due volte' restano)"; say what happens on "no" (ctest red / release cannot close); name what covers the gap.
+ C2. Q1 and the summary: D3.1 does not say "none halts": cite ADR-0092 D2.5 (+ D3.3); add that ADR-0059 A4, R0449 F-KS5 and ADR-0082/0091 are annotated too. Fix the same cite in adr_draft.txt C6 and applied.txt F7 (D3.1 -> D3.3).
+ C3. OI-1: put the rename alternative and cost, or split Q1b; mention that a path value now fails configure.
+ C4. Q3 (and summary): add that the F12 font is ASCII-only, so an Italian version cannot show accents (or needs new glyphs); recommendation reason stated.
+ C5. Add one line each: the logo look is not asked now (his eye at sitting, OI-8); the sitting (3 boots, 2 kernels, he creates /aminds/ROM; table in the summary; names provisional); the halt-with-no-retry is our addition to his "logo con un errore"; the register rows.
+ C6. Summary: R-KS-HANDOUT caveat (firmware files, music guest) so "no ROM inside" is not read as "can be handed out"; Aminds 1.0 = r0591-shipped stays, CLAUDE.md item 1 updated at the freeze.
+ C7. Summary: tense/hedge on "la prova sul PC lo mostra" and "audio muto/innocua" (specified, to be confirmed at Gate 3/4).
+ C8. Spec KS-5.3(b): the "four ctest lines" count does not match the list that follows (internal inconsistency, fix in the spec).

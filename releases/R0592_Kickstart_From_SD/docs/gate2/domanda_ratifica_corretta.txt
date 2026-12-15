@@ -1,0 +1,16 @@
+R0592 — domanda di ratifica corretta dopo domanda_ratifica_check.txt (2026-12-15)
+
+Correzioni applicate:
+1. Q2: i 13 script restano; si ritirano i loro confronti ctest con immagini pre-R0592 (12 dei 13 sono solo ctest);
+   restano check_rp_identity --cfg, le identità delle immagini senza Kickstart e "stessa build due volte". Con "no":
+   quei confronti fallirebbero a ogni verify (non possono valere). Coprono il buco: AT-3 (stessi hash sul PC), la seduta
+   con l'immagine H (board_compare), le identità OFF. Spec KS-5.3(b) "four" corretto.
+2. ADR-0092: "none halts" è D2.5, la continuazione dopo init rifiutata è D3.3 (non D3.1): corretti ADR, spec, applied, riassunto.
+3. OI-1 nome opzione: alternativa e costo dichiarati (48 occorrenze, 45 righe, 305 file); un percorso ora fa fallire la configurazione.
+4. Q3: il font del progetto è solo ASCII: l'italiano non avrebbe accenti senza nuovi glifi.
+5. Omissioni: logo (si guarda alla seduta, non ora); seduta (3 avvii, 2 kernel, crea /aminds/ROM, nomi provvisori);
+   fermo senza nuovo tentativo è nostra aggiunta; righe di registro elencate nel riassunto.
+6. Riassunto: R-KS-HANDOUT (firmware Pi, programma musicale nell'immagine), 1.0 resta r0591-shipped, prove "previste non fatte", virgolette tolte.
+7. Raccomandazioni motivate; conseguenza del "no" scritta.
+
+Domande poste: Q1 ADR-0097 (con nome opzione), Q2 ritiro confronti, Q3 lingua.
