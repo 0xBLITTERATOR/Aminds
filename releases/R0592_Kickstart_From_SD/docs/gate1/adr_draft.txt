@@ -1,12 +1,12 @@
-R0592 - GATE 1 DRAFT: ADR-0097 (PROPOSED, NOT RATIFIED; the text Francesco ratifies or refuses)
+R0592 - GATE 1 DRAFT, REVISION 2 (Gate 2 F1-F14 applied; docs/gate2/applied.txt): ADR-0097 (PROPOSED, NOT RATIFIED; the text Francesco ratifies or refuses)
 
-Model in force: Sonnet 5.5 (claude-sonnet-5-5); effort as configured by the harness (not observable from inside the session). 2026-12-15.
+Model in force: Sonnet 5.5 (claude-sonnet-5-5); effort as configured by the harness (not observable from inside the session). 2026-12-15. Revision 2 the same day, after docs/gate2/gate2_review.txt (PASS WITH CHANGES).
 The ADR file docs/adr/0097-*.md is NOT created at Gate 1: it is placed at Gate 3 after his ratification, unchanged below this line (R0571's ADR-0092 and R0584's A2 practice).
 Number checked: docs/adr/ ends at 0096-project-licence-gpl-3-only.md on this branch; no 0097 exists anywhere (ls docs/adr | grep 0097: empty).
 
 ADR-0097 - The Kickstart ROM is a file on the card, /aminds/ROM/Kickstart_A500.ROM: read before the machine is composed, recognised by size and sha256 against a list of known ROMs, and its absence is a stop with the Aminds logo and a message; no image carries a ROM
 
-Status: PROPOSED. Release: R0592 (one release, no Roadmap revision: his "a: una release (Recommended)"). Governing specification: releases/R0592_Kickstart_From_SD/specs/kickstart_from_sd.txt (cited "KS-n").
+Status: PROPOSED. Release: R0592 (one release, no Roadmap revision: his "a: una release (Recommended)"). Governing specification: releases/R0592_Kickstart_From_SD/specs/kickstart_from_sd.txt, revision 2 (cited "KS-n").
 Gate 0: docs/gate0_research.txt ("G0 n"); his words verbatim: docs/gate0/risposte_anticipate.txt and risposte.txt.
 
 WHY A NEW ADR AND NOT AN AMENDMENT
@@ -15,7 +15,7 @@ No ADR fixes where the ROM comes from (G0 section 3, re-checked 2026-12-15: `gre
 from; ADR-0016 C7 rejects an oversize ROM and D4 fixes the overlay, neither is about origin). The origin was a HAL build decision of R0449: releases/R0449_Kickstart_Cold_Start/R0449_Kickstart_Cold_Start.md:132-150 (F-KS5 option A) and its research,
 releases/R0449_Kickstart_Cold_Start/docs/research_gate0.md:161-175, which kept the embedding because "no SD file I/O exists in the HAL" and left option C (an SD-card loader) "out of §6.5 for this
 release". That reason no longer holds since R0463 (ADR-0059). So the decision to replace it is new, not an amendment of a text that did not state it. It does, however, change two ratified
-texts, which this ADR names and annotates (Consequences): ADR-0059 Amendment A4's "an XD image only" first card stop, and ADR-0092 D3.3's compiled-out first part. It touches the HAL
+texts, which this ADR names and annotates (Consequences): ADR-0059 Amendment A4's "an XD image only" first card stop, ADR-0092 D3.3's compiled-out first part and, found at Gate 2, ADR-0092 D2.5 ("every refusal is the DF0-only profile") and D3.1 ("none halts"). It touches the HAL
 boundary (Manifest 6.3), so it is his to ratify.
 
 CONTEXT (facts, each with its source)
@@ -36,24 +36,25 @@ D2 (his) NO image keeps the ROM embedded: the embedding is removed for every ima
    ("la versione col Kickstart dentro resta per i test e il banco"); he chose "a: tolgo quella CON dentro". The consequence he accepted by that answer, stated here so it is not hidden:
    every board image reads the card before the machine is composed, including images without the external drives (KS-6); and a missing card or file now means NO machine (G0 R6).
 D3 The reader. One whole-file read in the shape of am_storage_read_config, factored into one static helper shared by the configuration and the ROM (KS-2.1): no new f_* call site,
-   the exact counts of tests/check_fatfs_call_sites.sh unchanged, its entry's reason edited; ADR-0060's "any new f_* call site" trigger is not fired. (Fallback if Gate 3 cannot share: f_read 2->3,
-   the trigger fires and is answered as R0571 answered it.) The reader refuses a wrong size without reading (the "size above cap refused without reading" rule, extended to an exact size).
+   the exact counts of tests/check_fatfs_call_sites.sh unchanged, its entry's reason edited; ADR-0060's "any new f_* call site" trigger is not fired. Gate 2 confirmed the sharing is implementable (the helper is am_storage_read_config's own f_read, am_storage_rpi4.c:1646; the DF0 loader's, :970, is untouched). In the SPIRIT of the trigger, though, the same site now serves a 262,144-byte, multi-cluster read of a user-supplied file where tests/check_fatfs_call_sites.sh's clause 5 says "at most 4,096 bytes ... AMINDS_EXT_DRIVES only": the freeze therefore RE-READS the FatFs known-problems page as R0571's did (R-XD-FATFS) although the trigger is not literal, and the bound-before-read obligation (ADR-0060 S3.7) is met by the exact-size test before the read (proved by a canary in AT-2). (Fallback if Gate 3 cannot share: f_read 2->3, the trigger fires and is answered as R0571 answered it.) The reader refuses a wrong size without reading (the "size above cap refused without reading" rule, extended to an exact size).
 D4 The identity. The file is accepted iff its size and its SHA-256 equal an entry of a LIST OF KNOWN ROMs held in source (am_kickstart_rom.c). Today the list holds ONE entry: Kickstart 1.3 rev 34.5
    A500 (the pinned digest). Others are added only by a later release, on a file he supplies, after its PC proof. NO header, checksum or version-word heuristic (no source states one; Manifest 6.4).
    The check moves from configure time (CMakeLists.txt:712-729) to run time, as the same rule.
-D5 The order, in every image. The card's first stop (the mailbox read-backs, the as-found dump, the SD initialisation: today ks_xd_boot_stop) becomes unconditional; the ROM is read and hashed in
-   it; only then, under AM_EXT_DRIVES, drives.txt; then the composition. ks_storage_load drops its own first part in every image (KS-6). The stop is outside machine time (ADR-0059 D3; ADR-0092 D3.1):
+D5 The order, in every image. The card's first stop (the mailbox read-backs, the as-found dump, the SD initialisation: the first half of today's ks_xd_boot_stop) is SPLIT OUT as an unconditional ks_card_stop; the ROM step
+   (ks_rom_step) follows it; only then, under AM_EXT_DRIVES, ks_xd_boot_stop keeps its name for what its name says, the drives.txt read and profile; then the composition. ks_storage_load drops its own first part in every image (KS-6.1, KS-6.2). The stop is outside machine time (ADR-0059 D3; ADR-0092 D3.1):
    the ROM bytes, the machine code and the diskette are unchanged, so scanline determinism (Manifest 4.4) and the Oracle at epsilon = 0 are untouched BY CONSTRUCTION, and shown by the same-fold
    test (AT-3) and one board-hash sitting.
 D6 The refusal. Five refusals - the card cannot be read; the file is absent; the size is wrong; the identity is unknown; a read error - each with its own UART line and its own screen text
    (KS-8, KS-9, exact strings). The Aminds logo (the project's own art, generated by docs/brand/gen_logo.py into a committed table with its provenance and a --check mode; no third-party art, no
    decoder in the image) is drawn with the message, in the project font, through the existing framebuffer present path (am_fb_rpi4_flip); the same message goes to the UART; then the board stops
-   (kernel_main returns to boot.S's wfe loop, as the existing halt paths do). No retry, no fallback. The message language is English, like the F12 menu (the session's default; his to overrule).
+   (the UART is drained, then kernel_main returns to boot.S's wfe loop, as the existing halt paths do). The halted board is HARMLESS, not stopped: cores 1-3 and the USB host were released earlier and keep running idle;
+   neither writes the framebuffer or the mailbox without the machine (KS-6.6). No retry, no fallback. The message language is English, like the F12 menu (the session's default; his to overrule).
 D7 The build. The embedding mechanism (the path option, the placement check, the size/sha256 checks, the generated header) is deleted. The option NAME AMINDS_KICKSTART_ROM is kept, as a BOOL
    meaning "the Kickstart image" (it is a term of ~20 computed defaults and 48 occurrences in CMakeLists.txt, and prints the banner token kickstart=yes read by board_compare.sh and two grammar checks); a PATH value
-   is REFUSED with an explanation, never ignored (KS-4). Smallest Correct Change (Manifest 6.5): no rename.
-D8 The proof that an image carries no ROM. tools/check_no_rom_in_image.sh reads the ROM in place by path (never committing, copying or printing a byte) and proves that no run of 4,096 or more
-   contiguous ROM bytes occurs in the image; its controls include the old shipped image, which must be caught (KS-11). It proves a property; whether an image is handed out stays HIS decision, later
+   is REFUSED with an explanation, never ignored, by a check at the head of the file (before the option's first reading) that accepts CMake's boolean spellings in any case (KS-4.4). Smallest Correct Change (Manifest 6.5): no rename.
+D8 The check of what an image carries. tools/check_no_rom_in_image.sh reads the ROM in place by path (never committing, copying or printing a byte) and shows that the image holds no VERBATIM, NON-UNIFORM 4,096-byte window of the ROM,
+   at any alignment (windows of one repeated value are excluded: they carry nothing of the ROM and would make a clean image RED on padding); its controls include the old shipped image, which must be caught (KS-11). It does NOT prove the
+   absence of a transformed copy (compressed, XORed, byte-swapped, even/odd split, interleaved); the stronger evidence is the source - no code path embeds a ROM, the embedding and the generated header are deleted (KS-4.1, AT-7, AT-14). It proves a property; whether an image is handed out stays HIS decision, later
    (his "a: decido dopo"); Manifest 1.9.1 and CLAUDE.md item 1 are not changed by this ADR.
 D9 The PC side is unchanged: the Frozen Reference, tools/refexport, the Oracle, board_compare.sh and every host test read the ROM by path. src/machine/ and the Reference are not edited.
 
@@ -75,17 +76,24 @@ C1 A dead, missing or wrong card now means no machine. The shipped image used to
    ROM and boots without /aminds/ROM), valid and unchanged.
 C2 The image shrinks by 262,144 bytes of .rodata and its .bss grows by the same 256 KiB (a static buffer). The layout pin, the .bss bound and the nm records are re-read at Gate 3 (KS-5.4).
 C3 In images without the drives the SD lines now print before the Kickstart banner (as in XD images today) and ks_storage_load's printed stop= covers the catalogue and the load only (KS-6.2).
-C4 Structural checks that pin the old order are amended where they live, each with its reason: R0571's check_xd_boot.sh B1, B2, B4 and tools/check_rpi4_boot_image.sh:598-605;
-   tests/check_flip_mbox.sh P2_CALLERS/BOOT (:86-91); tests/check_board_hash.sh:151's anchor; tests/check_cores_default.sh, check_smp_*.sh's `-DAMINDS_KICKSTART_ROM=<path>` arguments (KS-5.1).
+C4 Structural checks that pin the old order are amended where they live, each with its reason (KS-6.1 says where each pin lands): R0571's check_xd_boot.sh B1, B2 (split B2a/B2b), B4 and a new B7 in R0592's own file; tools/check_rpi4_boot_image.sh:598-605 (still true);
+   tests/check_flip_mbox.sh P2_API, P2_CALLERS/BOOT (:86-91: ks_card_stop, ks_rom_step); tests/check_board_hash.sh:151's anchor; and the 53 consumers of the ROM path that the verify recipe and ctest run, found by a generated inventory
+   (docs/gate2/f1_inventory.py; 24 in verify, 29 ctest-only; classes C, D, S, K, R, H, I; KS-5.1-KS-5.3), among them check_cores_default.sh and check_smp_*.sh whose ROM-absent preconditions and SKIPs are DELETED.
 C5 R-BAR-GUESTSYNTAX (STANDING_REGISTER_STATE.md:78) CLOSES: guest.c no longer includes a generated header, so its syntax pass under -DAMINDS_KICKSTART=1 runs where verify runs (AT-8).
 C6 Annotated, not rewritten (at Gate 3): ADR-0059 Amendment A4 (D3: "a first card stop before the composition in XD images" -> in every Kickstart image); ADR-0092 D3.3 (the first part of
-   ks_storage_load compiled out for the XD image only -> in every image); R0449's F-KS5 decision (option A, embedding) marked "superseded by ADR-0097, R0592"; ADR-0082 D1 and ADR-0091's computed default read "AMINDS_KICKSTART_ROM is set" - still true
+   ks_storage_load compiled out for the XD image only -> in every image); ADR-0092 D2.5 ("every refusal is the DF0-only profile") and D3.1 ("none halts"): a card that does not initialise is now the CARD refusal and the board HALTS,
+   in XD images too (the drives.txt refusals themselves still give a500_pal and continue); R0449's F-KS5 decision (option A, embedding) marked "superseded by ADR-0097, R0592"; ADR-0082 D1 and ADR-0091's computed default read "AMINDS_KICKSTART_ROM is set" - still true
    with `=ON` - and each gets one annotation that the option is now a boolean (D7), not a path (their other ADRs of the 0075-0095 list are read at Gate 2 for the same wording, OI-7).
 C7 The shipped image changes bytes: a new *-shipped image (kernel8-r0592-shipped) with the standing guards - check_not_shipped_r0589.sh (R-UNP-DELIVERY), and the new no-ROM tool (R-KS-DELIVERY) -
    and a new rollback order; check_cck_structure.sh's verdict decides whether a Spooky row is added and the base moves (KS-7.4).
 C8 Francesco prepares the card: /aminds/ROM/Kickstart_A500.ROM. The image never creates a folder or a file (FA_CREATE_* remain forbidden).
 C9 The Manifest (1.9, 1.9.1), CLAUDE.md item 1 and Roadmap v2.4 are not changed by this ADR. CLAUDE.md item 1 ("The shipped image contains the Kickstart 1.3 ROM", docs/aminds_1_0.md:38) becomes
    stale at the freeze and is updated in place at the closure of R0592 (item 1 keeps only the current state), not by this ADR.
+C10 The frozen-view chain gains a TWENTY-NINTH LAYER (KS-5A): R0592 removes lines from CMakeLists.txt, main.c and guest.c and adds unconditional text to am_fb_rpi4.c/.h, which R0571/R0572's `#else` device cannot avoid, so declared patches
+   (one per edited file of src/hal/rpi4), a re-cut pin in tests/r0542_frozen_view.py, a new CD1 layer and the annotations of B11/B12, F3, R8 are part of the release, on R0589's pattern (ADR-0078 D7.2 / R-FLIP-DECL, one more layer).
+C11 The full-mode byte-identity comparisons against pre-R0592 images (13 scripts, 12 of them ctest-only: KS-5.3) can no longer hold, because every Kickstart image changes bytes by design; they are RETIRED as comments naming this ADR, the
+   OFF-image identities and the same-tree determinism rows are KEPT. Amending older releases' assertions by a ratified rule is what CLAUDE.md allows; it is his to approve with this ADR (OI-10).
+C12 The layout: every later symbol of .data/.bss moves (KS-5.7); machine state does not, so determinism is untouched; the wall-clock margin on the board is not provable by the PC, and Gate 4 records the addresses (row R-KS-LAYOUT).
 
 REGISTER ROWS (to STANDING_REGISTER_STATE.md at the freeze; triggers as the rows' last cells)
 OPEN
@@ -96,9 +104,11 @@ R-KS-HANDOUT   whether an image without the ROM is handed out: his alone; the pr
                image on a card; the music guest in the image, guest_image_valkyries.h:3-5's own words). Trigger: he says what he wants to publish (Manifest 1.9.1).
 R-KS-TIME      the durations of the card read and of the SHA-256 on the board are not known; Gate 4 measures them (the [KSROM] us fields). Trigger: Gate 4's capture.
 R-KS-LOOK      the logo's and the messages' look and wording (English; size 1:1; colours of docs/brand/README.md's table): his eye at the sitting. Trigger: his remark on the sitting.
+R-KS-LAYOUT    the addresses of g_machine and the hot statics move (KS-5.7); recorded at Gate 4; rule L on Spooky Town is proven only with arm_boost=1 on his Pi 4B Rev. 1.5. Trigger: a move by other than a multiple of 64 KiB, or a wall-clock regression in a sitting.
+R-KS-FATFS     the one read helper serves a 262,144-byte multi-cluster read of a user file; the freeze re-reads FatFs's known-problems page (D3). Trigger: the next FatFs upgrade or any new f_* call site.
 R-KS-OPTNAME   AMINDS_KICKSTART_ROM is a boolean named for a path; a rename touches 48 occurrences, 45 rows of check_cores_default.sh and 305 files that mention it. Trigger: a release that edits those terms anyway, or his word.
 CLOSE
 R-BAR-GUESTSYNTAX (C5), after AT-8.
 
 RATIFICATION
-Francesco's questions for ratification are the open items of docs/gate1/gate1_record.txt section 4 that are his (OI-1, OI-2, OI-8 and the ADR itself). Everything else is Gate 2's.
+Francesco's questions for ratification are the open items of docs/gate1/gate1_record.txt section 4 that are his (OI-1, OI-2, OI-8 and the ADR itself) and OI-10 (the retirement of the byte-identity comparisons, C11; specification section 16). Gate 2 answered OI-3 (yes), OI-4 (keep the name on the XD tail), OI-5 (cores 1-3 and USB run, harmless), OI-6 (keep) and widened OI-9 (F1, F2); OI-7 and OI-9's greps are Gate 3's.

@@ -1,0 +1,66 @@
+recipe: 309 script tokens resolved, 283 exist, 53 consumers (PAT)
+I releases/R0539_SMP_Flip/tests/host/offbuild_identity.sh                                      ctest-only ctest:4109               CFG=9  PRE=1  ROMUSE=2
+R releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh                         IN-VERIFY verify:6173,ctest:4115   CFG=4  PRE=0  ROMUSE=1
+I releases/R0541_Denise_Core1/tests/host/offbuild_identity.sh                                  ctest-only ctest:4218               CFG=6  PRE=1  ROMUSE=2
+H releases/R0541_Denise_Core1/tests/host/oracle_cores.sh                                       ctest-only ctest:4200               CFG=0  PRE=1  ROMUSE=5
+C releases/R0542_Denise_Core1_Board/tests/host/check_cores_options.sh                          IN-VERIFY verify:6215              CFG=1  PRE=1  ROMUSE=2
+I releases/R0543_Cores_Default_Flip/tests/host/default_identity.sh                             ctest-only ctest:5139               CFG=8  PRE=1  ROMUSE=1
+C releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh                          IN-VERIFY verify:6451,ctest:5141   CFG=3  PRE=0  ROMUSE=1
+I releases/R0546_Flip_Core/tests/host/off_identity.sh                                          ctest-only ctest:5166               CFG=9  PRE=1  ROMUSE=0
+H releases/R0546_Flip_Core/tests/host/run_flip_cut_tests.sh                                    ctest-only ctest:5163               CFG=0  PRE=1  ROMUSE=4
+H releases/R0550_Presented_Area/tests/host/run_copy_range.sh                                   IN-VERIFY verify:6494,ctest:5177   CFG=0  PRE=1  ROMUSE=1
+C releases/R0559_Lazy_Audio/tests/target/check_audio_loop_split.sh                             IN-VERIFY verify:6261,verify:6262  CFG=2  PRE=1  ROMUSE=0
+K releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh                    IN-VERIFY verify:6264,verify:6265  CFG=1  PRE=1  ROMUSE=0
+I releases/R0567_USB_Board_Probe/tests/host/build_identity_r0567.sh                            ctest-only ctest:4002               CFG=3  PRE=1  ROMUSE=1
+C releases/R0567_USB_Board_Probe/tests/host/check_usbp_refusals.sh                             IN-VERIFY verify:6081,ctest:4000   CFG=5  PRE=1  ROMUSE=0
+I releases/R0568_USB_Enumeration/tests/host/build_identity_r0568.sh                            ctest-only ctest:4038               CFG=4  PRE=1  ROMUSE=1
+C releases/R0568_USB_Enumeration/tests/host/check_usbh_refusals.sh                             IN-VERIFY verify:6098,ctest:4034   CFG=7  PRE=1  ROMUSE=0
+C releases/R0568_USB_Enumeration/tests/host/mutate_usbh.sh                                     ctest-only ctest:4039               CFG=1  PRE=0  ROMUSE=0
+I releases/R0570_External_Drives_Profile/tests/host/build_identity_r0570.sh                    ctest-only ctest:4586               CFG=2  PRE=1  ROMUSE=1
+C releases/R0570_External_Drives_Profile/tests/host/hotloop_r0570.sh                           ctest-only ctest:4589               CFG=1  PRE=0  ROMUSE=0
+H releases/R0570_External_Drives_Profile/tests/host/kickstart_r0570.sh                         ctest-only ctest:4587               CFG=0  PRE=0  ROMUSE=6
+H releases/R0570_External_Drives_Profile/tests/host/oracle_r0570.sh                            ctest-only ctest:4588               CFG=0  PRE=1  ROMUSE=9
+I releases/R0572_External_Drives_Menu/tests/host/build_identity_r0572.sh                       ctest-only ctest:4683               CFG=2  PRE=1  ROMUSE=1
+C releases/R0572_External_Drives_Menu/tests/host/check_ext_drives_default.sh                   IN-VERIFY verify:6318,ctest:4681   CFG=20 PRE=0  ROMUSE=2
+C releases/R0572_External_Drives_Menu/tests/host/hotloop_r0572.sh                              ctest-only ctest:4684               CFG=1  PRE=0  ROMUSE=0
+H releases/R0572_External_Drives_Menu/tests/host/mutate_r0572.sh                               ctest-only ctest:4682               CFG=0  PRE=0  ROMUSE=0
+C releases/R0573_USB_Keyboard/tests/host/mutate_usbkbd.sh                                      ctest-only ctest:4752               CFG=1  PRE=0  ROMUSE=2
+I releases/R0575_Menu_Frame/tests/host/build_identity_r0575.sh                                 ctest-only ctest:5101               CFG=2  PRE=1  ROMUSE=1
+C releases/R0575_Menu_Frame/tests/host/tid_r0575.sh                                            ctest-only ctest:5102               CFG=1  PRE=0  ROMUSE=0
+I releases/R0576_USB_Other_Pads/tests/host/build_identity_r0576.sh                             ctest-only ctest:4944               CFG=1  PRE=1  ROMUSE=1
+I releases/R0577_USB_Default_Switch/tests/host/build_identity_r0577.sh                         ctest-only ctest:4985               CFG=1  PRE=1  ROMUSE=0
+C releases/R0577_USB_Default_Switch/tests/host/check_default_switch.sh                         IN-VERIFY verify:6399,ctest:4981   CFG=1  PRE=1  ROMUSE=2
+C releases/R0577_USB_Default_Switch/tests/host/check_hu_refusals.sh                            IN-VERIFY verify:6401,ctest:4982   CFG=1  PRE=1  ROMUSE=0
+I releases/R0577_USB_Default_Switch/tests/host/check_rp_identity.sh                            IN-VERIFY verify:6403,ctest:4983   CFG=1  PRE=1  ROMUSE=0
+C releases/R0577_USB_Default_Switch/tests/host/mutate_r0577.sh                                 ctest-only ctest:4987               CFG=1  PRE=0  ROMUSE=3
+I releases/R0578_USB_Two_Players/tests/host/build_identity_r0578.sh                            ctest-only ctest:5088               CFG=1  PRE=1  ROMUSE=0
+C releases/R0578_USB_Two_Players/tests/host/cck_hot_r0578.sh                                   ctest-only ctest:5093               CFG=1  PRE=0  ROMUSE=0
+C releases/R0578_USB_Two_Players/tests/host/check_tp_options.sh                                IN-VERIFY verify:6427,ctest:5084   CFG=1  PRE=1  ROMUSE=0
+H releases/R0578_USB_Two_Players/tests/host/exporter_identity_r0578.sh                         ctest-only ctest:5090               CFG=0  PRE=1  ROMUSE=1
+C releases/R0578_USB_Two_Players/tests/host/mutate_r0578.sh                                    ctest-only ctest:5094               CFG=1  PRE=0  ROMUSE=3
+C releases/R0578_USB_Two_Players/tests/host/off_preprocessed_identity_r0578.sh                 ctest-only ctest:5089               CFG=1  PRE=0  ROMUSE=0
+H releases/R0579_Visible_Area/tests/host/run_copy_va.sh                                        IN-VERIFY verify:6515,ctest:5195   CFG=0  PRE=1  ROMUSE=1
+H releases/R0581_Full_Height/tests/host/run_copy_fh.sh                                         IN-VERIFY verify:6550,ctest:5220   CFG=0  PRE=1  ROMUSE=1
+H releases/R0583_NEON_Paths/tests/host/run_replay_r0583.sh                                     ctest-only ctest:5294               CFG=0  PRE=0  ROMUSE=2
+H releases/R0584_Games_Campaign_Corrections/tests/host/exporter_identity_r0584.sh              ctest-only ctest:3973               CFG=0  PRE=1  ROMUSE=1
+C releases/R0589_Unpaced_Capacity/tests/host/check_r0589_structure.py                          IN-VERIFY verify:5943,verify:5944  CFG=1  PRE=0  ROMUSE=1
+H releases/R0590_State_of_the_Art_Acceptance/tests/target/inject_sitting_r0590.sh              IN-VERIFY verify:5958,ctest:3956   CFG=0  PRE=0  ROMUSE=3
+A tests/check_board_hash.sh                                                                    IN-VERIFY verify:6039              CFG=0  PRE=0  ROMUSE=1
+D tests/check_cores_default.sh                                                                 IN-VERIFY verify:6449,ctest:5138   CFG=48 PRE=2  ROMUSE=6
+S tests/check_smp_barrier.sh                                                                   IN-VERIFY verify:6161,ctest:4101   CFG=3  PRE=2  ROMUSE=5
+S tests/check_smp_flip.sh                                                                      IN-VERIFY verify:6165,ctest:4107   CFG=3  PRE=2  ROMUSE=2
+S tests/check_smp_release.sh                                                                   IN-VERIFY verify:6157,ctest:4099   CFG=3  PRE=4  ROMUSE=3
+B tools/board_compare.sh                                                                       IN-VERIFY verify:6000,verify:6227  CFG=0  PRE=0  ROMUSE=6
+Y tools/check_rpi4_driver_syntax.sh                                                            IN-VERIFY verify:6065              CFG=0  PRE=0  ROMUSE=0
+one hop: 15 further scripts run by the recipe's scripts, 0 of them consumers
+classes:
+  C  CONFIGURE consumer: -DAMINDS_KICKSTART_ROM=<path> becomes =ON; the ROM variable, its default path and its 'ROM is required / not present' precondition are DELETED (no dead skip left)
+  I  IDENTITY-BY-BYTES consumer: compares image bytes built at a pinned pre-R0592 base (or a recorded/shipped image that embeds the ROM) with the tree's; every Kickstart image changes bytes by design (KS-5.3): cfg-only modes -> ON; full modes -> KS-5.3's rule
+  H  HOST REPLAY: the ROM is read BY PATH as a test input (Oracle, exporter, board_compare); no configure; UNCHANGED, re-run; its ROM precondition stays
+  K  check_cck_structure.sh: base side keeps the path spelling (pre-R0592 tree), candidate side =ON; the ROM precondition moves into the base-rebuild branch (KS-5.2 K)
+  D  check_cores_default.sh: 48 path lines -> ON, CD2/CD3 preconditions deleted, CD1 gains the R0592 layer (KS-5.2 D, KS-5A)
+  S  check_smp_{barrier,flip,release}.sh: path -> ON; the ROM-absent SKIPs (B13, F1, R18) deleted; B11/B12, F3, R8 gain the R0592 layer (KS-5.2 S, KS-5A)
+  R  check_reference_recipe.sh RB7: counts the path spelling in R0540's (history) build scripts; they are unedited, RB7 holds; re-run (KS-5.2 R)
+  A  check_board_hash.sh: the anchor am_memory_load_rom(&m->memory, k_kickstart_rom, -> g_ks_rom, (KS-5.4)
+  B  board_compare.sh: banner grammar unchanged; gains the full-digest check against [KSROM] ok (KS-5.4)
+  Y  check_rpi4_driver_syntax.sh: guest.c syntax pass under -DAMINDS_KICKSTART=1 added (closes R-BAR-GUESTSYNTAX) (KS-5.4)

@@ -1,0 +1,66 @@
+R0592 - ADR-0097 (bozza, revisione 2): RIASSUNTO PER FRANCESCO
+(Proposta, NON ratificata. Testo completo: docs/gate1/adr_draft.txt; specifica: specs/kickstart_from_sd.txt. Il Gate 2 ha dato "PASS WITH CHANGES"; le 14 correzioni sono applicate, vedi docs/gate2/applied.txt.)
+
+COSA CAMBIA PER TE
+- Il Kickstart non e' piu' dentro l'immagine. L'immagine lo legge dalla scheda SD: /aminds/ROM/Kickstart_A500.ROM. La cartella /aminds/ROM la crei tu sulla scheda (l'immagine non crea mai cartelle ne' file).
+- Nessuna immagine contiene piu' il Kickstart: ne' la spedita, ne' quelle per i test e il banco (la tua risposta "a: tolgo quella CON dentro").
+- Il file viene riconosciuto dalla dimensione e dall'impronta sha256, contro un elenco di ROM note. Oggi l'elenco ha una sola voce: Kickstart 1.3 rev 34.5 A500, quello che usi gia'. Altre ROM solo quando mi dai il file e passa le prove sul PC. Nessuna euristica sull'intestazione.
+- Se la scheda, la cartella, il file o la ROM non vanno bene, la macchina NON parte: sullo schermo compare il logo Aminds con un messaggio di errore (lo stesso testo esce sulla seriale), poi la scheda si ferma. Non c'e' nessun ripiego e nessun nuovo tentativo: spegni e riaccendi.
+- La macchina emulata, il Frozen Reference e l'Oracle non cambiano: il Kickstart letto dalla SD e' lo stesso identico file, con gli stessi byte. Il determinismo (epsilon = 0) e' invariato per costruzione, e la prova sul PC e la tua prima prova sulla scheda lo mostrano.
+- Anche le immagini senza dischi esterni ora leggono la scheda prima di avviare la macchina (prima lo facevano dopo).
+- Decisioni ancora tue: il nome dell'opzione di build (si tiene AMINDS_KICKSTART_ROM, ora un semplice si'/no: e' la modifica piu' piccola), la lingua dei messaggi (inglese, come il menu F12) e l'aspetto del logo (lo guardi tu alla prova). Nuova domanda dal Gate 2 (OI-10): alcuni vecchi controlli confrontavano byte per byte le immagini con Kickstart di release passate; dopo R0592 non possono piu' valere (le immagini cambiano per costruzione) e vanno ritirati, mentre restano quelli sulle immagini senza Kickstart e quelli "stessa build due volte". Per questo serve la tua approvazione insieme all'ADR.
+
+I CINQUE MESSAGGI DI ERRORE (esattamente come compaiono sullo schermo, sotto il logo; la prima riga e' la piu' evidente, in rosso-rosa)
+
+1) La scheda non risponde
+   Cannot read the SD card
+   The card is missing, not FAT32,
+   or does not answer.
+   Switch off and on to try again.
+
+2) Il file non c'e' (anche cartella /aminds o /aminds/ROM mancante)
+   Kickstart ROM not found
+   Put the file Kickstart_A500.ROM
+   in the folder /aminds/ROM on the
+   SD card, then switch off and on.
+
+3) Il file ha la dimensione sbagliata (<n> e' la dimensione reale del file, in byte)
+   Kickstart ROM has the wrong size
+   The file must be 262144 bytes.
+   This one is <n> bytes.
+   Switch off and on to try again.
+
+4) Il file e' della dimensione giusta ma non e' una ROM nota (una riga per ogni ROM dell'elenco; oggi una sola)
+   Kickstart ROM not recognised
+   Aminds runs only these ROMs:
+     Kickstart 1.3 rev 34.5 A500
+   Switch off and on to try again.
+
+5) Errore di lettura dalla scheda
+   Kickstart ROM could not be read
+   The card gave a read error.
+   Check the card and the file,
+   or copy the file again.
+   Switch off and on to try again.
+
+(Ogni riga ha al massimo 38 caratteri, cosi' ci sta anche sul rung stretto da 640 pixel.)
+Se manca anche lo schermo (la scheda video non parte), non c'e' nessun logo: resta solo la riga sulla seriale, "[R0449] fb/audio init failed - no Kickstart stage. Halting."
+
+SE LA SCHEDA MUORE
+Prima, l'immagine spedita aveva il Kickstart dentro e partiva comunque (senza dischi). Ora una scheda morta, assente o illeggibile significa nessuna macchina: compare il messaggio 1 (o 5 se muore durante la lettura) e la scheda resta ferma. Non e' un guasto della macchina: serve una scheda funzionante con il file al suo posto. La scheda ferma e' innocua: i core 1-3 e l'USB girano a vuoto, non scrivono sullo schermo e l'audio e' muto. Il registro aperto R-KS-CARD tiene traccia di questo rischio; scatta se segnali un guasto di scheda o di file in sitting.
+Cambia anche una regola ratificata dei dischi esterni (ADR-0092 D2.5 e D3.1, "nessun rifiuto ferma la scheda"): con i dischi esterni una scheda che non si inizializza ora ferma la scheda, invece di proseguire con il solo DF0. I rifiuti di drives.txt restano come prima (si va avanti con il solo DF0).
+
+IL RITORNO INDIETRO (rollback)
+kernel8-r0591-shipped.img: ha il Kickstart dentro e parte anche senza /aminds/ROM. Resta valida e invariata (sha256 f7a9033483a7ff56...). Sulla stessa SD basta rimettere quel kernel e il suo config.txt.
+(Nota: quell'immagine continua a NON essere distribuibile, contiene il Kickstart. Il nuovo controllo tools/check_no_rom_in_image.sh mostra che la nuova immagine non contiene finestre verbatim della ROM; non e' una garanzia contro copie trasformate, per quello vale che il codice non incorpora nulla. Se distribuire l'immagine nuova resta una tua decisione, piu' avanti, "a: decido dopo".)
+
+LA SITTING (la tua unica prova sulla scheda; il PC decide tutto il resto prima)
+Preparazione tua: sulla partizione di boot della SD crea /aminds/ROM e copiaci la tua ROM 1.3 rev 34.5 A500 con il nome Kickstart_A500.ROM. Il disco Workbench 1.3 resta in /aminds/disks. config.txt come oggi (arm_boost=1).
+
+| # | kernel | nome log | esito da verificare |
+|---|--------|----------|---------------------|
+| 1 | kernel8-r0592-h.img (immagine con hash di scheda, ROM sulla SD) | r0592-h-rom.log | Nel log "[KSROM] ok size=262144 sha256=ee05862d..." e il banner "Kickstart 1.3 cold start ... (checked at run time)", nessun "REFUSED"; board_compare PASS sullo stesso numero di campi dell'ultima H. Se invece c'e' "REFUSED unknown", il tuo file non e' la 1.3 rev 34.5; se "REFUSED card/size/read/absent", la causa e' un'altra |
+| 2 | kernel8-r0592-shipped.img con il file Kickstart_A500.ROM TOLTO da /aminds/ROM | r0592-f-norom.log | Sullo schermo il logo Aminds e "Kickstart ROM not found" con le tre righe sotto; nel log "[KSROM] REFUSED absent" poi la riga "[KSROM] STOPPED" completa; nessun banner Kickstart. TV nera o storta con la riga giusta sulla seriale = il percorso dello schermo non funziona (si annota, non si ripete). Compare Workbench = il file era ancora la'. Tu dici anche se logo e testo si leggono bene |
+| 3 | kernel8-r0592-shipped.img, file rimesso | r0592-f-rom.log | Appare Workbench 1.3 come con la r0591; nel log "[KSROM] ok" (stesso kernel della riga 2). Se riappare l'errore, il file non e' stato rimesso con il nome esatto |
+
+Tre avvii, due kernel; le righe 2 e 3 sono lo stesso kernel con un file spostato. Gli altri quattro errori (scheda, dimensione, ROM non nota, lettura) non te li chiedo: li dimostro sul PC. Una riga Spooky Town in piu' solo se il controllo sul PC (check_cck_structure) dice DIFFERS o se gli indirizzi in memoria si spostano in modo anomalo.
