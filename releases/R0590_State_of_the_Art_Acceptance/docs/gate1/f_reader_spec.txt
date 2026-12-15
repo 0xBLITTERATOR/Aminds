@@ -1,8 +1,11 @@
-R0590 GATE 1 DRAFT - SPECIFICATION OF THE F READER (read_f_sota_r0590.py) AND ITS COMPANIONS (2026-12-14, Sonnet 5.5; NOT FINAL until his answer to Q1 and Gate 2)
+R0590 GATE 1 FINAL - SPECIFICATION OF THE F READER (read_f_sota_r0590.py) AND ITS COMPANIONS (draft 2026-12-14; FINAL 2026-12-15, Sonnet 5.5, after his "a: ratifico A-5 (Recommended)"; Gate 2's review remains)
 ==================================================================================================================================================================
 Base: R0588's read_f_sota_r0588.py (origin/r0588-gate0, 228 lines), copy-adapted into releases/R0590_State_of_the_Art_Acceptance/tests/target/ (docs/gate0/gate0_research.txt section 5). R0588's file is
-not edited. Authority: ADR-0084 Amendment A-5 draft (docs/gate1/adr0084_a5_draft.txt) once ratified; the Roadmap v2.4 section 9B; M5. The reader READS and now JUDGES the bound; validity is
+not edited. Authority: ADR-0084 Amendment A-5, RATIFIED 2026-12-15 and placed in docs/adr/0084-flip-core.md; the Roadmap v2.4 section 9B; M5. The reader READS and now JUDGES the bound; validity is
 still judged first and an invalid capture is never read.
+
+0. THE SITTING IS FIVE ROWS: F, H, U-sota, U-capricorn, U-wb13 (his Q2 "a: si rifà (Recommended)", 2026-12-15). Images are delivered as soon as ready (his Q3 "b: appena pronte,
+   anche il 16"). The F row is read by the reader of this file; H by read_h_sota_r0590.py; the three U rows by R0589's K reader through the reading script.
 
 1. WHERE IT LIVES
    releases/R0590_State_of_the_Art_Acceptance/tests/target/read_f_sota_r0590.py (python3 -I -B), with its own --selftest; the injector inject_sitting_r0590.sh and the case maker mk_case_r0590.py
@@ -23,28 +26,31 @@ still judged first and an invalid capture is never read.
        T5 NEW: repeated = frep over the same windows, 1000 x n > 80 x fields; named likewise.
    2.4 The counts. D = per-window delta of the cumulative cdrop, fdrop, frep (R0588's deltas()). Counted windows: those with label t in [30, 270]. fields = sum of their aw_fields. Windows with t > 270 are
        printed, not counted. The comparison is integer (never float): 1000 * n <= 80 * fields holds. The per-1000 figure is printed with two decimals for the reading only.
-       [measured on R0588's capture: 49 windows, 12,230 fields, never shown 348 + 388 = 736 (60.18), repeated 765 (62.55); under the bound by 17.8 and 17.5 per 1000.]
+       [measured on R0588's capture: 49 windows, 12,230 fields, never shown 348 + 388 = 736 (60.18), repeated 765 (62.55); under the bound by 19.8 (never shown, 80 - 60.18) and 17.4 (repeated, 80 - 62.55) per 1000. CORRECTED at Gate 1 (the fresh check's D1): the draft said "17.8 and 17.5".]
    2.5 The old B1/B2/B3 lines are replaced by one line per term T1-T5 (HOLDS / FAILS with the figure) and the bound's summary; --b3 and the B2 line are dropped (decided: nothing left to choose).
    2.6 Exit codes (as R0588's): 0 valid and every term holds; 1 valid and at least one term fails (named); 3 invalid (repeat the row); 2 unreadable; 4 usage. The final line:
        "F READING: VALID, bound holds (T1-T5)" or "F READING: VALID, FAILS: <named terms>"; an invalid one "F READING: INVALID (not read; the row is repeated)".
    2.7 Printed context, unchanged from R0588: per-window table (t, frame, ratio, lead_min_us, aw_late, aw_fields, d_cdrop, d_fdrop, d_frep, d_fskip, d_late(flip), throttled), the strict LATE count,
        fskip/fmis/fcl/flip late/fancbad/fstall/hfail, min/median/max pmu cyc. The reading also prints the cause sentence of A-5 (B-CAUSE) once, so a FAIL carries its explanation.
 
-3. THE INPUT TERM (optional, Gate 1 to decide at Gate 2, proposal)
+3. THE INPUT TERM (DECIDED at Gate 1: REQUIRED, with a named fallback)
    R0588 could not see input on the F row (its sheet says so). ADR-0095 D5 defines INPUT on the USB status counters the shipped F image prints, with an idle pattern calibrated on R0588's
    no-input capture. If the K reader's INPUT_COUNTERS and idle test can be called without editing R0589's file (importlib from its path; the module's functions are read-only), the F reader
-   gains INVALID INPUT (rc 3). If importing is not clean, the limit stays stated and unchanged ("a key pressed on row 1 is not seen"). Cost: small; benefit: closes R0588's section 8 gap on
-   the acceptance's own row. Either way the run sheet asks for no input.
+   gains INVALID INPUT (rc 3). Checked at Gate 1: the import IS clean (read_k_unpaced_r0589.py :34 imports only hashlib, os, re, sys; main is guarded at :503; input_check at :153 and
+   INPUT_COUNTERS at :59 are module level), so the term is REQUIRED (acceptance test AT-3d), not optional. The fallback applies only if Gate 3 finds an actual import fault, and is then
+   recorded in Gate 3's record with the stated limit ("a key pressed on row 1 is not seen"). Benefit: closes R0588's section 8 gap on the acceptance's own row. The run sheet asks for no
+   input either way.
 
 4. THE H READER (read_h_sota_r0590.py)
    R0588's, name r0590-h; its tail-garble rule (a malformed [BI] line AFTER the last compared field's [BH] is damage, not input; inside the compared range INVALID DAMAGED; a well-formed non-idle
    record anywhere INVALID INPUT) is kept with its tests (H23-H25 of R0588's injector). Coverage: COVERAGE FULL when n >= 12,770, otherwise COVERAGE PARTIAL n of 12,770 with n >= 3,100 the floor
    (his Q2 a). The comparison tool is tools/board_compare_exit.sh with refexport_new, refexport_xd and oracle built at C*'s id.
 
-5. THE TWIN-PREFIX CHECK (a finding of Gate 0: docs/gate0/gate0_research.txt section 9.4)
+5. THE TWIN-PREFIX CHECK (a finding of Gate 0: docs/gate0/gate0_research.txt section 9.4; ENFORCED BY THE READING SCRIPT, R0589's K reader untouched, it being frozen)
    R0589's load_twin (read_k_unpaced_r0589.py:341-348) accepts any paced F banner with the shipped token set and a name r<4 digits>-f; it does not require the same 4-digit prefix as the U capture's
    (so the same build). reading_r0590.sh compares the two banners' names first: r0590-f for the twin, r0590-u-sota for the U capture; a mismatch stops with "TWIN OF ANOTHER BUILD" before the
-   K reader is called. Tested with R0588's F capture as the twin of a synthetic r0590-u-sota capture.
+   K reader is called. The reading script enforces that the U-sota twin is the same build prefix (R0590's F capture with R0590's U-sota
+   capture); R0589's load_twin does not. Tested with R0588's F capture as the twin of a synthetic r0590-u-sota capture (acceptance test AT-5).
 
 6. TESTS (Gate 3; the sections of docs/gate0/gate0_research.txt section 8 list the cases)
    The reader's --selftest (synthetic windows for every validity name and every term at its edge: 80.0 holds, 80.1 fails, each term alone, a window past t=270 not counted, the t=30 window in, a
