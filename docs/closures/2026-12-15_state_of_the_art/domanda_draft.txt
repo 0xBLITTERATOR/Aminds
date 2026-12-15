@@ -1,0 +1,62 @@
+CHIUSURA DI STATE OF THE ART - BOZZA DELLE DOMANDE PER FRANCESCO (2026-12-15)
+============================================================================
+BOZZA: da far ricontrollare a una sessione nuova prima che arrivi a lui (la sua regola sulle domande con cifre). Nessuna domanda e' ancora posta. Quattro domande, ognuna con "(Recommended)" per prima.
+Le note [src: ...] sono in inglese e servono al controllo; non vanno lette a lui. Il testo che segue le note e' quello da porgli. Base: origin/main d2d78f5c, piu' il ramo r0590-gate0 (40bbae4c);
+si assume il congelamento di R0590 come in proposta.txt (A1-A4). La proposta completa: docs/closures/2026-12-15_state_of_the_art/proposta.txt.
+
+Q1 "Chiusura" - State of the Art e' l'ultima milestone della Roadmap. Lo dice la Roadmap: l'accettazione chiede tre cose, e R0590 le ha lette sull'immagine finale (kernel8-r0591-shipped).
+  [src: Roadmap v2.4 section 9B line 514; STATE_OF_THE_ART_MILESTONE_STATE.md:27-30; R0590 docs/gate4/reading.txt]
+  - Fluidita': 55,8 campi mai mostrati e 58,1 ripetuti su 1000 (il limite che hai deciso e' 80), nessun campo in ritardo, e l'hai vista fluida ("nessuno scatto, fluida").
+    [src: reading.txt row 1: 55.76 and 58.05 per 1000 over t=30..270, 12,230 fields, bound 80; his words "fatto, nessuno scatto, fluida"; the bound: R0588 risposte_dopo, ADR-0084 A-5 RATIFIED 2026-12-15]
+  - Correttezza: la scheda dava gli stessi risultati del PC su 13.512 campi, tutta la demo (12.770 campi).
+    [src: reading.txt row 2: "PASS over 13512 fields (>= 3100) ... COVERAGE FULL: 13512 >= 12770"]
+  - Capacita' senza ritmo (registrata, senza soglia): State of the Art 1,95 volte il tempo reale (minimo 1,75), Capricorn One 1,97 (minimo 1,56), Workbench 1.3 1,55 (minimo 1,52).
+    [src: reading.txt rows 3-5: medians 195, 197, 155; minima 175, 156, 152; no bar, ADR-0083 D1.8, ADR-0095 Q1]
+  Limiti detti per intero (proposta.txt 1.5): circa il 6 per cento dei campi di State of the Art non viene mai mostrato e un altro 6 per cento viene mostrato due volte (resta una riga aperta);
+  Capricorn One e Workbench 1.3 non hanno un Oracolo sulla scheda con la macchina finale (l'ultimo e' di prima di quattro modifiche), solo quello del PC; l'immagine consegnata non e' stata avviata
+  sulla scheda in se' (lo sono state le immagini F, H e U fatte dallo stesso codice); il tempo reale su Spooky Town e' provato solo sulla tua scheda Rev. 1.5 con arm_boost=1.
+  [src: reading.txt rows 1-2 (R-PRES-DROPS, A-5); R0590 gate0_research.txt:75 (Capricorn One's last board Oracle is R0563's, 11,769 fields) and SIMD Paths proposta.txt 1.2 C3 (Workbench 1.3, R0584, 13,109 fields);
+   STATE_OF_THE_ART_MILESTONE_STATE.md:12 ("it was not itself run on the board"); STATE_OF_THE_ART_MILESTONE_STATE.md:43 and rows R-ARM-BOOST-REV, R-ARM-BOOST-THERM; R0591 gate5_freeze: Spooky 277 of 277 windows]
+  Il testo della Roadmap, alla fine, chiede anche che la macchina rispetti il Manifesto: nessun documento lo verifica capitolo per capitolo; vale il registro delle righe aperte, che il Manifesto
+  stesso chiede (ogni limite noto con spiegazione, effetto e via d'uscita). Se lo vuoi riletto, e' una piccola ricerca prima della chiusura.
+  [src: Roadmap v2.4 section 14 lines 912-917; Manifest v2.2 section 24.3]
+  Chiudo State of the Art come accettata? Nessuna riga e nessun file cambia finche' non rispondi.
+  a: chiudi (Recommended) - "State of the Art diventa storia chiusa, con i limiti scritti. La Roadmap e il Manifesto non si toccano. Le domande 2-4 si applicano."
+  b: non ancora - "Resta aperta; dimmi cosa vuoi rivedere (per esempio un Oracolo sulla scheda di Capricorn One o Workbench 1.3 sull'immagine finale, o la lettura del Manifesto). Le domande 2-4 allora non si applicano."
+
+Q2 "Le righe aperte" - E' l'ultima milestone: non c'e' una milestone dopo, in cui spostare le righe aperte del registro, come a dicembre per SIMD Paths. Le righe sono 224 (nel file di stato di oggi):
+  16 sono il blocco "giochi", 205 le altre; propongo di chiuderne 3 (R-UNP-READER, che chiude R0590 stessa; R-UNP-LAYOUT e R-UNP-ORACLE, i cui proprietari - la lettura finale - hanno fatto quello che chiedevano)
+  e di aggiungerne 3 nuove: R-PRES-DROPS (i campi persi, scritta da R0590), una per i 6 giochi senza causa e una per i 3 fuori campo (le tue risposte D2 e D3, oggi in nessuna riga). Il registro finale: 224 righe.
+  [src: closure_tool_output.txt: 224 rows = 16 + 202 + 1 + 5; CLOSE 3, GAMES 16, KEEP 205; new 3; STATE_OF_THE_ART_MILESTONE_STATE.md:61-69 table of counts; his D2 and D3 "a": docs/research/games_next/risposta.txt on research-games-next;
+   R-UNP rows: STATE_OF_THE_ART_MILESTONE_STATE.md:393-396]
+  Il Manifesto vuole che ogni limite noto resti scritto, quindi le righe non si buttano. Dove stanno dopo? Il testo non dice nulla di un registro senza milestone (la Roadmap dice solo che "una nuova Roadmap puo' essere creata");
+  e' una scelta di struttura, quindi tua. Il file di stato di State of the Art diventa storia chiusa in ogni caso.
+  [src: Manifest v2.2 section 24.3 (every known limitation recorded) and section 6.3 (structure is his); Roadmap v2.4 section 14 last paragraph; proposta.txt 3.1-3.2]
+  a: un registro permanente, non una milestone (Recommended) - "Un nuovo file (STANDING_REGISTER_STATE.md) con le 224 righe, parola per parola, con proprietari e inneschi invariati; il blocco giochi continua come piccole release, come da R0584 a R0591.
+     Nessuna release parte senza un innesco scattato o un tuo ordine. Nessuna revisione della Roadmap: una Roadmap nuova (A500+, Pi 5) la apri solo tu. CLAUDE.md dice: nessuna milestone aperta. Il tuo permesso di lavorare senza
+     chiedere fra una release e l'altra vale solo per quello che un innesco o un tuo ordine nomina; altrimenti ci si ferma e lo si dice."
+  b: ferme fino a una Roadmap v2.5 tua - "Le righe restano nel file chiuso. I giochi si fermano (la correzione di un gioco e' una release e non ha dove stare). E' la lettura piu' stretta: il progetto e' finito a 1.0 e riparte solo con un tuo documento."
+  c: ne cambio alcune - "Dimmi quali. Per esempio le 12 righe che sembrano vecchie e che non ho verificato sul codice (non le propongo per la chiusura: chiuderle a caso e' inventare)."
+  [src for the 12: closure_tool_output.txt "[cand] 12"; SIMD Paths proposta.txt 2.3; STATE_OF_THE_ART_MILESTONE_STATE.md:67]
+
+Q3 "Aminds 1.0" - Hai detto "prima di Natale dobbiamo presentare a tutti Aminds 1.0". Cos'e' 1.0 e' tua definizione. L'unica cosa accettata e' una macchina: quella di main d2d78f5c, consegnata come kernel8-r0591-shipped.img
+  (la tua scheda Rev. 1.5, arm_boost=1). Cosa intendi?
+  [src: his words 2026-12-14 as in R0590 docs/gate0/risposte.txt (PREMESSA of Q3); reading.txt last paragraph ("met on the machine of main d2d78f5c, shipped as kernel8-r0591-shipped"); sha256 f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad
+   from /home/francesco/aminds-target-images/kernel8-r0591-shipped/SHA256SUMS]
+  a: l'immagine accettata, com'e' (Recommended) - "1.0 = kernel8-r0591-shipped, senza rifare niente: nessun nuovo file, nessuna seduta alla scheda prima di Natale. Un'etichetta git sulla chiusura (per esempio aminds-1.0; il nome lo scegli tu)
+     e una pagina breve che dice cosa e' (la somma di controllo, il Riferimento congelato frozen-reference-r0591), su cosa e' stata accettata e i limiti, e su quale scheda (Pi 4B Rev. 1.5 con arm_boost). Il nome del file dice ancora r0591."
+  b: una nuova immagine che dica 1.0 - "Cambia il nome o la scritta all'avvio: i byte cambiano, serve una release (R0592) e una tua seduta alla scheda (almeno Spooky Town) prima della chiusura. Contro il tuo 'non facciamo altro'."
+  c: un'altra cosa - "Per esempio 1.0 e' solo la presentazione (la scheda che fa girare State of the Art), senza etichetta; o altro. Dimmi."
+  [src: proposta.txt 6.2; a new image: new sha256, new check_cck_structure base, a board sitting (his rule L), as every machine-moving release since R0561; "nessuna release cambia la macchina fino alla chiusura": R0590 docs/gate0/risposte.txt PREMESSA]
+  Dopo 1.0 le correzioni dei giochi cambieranno la macchina (R0591 l'ha fatto): 1.0 resta l'etichetta sullo stato accettato, e le immagini successive si chiamano con la loro release. Se le vuoi chiamare 1.0.1 e simili lo decidi tu.
+
+Q4 "Cosa mostri a tutti" - Due cose che non hai chiesto e che devi sapere prima di presentare. (1) L'immagine consegnata contiene dentro il Kickstart 1.3 (ho trovato nei suoi byte "exec 34.2 (28 Oct 1987)" e
+  "Copyright (C) 1985, Commodore-Amiga, Inc."); il Manifesto dice che Aminds non distribuisce software di sistema coperto da diritto d'autore, e che e' l'utente a mettere il suo. (2) Il progetto non ha ancora una licenza:
+  il Manifesto dice che la scelta e' del manutentore e che sara' scritta "quando definita". Pubblicare i sorgenti senza licenza li lascia con tutti i diritti riservati.
+  [src: grep -a on /home/francesco/aminds-target-images/kernel8-r0591-shipped/kernel8-r0591-shipped.img finds both strings (the image was not built or run by me); Manifest v2.2 section 1.9 ("Aminds does not distribute copyrighted system software")
+   and section 1.9.1 (licence "will be recorded here once defined"); src/hal/rpi4/CMakeLists.txt (AMINDS_KICKSTART_ROM is a configure input); proposta.txt 6.1 and 6.3. Whether Workbench 1.3's diskette is also inside the image: not checked]
+  Cosa presenti?
+  a: la scheda che gira, piu' sorgenti e documenti, senza dare l'immagine (Recommended) - "Dal vivo sulla tua scheda (State of the Art, Workbench 1.3, Capricorn One), piu' il codice e i documenti con la ricetta per costruire l'immagine con il Kickstart di chi la costruisce.
+     L'immagine con dentro il Kickstart non esce dalla tua scheda. La licenza la scegli tu prima di pubblicare i sorgenti: ti porto le opzioni in una domanda a parte, quando mi dici cosa vuoi pubblicare."
+  b: do fuori anche l'immagine - "E' in contrasto col paragrafo 1.9 del Manifesto: servirebbe una tua modifica del Manifesto, e non so valutare il rischio legale. Sconsigliato."
+  c: decido io cosa mostrare - "Non cambio niente: la chiusura e l'etichetta si fanno comunque, e dell'immagine e della licenza ne riparliamo."
