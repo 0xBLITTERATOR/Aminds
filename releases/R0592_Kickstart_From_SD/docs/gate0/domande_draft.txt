@@ -1,0 +1,44 @@
+R0592 - Kickstart dalla scheda SD (cartella /aminds/ROM). Bozza delle domande per Francesco.
+Il tuo ordine (2026-12-15): "OK io vorrei che il kick start fosse possibile posizionarlo in una directory ROM sull'SD dentro la directory Aminds".
+Fatti in breve (dettagli: docs/gate0_research.txt): oggi la ROM e' dentro l'immagine (262.144 byte, sha256 ee05862d...). La scheda e' gia' pronta PRIMA che la macchina
+parta nell'immagine shipped (la stessa fermata che legge drives.txt), quindi leggere la ROM da /aminds/ROM e' possibile senza toccare la macchina: stessi byte, stessi hash dell'Oracle.
+La macchina non puo' partire senza ROM: e' la prima volta che un file della scheda e' indispensabile.
+
+1. Come parte il lavoro?
+   a) Una sola release per il tuo ordine, senza nuova revisione della Roadmap (Recommended: e' un lavoro solo, lato HAL, senza codice della macchina)
+   b) Roadmap v2.5 con una milestone dedicata
+   c) Solo una riga nel registro, non parte ora
+
+2. Quale file prende da /aminds/ROM?
+   a) L'unico file presente nella cartella, qualunque nome abbia (Recommended: non devi rinominare il file; se i file sono due o zero, si ferma e lo dice; ignora i file "._" del Mac)
+   b) Un nome fisso, che scegli tu (nessun nome e' scritto nel repository)
+   c) Scelta nel menu F12 (vale solo dal prossimo avvio: e' una funzione a parte)
+
+3. Quali ROM accetta?
+   a) Solo Kickstart 1.3 rev 34.5 A500, la ROM con cui l'accettazione e' stata fatta: controlla dimensione e sha256, altrimenti rifiuta dicendo perche' (Recommended: e' l'unica ROM che il progetto ha mai provato)
+   b) Un elenco che cresce: altre ROM (per esempio 1.2) solo se mi dai tu i file e le provo prima sul PC
+   c) Qualsiasi file da 256 KB senza controllo (sconsigliato: nessun test dice cosa farebbe)
+   (ROM da 512 KB e ROM cifrate Amiga Forever: rifiutate, fuori dall'Amiga 500.)
+
+4. Se la ROM manca o e' sbagliata, cosa vedi?
+   a) Messaggio sullo schermo e sulla UART, poi si ferma (Recommended: senza UART sullo schermo nero non capiresti perche'; costa un po' di codice nuovo per scrivere testo prima che la macchina giri)
+   b) Solo sulla UART, schermo nero (piu' semplice)
+
+5. La ROM dentro l'immagine resta come opzione di build?
+   a) Si', per i test e le immagini di banco; l'immagine shipped legge la scheda (Recommended: centinaia di test e script la usano; costa meno e si puo' tornare indietro con kernel8-r0591-shipped)
+   b) Si', anche nell'immagine shipped come ripiego (l'immagine contiene ancora la ROM: non cambia nulla per la distribuzione)
+   c) Si toglie del tutto (il cambiamento piu' grande: si riscrivono i test e gli script)
+
+6. Un'immagine senza ROM puo' essere consegnata ad altri?
+   a) Per ora no, decidi dopo aver visto l'immagine e un controllo che prova che non ha byte della ROM (Recommended: la release costruisce la possibilita', la decisione legale e' tua e il Manifest 1.9.1 oggi parla solo di immagini con la ROM)
+   b) Si', lo decidi ora: la release aggiunge l'emendamento al Manifest 1.9.1 e a CLAUDE.md
+   c) No, mai
+   (Altri contenuti da verificare prima di una consegna, non studiati qui: i file firmware Raspberry Pi accanto all'immagine sulla scheda.)
+
+7. Quali immagini leggono la ROM dalla scheda?
+   a) Solo quelle con le unita' esterne (DF1-DF3), cioe' la shipped e le immagini di banco con unita': la scheda e' gia' pronta prima della macchina (Recommended: nessun cambio nell'ordine di avvio delle altre)
+   b) Tutte, anche l'immagine UART senza unita' (sposta la fermata sulla scheda nelle altre immagini)
+
+8. Nome della cartella: scrivo "ROM" nei documenti; la scheda non distingue maiuscole e minuscole ("rom" funziona uguale). Va bene? (Recommended: si', e' il nome che hai detto tu)
+
+Scheda di prova minima per te (non e' una domanda): un avvio della immagine H (stessi hash dell'Oracle sul PC, tools/board_compare.sh) con la ROM sulla scheda, piu' una prova con la cartella vuota per vedere il messaggio. Il piano completo e' nel Gate 1.

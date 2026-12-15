@@ -1,0 +1,284 @@
+R0592 GATE 0 RESEARCH: THE KICKSTART ROM LOADED FROM /aminds/ROM ON THE SD CARD
+
+MODEL: Sonnet 5.5 (model id claude-sonnet-5-5), the session in force; effort as configured by the harness (not observable from inside the session). Gate Model Policy default (rule 11).
+Escalation decided once (rule 13): NONE, section 8. Date: 2026-12-15. Host only, research only: no code, no build, no board, no push. Worktree
+/home/francesco/aminds-build/r0592-gate0-wt, branch r0592-gate0 from main dd7689d3. The ROM file (/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom, 262,144 bytes) was
+touched once, read in place, for `sha256sum` only: ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53, equal to the repository's pinned value
+(src/hal/rpi4/CMakeLists.txt:650-651). No ROM byte was printed, copied or written anywhere (identification words stay unprinted: src/hal/rpi4/guest.c:910-913's own comment).
+Protocol: docs/guides/GATE0_RESEARCH_PROTOCOL.md (completeness; source weighting). Form: releases/R0591_Custom_Mirror/docs/gate0_research.txt.
+The questions for Francesco are in docs/gate0/domande_draft.txt (Italian).
+
+0. THE ORDER, AND WHAT IT IS NOT
+   Francesco, 2026-12-15, as received: "OK io vorrei che il kick start fosse possibile posizionarlo in una directory ROM sull'SD dentro la directory Aminds".
+   Read here as: the board image finds Kickstart in a directory ROM inside /aminds on the card, beside /aminds/disks/ and /aminds/drives.txt. It does not say: whether the
+   embedded ROM stays, which file names or ROMs are accepted, what happens when it is missing, nor whether an image without a ROM may be handed out. Those are section 7.
+   STOP RULE (STANDING_REGISTER_STATE.md:5; CLAUDE.md item 1): "no release starts, games included, without a fired trigger or his order". This is his order; R0592 is the next free
+   identifier (STANDING_REGISTER_STATE.md:7). This document is Gate 0 only. Nothing past it starts without his answers (section 7), because items 2-4 of section 7 touch the
+   HAL boundary and the legal boundary (Manifest 6.3, 1.9).
+
+1. HOW THE ROM GETS INTO THE IMAGE TODAY (all file:line in this worktree)
+   1.1 One option, one generated header, one consumer.
+       - src/hal/rpi4/CMakeLists.txt:647-648: `set(AMINDS_KICKSTART_ROM "" CACHE FILEPATH ...)`, "empty = the ordinary image".
+       - :649-757, the block: refusals (a) AMINDS_ENGINE_PROFILE (:668-672), (b) fail-closed placement: the build directory must be outside every git work tree or ignored by
+         git (:674-709), (c) absolute path, exists, exactly 262,144 bytes, sha256 ee05862d... else REFUSED "A different ROM is a different release's decision" (:712-729), (d) the
+         header by CMake's own file(READ ... HEX) (:731-753). Header = ${CMAKE_BINARY_DIR}/kickstart_image.h, defines KICKSTART_ROM_SIZE, KICKSTART_ROM_SHA256 and
+         `static const unsigned char k_kickstart_rom[262144]` (:748-750). Then `add_compile_definitions(AMINDS_KICKSTART=1)` (:755).
+       - The pin's origin: releases/R0449_Kickstart_Cold_Start/R0449_Kickstart_Cold_Start.md:132-150 (F-KS5 option A, decided): "any other file is REFUSED ... a different ROM is a
+         different release's decision".
+   1.2 The only C consumer of the ROM bytes is guest.c.
+       - src/hal/rpi4/guest.c:762 `#include "kickstart_image.h"` (inside `#ifdef AMINDS_KICKSTART`, :749).
+       - :852 `static const char sha[] = KICKSTART_ROM_SHA256;` and :910-919 the opening banner line: `=== Aminds R0449 - Kickstart 1.3 cold start === ROM <size> bytes, sha256 <16 hex>...
+         (checked at configure time), reset PC=$...`.
+       - :889-894 `am_memory_load_rom(&m->memory, k_kickstart_rom, KICKSTART_ROM_SIZE)`; failure prints "[R0449 KS] [FAIL] ROM load or reset", shuts the machine down, returns 4.
+       - :883-888 the comment: the ROM goes into the 256 KB window at $FC0000, then the reset; "the overlay (ADR-0016 D4) maps it at $000000, so the reset vectors are the ROM's own".
+       - nothing else in src/ reads k_kickstart_rom (grep over src/, include/, tools/, tests/ *.c *.h *.sh: guest.c:762,852,889,915; tests/check_board_hash.sh:151 anchors on the call text).
+   1.3 The machine side already takes any buffer of at most 256 KB.
+       - src/machine/am_memory.c:1124-1143 am_memory_load_rom(memory, data, size): size > AM_MEMORY_ROM_SIZE is "rejected, never truncated (ADR-0016 C7)"; zero-fills the window, copies.
+         include/aminds/am_memory.h:155-156: AM_MEMORY_ROM_SIZE = 256 KiB, AM_MEMORY_ROM_BASE = $FC0000. It is the same call five other stages make with a few bytes of vectors
+         (guest.c:189, 414, 529, 649; main.c:4557). The machine never learns where the bytes came from. Consequence: the machine, the Frozen Reference and the Oracle need no change.
+   1.4 AMINDS_KICKSTART_ROM is also the switch for "this is the Kickstart image", and that is the real size of the change.
+       - the string appears 48 times in src/hal/rpi4/CMakeLists.txt, as a term of the default of ~20 options (AMINDS_SMP_CORES :318, FLIP_CUT :344, USB_HOST :382, EXT_DRIVES's
+         computed default :425, SMP_BARRIER :840, BOARD_HASH :824, ...), and `_img_cfg` prints `kickstart=yes|no` into the banner (:473-476; consumers of that token:
+         tools/board_compare.sh:290-291, :377; tests/check_flip_log_grammar.sh:132, 135; tests/check_cores_log_grammar.sh:371, 392-393).
+       - 300 files in the tree mention AMINDS_KICKSTART_ROM (grep -rl, .git excluded), most of them release records; the live ones: tests/check_cores_default.sh:48, 400-418,
+         tests/check_smp_barrier.sh:57, tests/check_smp_flip.sh:57, tests/check_smp_release.sh:63, tools/check_rpi4_driver_syntax.sh:42, 99, NEXT_BENCH_SITTING.md.
+       - R-BAR-GUESTSYNTAX (STANDING_REGISTER_STATE.md:78): guest.c's syntax pass under -DAMINDS_KICKSTART=1 cannot run where verify runs, because it includes the generated header.
+         A card-loaded ROM removes that obstacle for the card-loaded configuration (no header to generate), which is a gain, not a cost.
+       - R-CORES-STALEDIR (STANDING_REGISTER_STATE.md:196): computed defaults are evaluated once per build directory; any new option that feeds a computed default inherits it.
+       So a card-loaded image cannot simply "unset" AMINDS_KICKSTART_ROM: it needs a SEPARATE statement of "Kickstart image" and "where its ROM comes from", and the ~48 terms must keep
+       meaning "Kickstart image".
+   1.5 Host side: the ROM is read by path, never embedded. Confirmed.
+       - tools/refexport/refexport.c:138 `static unsigned char g_rom[262144]`, :215 fopen(path,"rb"), :415 rom_sha computed; tools/board_compare.sh:407-408 (ROM argument), :443-444
+         (the capture's banner sha256 prefix must equal `sha256sum ROM` prefix, else REFUSED), :521 `refexport --rom "${ROM}"`.
+       - CMakeLists.txt:2314 `AMINDS_R0521_ROM` default path (read in place), :2324, :2348, :2362, :2788, :2816, :4630, :4637-4638 (ctest cases r0571_life, r0571_hash take the path).
+       - Nothing on the host asserts "the ROM is inside the kernel". The only repository text that asserts it is prose: docs/aminds_1_0.md:38, NOTICE:22-24, Manifest 1.9.1.
+   1.6 What asserts the ROM is in (or what the image prints about it):
+       - the banner's "(checked at configure time)" and the 16-hex sha prefix (guest.c:915-919), which board_compare.sh:443-444 cross-checks against the host's ROM. If the ROM is read
+         at boot, the check is at RUN time: the line must keep the same grammar (prefix of the sha256 of the bytes actually loaded) so that board_compare.sh stays correct.
+       - tests/check_board_hash.sh:151 anchors on the text `am_memory_load_rom(&m->memory, k_kickstart_rom,` (the load sits between init and attach); it must be re-anchored.
+       - tools/check_rpi4_driver_syntax.sh:42, :99 (guest.c under AMINDS_KICKSTART includes the generated header).
+       - releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh:254 RB12 (no *.rom, kickstart_image.h, kernel8.img, *.elf tracked) - history, stays valid.
+       - releases/R0589_Unpaced_Capacity/tests/target/check_not_shipped_r0589.sh: greps the kernel for "unpaced=on" only; it does not look for the ROM. releases/R0563_Eon_Interrupt_
+         Sampling/tests/target/check_cck_structure.sh compares the disassembly of the image's hot functions with a pinned base (header :1-60; THE BASE MOVES only in a release's freeze
+         commit, :56-60); neither script mentions the ROM.
+       - releases/R0460_Image_Layout_Policy/docs/evidence/nm/x-r0459-ks.nm.txt:1208 and the R0573/R0574/R0576 fixtures (nm.txt) list k_kickstart_rom as a 262,144-byte `r` symbol: history.
+   1.7 What the image holds today: the ROM is 256 KiB of .rodata in kernel8.img (nm fixtures above: size 0x40000). A card-loaded ROM needs a 256 KiB buffer in .bss instead
+       (src/hal/rpi4/link.ld:82-90; .bss is already ~1.4 MiB, "NOLOAD", cleared by boot.S, so the buffer costs RAM, not image size; the image shrinks by 256 KiB).
+
+2. THE SD PATH TODAY, AND WHEN THE CARD IS READY
+   2.1 FatFs: third_party/fatfs, FF_FS_READONLY 0, FF_USE_LFN 1, code page 437 (ffconf.h:21, 140, 104). Pi firmware boots kernel8.img from the card's FAT32 boot partition; /aminds
+       is on that partition. FatFs is confined to src/hal/rpi4/am_storage_rpi4.c (ADR-0060 S3.4); tests/check_fatfs_call_sites.sh pins the exact count of each f_* call
+       (header :1-70: f_mount 1, f_opendir 1, f_readdir 1, f_closedir 1, f_open 2, f_read 2, f_lseek 2, f_write 1, f_sync 1, f_close 1) and forbids FA_CREATE_*.
+   2.2 The paths are string constants: am_storage_rpi4.c:44 `#define AM_STORAGE_DIR "/aminds/disks"`, :47 `AM_STORAGE_XD_CONFIG "/aminds/drives.txt"`.
+   2.3 The model for a one-file read is already there: am_storage_read_config (am_storage_rpi4.c:1607-1662; declared am_storage_rpi4.h:213, under AM_EXT_DRIVES): mount (the one
+       mount, FAT32 only), open_read() (FA_READ), a size above `cap` refused without reading, ONE f_read of the whole file, close, "FR_NO_FILE/FR_NO_PATH -> AM_STORAGE_ERR_ABSENT",
+       distinct from a card that cannot be read. The seam is idle (no write-recording). ADR-0092 D2.2 and ADR-0059 Amendment A4 (D4) ratified exactly that shape for drives.txt, with
+       a 4,096-byte cap (AM_XD_CFG_MAX). Reading 262,144 bytes needs either a larger single f_read or a chunked loop (the DF0 loader reads one cluster at a time, the f_read at its
+       call site counted in check_fatfs_call_sites.sh:49-56): a new reader of the ROM is one function reusing open_read() and either the existing loop or one counted f_read.
+       tests/check_fatfs_call_sites.sh's count for f_read is "exactly" and must be edited with its reason; ADR-0060's Register trigger ("any new f_* call site") fires if a count moves.
+   2.4 The card's first stop, BEFORE the machine exists: src/hal/rpi4/main.c:2226-2330 ks_xd_boot_stop() (ADR-0092 D3.1, ratified 2026-11-24): mailbox read-backs, the as-found dump,
+       am_sd_rpi4_init(&g_sd) (:2293-2318), then am_storage_read_config (:2314), then the [XD] line. Called from kernel_main at main.c:5317-5319, inside `if (am_fb_rpi4_init(&g_fb)==0 &&
+       am_audio_rpi4_init(...)==0)`, immediately BEFORE guest_run_kickstart (:5332) and therefore before am_machine_init (guest.c:865-877), the ROM load (:889) and the reset (:896).
+       So in an AM_EXT_DRIVES image the card is initialised and mounted-capable BEFORE the machine needs the ROM, and the stop is "outside the machine's time" (ADR-0059 D3 / ADR-0092
+       D3.1: no machine exists, so no clock to stop; §4.4 is untouched by anything done here).
+   2.5 In an image WITHOUT AM_EXT_DRIVES the order is the other way: ks_storage_load (main.c:2452-2640) runs in ks_on_start AFTER the machine's init, ROM load and reset
+       (ADR-0059:215-216: on_start is called only after am_machine_init, the ROM load and am_machine_reset). The card is not up when the ROM load happens. The shipped configuration
+       has AM_EXT_DRIVES ON (CMakeLists default computed, src/hal/rpi4/CMakeLists.txt:419-432; docs: STANDING_REGISTER_STATE.md:15 describes the shipped image), so the shipped image
+       already has the right order. A UART-only image (-DAMINDS_EXT_DRIVES=OFF, ADR-0091 A2.3, :424) and the bench images that turn drives off do not; see question 7.
+   2.6 Boot when the card or a file is missing, today:
+       - card init fails: "[...] sd: init" error via ks_sd_error("init") (main.c:2297-2299); drives.txt reason = unread; the profile is DF0-only; the machine boots (ADR-0092 D2.5:
+         "none halts: a refusal of any kind gives a500_pal"; main.c:2226-2236 header comment).
+       - drives.txt absent: reason ABSENT, printed in the `[XD] drives.txt:` line (main.c:2321-2335); the machine boots.
+       - DF0's diskette absent or refused: "no diskette; the stage goes on (I-SD16)" (main.c:2581-2590, 2610-2617); the machine boots with an empty drive (Kickstart shows its own
+         "insert disk" picture).
+       - All of these report on the UART (uart0_puts lines) and, for the diskette, in the F12 menu. There is NO on-screen text path before the machine runs: the panel (am_fb_panel_*,
+         am_fb_rpi4.h:816-829, drawn by fb_on_line under the machine's loop) and the font (am_menu_font.h:39) exist, but the panel is attached after the grant (main.c:5347-5351) and
+         drawn only while the machine runs. A ROM-less boot would be the first case where the machine cannot start at all, so it is the first case that needs a stop that is not
+         "go on": either the existing halt line ("[R0449] fb/audio init failed - no Kickstart stage. Halting.", main.c:5391-5393; the STOPPED line :5339-5342) or something the viewer can see.
+         A non-developer at a TV will not see the UART: a visible message needs new drawing code (the font and framebuffer exist; the routine that writes glyphs outside the machine does not).
+   2.7 The card's cost: no measured figure for a 256 KiB read exists in this repository that I could find (grep of docs/ and releases/R0463, R0571 for "boot stop=" and load
+       durations found none usable). It must be measured at Gate 3, on the host as a count of block reads and on the board by Francesco's capture; it is not guessed here.
+       The DF0 load of 901,120 bytes is the same code path (am_storage_load) and is 3.4 times larger, so a ROM read is the smaller of two reads the boot already makes.
+   2.8 SHA-256 is already in the HAL: src/hal/rpi4/am_sha256.{h,c} (R0463, ADR-0059 D9), used by am_storage_rpi4.c and kbd_input.h's unit; host-tested
+       (releases/R0463_SD_Storage_Path/tests/host/test_sha256.c). A runtime check "the bytes read hash to the pinned value" needs no new library.
+   2.9 FAT facts: FatFs compares names case-insensitively (third_party/fatfs/ff.c:1905-1921, quoted by ADR-0092 context item 6), so "ROM", "rom" and "Rom" are one directory; the card
+       as created by a Mac (macOS creates `._name` resource forks, 4,096 bytes, R0479's note, main.c:1845-1870 region) would show a `._` file in /aminds/ROM beside the ROM:
+       the catalogue walk skips them for diskettes (R0479); a ROM rule that picks "the one file in the directory" must skip them too.
+
+3. THE ADRs (docs/adr, grep for kickstart, rom, overlay, SD, FatFs, drives)
+   - ADR-0016 (historical address map): D4 the reset overlay is Memory state (lines 222-224); C7 oversize ROM rejected, never truncated. The ROM's ORIGIN is not an ADR matter:
+     no ADR names how the ROM reaches the machine. The origin is a HAL build decision: R0449's release document item 2 and docs/research_gate0.md F-KS5 (releases/R0449_Kickstart_
+     Cold_Start/docs/research_gate0.md:161-175): "(A) configure-time embedding ... chosen as the working option ...  keeps the flat image self-contained (no SD file I/O exists in the
+     HAL); (B) firmware placement via config.txt - NOT verified against the Raspberry Pi firmware documentation, not asserted; (C) an SD-card file loader in the HAL - new HAL
+     surface, out of §6.5 for this release". The reason C was out (no SD file I/O in the HAL) no longer holds since R0463 (ADR-0059).
+   - ADR-0059 (SD storage path): D3 stop points and the definition of "no machine exists"; D4 the call list; D5 the loader; D6 the directory; D8 the two boots; Amendment A4 (ADR-0092
+     D3: the card's first stop before the composition, docs/adr/0059-sd-storage-path.md:174) - the direct precedent for this release's placement.
+   - ADR-0060 (third-party code and FatFs, S3.4 confinement, S3.7 call list, the CVE rows' trigger "any new f_* call site").
+   - ADR-0086 (Disk Menu; D7.6 name comparison case-insensitive; font project-drawn, "no ROM bytes, no Topaz", :198 and :497 - the "ROM rule": the project never READS the ROM to derive anything).
+   - ADR-0091/0092 (External Drives): the boot stop, drives.txt, the one-line-per-outcome convention ("[XD] drives.txt: ..."), "none halts".
+   - ADR-0096 (licence, GPL-3.0-only): :16, :24 "Kickstart ROMs and diskettes are the user's own; a built image containing a Kickstart ROM is never handed out".
+   - ADR-0070 (board hash against host run) and board_compare.sh: the board is compared with the host on the SAME ROM (see section 6).
+   - No ADR covers "a file the machine cannot run without". A new ADR (0097) or an Amendment A5 to ADR-0059 is needed (Manifest 6.3: HAL boundary and structure are not modified
+     unilaterally; ratified by Francesco, as ADR-0092 was). That is his, not the session's.
+
+4. THE ROADMAP AND THE MANIFEST: WHERE THIS FITS
+   4.1 Roadmap v2.4: no milestone covers it. State of the Art is closed (STANDING_REGISTER_STATE.md:3). Disk Menu (v2.2), Native USB Input (v2.3) and External Drives (v2.4) each
+       opened as a MILESTONE with its own state file and a Roadmap revision because each was several releases and (Disk Menu, External Drives) an ADR-amending feature
+       (Aminds_Strategic_Roadmap_v2.4.md:334-352, 353-410, 462-491; revision history :4-8, :63-66). This order is ONE release, HAL-side, "no machine code" (as the Disk Menu's own text says
+       of itself, :344), with no new acceptance criterion of its own beyond "the same Oracle verdict". Two readings (his to choose, question 1): (a) a single release by his order,
+       no Roadmap revision (the precedent: R0586 and R0591 were later corrections after the closure, "Later corrections move the machine", docs/aminds_1_0.md:10); (b) a Roadmap v2.5 with a
+       milestone. I recommend (a): there is one release's worth of work and no sequencing for a Roadmap to hold.
+   4.2 Manifest 1.9 (:327-339): "Aminds is designed to execute authentic Amiga system software provided by the user ... clearly separates hardware emulation; system software execution;
+       user-provided software assets. Aminds does not distribute copyrighted system software." The embedded ROM is the one place where the platform and the asset meet inside one file.
+       A card-loaded ROM is closer to the Manifest's own words ("provided by the user") than the embedded one. 1.9.1 (:341-343): "a built image containing a Kickstart ROM is never handed
+       out". The sentence is conditional on the ROM being in the image; it does not forbid handing out an image without one, but it does not authorise it either. The Manifest is not
+       changed by anything in this release unless he decides to hand an image out (question 6); then a placed amendment of 1.9.1 and of CLAUDE.md item 1 is his.
+   4.3 Manifest 4.4 scanline determinism: untouched. The read happens before the machine exists (2.4), the bytes the machine sees are the same bytes; nothing in a line, a barrier or
+       a process changes. 6.5 smallest correct change: one reader, one boot-stop addition, one build option (section 9). 7.2 No Magic: every refusal and every constant named (the pinned
+       hash is the existing one). 6.4: no Amiga behaviour is asserted here; the one hardware-adjacent claim (that a 512 KB ROM does not fit) is the repository's own
+       (AM_MEMORY_ROM_SIZE 256 KiB, am_memory.h:155; ADR-0016 C7), not a claim about ROMs in general.
+
+5. WHICH ROMs: WHAT THE REPOSITORY CAN AND CANNOT SUPPORT
+   5.1 The machine and its acceptance know ONE ROM: Kickstart 1.3 rev 34.5 A500, 262,144 bytes, sha256 ee05862d... (CMakeLists.txt:650-651). Every Oracle run, every board sitting, every
+       test used it (acceptance set: State of the Art, Capricorn One, Workbench 1.3: the acceptance is of the machine WITH that ROM).
+   5.2 Kickstart 1.2 (and others): the repository has run 1.3 only. The only repository mention of Kickstart 1.2 is research/Historical_Boot_Readiness/findings.md (a research note). Nothing
+       supports accepting a 1.2 or another 1.3 revision as "works": no run exists on the model or the board, the Frozen Reference was corrected against 1.3, and the repository
+       holds no sha256 for any other ROM (not fabricated here: if he wants other revisions, the files or their hashes must come from him, and each would be tried first on the host).
+   5.3 512 KB ROMs (Kickstart 2.x/3.x): do not fit the model (AM_MEMORY_ROM_SIZE 256 KiB at $FC0000; a 512 KB ROM maps at $F80000 on hardware that has it, which this model does
+       not provide: ADR-0016's map). Out of scope by his own words ("Ok fermiamoci alla Amiga 500", memory aminds_stop_at_amiga_500; A500+ is not covered, ask) and by the
+       Roadmap scope (CLAUDE.md "Current Roadmap scope: OCS Amiga 500 only"). A 512 KB file must be refused with its reason (it is today's `size > AM_MEMORY_ROM_SIZE` rejection, am_memory.c:1131).
+   5.4 Encrypted Amiga Forever ROMs (a `rom.key` file): a decrypt step (a cipher, a key file) would be new code and a new legal/design question; out of scope here, to be refused by
+       the size/hash rule (an encrypted file is not the pinned hash) and named in the message. Not researched further.
+   5.5 The check options, from tight to loose: (i) pinned sha256 of the whole file only (today's rule (c), moved from configure time to run time); (ii) size only; (iii) size + a
+       list of hashes he supplies. Only (i) is evidenced; (iii) is (i) with more entries and needs his files. The check at run time costs one SHA-256 over 262,144 bytes with the
+       existing am_sha256 (2.8); its duration is to be measured (the SHA-256 is pre-machine, so it is outside machine time).
+
+6. THE ACCEPTANCE: HOW IT IS PRESERVED
+   6.1 The machine state is a function of the ROM bytes, the diskette bytes, the input script and the machine code. The ROM bytes loaded from the card are the same bytes (the pinned sha256
+       is checked at run time, 5.5 (i)); the machine code is untouched (1.3). Therefore the Oracle at epsilon = 0 and the board hash stream cannot change, by construction, PROVIDED
+       the read is complete and byte-exact and happens before the first step. The proof is by test, not by this argument:
+       - HOST: a host test builds a FAT image in the test's own scratch (the R0463 harness does this with dosfstools/mtools: releases/R0463_SD_Storage_Path/tests/host/test_storage_rpi4.c),
+         writes into it a ROM file read from the ROM's path (in memory, never into the tree), runs the new reader through the storage unit and compares: the sha256 of what the
+         reader returned equals the pinned; and the machine run (a few thousand fields of Workbench 1.3, the existing r0571_life / r0571_hash cases, CMakeLists.txt:4637-4638) with the
+         ROM delivered by the reader gives the same fold as with the ROM read from the path. These cases use the ROM but write nothing of it into the tree.
+       - BOARD: Francesco's alone (CLAUDE.md "the one named exception"). The minimum, from the precedent of the sittings the repository already has: ONE sitting of the H image
+         (board-hash image, AMINDS_BOARD_HASH=ON, built with the card-loaded ROM) on Workbench 1.3, whose [BH] stream tools/board_compare.sh compares with the host's on the same ROM
+         and the same ADF: a pass is "the same hashes". Plus the shipped F image booted once with the ROM on the card to see the picture (the ROM-from-card path is exercised
+         by the same boot, so this can be the same sitting). Plus the NEGATIVE row, on the card: ROM directory empty/absent, to see the message (section 7, Q4). Whether Spooky
+         Town's rule L (arm_boost=1 on his Rev. 1.5, CLAUDE.md item 1) needs a row: the check_cck_structure.sh verdict decides, as in every freeze (R0563 header :44-60): it reports SAME or
+         DIFFERS for enter_one_cck.part.0 and the hot functions. This release changes guest_run_kickstart and main.c's boot stop (SC3 "information") but not the per-clock functions; a
+         DIFFERS reading would add a rule-L row by that script's own rule; a SAME reading adds none. The BASE would then move in this release's freeze commit (R0591's precedent).
+       - THE SHIPPED IMAGE changes bytes (the ROM leaves it, guest.c changes). It is a new *-shipped image (kernel8-r0592-shipped), with the standing delivery guard
+         check_not_shipped_r0589.sh, and a new rollback order (the rollback to kernel8-r0591-shipped.img stays valid and unchanged: it embeds the ROM and boots without
+         /aminds/ROM, so it is a clean fallback).
+   6.2 "OFF = byte-identical" is available: if the new option defaults to the embedded ROM until a default-flip step (R0543, R0572 precedents), every existing build stays
+       byte-identical, the 300-file reference to AMINDS_KICKSTART_ROM keeps meaning what it means, and the flip is its own small, reviewable step.
+
+7. THE OPEN QUESTIONS (options, recommendation, evidence). The Italian form is domande_draft.txt.
+   Q1 SCOPE AND ROADMAP. (a) one release by his order, no Roadmap revision (Recommended: 4.1); (b) a Roadmap v2.5 and a milestone; (c) wait, as a standing-register row.
+   Q2 THE FILE RULE IN /aminds/ROM. (a) a fixed name, e.g. one specified file name (simplest; the one reading code path; tested by exact name; the user renames the file he has) ; (b) the one
+      file in the directory (skipping `._` files and directories), whatever its name (no renaming; refuses with a clear message when there are two or none); (c) a choice in the F12 menu
+      (needs a second menu and a restart: the ROM is read before the machine exists, so a choice made in the running machine cannot apply to the running machine: it would take effect at
+      next power-on; Q2c is therefore a feature of its own and not recommended now). Recommendation: (b), because his files have the names the vendor gave
+      (Kickstart_v1.3_Rev_34.005_A500.rom on this PC) and he is a non-developer who should not have to rename; the cost is the "exactly one" rule and the macOS `._` skip (2.9).
+      Note on the choice of the exact name in (a): no name is evidenced in the repository (AM_KS_DISK_IMAGE is a compile-time DF0 default, main.c:1695, not a ROM name); inventing "kick13.rom"
+      would be a made-up convention, so under (a) the name is his to give.
+   Q3 WHICH ROMs ARE ACCEPTED. (a) only the pinned Kickstart 1.3 rev 34.5 A500 (size 262,144 and the sha256 of 5.5 (i)), anything else refused with the reason (Recommended: the only ROM
+      the machine and the acceptance know, 5.1; it is also today's rule moved to run time; other ROMs are "a different release's decision", R0449's own words); (b) a list of
+      hashes grown by him (e.g. Kickstart 1.2) - each needs the file from him and its own host run; (c) any 256 KB file (no check: the machine would run whatever it is; not
+      recommended: No Magic 7.2 and the acceptance says nothing about other contents). 512 KB and encrypted ROMs: refused, 5.3-5.4, out of scope.
+   Q4 WHAT HAPPENS WITH A MISSING OR WRONG ROM. The machine cannot start. (a) halt after printing a line on the UART AND a message on the screen (the project font, a few lines: "no ROM", or
+      "ROM not accepted: size/hash", saying the folder and what to put in it) (Recommended: a non-developer at a TV cannot read the UART; a black screen is the worst answer; cost: new
+      drawing code outside the machine, 2.6); (b) halt with the UART line only (smallest; a black screen on the TV); (c) boot the embedded ROM if the image has one (only meaningful
+      under Q5 b/c). The message words are his (Italian/English?): the existing console text is English.
+   Q5 DOES THE EMBEDDED-ROM BUILD STAY. (a) yes as a build option, default unchanged for tests/bench/H images, and the SHIPPED configuration reads the card (Recommended: the 300-file
+      reference list and the whole test set - check_cores_default, check_smp_*, board_compare - build with -DAMINDS_KICKSTART_ROM=path; removing it would rewrite them all and the
+      host harnesses, 1.4; smallest correct change 6.5; it also keeps kernel8-r0591's rollback buildable); (b) both in the shipped image: the card's ROM wins, the embedded is a fallback
+      (the image still contains the ROM: nothing changes legally; defeats the point); (c) remove the embedded path entirely (the cleanest, the largest change: every bench image would
+      need a card with a ROM, and every check script that builds an image with the ROM would be rewritten).
+   Q6 MAY AN IMAGE WITHOUT A ROM BE HANDED OUT. This is the legal consequence and it is his alone (Manifest 1.9, 1.9.1; CLAUDE.md item 1: "the image is never handed out"). Facts only:
+      (i) the image would contain no Kickstart bytes, provable by a script that takes the ROM path as an argument, reads it in place and checks that none of its samples occur in the
+      image (no ROM-derived byte is ever committed; the script itself holds none), as check_not_shipped_r0589.sh does for another token; (ii) the image has other contents whose licence is
+      separate and NOT researched here: the Pi firmware files that sit beside it on a card (start4.elf etc., Raspberry Pi's, not in the kernel), and the music guest embedded in the
+      image (guest_image_valkyries.h:3-5: Wagner's Walkure ride, "the project's own 4-voice stereo reduction", the project's own work by that header's words); (iii) the licence
+      (GPL-3.0-only, ADR-0096) covers the sources; whether to publish a binary at all is a question the licence work already left to him (Manifest 1.9.1: "options are a separate
+      question, when he says what he wants to publish"). Options: (a) no change: images stay un-handed-out until he decides (Recommended: this release's job is the capability, and the decision
+      can follow a look at the finished image and the check in (i)); (b) decide now that the ROM-less image may be handed out, with a placed amendment of 1.9.1 and CLAUDE.md item 1 in this
+      release; (c) decide never.
+   Q7 WHICH IMAGES GET THE CARD STOP. The card's first stop exists only under AM_EXT_DRIVES (2.4-2.5). (a) the card-loaded ROM exists only in images with AM_EXT_DRIVES, i.e. the shipped
+      configuration and the H image with drives; a UART image without drives keeps the embedded ROM (Recommended: smallest change; no restructuring of the boot order in the images that do
+      not ship); (b) move the stop earlier in every image, drives or not (changes ks_storage_load's order in the bench images; ADR-0092 D3.3 compiled its own first part out for the XD
+      image only, a precedent for NOT touching the others).
+   Q8 THE DIRECTORY NAME. FAT is case-insensitive here (2.9), so "ROM" and "rom" are one name for the reader; the spelling matters only for what the user types. Recommended: write "ROM" in
+      the documents and accept any case; he chose "ROM" in his order. (No real alternative to put to him as a question: listed for completeness; the short list in domande_draft.txt carries it
+      as one line he can overrule.)
+   Q9 THE EXISTING CARD. No question: /aminds/ROM must be created by him on the card (the release cannot write the card: the storage unit's rule is read-only for everything but DF0's
+      write-through, check_fatfs_call_sites.sh clause 3-4). The image never creates a directory (FA_CREATE_* are forbidden, :14-16).
+
+8. DEPENDENCY ANALYSIS AND MODEL POLICY (rule 13, decided once here)
+   Genuinely new architecture or CPU state? NO.
+   - No machine state, no CPU state, no timing mechanism: the machine receives the same call (am_memory_load_rom) with the same bytes (1.3, 6.1).
+   - The HAL surface is the existing storage unit (ADR-0059/0060) with one more reader of the same shape as am_storage_read_config (ADR-0092 D2.2), placed at the existing boot stop (ADR-0092
+     D3.1). No new peripheral, no new driver, no new synchronisation.
+   - What is new is a CONSTRAINT: the first time the machine's own start depends on a card file. That is a boot-order decision of the kind ADR-0092 made, ratified by him; it is
+     "HAL boundary / structure" under Manifest 6.3 only as an amendment to ADR-0059 (A5) or an ADR-0097, which is his to approve, not a reason to escalate the model.
+   Therefore: Gates 0, 1, 2, 3, 4, 5 all Sonnet (rule 11); no escalation to Opus (rule 13); `gate-architecture-review` is NOT invoked (it is for "genuinely new architecture or CPU state"). If
+   his answers to Q2/Q4 add the pre-machine drawing code, that is HAL drawing code with a host-testable pure part, not new architecture; it does not change this decision. If Gate 3 finds a
+   subtle finding (for example, the card's first-stop timing breaks an existing sd/mailbox ordering check, tests/check_flip_mbox.sh P2_CALLERS, ADR-0092:82) it is an ordinary Gate finding.
+   Dependency: R0571 (the boot stop, frozen), R0463 (storage unit), ADR-0096 (just placed, no code). Not a batch member: it touches main.c, guest.c, CMakeLists and the fatfs call-site
+   check; run it alone (CONCURRENT_RELEASE_PROTOCOL rule 3 would make it a singleton anyway for the files it shares).
+
+9. RISKS
+   R1 The 48 CMake terms and ~20 computed defaults assume "AMINDS_KICKSTART_ROM set = Kickstart image" (1.4). A new option must not disturb them: mitigation: the embedded path stays byte-identical
+      (6.2), the card path is a new variable and a new term (`AMINDS_ROM_FROM_CARD`, name provisional); each default computed from the old term gains the new term; R-CORES-STALEDIR applies:
+      every image in a fresh named directory; the banner token `rom=card|embedded` makes the mode visible (it is also the thing a delivery guard checks).
+   R2 check_fatfs_call_sites.sh counts and ADR-0060's CVE-row trigger fire if a new f_read site is added; mitigation: reuse am_storage_load's cluster loop or read the ROM with the existing
+      f_read in one counted place and update the check with its reason (R0571's own precedent, header :49-56). tests/check_storage_confinement.sh: the unit stays in the one file.
+   R3 The 256 KiB buffer in .bss; layout/Image Layout Policy pin (tools/check_layout_pin.sh, ADR-0057) and the MMU's regions: .bss is already 1.375 MiB (link.ld:88); R0460's nm fixtures list
+      sizes; the pin may need its recorded addresses moved (every freeze with a size change does this, R0460's evidence). The memory the ROM occupies is the same 256 KiB moved from .rodata
+      to .bss: cache behaviour of the load is one pass, before the machine; no steady-state effect on the machine's time (the machine copies the ROM into memory->rom either way,
+      guest.c:889; the buffer is read once). Whether the buffer can be avoided by reading directly into m->memory.rom is NOT available: the machine is initialised AFTER the stop, and the
+      stop is deliberately before the composition (ADR-0092 D3.1).
+   R4 Governor and the first status: the boot is longer by the card read and the hash; the governor is primed in on_start after the machine exists (ADR-0059:215-216; guest.c on_start), so
+      machine time starts later but unchanged; the board captures' wall-clock fields shift by a constant. Verify at Gate 4 that rule L and the first-field deadlines do not read the boot stop.
+   R5 The check_cck_structure.sh base: changes in guest_run_kickstart and ks_xd_boot_stop change the image; per-clock functions should keep their structure (R0563 header SC1/SC2); a DIFFERS
+      verdict adds a Spooky row to the sitting (6.1). The base moves at the freeze (R0591 did).
+   R6 A wrong or missing card is now fatal for the shipped image (it was never so: the image carried its own ROM). Today an image with a dead card still boots Kickstart with no diskette; after this
+      release a dead card means no machine. The rollback image kernel8-r0591-shipped.img stays valid. Disclosure to him, not a defect: it is the price of Q5 (a).
+   R7 Pre-machine message code (Q4 a): the framebuffer is up (main.c:5317, am_fb_rpi4_init) before the stop, but there is no existing "draw text before the machine" routine (2.6). New code
+      needs the sink's geometry and the mailbox; keep it in the same unit as the panel (am_fb_rpi4.c) so check_flip_mbox.sh and the one-writer rules (am_fb_rpi4.h:296-298) are not
+      crossed, and test its pure part (glyph placement) on the host.
+   R8 The security of reading a file from the card into a 256 KiB static buffer: the size is checked BEFORE the read (the am_storage_read_config rule: "a size above cap refused without reading");
+      the buffer is the ROM's exact size. A file shorter or longer is refused, the hash is checked before the bytes reach the machine. FatFs CVE rows (ADR-0060, register): the trigger
+      "any new f_* call site" is the R2 item; "FA_OPEN_ALWAYS etc. forbidden" holds (read only).
+   R9 ROM-derived bytes in test fixtures: the host tests need the ROM; they read it in place from AMINDS_R0521_ROM's path (as r0571_life already does) and build the FAT image in a scratch
+      directory removed after the run. No fixture, no .nm/.txt, no hexdump under releases/R0592_*/ may contain ROM bytes; R-RB12 (check_reference_recipe.sh:254) style check is to be
+      extended to this release's directory.
+
+10. THE TESTS THE RELEASE WOULD NEED (all in releases/R0592_Kickstart_From_SD/tests/, never appended to an older release's file: CLAUDE.md "Where things live")
+   T1 host, the reader on real FAT images (as R0463's harness): the pinned ROM present -> OK and the sha256 equals the pinned; absent directory; empty directory; two files; a file of 262,143 /
+      262,145 / 524,288 bytes; right size wrong hash; a `._` resource file beside the ROM; mixed-case directory and file name; a directory named like the file; a card read error on a
+      cluster (the block device returns an error: refused with the card's code, not a short buffer); the same on the first and the last cluster; the buffer is not touched on refusal.
+   T2 host, the whole path: the ROM from the reader into a machine (am_memory_load_rom) vs from the path: identical machine fold after N fields (existing cases r0571_life / r0571_hash as the pattern).
+   T3 host, the console grammar: the banner line keeps its shape (`ROM 262144 bytes, sha256 <16 hex>...`) with "(checked at run time)" in place of "(checked at configure time)"; board_compare.sh's
+      self-test (tools/board_compare.sh:290 ff.) updated and passing; the failure lines have their own grammar with a fixed prefix.
+   T4 build matrix (host, configure only): the shipped configuration with the card option configures without AMINDS_KICKSTART_ROM and refuses nothing it did not; every old combination is byte-identical
+      (the `-DAMINDS_KICKSTART_ROM=...` images compare equal to main's, sha256 per image, as R0539/R0543's OFF=identical checks do); the refusals of the new option (needs AM_EXT_DRIVES per Q7).
+   T5 structure checks: check_fatfs_call_sites.sh with its count updated and a mutant; check_storage_confinement.sh; tests/check_board_hash.sh:151's anchor; tools/check_rpi4_driver_syntax.sh.
+   T6 the delivery guard (Q6 b only): "no ROM sample in the image" script, with its selftest on synthetic images (as check_not_shipped_r0589.sh --selftest does), and its run on the new shipped kernel.
+   T7 the message path (Q4 a): the pure part (text -> glyph cells) on the host; the screen path is the board's.
+   The board sitting is section 6.1; its table (kernel, log name, outcome to verify) is part of Gate 1, per the standing rule on sitting tables.
+
+11. ROUGH SIZE
+   One release, singleton, Sonnet throughout. By lines (estimates, not measurements): am_storage_rpi4.c +60-90 (one reader); main.c +40-80 (the boot stop's ROM step, the message/halt path, a buffer);
+   guest.c +10-30 (take the buffer, banner words); CMakeLists +40-70 (the option, its gates, the banner token, the default flip as a separate step if Q5 a); new host tests ~600-900 lines;
+   edits to 5-6 check scripts; ADR-0097 or ADR-0059 A5, spec, release document, state records. Gate 3 is the largest; Gate 4 includes the board sitting (his). If Q4 (a) is chosen add the
+   pre-machine drawing (+80-150 lines and a host test). The riskiest hour is the CMake part (R1), not the C.
+
+12. WHAT THIS GATE 0 DID NOT ESTABLISH (limits, so they are not read as findings)
+   - The duration of a 256 KiB card read and of its SHA-256 on the board: no figure in the repository; to be measured (2.7, 5.5).
+   - Whether Raspberry Pi firmware could place the ROM itself (F-KS5 option B): R0449's own research says "NOT verified against the Raspberry Pi firmware documentation", and this session did not
+     verify it either; it is not proposed (it would make the file's location the firmware's, not Aminds', and nothing here needs it).
+   - Any ROM other than the pinned one (5.2): no evidence, no claim.
+   - The licence status of the other contents of a handed-out card (the firmware files) and of the music guest beyond its own header (Q6).
+   - Board behaviour of any of this: no board was used; board validation is Francesco's alone.
