@@ -587,10 +587,12 @@ else:
 bad = []
 RC = read(os.path.join(ROOT, "CMakeLists.txt"))
 for nm_, rx in (("flip_check", r"add_test\(NAME flip_check COMMAND bash \$\{CMAKE_SOURCE_DIR\}/tests/check_smp_flip\.sh\)"),
-                ("flip_unit", r"add_test\(NAME flip_unit COMMAND bash \$\{CMAKE_SOURCE_DIR\}/releases/R0539_SMP_Flip/tests/host/run_unit_tests\.sh\)"),
-                ("flip_identity", r"add_test\(NAME flip_identity COMMAND bash \$\{CMAKE_SOURCE_DIR\}/releases/R0539_SMP_Flip/tests/host/offbuild_identity\.sh check\)")):
+                ("flip_unit", r"add_test\(NAME flip_unit COMMAND bash \$\{CMAKE_SOURCE_DIR\}/releases/R0539_SMP_Flip/tests/host/run_unit_tests\.sh\)")):
     if not re.search(rx, RC):
         bad.append("add_test %s is not registered" % nm_)
+# [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15, KS-5.3(b): flip_identity is RETIRED (class I: a Kickstart image against a pre-R0592 one that embedded the ROM); its add_test is a comment naming ADR-0097 and must stay one]
+if re.search(r"^add_test\(NAME flip_identity ", RC, re.M) or "[Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: flip_identity compared" not in RC:
+    bad.append("flip_identity is registered again, or its retirement comment is missing")
 vt = RC[RC.find("add_custom_target(verify"):]
 vt = vt[:vt.find("\n)\n")] if "\n)\n" in vt else vt
 for nm_, rx in (("tests/check_smp_flip.sh", r"COMMAND bash \$\{CMAKE_SOURCE_DIR\}/tests/check_smp_flip\.sh"),

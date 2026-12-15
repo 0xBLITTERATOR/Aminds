@@ -582,6 +582,19 @@ else
     KSSWAP=$(printf '%s\n' "${MCODE}" | awk '/^static am_dm_outcome_t ks_disk_swap/,/^}/')
     NDIO_LOAD=$(printf '%s\n' "${MCODE}" | grep -c 'am_disk_io_load(' || true)
     NDIO_SWAP=$(printf '%s\n' "${KSSWAP}" | grep -c 'am_disk_io_load(' || true)
+    # [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15, KS-6.1: the ROM's read] the Kickstart ROM is read by am_storage_read_rom once, inside ks_rom_step, and the
+    # card stop ks_card_stop holds the card's initialisation (am_sd_rpi4_init) once; no other function of main.c reads the card's ROM file
+    KSROMSTEP=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_rom_step\(/,/^}/')
+    KSCARDSTOP=$(printf '%s\n' "${MCODE}" | awk '/^static int ks_card_stop\(/,/^}/')
+    NROM=$(printf '%s\n' "${MCODE}" | grep -c 'am_storage_read_rom(' || true)
+    NROM_S=$(printf '%s\n' "${KSROMSTEP}" | grep -c 'am_storage_read_rom(' || true)
+    NSDI_C=$(printf '%s\n' "${KSCARDSTOP}" | grep -c 'am_sd_rpi4_init(' || true)
+    if [ "${NROM}" -eq 1 ] && [ "${NROM_S}" -eq 1 ] && [ "${NSDI_C}" -eq 1 ]; then
+        echo "  [PASS] [R0592] the Kickstart ROM is read once, by am_storage_read_rom inside ks_rom_step, and the card is initialised once, inside ks_card_stop (ADR-0097 D3, D5)"
+    else
+        echo "  [FAIL] [R0592] am_storage_read_rom ${NROM} time(s), ${NROM_S} in ks_rom_step (want 1, 1); am_sd_rpi4_init ${NSDI_C} time(s) in ks_card_stop (want 1)"
+        FAIL=1
+    fi
     if [ "${XD_IMG}" -eq 1 ]; then
         # [R0571, spec 11.5] the XD routes: the card is read by am_storage_load in ks_card_load and am_storage_load_rec in ks_card_load_u
         # and nowhere else; am_disk_io_load at three places: the boot load, ks_disk_swap and the power-on loop (ks_xd_poweron)

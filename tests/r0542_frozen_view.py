@@ -87,6 +87,10 @@
 # layer: a TWENTY-EIGHTH LAYER, the very first. pre_r0542 now takes R0589's declared patch off first for src/hal/rpi4/CMakeLists.txt ONLY (R0589_DECLARED below: the option AMINDS_UNPACED,
 # its banner token ' unpaced=on', its one closed-world refusal, AM_CORES_UNPACED and the witness line - an option no frozen-view reader turns off), then R0586's (which has no CMakeLists
 # entry), R0587's, R0583's and the rest. main.c's one edit is under #ifdef AM_CORES_UNPACED, resolved OFF by mechanism (1): no main.c layer. No caller changes. The text above is not removed.]
+# [Annotated by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 ("a: ratifico (Recommended)"); specs/kickstart_from_sd.txt revision 2, KS-5A; ADR-0078 D7.2 / R-FLIP-DECL, one more
+# layer: a TWENTY-NINTH LAYER, the very first. pre_r0542 now takes R0592's declared patches off first for the eight files R0592 edits under src/hal/rpi4/ (R0592_DECLARED below:
+# CMakeLists.txt, main.c, guest.c, guest.h, am_fb_rpi4.c, am_fb_rpi4.h, am_storage_rpi4.c, am_storage_rpi4.h - the ROM read from the card instead of embedded, the stop screen, the
+# whole-file read), then R0589's, R0586's, R0587's, R0583's and the rest. No caller changes. The text above is not removed.]
 import hashlib, os, re, subprocess, tempfile
 
 DECLARED = {   # rel path -> sha256 of releases/R0542_Denise_Core1_Board/tests/host/declared/<rel with / as __>.patch
@@ -587,6 +591,37 @@ def undo_r0587(root, rel, data):
         subprocess.run(["rm", "-rf", d])
 
 
+R0592_DECLARED = {   # [ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 ("a: ratifico (Recommended)"); releases/R0592_Kickstart_From_SD/specs/kickstart_from_sd.txt revision 2, KS-5A] rel path -> sha256 of releases/R0592_Kickstart_From_SD/tests/host/declared/<rel with / as __>.patch
+    # [R0592 Gate 3, 2026-12-15: R0592 edits NINE files a frozen-view reader reads, eight under src/hal/rpi4/ and tests/check_smp_release.sh (ROM plumbing removed). Cut by releases/R0592_Kickstart_From_SD/tests/host/recut_declared_r0592.sh
+    #  (git diff --abbrev=7 against dd7689d3, main at R0592's branch point). A TWENTY-NINTH LAYER, the very first - R0592's patches come off before R0589's, zero fuzz. They must be
+    #  RE-CUT in any commit that edits any of the nine files (recut_declared_r0592.sh --pin); the pins move with them.]
+    "src/hal/rpi4/CMakeLists.txt": "966ad74ef67d507470071a1c8b296bc7537886010d99e359d16b426b452389fd",
+    "src/hal/rpi4/main.c": "3e771297d969e977cde5417dd35055e38e0b84d0d0f7ef8da431c729f9418734",
+    "src/hal/rpi4/guest.c": "d924b2f6be3a88b2f309d11004806db3283949ec816f0fe76a0f9bf0f7474e25",
+    "src/hal/rpi4/guest.h": "f3d833fa5422f0ced2f443110a1e33bf8acde99c4bf26ed274322f1652db261f",
+    "src/hal/rpi4/am_fb_rpi4.c": "3bd3cfcaeb3ca6683326e134aec94109c16f27c1497df5779e665435fba53017",
+    "src/hal/rpi4/am_fb_rpi4.h": "c5938b56329f8eb42833b7441b5d36134c4e13305c0c4cac1bc6189fbeed30e1",
+    "src/hal/rpi4/am_storage_rpi4.c": "2184fd5db5f911089396ea304f2376f0f07abb77671acd71090c5ccf9b8e1bee",
+    "src/hal/rpi4/am_storage_rpi4.h": "d7b3c58a312d2618d4d07540bcc413a529fb583f5bbf918f3620760e9331f195",
+    "tests/check_smp_release.sh": "1a247503f9d0035167fb1910e672fa47c035da0d6c1299dc29723993fbff7de7",   # [R0592 Gate 3: the NINTH file - R8 and R10's reader of the base; the spec's eight named only src/hal/rpi4/, and B12 and F3 found this one]
+}
+
+
+def undo_r0592(root, rel, data):
+    """R0592's declared patch (the ROM read from the card: the option, the card stop and the ROM step, the stop screen, the whole-file read) reverse-applied with zero fuzz, or None."""
+    pf = os.path.join(root, "releases/R0592_Kickstart_From_SD/tests/host/declared", rel.replace("/", "__") + ".patch")
+    if not os.path.exists(pf) or hashlib.sha256(open(pf, "rb").read()).hexdigest() != R0592_DECLARED[rel]:
+        return None
+    d = tempfile.mkdtemp(prefix="r0592_undo.")
+    try:
+        cur = os.path.join(d, "cur"); out = os.path.join(d, "out")
+        open(cur, "wb").write(data)
+        r = subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", out, cur, pf], capture_output=True)
+        return open(out, "rb").read() if r.returncode == 0 else None
+    finally:
+        subprocess.run(["rm", "-rf", d])
+
+
 R0589_DECLARED = {   # [ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14 ("a: ratifico (Recommended)"); releases/R0589_Unpaced_Capacity/specs/unpaced_capacity.md revision 2, AU-1, F6] rel path -> sha256 of releases/R0589_Unpaced_Capacity/tests/host/declared/<rel with / as __>.patch
     # [R0589 Gate 3, 2026-12-14: R0589 edits ONE file a frozen-view reader reads, src/hal/rpi4/CMakeLists.txt (main.c's edit is under AM_CORES_UNPACED, resolved OFF). Cut by
     #  releases/R0589_Unpaced_Capacity/tests/host/recut_declared_r0589.sh (git diff --abbrev=7 against 2c89f06c, main at R0589's branch point). A TWENTY-EIGHTH LAYER, the very first - R0589's
@@ -933,6 +968,10 @@ def undo_r0568(root, rel, data):
 
 def pre_r0542(root, rel, data):
     """the file's bytes as they were before R0542 (bytes in, bytes or None out); [Annotated by ADR-0082 (R0543)] R0543's declared patch, where it has one, comes off first (the third layer). [Annotated by ADR-0084 (R0546)] R0546's, where it has one, comes off before it (the fourth layer)."""
+    if rel in R0592_DECLARED:   # [Annotated by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15] a TWENTY-NINTH LAYER, the very first: R0592's eight src/hal/rpi4 edits come off before R0589's
+        data = undo_r0592(root, rel, data)
+        if data is None:
+            return None
     if rel in R0589_DECLARED:   # [Annotated by ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14] a TWENTY-EIGHTH LAYER, the very first: R0589's board CMakeLists edit comes off before R0586's
         data = undo_r0589(root, rel, data)
         if data is None:

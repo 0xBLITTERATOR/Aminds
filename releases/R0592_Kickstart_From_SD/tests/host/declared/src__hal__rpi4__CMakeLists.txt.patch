@@ -1,0 +1,279 @@
+diff --git a/src/hal/rpi4/CMakeLists.txt b/src/hal/rpi4/CMakeLists.txt
+index bec28e5..c794e11 100644
+--- a/src/hal/rpi4/CMakeLists.txt
++++ b/src/hal/rpi4/CMakeLists.txt
+@@ -24,6 +24,14 @@
+ cmake_minimum_required(VERSION 3.20)
+ project(aminds_rpi4_bootstrap LANGUAGES C ASM)
+ 
++# R0592 (ADR-0097 D7, KS-4.4): A PATH VALUE IS REFUSED, never ignored (No Magic 7.2). This check sits HERE, immediately after project() and before the
++# first reading of the option (the computed defaults below) and before every refusal that mentions it, so a stale path value (a cache entry left by
++# an older tree's configure in the same directory, or a script that still passes the ROM's path) can never reach another refusal or compute a default first.
++string(TOUPPER "${AMINDS_KICKSTART_ROM}" _r0592_ks)
++if(NOT _r0592_ks MATCHES "^(ON|OFF|TRUE|FALSE|YES|NO|Y|N|1|0)?$")
++    message(FATAL_ERROR "R0592: AMINDS_KICKSTART_ROM no longer takes a ROM path - the ROM is read from the card (/aminds/ROM/Kickstart_A500.ROM). Type -DAMINDS_KICKSTART_ROM=ON. No image embeds a ROM. (Accepted spellings: ON OFF TRUE FALSE YES NO Y N 1 0, in any case, or empty.)")
++endif()
++
+ if(NOT CMAKE_CROSSCOMPILING)
+     message(FATAL_ERROR
+         "src/hal/rpi4 must be configured with "
+@@ -608,154 +616,29 @@ message(STATUS "R0460 image name: ${AMINDS_IMAGE_NAME} [${_img_cfg}]")
+ 
+ 
+ 
+-# R0449 (Historical Boot, release 1) - THE KICKSTART ROM PATH (F-KS5 option
+-# A; release document scope item 2, findings 3 and 4). Unset - the default -
+-# and this build is exactly the ordinary image. Set, it names the Kickstart
+-# 1.3 rev 34.5 System ROM by an ABSOLUTE path OUTSIDE the tree, and
+-# configure embeds it as a generated header for the Kickstart stage:
++# R0449 (Historical Boot, release 1) - THE KICKSTART IMAGE OPTION, rewritten by R0592 (ADR-0097 D2, D7, RATIFIED by Francesco 2026-12-15, "a: ratifico
++# (Recommended)"; spec KS-4). It USED to name the Kickstart 1.3 rev 34.5 ROM by an absolute path and configure embedded it as a generated header
++# (kickstart_image.h): F-KS5 option A, superseded by ADR-0097. NO IMAGE EMBEDS A ROM NOW: the board reads it from the card, /aminds/ROM/Kickstart_A500.ROM
++# (am_storage_read_rom), checks its size and sha256 against the known list (src/hal/am_kickstart_rom.c) and refuses a wrong or absent file with the Aminds
++# logo and a message. The option KEEPS ITS NAME (KS-4.3: it is a term of ~20 computed defaults and 48 occurrences here, and prints the banner token
++# kickstart=yes) and is a BOOLEAN meaning "this is the Kickstart image". A PATH value is refused at the head of this file (KS-4.4).
+ #
+ #   cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
+-#         -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
+-#         -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom
++#         -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" -DAMINDS_KICKSTART_ROM=ON
+ #
+-# MILESTONE RULE 1, BUILT RATHER THAN CLAIMED: the ROM's bytes are never
+-# committed, copied into the tree or pushed. The generated header, the .elf
+-# and kernel8.img all carry them, so they may exist only in a directory git
+-# ignores (build-rpi4-kickstart/, named in .gitignore with the header) or
+-# outside every work tree. The checks run in THIS order, and every refusal
+-# happens BEFORE the header is written (a stale header from an earlier
+-# configure of the same directory is removed on refusal):
+-#   (a) AMINDS_ENGINE_PROFILE=ON is refused (finding 4): the Kickstart stage
+-#       runs under the paced governor, which the profile image compiles out.
+-#   (b) FAIL-CLOSED PLACEMENT (C-3, refined by finding 3). `git rev-parse`
+-#       answers 128 both outside any repository and on errors ("dubious
+-#       ownership"), so it cannot tell "outside" from "unknown". Instead: look
+-#       for a .git (a directory, or a worktree's .git file) in the build
+-#       directory or any parent. None -> outside every work tree -> allowed.
+-#       One -> `git check-ignore -q "<build dir>/"` (trailing slash) must
+-#       return 0; anything else - 1 (not ignored), 128 (an error), git not
+-#       found - is refused.
+-#   (c) The file: an absolute path to exactly 262,144 bytes whose sha256 is
+-#       the one below (Kickstart 1.3 rev 34.5; any other file is REFUSED - a
+-#       different ROM is a different release's decision).
+-#   (d) The header, by CMake itself: file(READ ... HEX), no new tool and no
+-#       Python dependency in the cross configure (C-6).
+-# Disclosed limit: (c) and (d) are two reads of the same file; a file
+-# replaced between them within one configure run is not caught there. The
+-# ROM is also a configure dependency below, so a change to it AFTER
+-# configure re-runs these checks at the next build.
+-set(AMINDS_KICKSTART_ROM "" CACHE FILEPATH
+-    "Kickstart 1.3 rev 34.5 ROM, absolute path outside the tree (R0449); empty = the ordinary image")
++#   (a) AMINDS_ENGINE_PROFILE=ON is refused (finding 4): the Kickstart stage runs under the paced governor, which the profile image compiles out.
++#   (The placement check, the size and sha256 checks and the generated header of R0449 are deleted: there is no ROM to place, check or embed at configure time.)
++option(AMINDS_KICKSTART_ROM "R0592 (ADR-0097): the Kickstart image - the stage runs Kickstart, whose ROM it reads from /aminds/ROM/Kickstart_A500.ROM on the card; OFF = no stage" OFF)
+ if(AMINDS_KICKSTART_ROM)
+-    set(AMINDS_KS_SIZE 262144)
+-    set(AMINDS_KS_SHA256
+-        "ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53")
+-    set(AMINDS_KS_HEADER "${CMAKE_BINARY_DIR}/kickstart_image.h")
+-
+-    # The reason arrives as several string arguments; ARGV joins them all.
+-    # (ARGV is a ;-list, so a reason must not contain a semicolon.)
+-    function(aminds_ks_refuse)
+-        string(JOIN "" _why ${ARGV})
+-        file(REMOVE "${AMINDS_KS_HEADER}")
+-        message(FATAL_ERROR
+-            "R0449: AMINDS_KICKSTART_ROM=${AMINDS_KICKSTART_ROM} REFUSED - ${_why} "
+-            "No kickstart_image.h was written.")
+-    endfunction()
+-
+     # (a)
+     if(AMINDS_ENGINE_PROFILE)
+-        aminds_ks_refuse("AMINDS_ENGINE_PROFILE is ON: the Kickstart stage runs "
++        message(FATAL_ERROR
++            "R0449: AMINDS_KICKSTART_ROM=ON REFUSED - AMINDS_ENGINE_PROFILE is ON: the Kickstart stage runs "
+             "under the paced governor, which the profile image compiles out "
+             "(finding 4). Configure the Kickstart image without the profile.")
+     endif()
+-
+-    # (b)
+-    set(_ks_dir "${CMAKE_BINARY_DIR}")
+-    set(_ks_worktree "")
+-    while(TRUE)
+-        if(EXISTS "${_ks_dir}/.git")
+-            set(_ks_worktree "${_ks_dir}")
+-            break()
+-        endif()
+-        get_filename_component(_ks_parent "${_ks_dir}" DIRECTORY)
+-        if(_ks_parent STREQUAL "" OR _ks_parent STREQUAL _ks_dir)
+-            break()
+-        endif()
+-        set(_ks_dir "${_ks_parent}")
+-    endwhile()
+-    if(_ks_worktree STREQUAL "")
+-        message(STATUS "R0449: build directory is outside every git work tree - allowed")
+-    else()
+-        find_program(AMINDS_GIT_EXECUTABLE git)
+-        if(NOT AMINDS_GIT_EXECUTABLE)
+-            aminds_ks_refuse("the build directory is inside the git work tree "
+-                "${_ks_worktree} and git was not found, so its ignore status "
+-                "cannot be established (fail-closed, C-3).")
+-        endif()
+-        execute_process(
+-            COMMAND "${AMINDS_GIT_EXECUTABLE}" check-ignore -q "${CMAKE_BINARY_DIR}/"
+-            WORKING_DIRECTORY "${_ks_worktree}"
+-            RESULT_VARIABLE _ks_rc
+-            OUTPUT_QUIET
+-            ERROR_VARIABLE _ks_err)
+-        if(NOT _ks_rc STREQUAL "0")
+-            aminds_ks_refuse("the build directory ${CMAKE_BINARY_DIR} is inside the "
+-                "git work tree ${_ks_worktree} and `git check-ignore -q` did not "
+-                "report it ignored (exit ${_ks_rc}${_ks_err}). The image would carry "
+-                "the ROM's bytes into an unignored directory (milestone rule 1) - "
+-                "use build-rpi4-kickstart/ or a directory outside the tree.")
+-        endif()
+-        message(STATUS "R0449: build directory is ignored by git in ${_ks_worktree} - allowed")
+-    endif()
+-
+-    # (c)
+-    if(NOT IS_ABSOLUTE "${AMINDS_KICKSTART_ROM}")
+-        aminds_ks_refuse("not an absolute path.")
+-    endif()
+-    if(NOT EXISTS "${AMINDS_KICKSTART_ROM}" OR IS_DIRECTORY "${AMINDS_KICKSTART_ROM}")
+-        aminds_ks_refuse("no such file.")
+-    endif()
+-    file(SIZE "${AMINDS_KICKSTART_ROM}" _ks_size)
+-    if(NOT _ks_size EQUAL AMINDS_KS_SIZE)
+-        aminds_ks_refuse("the file is ${_ks_size} bytes, not ${AMINDS_KS_SIZE} "
+-            "(Kickstart 1.3 rev 34.5).")
+-    endif()
+-    file(SHA256 "${AMINDS_KICKSTART_ROM}" _ks_sha)
+-    if(NOT _ks_sha STREQUAL AMINDS_KS_SHA256)
+-        aminds_ks_refuse("sha256 ${_ks_sha} is not Kickstart 1.3 rev 34.5's "
+-            "${AMINDS_KS_SHA256}. A different ROM is a different release's decision.")
+-    endif()
+-
+-    # (d) 262,144 bytes -> 524,288 hex digits -> "0xNN," sixteen to a line.
+-    # CMake's regex has no {n} quantifier, hence the REPEATed row pattern.
+-    file(READ "${AMINDS_KICKSTART_ROM}" _ks_hex HEX)
+-    string(LENGTH "${_ks_hex}" _ks_hexlen)
+-    math(EXPR _ks_want "${AMINDS_KS_SIZE} * 2")
+-    if(NOT _ks_hexlen EQUAL _ks_want)
+-        aminds_ks_refuse("read ${_ks_hexlen} hex digits, expected ${_ks_want}.")
+-    endif()
+-    string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," _ks_body "${_ks_hex}")
+-    string(REPEAT "0x[0-9a-f][0-9a-f]," 16 _ks_row)
+-    string(REGEX REPLACE "(${_ks_row})" "    \\1\n" _ks_body "${_ks_body}")
+-    file(WRITE "${AMINDS_KS_HEADER}"
+-"/* kickstart_image.h - GENERATED at configure time by src/hal/rpi4/CMakeLists.txt
+- * (R0449) from AMINDS_KICKSTART_ROM, after the placement check and the size and
+- * sha256 checks. IT CARRIES THE KICKSTART ROM'S BYTES: never commit, copy or
+- * push it, nor the image built from it (Historical Boot milestone rule 1;
+- * .gitignore names this file and build-rpi4-kickstart/). */
+-#ifndef AMINDS_HAL_RPI4_KICKSTART_IMAGE_H
+-#define AMINDS_HAL_RPI4_KICKSTART_IMAGE_H
+-#define KICKSTART_ROM_SIZE   ${AMINDS_KS_SIZE}u
+-#define KICKSTART_ROM_SHA256 \"${AMINDS_KS_SHA256}\"
+-static const unsigned char k_kickstart_rom[${AMINDS_KS_SIZE}] = {
+-${_ks_body}};
+-#endif
+-")
+-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${AMINDS_KICKSTART_ROM}")
+     add_compile_definitions(AMINDS_KICKSTART=1)
+-    include_directories(${CMAKE_BINARY_DIR})
+-    message(STATUS "R0449: Kickstart ROM accepted (${_ks_size} bytes, sha256 "
+-        "${AMINDS_KS_SHA256}); header generated - this is the Kickstart image")
++    message(STATUS "R0592: the Kickstart image - the ROM is read from /aminds/ROM/Kickstart_A500.ROM on the card (no ROM is embedded)")
+ endif()
+ 
+ # ------------------------------------------------------------------
+@@ -781,7 +664,7 @@ option(AMINDS_BOARD_HASH
+ if(AMINDS_UNPACED)
+     set(_r0589_bad "")
+     if(NOT AMINDS_KICKSTART_ROM)
+-        set(_r0589_bad "AMINDS_KICKSTART_ROM is not set (the shipped configuration boots the Kickstart ROM). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>")
++        set(_r0589_bad "AMINDS_KICKSTART_ROM is not set (the shipped configuration boots the Kickstart ROM). Type -DAMINDS_KICKSTART_ROM=ON")
+     elseif(NOT AMINDS_LAYOUT STREQUAL "default")
+         set(_r0589_bad "AMINDS_LAYOUT is ${AMINDS_LAYOUT} (the shipped configuration's is default). Type -DAMINDS_LAYOUT=default")
+     endif()
+@@ -863,10 +746,10 @@ if(AMINDS_CORES_K AND NOT AMINDS_SMP_CORES)                                    #
+     message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON needs AMINDS_SMP_CORES=ON - the tripwire instrument measures the cores schedule (a stale option must not silently do nothing). Type -DAMINDS_SMP_CORES=ON.")
+ endif()
+ if(AMINDS_CORES_K AND NOT AMINDS_KICKSTART_ROM)                                # (7)
+-    message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON needs AMINDS_KICKSTART_ROM - the class switch and the field-end reads are in the Kickstart stage's loop. Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
++    message(FATAL_ERROR "R0542: AMINDS_CORES_K=ON needs AMINDS_KICKSTART_ROM - the class switch and the field-end reads are in the Kickstart stage's loop. Type -DAMINDS_KICKSTART_ROM=ON.")
+ endif()
+ if(AMINDS_SMP_CORES AND NOT AMINDS_KICKSTART_ROM)                              # (8)
+-    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is driven on the cores schedule only in the Kickstart stage (a stale option must not silently do nothing). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
++    message(FATAL_ERROR "R0542: AMINDS_SMP_CORES=ON needs AMINDS_KICKSTART_ROM - the machine is driven on the cores schedule only in the Kickstart stage (a stale option must not silently do nothing). Type -DAMINDS_KICKSTART_ROM=ON.")
+ endif()
+ if(AMINDS_CORES_K_ALLP AND NOT AMINDS_CORES_K)                                 # R0555 (ADR-0085 D8.2)
+     message(FATAL_ERROR "R0555: AMINDS_CORES_K_ALLP=ON needs AMINDS_CORES_K=ON - every interval P is a reading of the K instrument, research and acceptance only (ADR-0085 D8.2; the shipped options refuse K). Type -DAMINDS_CORES_K=ON -DAMINDS_FLIP_CORE=OFF.")
+@@ -928,7 +811,7 @@ if(AMINDS_FLIP_CUT AND NOT AMINDS_FLIP_CORE)
+     message(FATAL_ERROR "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_FLIP_CORE=ON - the cut moves the flip core's buffer switch to the field marker (ADR-0084 D6.1). Type -DAMINDS_FLIP_CORE=ON.")
+ endif()
+ if(AMINDS_FLIP_CUT AND NOT AMINDS_KICKSTART_ROM)                                # (18)
+-    message(FATAL_ERROR "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_KICKSTART_ROM - the field marker is the Kickstart stage's presentation log (ADR-0084 D6.1). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
++    message(FATAL_ERROR "R0546: AMINDS_FLIP_CUT=ON needs AMINDS_KICKSTART_ROM - the field marker is the Kickstart stage's presentation log (ADR-0084 D6.1). Type -DAMINDS_KICKSTART_ROM=ON.")
+ endif()
+ if(AMINDS_FLIP_CUT AND AMINDS_FLIP_CAL)                                         # (19)
+     message(FATAL_ERROR "R0546: AMINDS_FLIP_CUT=ON with AMINDS_FLIP_CAL=ON is refused - the calibration image has no machine and no field marker (ADR-0084 D9.1). Type -DAMINDS_FLIP_CUT=OFF.")
+@@ -937,7 +820,7 @@ if(AMINDS_FLIP_CAL AND NOT AMINDS_FLIP_CORE)
+     message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON needs AMINDS_FLIP_CORE=ON - the calibration image is the flip worker without a machine (ADR-0084 D9.1). Type -DAMINDS_FLIP_CORE=ON.")
+ endif()
+ if(AMINDS_FLIP_CAL AND AMINDS_KICKSTART_ROM)                                    # (20)
+-    message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused - the calibration image has no machine (ADR-0084 D9.1). Type -DAMINDS_KICKSTART_ROM= (empty).")
++    message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_KICKSTART_ROM is refused - the calibration image has no machine (ADR-0084 D9.1). Type -DAMINDS_KICKSTART_ROM=OFF.")
+ endif()
+ if(AMINDS_FLIP_CAL AND AMINDS_SMP_CORES)                                        # (20)
+     message(FATAL_ERROR "R0546: AMINDS_FLIP_CAL=ON with AMINDS_SMP_CORES=ON is refused - the calibration image has no machine and no Denise worker (ADR-0084 D9.1). Type -DAMINDS_SMP_CORES=OFF.")
+@@ -953,7 +836,7 @@ if(AMINDS_CORE0_PROBE AND NOT AMINDS_FLIP_CUT)
+     message(FATAL_ERROR "R0562: AMINDS_CORE0_PROBE=ON needs AMINDS_FLIP_CUT=ON - the clean it measures is the cut's publication clean (fb_clean_lines_nohook). Type -DAMINDS_FLIP_CUT=ON.")
+ endif()
+ if(AMINDS_CORE0_PROBE AND NOT AMINDS_KICKSTART_ROM)                                 # R0562-3
+-    message(FATAL_ERROR "R0562: AMINDS_CORE0_PROBE=ON needs AMINDS_KICKSTART_ROM - the brackets are in the Kickstart stage's loop. Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
++    message(FATAL_ERROR "R0562: AMINDS_CORE0_PROBE=ON needs AMINDS_KICKSTART_ROM - the brackets are in the Kickstart stage's loop. Type -DAMINDS_KICKSTART_ROM=ON.")
+ endif()
+ if(AMINDS_CORE0_PROBE AND AMINDS_BOARD_HASH)                                        # R0562-4
+     message(FATAL_ERROR "R0562: AMINDS_CORE0_PROBE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image has no flip core and the probe must not perturb the hash image. Type -DAMINDS_BOARD_HASH=OFF.")
+@@ -979,7 +862,7 @@ message(STATUS "R0546 flip: ${AMINDS_FLIP_CORE}, cut: ${AMINDS_FLIP_CUT}, cal: $
+ message(STATUS "R0562 core0 probe: ${AMINDS_CORE0_PROBE}")
+ # R0564 (ADR-0086 D8; spec 9): the menu's refusals, then its one definition.
+ if(AMINDS_DISK_MENU AND NOT AMINDS_KICKSTART_ROM)                                    # R0564-1
+-    message(FATAL_ERROR "R0564: AMINDS_DISK_MENU=ON needs AMINDS_KICKSTART_ROM - the panel and the driver's step live in the Kickstart loop (ADR-0086 D8.1). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path> or -DAMINDS_DISK_MENU=OFF.")
++    message(FATAL_ERROR "R0564: AMINDS_DISK_MENU=ON needs AMINDS_KICKSTART_ROM - the panel and the driver's step live in the Kickstart loop (ADR-0086 D8.1). Type -DAMINDS_KICKSTART_ROM=ON or -DAMINDS_DISK_MENU=OFF.")
+ endif()
+ if(AMINDS_DISK_MENU AND AMINDS_FLIP_CAL)                                             # R0564-2
+     message(FATAL_ERROR "R0564: AMINDS_DISK_MENU=ON with AMINDS_FLIP_CAL=ON is refused - the calibration image has no menu (ADR-0086 D8.4). Type -DAMINDS_DISK_MENU=OFF.")
+@@ -989,7 +872,7 @@ if(AMINDS_USB_PROBE AND NOT AMINDS_FLIP_CORE)
+     message(FATAL_ERROR "R0567: AMINDS_USB_PROBE=ON needs AMINDS_FLIP_CORE=ON - the probe image is the shipped configuration plus the probe (ADR-0089 D2.2). Type -DAMINDS_FLIP_CORE=ON (or leave it out: it defaults to ON in the shipped configuration).")
+ endif()
+ if(AMINDS_USB_PROBE AND NOT AMINDS_KICKSTART_ROM)                                    # R0567-2
+-    message(FATAL_ERROR "R0567: AMINDS_USB_PROBE=ON needs AMINDS_KICKSTART_ROM - the Kickstart stage runs after the probe, so the same boot shows the machine undisturbed (ADR-0089 D2.2). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
++    message(FATAL_ERROR "R0567: AMINDS_USB_PROBE=ON needs AMINDS_KICKSTART_ROM - the Kickstart stage runs after the probe, so the same boot shows the machine undisturbed (ADR-0089 D2.2). Type -DAMINDS_KICKSTART_ROM=ON.")
+ endif()
+ if(AMINDS_USB_PROBE AND AMINDS_BOARD_HASH)                                           # R0567-3
+     message(FATAL_ERROR "R0567: AMINDS_USB_PROBE=ON with AMINDS_BOARD_HASH=ON is refused - the hash image must not be perturbed (ADR-0089 D2.2). Type -DAMINDS_BOARD_HASH=OFF.")
+@@ -1027,7 +910,7 @@ if(AMINDS_USB_HOST AND NOT AMINDS_FLIP_CORE AND NOT (AMINDS_BOARD_HASH AND AMIND
+     message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON, or AMINDS_BOARD_HASH=ON with AMINDS_SMP_CORES=ON (the cores hash image, ADR-0090 A6) - the host runs on core 3 of the shipped configuration or of the cores hash image (ADR-0090 D2.2, A6.2). Type -DAMINDS_FLIP_CORE=ON (or leave it out), or -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON.")
+ endif()
+ if(AMINDS_USB_HOST AND NOT AMINDS_KICKSTART_ROM)                                     # R0568-3
+-    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON needs AMINDS_KICKSTART_ROM - the machine runs beside the host, so the same boot reads it undisturbed (ADR-0090 D2.2). Type -DAMINDS_KICKSTART_ROM=<the ROM's absolute path>.")
++    message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON needs AMINDS_KICKSTART_ROM - the machine runs beside the host, so the same boot reads it undisturbed (ADR-0090 D2.2). Type -DAMINDS_KICKSTART_ROM=ON.")
+ endif()
+ if(AMINDS_USB_HOST AND AMINDS_BOARD_HASH AND (NOT AMINDS_USB_KBD OR AMINDS_CORES_FORCE_WAIT))   # R0568-4 (R0577: lifted for H with the wire, not for W, ADR-0090 A6.2)
+     message(FATAL_ERROR "R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused, except in the cores hash image H with the wire, AMINDS_USB_KBD=ON, and without the forced wait, AMINDS_CORES_FORCE_WAIT=OFF - ADR-0090 A6 (ADR-0090 D2.2, A6.2). Type -DAMINDS_BOARD_HASH=OFF, or -DAMINDS_USB_KBD=ON -DAMINDS_CORES_FORCE_WAIT=OFF.")
+@@ -1218,7 +1101,14 @@ endif()
+ # R0564 (ADR-0086; spec 9): the menu unit and the generated font, beside am_disk_select.c's role - and, by R0479's lesson above, ALSO in the
+ # host targets that test them (root CMakeLists.txt, R0564's block). Under the option: an image without the menu does not carry them.
+ if(AMINDS_DISK_MENU)
+-    target_sources(aminds_rpi4_boot PRIVATE am_disk_menu.c am_menu_font.c)
++    target_sources(aminds_rpi4_boot PRIVATE am_disk_menu.c)
++endif()
++# R0592 (ADR-0097 D4, D6; spec KS-3.1, KS-8.3, KS-8.4): the Kickstart image's own units - the known list and the messages (portable, under src/hal/, whose
++# directory joins the include path), the stop screen's pure drawing, the generated logo table, and the font (it was the menu's alone: now every Kickstart
++# image draws the stop screen's text with it). Under the option: an image without it does not carry them.
++if(AMINDS_KICKSTART_ROM)
++    target_include_directories(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/hal)
++    target_sources(aminds_rpi4_boot PRIVATE ${AMINDS_ROOT}/src/hal/am_kickstart_rom.c ${AMINDS_ROOT}/src/hal/am_stop_screen.c am_splash_logo.c am_menu_font.c)
+ endif()
+ # R0567 (ADR-0089 D1, D2.1; spec 2): the probe's two units, beside the menu's - under the option, so an image without the probe does not carry
+ # them. By R0479's lesson above their host target is the release's own tests (root CMakeLists.txt, R0567's block).

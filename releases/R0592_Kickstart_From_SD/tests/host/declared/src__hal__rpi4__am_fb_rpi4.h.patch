@@ -1,0 +1,21 @@
+diff --git a/src/hal/rpi4/am_fb_rpi4.h b/src/hal/rpi4/am_fb_rpi4.h
+index 5157cf5..5f03eb2 100644
+--- a/src/hal/rpi4/am_fb_rpi4.h
++++ b/src/hal/rpi4/am_fb_rpi4.h
+@@ -670,6 +670,16 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
+  */
+ void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity);
+ 
++#ifdef AMINDS_KICKSTART
++/*
++ * R0592 (ADR-0097 D6, KS-8.3; RATIFIED by Francesco 2026-12-15): THE STOP SCREEN of a refused Kickstart ROM: the Aminds logo and `nlines` lines of text
++ * (line_accent[i] != 0 marks the headline; may be NULL), drawn before any machine exists and presented through am_fb_rpi4_flip (or flush in the
++ * single-buffer fallback). See the definition in am_fb_rpi4.c and the pure drawing in src/hal/am_stop_screen.h. It is a new CALLER of the flip's
++ * mailbox call, registered in tests/check_flip_mbox.sh (P2_API) with its one caller in main.c.
++ */
++void am_fb_rpi4_stop_screen(am_fb_rpi4_t *fb, const char *const *lines, const uint8_t *line_accent, unsigned nlines);
++#endif
++
+ /* R0510-B Gate 0 probe: one "set vsync" mailbox call (tag 0x0004800E); returns the response code word. */
+ uint32_t am_fb_rpi4_set_vsync_once(uint32_t *value_out);
+ 

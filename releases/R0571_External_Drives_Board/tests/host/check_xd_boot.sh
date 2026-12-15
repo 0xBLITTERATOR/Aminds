@@ -5,7 +5,7 @@
 # (undefined) - every other conditional left as written (both branches seen). Comments and strings are blanked first.
 #   B1 (XD view) ks_xd_boot_stop is called exactly once, from kernel_main's Kickstart block: after am_fb_rpi4_init and am_audio_rpi4_init,
 #      before guest_set_present_log and guest_run_kickstart; in the default view it is neither defined nor called.
-#   B2 (XD view) inside ks_xd_boot_stop: the four mailbox read-backs, then the as-found dump, then am_sd_rpi4_init, then the configuration's
+#   [B2 is B2a and B2b since R0592, ADR-0097 KS-6.1: see the rows.] B2 (XD view) inside ks_xd_boot_stop: the four mailbox read-backs, then the as-found dump, then am_sd_rpi4_init, then the configuration's
 #      read (am_storage_read_config), its parse, then guest_set_machine_profile.
 #   B3 guest.c: in the XD view guest_run_kickstart composes with am_machine_init_with_profile(m, g_ks_profile != NULL ? g_ks_profile :
 #      &am_machine_profile_a500_pal) and makes no am_machine_init(m); in the default view the reverse; g_ks_profile is written only by
@@ -90,6 +90,8 @@ c = calls(km, "ks_xd_boot_stop")
 fb = calls(km, "am_fb_rpi4_init"); au = calls(km, "am_audio_rpi4_init"); pl = calls(km, "guest_set_present_log"); rk = calls(km, "guest_run_kickstart")
 alls = sum(len(calls(b, "ks_xd_boot_stop")) for b in FX.values())
 okb1 = len(c) == 1 and alls == 1 and fb and au and pl and rk
+rs_ = calls(km, "ks_rom_step")   # [Amended by ADR-0097 (R0592), RATIFIED 2026-12-15, KS-6.1: B1's order gains the ROM step - the drives.txt read comes AFTER ks_rom_step (and so after ks_card_stop, its argument)]
+okb1 = okb1 and len(rs_) == 1 and rs_[0] < c[0] and re.search(r"if\s*\(\s*!\s*ks_rom_step\s*\(\s*ks_card_stop\s*\(\s*\)\s*\)\s*\)\s*\{\s*return\s*;\s*\}", km) is not None and len(calls(km, "ks_card_stop")) == 1
 if okb1:
     p = c[0]
     okb1 = max(x for x in fb if x < p) < p if [x for x in fb if x < p] else False
@@ -98,13 +100,20 @@ if okb1:
     okb1 = okb1 and all(not (p < x < nxt) for x in calls(km, "am_machine_init"))
 ok(okb1, "B1", "ks_xd_boot_stop called once, from kernel_main, after am_fb_rpi4_init and am_audio_rpi4_init, before guest_set_present_log and guest_run_kickstart (XD view)")
 ok("ks_xd_boot_stop" not in FD and not re.search(r"\bks_xd_boot_stop\b", md), "B1", "the default view neither defines nor calls the boot stop")
-# B2
+# B2 [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15, KS-6.1: B2 splits in two. B2a: the card stop (ks_card_stop, in every Kickstart image, both views) holds the
+#  read-backs, the dump and am_sd_rpi4_init, once each, in that order. B2b: the boot stop (ks_xd_boot_stop, XD view) holds the configuration's read, its parse and the setter, once
+#  each, in that order, and touches neither the mailbox nor the card's initialisation any more.]
+order_a = ["am_fb_rpi4_query_firmware_revision", "am_fb_rpi4_query_clock_rate", "am_fb_rpi4_query_clock_rate_measured", "am_fb_rpi4_query_power_state",
+           "am_sd_rpi4_read_as_found", "am_sd_rpi4_init"]
+for vw, fs_ in (("XD", FX), ("default", FD)):
+    cs = fs_.get("ks_card_stop", "")
+    pa = [calls(cs, f) for f in order_a]
+    ok(all(len(p) == 1 for p in pa) and all(pa[i][0] < pa[i + 1][0] for i in range(len(pa) - 1)), "B2a", "in the card stop (%s view): the read-backs, the dump, am_sd_rpi4_init - once each, in that order" % vw)
 bs = FX.get("ks_xd_boot_stop", "")
-order = ["am_fb_rpi4_query_firmware_revision", "am_fb_rpi4_query_clock_rate", "am_fb_rpi4_query_clock_rate_measured", "am_fb_rpi4_query_power_state",
-         "am_sd_rpi4_read_as_found", "am_sd_rpi4_init", "am_storage_read_config", "am_xd_config_parse", "guest_set_machine_profile"]
-pos = [calls(bs, f) for f in order]
-okb2 = all(len(p) == 1 for p in pos) and all(pos[i][0] < pos[i + 1][0] for i in range(len(pos) - 1))
-ok(okb2, "B2", "in the boot stop: the read-backs, the dump, am_sd_rpi4_init, the configuration's read, its parse, the setter - once each, in that order")
+order_b = ["am_storage_read_config", "am_xd_config_parse", "guest_set_machine_profile"]
+pos = [calls(bs, f) for f in order_b]
+okb2 = all(len(p) == 1 for p in pos) and all(pos[i][0] < pos[i + 1][0] for i in range(len(pos) - 1)) and not any(calls(bs, f) for f in order_a)
+ok(okb2, "B2b", "in the boot stop: the configuration's read, its parse, the setter - once each, in that order, and none of the card stop's calls")
 # B3
 rkx, rkd = GX.get("guest_run_kickstart", ""), GD.get("guest_run_kickstart", "")
 compx = re.search(r"\bam_machine_init_with_profile\s*\(\s*m\s*,\s*g_ks_profile\s*!=\s*NULL\s*\?\s*g_ks_profile\s*:\s*&am_machine_profile_a500_pal\s*\)", rkx)
@@ -120,7 +129,7 @@ slx, sld = FX.get("ks_storage_load", ""), FD.get("ks_storage_load", "")
 first = ["am_fb_rpi4_query_firmware_revision", "am_sd_rpi4_read_as_found", "am_sd_rpi4_init"]
 ok(all(not calls(slx, f) for f in first), "B4", "ks_storage_load's first part (read-backs, dump, am_sd_rpi4_init) is absent in the XD view")
 pd = [calls(sld, f) for f in first]
-ok(all(len(p) == 1 for p in pd) and pd[0][0] < pd[1][0] < pd[2][0], "B4", "... and present, in that order, in the default view")
+ok(all(not calls(sld, f) for f in first), "B4", "... and, since R0592 (ADR-0097 KS-6.1, RATIFIED 2026-12-15: ks_card_stop holds it in every image), absent in the default view too")
 m4 = re.match(r"\s*uint64_t\s+stop_start_us\s*;", slx)
 stmts = re.sub(r"^\s*(?:[\w\*]+\s+)+\w+(?:\[[^\]]*\])?\s*(?:=[^;]*)?;", "", slx, flags=re.M)
 fst = re.search(r"\bstop_start_us\s*=\s*ks_now_us\s*\(\s*NULL\s*\)\s*;\s*if\s*\(\s*!\s*g_xd_sd_ok\s*\)\s*\{\s*return\s*;\s*\}", slx)

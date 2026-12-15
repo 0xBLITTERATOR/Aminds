@@ -4672,6 +4672,13 @@ add_test(NAME r0592_determinism COMMAND flock -x /home/francesco/aminds-build/.t
 add_test(NAME r0592_rom_step COMMAND bash ${R0592_TESTS}/check_ks_rom_step.sh ${AMINDS_R0521_ROM})
 add_test(NAME r0592_stop_screen COMMAND bash ${R0592_TESTS}/check_stop_screen.sh)
 add_test(NAME r0592_off_identity COMMAND flock -x /home/francesco/aminds-build/.timing.lock bash ${R0592_TESTS}/check_off_identity_r0592.sh ${CMAKE_SOURCE_DIR})
+add_test(NAME r0592_fatfs COMMAND bash ${R0592_TESTS}/check_fatfs_r0592.sh)
+add_test(NAME r0592_ks_boot COMMAND bash ${R0592_TESTS}/check_ks_boot.sh)
+add_test(NAME r0592_ks_boot_mutants COMMAND bash ${R0592_TESTS}/check_ks_boot.sh --mutants)
+add_test(NAME r0592_no_rom_in_tree COMMAND bash ${R0592_TESTS}/check_no_rom_in_tree_r0592.sh)
+add_test(NAME r0592_guest_syntax COMMAND bash ${R0592_TESTS}/check_guest_syntax_r0592.sh)
+add_test(NAME r0592_build_matrix COMMAND bash ${R0592_TESTS}/check_build_matrix_r0592.sh)
+add_test(NAME r0592_frozen_layer COMMAND bash ${R0592_TESTS}/check_frozen_layer_r0592.sh)
 # R0572 (ADR-0086 Amendment A3 and ADR-0091 Amendment A1, RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)"; releases/R0572_External_Drives_Menu/
 # specs/external_drives_menu.txt section 14) - the F12 menu's four tabs on F1-F4, the drive light, the shipped image switched. The host tests: the menu unit's keys,
 # rows and identity with R0569's composer (T-XD-KEYS, T-XD-ROWS, T-XD-IDENT), the light entry and the form function (T-XD-LIGHT (a), (b)), the board's own menu driver
@@ -6032,6 +6039,20 @@ add_custom_target(verify
     COMMAND bash ${R0592_TESTS}/check_stop_screen.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 KS-5.3(d) - the images without the ROM (plain, SMP off, cores off, substrate probe) built at dd7689d3 and at the tree: kernel8.img and the ELF identical, ADR-0097 D6..."
     COMMAND flock -x /home/francesco/aminds-build/.timing.lock bash ${R0592_TESTS}/check_off_identity_r0592.sh ${CMAKE_SOURCE_DIR}
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-6 - the reader adds no FatFs call site (f_read stays at 2, its third site and an f_* outside the storage file are killed), the machine tree includes no storage header, ADR-0097 KS-2.5..."
+    COMMAND bash ${R0592_TESTS}/check_fatfs_r0592.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 B7 - the boot order with the ROM step: a refusal ends the block before the drives.txt read, the sinks and the stage; the ROM is handed in only on acceptance, ADR-0097 KS-6.1, KS-8.6..."
+    COMMAND bash ${R0592_TESTS}/check_ks_boot.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 B7 mutants - K1 (the drives.txt read before the ROM step) to K6, each killed, ADR-0097 KS-6.1..."
+    COMMAND bash ${R0592_TESTS}/check_ks_boot.sh --mutants
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-7 - the tree holds no ROM: RB12 over the release directory and src/hal, no kickstart_image.h, no ROM-sized array, the splash table is the logo only, ADR-0097 D1..."
+    COMMAND bash ${R0592_TESTS}/check_no_rom_in_tree_r0592.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-8 - guest.c and main.c compile freestanding under -DAMINDS_KICKSTART=1 with no generated header, R-BAR-GUESTSYNTAX closed, ADR-0097 KS-5.4(c)..."
+    COMMAND bash ${R0592_TESTS}/check_guest_syntax_r0592.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-11 - the build matrix: =ON configures with no ROM path, =on/yes/1 accepted, a path or =maybe REFUSED first with KS-4.4 text, a stale directory too, ADR-0097 D7..."
+    COMMAND bash ${R0592_TESTS}/check_build_matrix_r0592.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-16 - the twenty-ninth layer of the frozen-view chain: the nine patches reverse-apply to the base blob, their pins, --pin idempotent, three mutants killed, ADR-0097 KS-5A..."
+    COMMAND bash ${R0592_TESTS}/check_frozen_layer_r0592.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."

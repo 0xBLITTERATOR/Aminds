@@ -42,6 +42,10 @@
 #                      so f_open's count is unchanged, and am_storage_identify adds no f_* site).
 #                      ADR-0060's trigger fired: R-XD-FATFS (the known-problems page re-read before
 #                      R0571's freeze).
+#                      [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15, KS-2.5, KS-7: the second f_read is now read_whole(), the ONE
+#                      static helper both small files go through - /aminds/drives.txt (am_storage_read_config) and the Kickstart ROM (am_storage_read_rom):
+#                      f_read stays at 2 in every view and image, the count is unchanged, no third site exists; ADR-0060's trigger is the reader's new
+#                      CALLER, not a new site (the known-problems page re-read at R0592's Gate 3, record section on R-KS-FATFS).]
 #        f_lseek    2  guard 1's walk, read-only, never past the size (D5);
 #                      and R0480's WRITE-THROUGH SPAN - the write-back now
 #                      writes only the sectors the guest changed, so it must
@@ -143,7 +147,7 @@ done < <(find "${ROOT}/src" "${ROOT}/include" -type f \( -name '*.c' -o -name '*
 # [R0571, ADR-0092 D11; spec 11.2] COUNTED IN EACH VIEW OF AM_EXT_DRIVES: the storage file's AM_EXT_DRIVES arms are written whole
 # (spec 1.1: #else keeps today's text), so a call inside an arm is in the text twice and compiled once. The default view (the option
 # undefined) must give R0463-R0480's counts exactly; the XD view (defined) the same with f_read 2 (the header's reason above).
-EXPECTED_SITES="f_mount:1 f_opendir:1 f_readdir:1 f_closedir:1 f_open:2 f_read:1 f_lseek:2 f_write:1 f_sync:1 f_close:1"
+EXPECTED_SITES="f_mount:1 f_opendir:1 f_readdir:1 f_closedir:1 f_open:2 f_read:2 f_lseek:2 f_write:1 f_sync:1 f_close:1"   # [R0592: f_read 2 in the default view too - read_whole() is in every Kickstart image, not only the XD one]
 EXPECTED_SITES_XD="f_mount:1 f_opendir:1 f_readdir:1 f_closedir:1 f_open:2 f_read:2 f_lseek:2 f_write:1 f_sync:1 f_close:1"
 xd_view() {   # xd_view FILE 0|1: the file with #ifdef/#ifndef AM_EXT_DRIVES resolved (1 = defined), every other directive kept
     perl -e 'my $d = $ARGV[1]; open(my $f, "<", $ARGV[0]) or die; my @st; my $act = 1;
@@ -170,7 +174,7 @@ if [ -f "${ROOT}/${ALLOWED_FILE}" ]; then
     done
     if [ "${FAIL}" -eq 0 ]; then
         echo "  [PASS] the twelve call sites are exactly the ones this check's header lists, with their reasons"
-        echo "  [PASS] [R0571] in an AMINDS_EXT_DRIVES image thirteen: f_read twice, the configuration's read the header names"
+        echo "  [PASS] [R0571, R0592] f_read twice in both views: the load's loop and read_whole(), the one whole-file read (drives.txt and the Kickstart ROM) the header names"
     fi
 fi
 

@@ -1,0 +1,48 @@
+diff --git a/src/hal/rpi4/am_fb_rpi4.c b/src/hal/rpi4/am_fb_rpi4.c
+index 3f47511..bb7814f 100644
+--- a/src/hal/rpi4/am_fb_rpi4.c
++++ b/src/hal/rpi4/am_fb_rpi4.c
+@@ -19,6 +19,9 @@
+  * the arbiter.
+  */
+ #include "am_fb_rpi4.h"
++#ifdef AMINDS_KICKSTART
++#include "am_stop_screen.h"   /* R0592: the stop screen's pure drawing (Kickstart images only: every other image keeps its objects) */
++#endif
+ #ifdef AM_CORES_C0P
+ #include "core0_probe.h"   /* R0562 (his Q2 a): the core-0 probe, AMINDS_CORE0_PROBE only */
+ #endif
+@@ -1967,6 +1970,33 @@ void am_fb_rpi4_flip(am_fb_rpi4_t *fb, unsigned parity)
+ }
+ 
+ 
++#ifdef AMINDS_KICKSTART
++/*
++ * R0592 (ADR-0097 D6, KS-8.3; RATIFIED by Francesco 2026-12-15): THE STOP SCREEN - the Aminds logo and the refusal's lines, drawn by the pure unit
++ * am_stop_screen.c into the half the machine's first fields would not yet use, then presented through the one present path this unit owns. Called
++ * once, before any machine exists (so the flip core is never started and nothing else writes the framebuffer): it reads width, height, pitch and
++ * the grant from `fb` AS GRANTED. DOUBLE-BUFFERED grant (every rung, the flip-core grants included: buffers 0 and 1 of the N): draw into
++ * p = fb->back_parity and present with am_fb_rpi4_flip(fb, p) - it cleans that half out of the D-cache FIRST, then moves the scan-out to
++ * y = p * height. SINGLE-BUFFER fallback: draw into the one buffer and am_fb_rpi4_flush it - no mailbox traffic. No-op if `fb` is not ready.
++ */
++void am_fb_rpi4_stop_screen(am_fb_rpi4_t *fb, const char *const *lines, const uint8_t *line_accent, unsigned nlines)
++{
++    unsigned p;
++
++    if (fb == NULL || !fb->ready) {
++        return;
++    }
++    p = fb->double_buffered ? (fb->back_parity & 1u) : 0u;
++    am_stop_screen_render(fb->base, fb->pitch, fb->width, fb->height, p, lines, line_accent, nlines);
++    if (fb->double_buffered) {
++        am_fb_rpi4_flip(fb, p);
++    } else {
++        am_fb_rpi4_flush(fb);
++    }
++}
++#endif /* AMINDS_KICKSTART */
++
++
+ /*
+  * R-PO (Research): ask the SoC its own core temperature (mC) and throttle
+  * flags, via the VideoCore mailbox (tags 0x00030006 GET_TEMPERATURE and

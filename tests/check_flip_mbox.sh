@@ -82,12 +82,13 @@ VIEWS["USB"] = {"AM_CORES", "AM_CORES_FLIP", "AM_CORES_FLIP_CUT", "AM_CORES_USB"
 RESOLVED = re.compile(r"(?:^|[^A-Za-z0-9_])(AM_CORES\w*|AMINDS_VSYNC_ALIGN)\b")
 P2_API = ["am_fb_rpi4_flip", "am_fb_rpi4_init", "am_fb_rpi4_query_clock_rate", "am_fb_rpi4_query_clock_rate_measured", "am_fb_rpi4_query_dma_mask",
           "am_fb_rpi4_query_firmware_revision", "am_fb_rpi4_query_health", "am_fb_rpi4_query_power_state", "am_fb_rpi4_set_vsync_once",
-          "am_fb_rpi4_probe_property"]   # [R0567, ADR-0089 D6.7: the tenth, the probe's one-word property call]
-P2_CALLERS = ["gov_present_gated", "kernel_main", "ks_on_status", "ks_storage_load", "print_health", "print_pmu_reading", "vs_calibrate", "vs_flip_now", "vs_poll",
+          "am_fb_rpi4_probe_property",   # [R0567, ADR-0089 D6.7: the tenth, the probe's one-word property call]
+          "am_fb_rpi4_stop_screen"]   # [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15, KS-8.3: the eleventh, the stop screen of a refused ROM (AMINDS_KICKSTART images only); its one caller is ks_rom_step]
+P2_CALLERS = ["gov_present_gated", "kernel_main", "ks_on_status", "print_health", "print_pmu_reading", "vs_calibrate", "vs_flip_now", "vs_poll",
               "usbp_prop",   # [R0567: the probe's one mailbox binding, usb_probe.c's board branch]
-              "ks_xd_boot_stop",   # [R0571, ADR-0092 D3.5 (ADR-0084 D3.5 amended, RATIFIED 2026-11-24): the card's boot stop of an AMINDS_EXT_DRIVES image, before the composition]
+              "ks_card_stop", "ks_rom_step",   # [Amended by ADR-0097 (R0592), RATIFIED 2026-12-15, KS-4: the card's boot stop (R0571's ks_xd_boot_stop's first half, moved: the mailbox reads of the SD clocks) and the ROM step (the stop screen); both before the composition, in every Kickstart image. ks_storage_load and ks_xd_boot_stop no longer reach the mailbox.]
               "usb0_prop"]   # [R0568, ADR-0090 Amends row 5, spec 10.3: the USB host's one binding, usb_boot.c's board branch]
-BOOT = {"kernel_main", "ks_storage_load", "print_health", "print_pmu_reading", "usbp_prop",   # [R0567, Gate 2 B-2: usbp_prop is an init-time caller, M9]
+BOOT = {"kernel_main", "ks_card_stop", "ks_rom_step", "ks_storage_load", "print_health", "print_pmu_reading", "usbp_prop",   # [R0567, Gate 2 B-2: usbp_prop is an init-time caller, M9]
         "ks_xd_boot_stop",   # [R0571, ADR-0092 D3.5: an init-time caller on core 0, reached only from kernel_main's Kickstart block before guest_run_kickstart]
         "usb0_prop"}   # [R0568, spec 10.3: usb0_prop is an init-time caller (usb_boot_run's B6), as usbp_prop is]
 

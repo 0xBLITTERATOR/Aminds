@@ -112,6 +112,22 @@ TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"
 #  R0589's pinned declared patch of the board CMakeLists (the option AMINDS_UNPACED, its banner token, its one closed-world refusal, AM_CORES_UNPACED, the witness line) comes off first of all,
 #  before R0583's (R0586's and R0587's layers have no CMakeLists entry), zero fuzz, its pin read from tests/r0542_frozen_view.py's R0589_DECLARED (cut by
 #  releases/R0589_Unpaced_Capacity/tests/host/recut_declared_r0589.sh). TERMS unchanged: the cores default does not read AMINDS_UNPACED (CD7 exempts it).]
+# [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 ("a: ratifico (Recommended)"); spec kickstart_from_sd.txt revision 2, KS-5A; AMENDED BY NAME at R0592's Gate 3, 2026-12-15: a twenty-ninth layer,
+#  the first to come off - R0592's pinned declared patch of the board CMakeLists (the embedding mechanism replaced by the boolean option, the engine-profile refusal kept, the nine messages, the card's sources) comes
+#  off first of all, before R0589's, zero fuzz, its pin read from tests/r0542_frozen_view.py's R0592_DECLARED (cut by releases/R0592_Kickstart_From_SD/tests/host/recut_declared_r0592.sh). TERMS unchanged:
+#  the cores default reads AMINDS_KICKSTART_ROM as a boolean, as it did as a path (its truthiness was the condition).]
+pf92 = os.path.join(root, "releases/R0592_Kickstart_From_SD/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
+mod92 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
+m92 = re.search(r'R0592_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod92)
+if not os.path.exists(pf92) or not m92 or m92.group(1) != hashlib.sha256(open(pf92, "rb").read()).hexdigest():
+    bad.append("R0592's declared patch is missing or differs from R0592_DECLARED's pin")
+else:
+    t92 = tempfile.mkdtemp(prefix="cd1r0592.")
+    p92 = os.path.join(t92, "pre_r0592")
+    if subprocess.run(["patch", "-R", "-F", "0", "-s", "-f", "-o", p92, p, pf92], capture_output=True).returncode != 0:
+        bad.append("R0592's declared patch does not reverse-apply (patch -R -F 0) to src/hal/rpi4/CMakeLists.txt")
+    else:
+        p = p92
 pf89 = os.path.join(root, "releases/R0589_Unpaced_Capacity/tests/host/declared/src__hal__rpi4__CMakeLists.txt.patch")
 mod89 = open(os.path.join(root, "tests/r0542_frozen_view.py"), encoding="utf-8").read()
 m89 = re.search(r'R0589_DECLARED\s*=\s*\{[^}]*"src/hal/rpi4/CMakeLists.txt":\s*"([0-9a-f]{64})"', mod89)
@@ -570,7 +586,7 @@ fi
 if run CD5; then
     ok=1; why=""; RC_="${ROOT}/CMakeLists.txt"
     for pat in 'add_test(NAME cores_default_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh)' \
-               'add_test(NAME cores_default_identity COMMAND bash ${R0543_TESTS}/default_identity.sh' \
+               '# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: cores_default_identity compared' \
                'add_test(NAME r0543_default_flip_mutants COMMAND bash ${R0543_TESTS}/mutate_default_flip.sh)' \
                'add_test(NAME r0543_observation_7d_mutants COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh)' \
                'COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh' \
@@ -580,8 +596,9 @@ if run CD5; then
                'COMMAND python3 -I -B ${R0543_TESTS}/default_flip_rule.py --selftest'; do
         grep -qF -- "${pat}" "${RC_}" || { ok=0; why="${why} [${pat:0:70}]"; }
     done
-    grep -qF 'set_tests_properties(cores_default_identity PROPERTIES DISABLED TRUE)' "${RC_}" || { ok=0; why="${why} [identity DISABLED, as R0539's]"; }
-    if [ "${ok}" = 1 ]; then rule CD5 ok "check_cores_default.sh, the identity script (registered DISABLED, it builds twelve images and reads the ROM, as R0539's), the runner, the 7d mutants and the rule script with its second reader's self-test are registered in the root CMakeLists.txt (add_test, and verify for the runnable ones)"
+    # [Amended by ADR-0097 (R0592), RATIFIED 2026-12-15, KS-5.3(b): the identity test is RETIRED - its add_test is a comment naming ADR-0097 and dd7689d3 (checked above), and it must not be registered any more]
+    grep -qF 'add_test(NAME cores_default_identity' "${RC_}" && { ok=0; why="${why} [cores_default_identity is registered again]"; }
+    if [ "${ok}" = 1 ]; then rule CD5 ok "check_cores_default.sh, the identity test (RETIRED by ADR-0097: its registration is a comment naming it), the runner, the 7d mutants and the rule script with its second reader's self-test are registered in the root CMakeLists.txt (add_test, and verify for the runnable ones)"
     else rule CD5 bad "not registered:${why}"; fi
 fi
 

@@ -1,0 +1,390 @@
+diff --git a/src/hal/rpi4/main.c b/src/hal/rpi4/main.c
+index eba2968..2a6ce9e 100644
+--- a/src/hal/rpi4/main.c
++++ b/src/hal/rpi4/main.c
+@@ -40,6 +40,10 @@
+ #endif
+ #include "am_sd_rpi4.h"    /* R0463 (ADR-0059 D2/D3) - the EMMC2 block device */
+ #include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
++#ifdef AMINDS_KICKSTART   /* the images without the ROM do not see these headers (their include path lacks src/hal): byte identity, KS-5.3(d) */
++#include "am_sha256.h"        /* R0592 (ADR-0097 KS-2.6): the ROM's digest, computed on the board before the machine exists */
++#include "am_kickstart_rom.h" /* R0592 (ADR-0097 KS-3, KS-8.5): the known list and the refusal messages */
++#endif
+ #include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
+ #include "aminds/am_disk_io.h"     /* R0525 (ADR-0068 A2) - disk-image I/O: the host and machine halves */
+ #include "aminds/am_disk_swap.h"   /* R0529 (ADR-0071) - the swap's countdown: the drive stays empty for N fields */
+@@ -1902,6 +1906,11 @@ _Static_assert(AM_KS_WRITEBACK_FIRST_SECONDS > AM_KS_D8_RUN_END_SECONDS,
+ 
+ static am_disk_medium_t g_disk_medium;
+ static am_sd_rpi4_t     g_sd;
++/* R0592 (ADR-0097 D5, KS-6.1): the card stop's own words, in EVERY Kickstart image (they were the XD image's). g_xd_sd_ok keeps its name: the card's
++ * SD initialisation succeeded; written by ks_card_stop only. g_ks_stop_start_us: the card stop's first statement records it; the `[XD] boot stop=` line
++ * and ks_storage_load's `stop=` read it. */
++static int      g_xd_sd_ok;
++static uint64_t g_ks_stop_start_us;
+ 
+ /* The generic timer in microseconds - the stop's clock (spec §1.2). */
+ static uint64_t ks_now_us(void *ctx)
+@@ -2061,7 +2070,6 @@ static uint8_t  g_xd_n;             /* [driver] the configuration's N, the conne
+  * (ARMED -> CATALOGUED with the requested index, EMPTY_LOAD and EMPTY_ARM -> EMPTY); ks_swap_boundary for a target unit >= 1. Wiring leaves them EMPTY / 0. */
+ static uint8_t  g_xd_drive[4];      /* [driver] am_dm_drive_t per unit: EMPTY or CATALOGUED (DF1-DF3 are never FOREIGN, ADR-0092 D5.2) */
+ static uint16_t g_xd_idx[4];        /* [driver] the catalogue index of what the drive holds, or of its incoming diskette; meaningful with CATALOGUED */
+-static int      g_xd_sd_ok;         /* [driver] the boot stop's SD initialisation succeeded; written by the boot stop only */
+ static am_xd_config_t g_xd_cfg;     /* the configuration as parsed (the names); written by the boot stop only */
+ static uint8_t  g_xd_cfg_buf[AM_XD_CFG_MAX];   /* /aminds/drives.txt's bytes (ADR-0092 D2.2) */
+ #ifndef AMINDS_BOARD_HASH
+@@ -2219,20 +2227,15 @@ static void ks_sd_error(const char *op)
+     put_dec((uint64_t)(unsigned)e->reset_timeout);
+     uart0_puts("\n");
+ }
+-#ifdef AM_EXT_DRIVES
+ /*
+- * R0571 (ADR-0092 D3.1, D2, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; spec 3.1, 2.2-2.6) - THE CARD'S BOOT STOP, the card's
+- * first stop, BEFORE THE MACHINE IS COMPOSED (the boot order O1, R-XD-BOOTORDER). Called once, from kernel_main's Kickstart block after
+- * am_fb_rpi4_init and am_audio_rpi4_init and before guest_run_kickstart: no machine exists, so ADR-0059 D3's definition holds. It makes, in
+- * order and VERBATIM, what ks_storage_load makes first in a default image (the mailbox read-backs, the as-found dump and the 1v8 line, the
+- * base clock and am_sd_rpi4_init with its lines), then reads and parses /aminds/drives.txt once, prints its [XD] line, and hands the profile
+- * to the stage (guest_set_machine_profile). Every outcome is a printed line; none halts: a refusal of any kind gives a500_pal (D2.5).
+- * Under AM_EXT_DRIVES ks_storage_load compiles its own first part out (spec 3.3). In an XD image these lines print before the Kickstart
+- * banner (D3.1); this stop prints its own duration on the line `[XD] boot stop=<n>us` (spec 3.3).
++ * R0592 (ADR-0097 D5, KS-6.1, RATIFIED by Francesco 2026-12-15, "a: ratifico (Recommended)"; ADR-0092 D3.1 and ADR-0059 Amendment A4 annotated) - THE CARD'S
++ * FIRST STOP, in EVERY Kickstart image, BEFORE THE MACHINE IS COMPOSED (no machine exists, so ADR-0059 D3's definition holds). It was the first half of
++ * ks_xd_boot_stop (R0571) and is that text, UNCHANGED, moved out: the first statement records the stop's start time; the four mailbox read-backs, the
++ * as-found dump and the 1v8 line, the base clock, am_sd_rpi4_init with its lines. Returns 1 if the card initialised (g_xd_sd_ok = 1), 0 if not (ks_sd_error
++ * already printed): that is the CARD refusal of ks_rom_step, and the board halts (ADR-0097 D6).
+  */
+-static void ks_xd_boot_stop(void)
++static int ks_card_stop(void)
+ {
+-    uint64_t stop_start_us = ks_now_us(NULL);
+     uint32_t as_found[AM_SD_RPI4_AS_FOUND_WORDS];
+     uint32_t fw = 0u;
+     uint32_t rate = 0u;
+@@ -2245,8 +2248,8 @@ static void ks_xd_boot_stop(void)
+     unsigned i;
+     unsigned j;
+     int rc;
+-    uint32_t len = 0u;
+-    char why[48];
++
++    g_ks_stop_start_us = ks_now_us(NULL);
+ 
+     /* The mailbox read-backs (ADR-0059 D7.3, D7.4), in sequence: g_mbox is
+      * am_fb_rpi4.c's single message buffer and the ordering is ours (D2). */
+@@ -2289,27 +2292,169 @@ static void ks_xd_boot_stop(void)
+     rc = am_sd_rpi4_init(&g_sd);
+     if (rc != AM_SD_OK) {
+         ks_sd_error("init");
+-        g_xd_cfg.reason = AM_XD_R_UNREAD;                 /* spec 2.4: "the card not initialised ... the existing sd lines, then unreadable" */
+-    } else {
+-        ks_line("sd: init ok base=");
+-        put_dec((uint64_t)g_sd.base_clock_hz);
+-        uart0_puts("Hz mbox=");
+-        put_dec((uint64_t)(unsigned)g_sd.base_clock_from_mailbox);
+-        uart0_puts(" id=");
+-        put_dec((uint64_t)g_sd.id_clock_hz);
+-        uart0_puts("Hz data=");
+-        put_dec((uint64_t)g_sd.data_clock_hz);
+-        uart0_puts("Hz ver=");
+-        put_dec((uint64_t)g_sd.host_version);
+-        uart0_puts(" ocr=");
+-        put_hex32(g_sd.ocr);
+-        uart0_puts(" rca=");
+-        put_hex32(g_sd.rca);
+-        uart0_puts(" us=");
+-        put_dec(g_sd.init_us);
++        return 0;
++    }
++    ks_line("sd: init ok base=");
++    put_dec((uint64_t)g_sd.base_clock_hz);
++    uart0_puts("Hz mbox=");
++    put_dec((uint64_t)(unsigned)g_sd.base_clock_from_mailbox);
++    uart0_puts(" id=");
++    put_dec((uint64_t)g_sd.id_clock_hz);
++    uart0_puts("Hz data=");
++    put_dec((uint64_t)g_sd.data_clock_hz);
++    uart0_puts("Hz ver=");
++    put_dec((uint64_t)g_sd.host_version);
++    uart0_puts(" ocr=");
++    put_hex32(g_sd.ocr);
++    uart0_puts(" rca=");
++    put_hex32(g_sd.rca);
++    uart0_puts(" us=");
++    put_dec(g_sd.init_us);
++    uart0_puts("\n");
++    g_xd_sd_ok = 1;
++    return 1;
++}
++
++/*
++ * R0592 (ADR-0097 D3, D4, D6; spec KS-2, KS-3, KS-8, KS-9) - THE ROM STEP, in EVERY Kickstart image, after ks_card_stop and before the composition. It
++ * reads /aminds/ROM/Kickstart_A500.ROM (am_storage_read_rom: exactly 262,144 bytes, a wrong size refused before a byte is read), hashes the bytes
++ * (am_sha256), checks size and digest against the known list (am_ksrom_check), and on OK hands the bytes to the stage (guest_set_kickstart_rom) and
++ * returns 1. On ANY refusal - the card (`card_ok` 0, mount, not FAT32), the file absent, the wrong size, an unknown digest, a read error - it prints
++ * the UART lines (every one prefixed "[KSROM] "), draws the Aminds logo and the message (am_fb_rpi4_stop_screen), drains the UART and returns 0: the
++ * caller's Kickstart block ENDS there (KS-8.6): no machine is composed, the drives.txt is not read, nothing later runs. No ROM byte is ever printed.
++ * The halted board is HARMLESS, not stopped (KS-6.6): cores 1-3 and the USB host were released earlier and run idle.
++ */
++static uint8_t g_ks_rom_buf[AM_KSROM_SIZE] __attribute__((aligned(64)));   /* the card's ROM, in .bss; written by the CPU (polled PIO), read once by am_memory_load_rom */
++static char    g_ks_rom_hex[65];                                           /* its digest, 64 hex characters, handed to the stage for the banner's prefix */
++
++static int ks_rom_step(int card_ok)
++{
++    uint32_t len = 0u;
++    int rc;
++    unsigned kind = AM_KSROM_MSG_READ;
++    unsigned idx = 0u;
++    unsigned i;
++    unsigned nl;
++    uint32_t msg_n = 0u;
++    uint64_t t0;
++    uint64_t t1;
++    uint64_t t2;
++    uint8_t digest[AM_SHA256_DIGEST_BYTES];
++    am_sha256_t sha;
++    char text[AM_KSROM_MAX_LINES][AM_KSROM_LINE_MAX];
++    const char *lines[AM_KSROM_MAX_LINES];
++    uint8_t accent[AM_KSROM_MAX_LINES];
++
++    if (!card_ok) {
++        uart0_puts("[KSROM] REFUSED card init detail=");
++        uart0_puts(am_sd_rpi4_error_name(g_sd.last_error.code));
+         uart0_puts("\n");
+-        g_xd_sd_ok = 1;
++        kind = AM_KSROM_MSG_CARD;
++        goto refuse;
++    }
++    uart0_puts("[KSROM] path=" AM_STORAGE_KS_ROM "\n");
++    t0 = ks_now_us(NULL);
++    rc = am_storage_read_rom(&g_ks_bd, &g_ks_env, g_ks_rom_buf, AM_KSROM_SIZE, AM_KSROM_SIZE, &len);
++    t1 = ks_now_us(NULL);
++    if (rc == AM_STORAGE_ERR_ABSENT) {
++        uart0_puts("[KSROM] REFUSED absent fr=");
++        put_dec((uint64_t)am_storage_last_fr());
++        uart0_puts("\n");
++        kind = AM_KSROM_MSG_ABSENT;
++        goto refuse;
++    }
++    if (rc == AM_STORAGE_ERR_SIZE) {
++        uart0_puts("[KSROM] REFUSED size=");
++        put_dec((uint64_t)len);
++        uart0_puts(" want=262144\n");
++        msg_n = len;
++        kind = AM_KSROM_MSG_SIZE;
++        goto refuse;
++    }
++    if (rc == AM_STORAGE_ERR_MOUNT || rc == AM_STORAGE_ERR_NOT_FAT32) {
++        uart0_puts(rc == AM_STORAGE_ERR_MOUNT ? "[KSROM] REFUSED card mount detail=" : "[KSROM] REFUSED card not-fat32 detail=");
++        uart0_puts(am_storage_error_name(rc));
++        uart0_puts("\n");
++        kind = AM_KSROM_MSG_CARD;
++        goto refuse;
++    }
++    if (rc != AM_STORAGE_OK) {
++        uart0_puts("[KSROM] REFUSED read code=");
++        uart0_puts(am_storage_error_name(rc));
++        uart0_puts(" lba=");
++        put_dec((uint64_t)g_sd.last_error.lba);
++        uart0_puts("\n");
++        kind = AM_KSROM_MSG_READ;
++        goto refuse;
++    }
++    am_sha256_init(&sha);
++    am_sha256_update(&sha, g_ks_rom_buf, (size_t)len);
++    am_sha256_final(&sha, digest);
++    t2 = ks_now_us(NULL);
++    am_ksrom_hex(digest, g_ks_rom_hex);
++    if (am_ksrom_check(len, digest, &idx) == AM_KSROM_BADSIZE) {   /* unreachable here: the reader refused a wrong size (KS-2.1) - a defence */
++        uart0_puts("[KSROM] REFUSED size=");
++        put_dec((uint64_t)len);
++        uart0_puts(" want=262144\n");
++        msg_n = len;
++        kind = AM_KSROM_MSG_SIZE;
++        goto refuse;
++    }
++    if (am_ksrom_check(len, digest, &idx) != AM_KSROM_OK) {
++        uart0_puts("[KSROM] REFUSED unknown size=");
++        put_dec((uint64_t)len);
++        uart0_puts(" sha256=");
++        uart0_puts(g_ks_rom_hex);
++        uart0_puts("\n");
++        kind = AM_KSROM_MSG_UNKNOWN;
++        goto refuse;
++    }
++    uart0_puts("[KSROM] ok size=");
++    put_dec((uint64_t)len);
++    uart0_puts(" sha256=");
++    uart0_puts(g_ks_rom_hex);
++    uart0_puts(" rom=\"");
++    uart0_puts(am_ksrom_name(idx));
++    uart0_puts("\" read_us=");
++    put_dec(t1 - t0);
++    uart0_puts(" hash_us=");
++    put_dec(t2 - t1);
++    uart0_puts("\n");
++    guest_set_kickstart_rom(g_ks_rom_buf, len, g_ks_rom_hex);
++    return 1;
+ 
++refuse:
++    uart0_puts("[KSROM] STOPPED: no Kickstart ROM - the machine is not started. Halting.\n");
++    nl = am_ksrom_message(kind, msg_n, text);
++    for (i = 0u; i < nl; i++) {
++        lines[i] = text[i];
++        accent[i] = (uint8_t)(i == 0u);
++    }
++    am_fb_rpi4_stop_screen(&g_fb, lines, accent, nl);
++    uart0_tx_flush();   /* R0483: nothing drains the ring after this point */
++    return 0;
++}
++
++#ifdef AM_EXT_DRIVES
++/*
++ * R0571 (ADR-0092 D3.1, D2, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; spec 3.1, 2.2-2.6) - THE CONFIGURATION'S BOOT STOP, BEFORE THE
++ * MACHINE IS COMPOSED (the boot order O1, R-XD-BOOTORDER). Called once, from kernel_main's Kickstart block after ks_card_stop and ks_rom_step (R0592,
++ * ADR-0097 D5: only after the ROM step returned 1, so a refused ROM never reads drives.txt, KS-8.7) and before guest_run_kickstart: it reads and parses
++ * /aminds/drives.txt once, prints its [XD] line, and hands the profile to the stage (guest_set_machine_profile). [R0592: the card's read-backs, the
++ * as-found dump and am_sd_rpi4_init are ks_card_stop's now, in every image; this function no longer touches the mailbox.] Every outcome is a printed
++ * line; none halts: a drives.txt refusal of any kind gives a500_pal (D2.5). In an XD image these lines print before the Kickstart banner (D3.1); this
++ * stop prints its own duration on the line `[XD] boot stop=<n>us`, which runs from the card stop's start (g_ks_stop_start_us) and so covers the ROM
++ * read and hash too (ADR-0097 KS-9.5).
++ */
++static void ks_xd_boot_stop(void)
++{
++    int rc;
++    uint32_t len = 0u;
++    char why[48];
++
++    if (!g_xd_sd_ok) {
++        g_xd_cfg.reason = AM_XD_R_UNREAD;                 /* defence: the stop is called only after the ROM step, which needs the card */
++    } else {
+         /* ADR-0092 D2.2: the configuration, read once; D2.5: every refusal is the DF0-only profile */
+         rc = am_storage_read_config(&g_ks_bd, &g_ks_env, g_xd_cfg_buf, AM_XD_CFG_MAX, &len);
+         if (rc == AM_STORAGE_OK) {
+@@ -2336,7 +2481,7 @@ static void ks_xd_boot_stop(void)
+     uart0_puts("\n");
+     guest_set_machine_profile(am_xd_config_profile(&g_xd_cfg));   /* a500_pal on any refusal (spec 2.5) */
+     uart0_puts("[XD] boot stop=");
+-    put_dec(ks_now_us(NULL) - stop_start_us);
++    put_dec(ks_now_us(NULL) - g_ks_stop_start_us);
+     uart0_puts("us\n");
+ }
+ 
+@@ -2451,99 +2596,18 @@ static void ks_xd_poweron(am_machine_t *m)
+  */
+ static void ks_storage_load(am_machine_t *m)
+ {
+-#ifdef AM_EXT_DRIVES
+-    uint64_t stop_start_us;   /* R0571 (spec 3.3, review C-10): taken at the first remaining statement below */
+-#else
+-    /* FIRST, before any mailbox or card access: the stop starts here, so the
+-     * printed duration includes the read-backs, the dump and the
+-     * identification (spec §1.2, §3.7). */
+-    uint64_t stop_start_us = ks_now_us(NULL);
+-    uint32_t as_found[AM_SD_RPI4_AS_FOUND_WORDS];
+-    uint32_t fw = 0u;
+-    uint32_t rate = 0u;
+-    uint32_t meas = 0u;
+-    uint32_t power = 0u;
+-    int fw_ok;
+-    int rate_ok;
+-    int meas_ok;
+-    int power_ok;
+-    unsigned i;
+-    unsigned j;
+-#endif
++    uint64_t stop_start_us;   /* R0571 (spec 3.3, review C-10): taken at the first remaining statement below; R0592: in EVERY image (ks_card_stop made the first part) */
+     int rc;
+     int found;   /* R0564: the boot lookup's result (ADR-0086 D7.6) */
+     am_status_t st;
+ 
+-#ifdef AM_EXT_DRIVES
+-    /* R0571 (ADR-0092 D3.3; spec 3.3): the read-backs, the dump and the SD's initialisation were made by the boot stop before the
+-     * composition (ks_xd_boot_stop); a refused initialisation there returns here at once, as `init refused` does in a default image.
+-     * DF0's printed stop= therefore covers the catalogue and the load only. */
++    /* R0571 (ADR-0092 D3.3; spec 3.3) and, in EVERY image from R0592 (ADR-0097 D5, KS-6.2): the read-backs, the dump and the SD's initialisation were made
++     * by ks_card_stop before the composition (a refused initialisation never reaches here: the Kickstart block ended at the ROM step, KS-8.6); the guard
++     * below stays as a defence, as `init refused` did in a default image. DF0's printed stop= therefore covers the catalogue and the load only. */
+     stop_start_us = ks_now_us(NULL);
+     if (!g_xd_sd_ok) {
+         return;
+     }
+-#else
+-    /* The mailbox read-backs (ADR-0059 D7.3, D7.4), in sequence: g_mbox is
+-     * am_fb_rpi4.c's single message buffer and the ordering is ours (D2). */
+-    fw_ok = am_fb_rpi4_query_firmware_revision(&fw);
+-    rate_ok = am_fb_rpi4_query_clock_rate(AM_KS_MBOX_CLOCK_EMMC2, &rate);
+-    meas_ok = am_fb_rpi4_query_clock_rate_measured(AM_KS_MBOX_CLOCK_EMMC2, &meas);
+-    power_ok = am_fb_rpi4_query_power_state(AM_KS_MBOX_POWER_SD, &power);
+-
+-    ks_line("sd: fw=");
+-    ks_put_query(fw_ok, fw);
+-    uart0_puts(" emmc2=");
+-    ks_put_query(rate_ok, rate);
+-    uart0_puts("Hz measured=");
+-    ks_put_query(meas_ok, meas);
+-    uart0_puts("Hz power0=");
+-    ks_put_query(power_ok, power);
+-    uart0_puts("\n");
+-
+-    /* The as-found dump, BEFORE the first write to the controller (ADR-0059
+-     * D7.1, D7.2; spec §3.1): 64 words of 000h-0FFh, and the signalling
+-     * state, exactly as the firmware left them. */
+-    am_sd_rpi4_read_as_found(as_found);
+-    for (i = 0u; i < AM_SD_RPI4_AS_FOUND_WORDS; i += 8u) {
+-        ks_line("sd: asfound ");
+-        put_hex32(i * 4u);
+-        for (j = 0u; j < 8u; j++) {
+-            uart0_putc(' ');
+-            put_hex32(as_found[i + j]);
+-        }
+-        uart0_puts("\n");
+-    }
+-    ks_line("sd: signaling 1v8=");
+-    put_dec((uint64_t)AM_SD_AS_FOUND_1V8(as_found));
+-    uart0_puts("\n");
+-
+-    /* The base clock is an INPUT (spec §1.1): the unit makes no mailbox call.
+-     * A failed query hands in 0, which spec §3.3 refuses only if
+-     * Capabilities' own base clock reads 0 as well. */
+-    g_sd.mbox_base_clock_hz = rate_ok ? rate : 0u;
+-    rc = am_sd_rpi4_init(&g_sd);
+-    if (rc != AM_SD_OK) {
+-        ks_sd_error("init");
+-        return;
+-    }
+-    ks_line("sd: init ok base=");
+-    put_dec((uint64_t)g_sd.base_clock_hz);
+-    uart0_puts("Hz mbox=");
+-    put_dec((uint64_t)(unsigned)g_sd.base_clock_from_mailbox);
+-    uart0_puts(" id=");
+-    put_dec((uint64_t)g_sd.id_clock_hz);
+-    uart0_puts("Hz data=");
+-    put_dec((uint64_t)g_sd.data_clock_hz);
+-    uart0_puts("Hz ver=");
+-    put_dec((uint64_t)g_sd.host_version);
+-    uart0_puts(" ocr=");
+-    put_hex32(g_sd.ocr);
+-    uart0_puts(" rca=");
+-    put_hex32(g_sd.rca);
+-    uart0_puts(" us=");
+-    put_dec(g_sd.init_us);
+-    uart0_puts("\n");
+-#endif
+ 
+     /* R0525 (ADR-0068 A2.D2, D8): the unit's wiring replaces I-SD10's four
+      * view assignments - no live `generation` pointer, no writes-quiet
+@@ -5294,8 +5358,13 @@ void kernel_main(uint64_t entry_exception_level)
+     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio, g_dma_mask) == 0) {
+         int ks;
+ 
++        /* R0592 (ADR-0097 D5, KS-6.1): the card's first stop and the ROM step, in EVERY image, before the composition. A refusal ends the block
++         * here (KS-8.6): nothing after it runs - not the drives.txt read, not the sinks, not the stage. kernel_main returns to boot.S's wfe loop. */
++        if (!ks_rom_step(ks_card_stop())) {
++            return;
++        }
+ #ifdef AM_EXT_DRIVES
+-        ks_xd_boot_stop();                    /* R0571 (ADR-0092 D3.1; spec 3.1): the card's first stop, before the composition */
++        ks_xd_boot_stop();                    /* R0571 (ADR-0092 D3.1; spec 3.1): the drives.txt read, AFTER the ROM step (KS-6.1 step 4, KS-8.7) */
+ #endif
+         g_fb_sink = am_fb_rpi4_sink(&g_fb);
+         g_audio_sink = am_audio_rpi4_sink(&g_audio);
