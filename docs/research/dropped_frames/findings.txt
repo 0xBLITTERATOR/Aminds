@@ -1,0 +1,259 @@
+RESEARCH research-dropped-frames (2026-12-14) - WHY FIELDS ARE DROPPED AND REPEATED WHEN THE MACHINE IS NEVER LATE
+For R0588 (State of the Art), after his "a: prima capire i frame persi (Recommended)" (releases/R0588_State_of_the_Art_Gate0/docs/gate0/sitting/risposte_dopo.txt).
+Exploratory research (Roadmap section 6): no Gate, no Freeze, no change to src/. Model: Opus 5.5 (claude-opus-5-5), as the coordinator configured it.
+Branch research-dropped-frames from origin/r0588-gate0 (31be5a15). Board: nothing run (his alone). Host: one small C model and Python readers (below).
+Captures read (NUL-stripped scratch copies, never the root-owned originals in logs/):
+  SOTA  = r0588_f_sota.log      (kernel8-r0588-f-sota, State of the Art, 1.8 GHz)
+  SPK-B = b.log                 (R0585's F image at 1.8 GHz, Spooky Town: the boost capture)
+  SPK-6 = r0586_f_spooky_2.log  (R0586's F image, Spooky Town, pmu cyc 9.0e9 a window: 1.8 GHz)
+Tags: [code] read in the tree at 31be5a15; [measured] from the captures; [computed] arithmetic shown; [model] the host model below; [inferred] reasoning not
+measured; [unverified] no source read.
+
+==================================================================================================================================================
+0. THE ANSWER IN SHORT
+==================================================================================================================================================
+The cause is found for the most part. Three effects add up, all in the PRESENTATION (core 2's flip and core 0's cut), none in the machine:
+
+  A. THE BEAT. The machine's field is 49.920 Hz (313 lines x 227 colour clocks), the HDMI output is 50.000 Hz (CEA mode 31). The display shows
+     one period more than the machine makes fields every 627 fields (12.56 s): 1.59 repeats per 1,000 fields, unavoidable at 50.000 Hz. [computed, measured]
+  B. THE HOLD WINDOW OF FIVE BUFFERS. Once per beat cycle the phase between core 0's cut and core 2's flip passes through the ~1.05 ms just after a flip.
+     There the five buffers are all busy (the screen, three held pictures - the hold is reply + 2P + m - and the draw buffer), so the cut drops the
+     field (cdrop) and the next vertical blank repeats (frep). The shipped protocol header, driven by a timing model, gives 8.0 cdrop and 9.0 frep per
+     627-field cycle: 12.8 + 14.4 per 1,000. That is Spooky Town, crossing by crossing. [code, model, measured]
+  C. PUBLICATION JITTER FROM LONG MACHINE STEPS (State of the Art only). A field is published when the drain that reaches its end marker runs, and the
+     drain runs only at the END of a machine step. State of the Art has steps of 19,000-45,206 colour clocks (up to 199 lines: one 68000 instruction
+     held off the bus) in 37 of its 49 windows; Spooky Town never above 2,697. Where the long steps are, the publication instant wanders by several
+     ms; around each beat crossing, two publications then fall into one display period (fdrop) and none into the next (frep). State of the Art's windows
+     WITH long steps average 38.2 events and 10.4 fdrop a window; its windows WITHOUT them average 7.0 events and 0.2 fdrop - the floor of A + B
+     (6.8 a window). [measured; the step-to-jitter link is code-traced and modelled, not measured per field: inferred, see 5.4]
+
+The machine is not involved: it was never late (aw late 0, worst lead +4,686 us), ratio 100, and the Oracle row passed over 14,126 fields. Scanline
+determinism and the Oracle are untouched by all three effects and by every cure in section 7.
+
+Rates, from the captures (per 1,000 fields, t = 30 to the end; "never shown" = cdrop + fdrop, "repeated" = frep):
+                       cdrop   fdrop   frep   never shown   source
+  SOTA (reader, 12,480)  28.5    31.1   61.3      59.6       read_f_sota_r0588.txt
+  SOTA (mine, 12,231)    29.1    31.7   61.7      60.8       window_reader.py.txt (base t=30, the reader's base is one window earlier)
+  SPK-B (17,722)         17.7     2.5   21.9      20.2
+  SPK-6 (17,473)         17.9     3.0   22.0      20.8
+  model A+B (no jitter)  12.8     0.0   14.4      12.8       model_flip_counters.c.txt, 200 runs of 12,480 fields, random start phase
+  model A+B+C (6 ms)     23.3    37.1   62.0      60.4       the same, publication jitter uniform over 6 ms (fitted, see 5.5)
+
+==================================================================================================================================================
+1. WHAT THE COUNTERS COUNT (question 1)
+==================================================================================================================================================
+The product image's flip core (ADR-0084; smp_flip_cells.h is the protocol, smp_flip_worker_main.c is core 2, main.c and am_fb_rpi4.c are core 0).
+The F image runs with cut=1 (the cut at the field marker) and nbuf=5: "[R0546] flip core: started (nbuf=5 cut=1 phi=-6112 m=1000)" and
+"anchored period_us=19999" (SOTA lines 233, 236).
+
+  cdrop  CORE 0, cumulative, read live at the status print (main.c:2812, g_fb.fc.cdrop). Incremented in fc0_cut (smp_flip_cells.h:97) when the cut finds
+         NO free buffer: every buffer is in core 2's busy set (screen, held, taken), or is the draw buffer D, or is closing, or is published and not yet
+         taken (the reserved range [tail, head), smp_flip_cells.h:85-87). The field just drawn is NOT published; D stays and the next field overwrites it.
+         A field never shown. The cut is called from ks_cut (main.c:2674), the hook fb_on_frame calls at the field's end marker (am_fb_rpi4.c:1864),
+         itself called by the presentation drain when it reaches the marker row (am_bus.c:2044).
+  fdrop  CORE 2, cumulative, from its stat block (published every 5 s of core 2's clock, main.c:2813). In the product loop the take is fc2_take_read_l1
+         (smp_flip_worker_main.c:420): at each target it takes the NEWEST publication and adds the older unconsumed ones to fdrop
+         (smp_flip_cells.h:410; :390 on a refused span, never seen: the state word is not SPAN_FAULT). Published fields never shown.
+  frep   CORE 2, cumulative (main.c:2814): a target at which head == tail, nothing new was published since the last take (smp_flip_cells.h:384; :392 on a
+         refused span). The vertical blank keeps the previous picture: a field shown twice.
+  fcl    CORE 2, cumulative (main.c:2819): takes whose publication still needed its clean, or whose target fell inside a clean in progress
+         (smp_flip_cells.h:404; the clean is fw_clean, smp_flip_worker_main.c:409-417). Such a take is served up to one clean late (fcmax: 120-140 us
+         in every SOTA window). It drops nothing. SOTA: 62 from t=30 (5 per 1,000), 2-4 in each window that crosses the beat.
+  Context counters, all 0 from t=30 on SOTA: fskip (a target outlasted by a re-anchor call, :458), fmis (an offset the firmware did not take),
+  late/early (the flip post more than 10 ms after / before its target), fstall, fancbad. tx_stalls is 6,885 at t=30 and never moves after (boot prints).
+
+The three counters satisfy one identity [computed from the protocol]: every target either takes a publication or repeats, every cut either publishes
+or drops, every publication is taken or passed over, so over a span
+    frep - fdrop - cdrop = (targets - fields) + (change of the unconsumed count),
+and targets - fields is exactly the beat of section 2. Measured: SOTA 11 (beat 19.5), SPK-B 31 (28.3), SPK-6 20 (27.9). The residues are within the
+sampling skew between core 0's live cdrop and core 2's 5-s-old stat (one beat crossing holds 15-50 events). The SIGN is what matters: positive, the
+display makes MORE periods than the machine makes fields.
+
+==================================================================================================================================================
+2. THE TWO RATES (question 2, the beat)
+==================================================================================================================================================
+Machine. AHRM as transcribed in include/aminds/am_timing.h:18-20 ("In PAL, they are all 227 long") and :94 ("in PAL, 312, then 313 lines", node004D);
+colour clock AM_TIMING_CCK_HZ_PAL = 3,546,895 Hz (am_timing.h:58). Since R0565 (ADR-0040 A1, register row R-KS-FIELD-US) every non-interlaced field
+after Kickstart 1.3's VPOSW write is LONG, 313 lines (main.c:1878). So
+    M = 313 x 227 / 3,546,895 s = 71,051 / 3,546,895 s = 20,031.887 us  ->  49.9204 Hz.   [computed]
+    (main.c:1878's comment says "20,031.6 us"; the exact quotient is 20,031.887. A 0.3 us slip in a comment, used nowhere; recorded, not fixed here.)
+The governor paces each field to that clock: deadline = t0 + (cck - cck0) x CNTFRQ / 3,546,895 (main.c:1437-1446), busy-waited (main.c:1720-1733).
+
+Display. config.txt:80-81 sets hdmi_group=1, hdmi_mode=31; Raspberry Pi's documentation (raspberrypi/documentation, commit 20d5b6f5,
+documentation/asciidoc/computers/legacy_config_txt/video.adoc, sha256 6174e1a0...6191; the CEA table rows at lines 345-349) lists mode 31 as
+"1080p | 50Hz". The exact timing is CEA-861's VIC 31 (148.5 MHz, 2,640 x 1,125 total, so 50.000 Hz): standard, not in the Pi document [unverified here].
+The board measures it twice:
+    - the anchor: "period_us=19999" (integer microseconds, floor of (r12 - r2)/10; smp_flip_worker_main.c:302), so P in [19,999, 20,000) us [measured];
+    - the drift of fph's median from window to window (core 2's publication phase against its target, 100 us bins): 7,927 us a window on SOTA
+      (49 windows), 7,971 on SPK-6 (70 windows) = 31.71 and 31.89 us a field. M - 20,000 = 31.89 us. So P = 20,000.0-20,000.2 us [measured].
+The beat [computed]:
+    drift a field    = M - P = 31.89 us
+    beat cycle       = P / (M - P) = 627.2 fields = 12.56 s
+    floor of repeats = (M - P) / P = 1.594 per 1,000 fields (one repeat every 12.56 s, no drop), whatever the buffers or the take rule.
+    In a 5 s window the phase moves 250 x 31.89 = 7.97 ms: a window holds 0.4 beat cycle, so the beat crossings land in every second or third
+    window - the "some windows 0, some 40+" of the reading.
+ADR-0084 modelled the machine at 19,967 us (the SHORT field, 50.08 Hz; D4.1 and A-Q4) - faster than the display, a drop every 12.1 s. Since R0565 the
+field is long and the machine is SLOWER than the display: the floor is a repeat, not a drop, and the identity's positive sign (section 1) confirms it.
+
+==================================================================================================================================================
+3. EFFECT B: THE FIVE BUFFERS AND THE HOLD (the whole of Spooky Town)
+==================================================================================================================================================
+[code] Core 2 posts the offset at its target T (fw_post), and the buffer that left the screen is held busy until reply + 2P + m (smp_flip_worker_main.c:434;
+ADR-0084 D4.5 and A-Q6 (b): "hold two periods + 1 ms, safe under both" one-stage and two-stage latches; m = 1,000 us). Holds are released at expiry
+(:391, :419). So between two flips three pictures are held for ~1.05 ms after each flip (the one leaving now, the one that left a period ago, and the
+one that left two periods ago, whose hold ends at T + frt + m), and two for the rest of the period. At a cut the reserved set is
+    screen (1) + held (2, or 3 in the ~1.05 ms after a flip) + D (1) + published-not-yet-taken (0 or 1).
+With nbuf = 5 a cut in the ~1.05 ms after a flip finds 5 of 5 reserved: cdrop. The next target then finds nothing new: frep.
+[computed] The beat moves the cut's phase 31.89 us a field, so it sits in that window for (1,000 + 53) / 31.89 = 33 fields of each 627.
+[model] Not every one of the 33 drops: after a repeat no new hold is taken, the next cut finds a buffer. The shipped header (fc0_cut, fc0_publish,
+fc2_take_read, fc2_commit, fc2_hold, fc2_release_due, compiled unchanged) driven by the model of section 6 with NO jitter gives, per 627-field cycle,
+8.0 cdrop, 0 fdrop, 9.0 frep (12.8 / 0.0 / 14.4 per 1,000), and every cdrop at a cut 0-1.05 ms after a target (histogram: 7,963 in [0, 0.5) ms,
+7,942 in [0.5, 1.0), 69 in [1.0, 1.5)).
+[measured] Spooky Town, crossing by crossing (SPK-B, every crossing from t=30): cdrop 8-9 in one window, frep 9-12 in the next (core 2's counters lag),
+fdrop 0-3; fph's p5-p95 spread in windows that do not cross is 7.4 ms against 7.2 ms of drift alone. That is effect B and the floor of A, and nothing
+else. The totals (17.7 / 2.5 / 21.9 per 1,000) are above the model's 12.8 / 0 / 14.4 by a few sporadic windows (cdrop 22, 26 at t=5 and t=210): small
+jitter or the round trip's tail (frt p99 up to 1.2 ms lengthens a hold); not chased.
+ADR-0084 D4.1 had predicted this: "five buffers 1,733-1,939 events (13.5-15.1 %)" against "six buffers 439-602 (3.4-4.7 %), no cdrop", and A-1 capped
+N at 5 because the firmware did not honour the sixth offset in October 2026 (am_fb_rpi4.h:181-191). The cost was known and chosen; this research
+measures it and names it.
+
+==================================================================================================================================================
+4. WHY STATE OF THE ART IS THREE TIMES SPOOKY TOWN (question 2, the title)
+==================================================================================================================================================
+Hypotheses examined and rejected [measured]:
+  - Compose or clean cost, bitplanes, heavy fields: SOTA's lead_min median is 7,296 us, Spooky's 5,827-6,326 us: core 0 has MORE slack on SOTA. The
+    clean is 120-140 us (fcmax) on both; fcl drops nothing; flip late 0. Denise's load would show as lead, and it does not.
+  - The display or the anchor: same mode, same anchor (19,999), same drift on both titles (31.7-31.9 us a field).
+  - UART stalls: tx_stalls does not move after t=30 on either capture.
+What differs [measured]: the machine's longest step. The status line's max_step_cck (the window's longest am_machine_step, colour clocks):
+    SOTA:  19,393-45,206 in t = 50-190 and 220-255 (37 windows); 79-415 in t = 30-45 and 195-215; 10 at t = 260-275 (12 windows).
+    Spooky (both captures): never above 2,697 (12 lines).
+    45,206 / 227 = 199.1 lines, and SOTA's pres_peak (the presentation log's highest row count) jumps to 199 at t=50, the window where max_step_cck
+    first reads 45,206: 199 rows piled up undrained for one step.
+A STOPped 68000 steps one colour clock at a time (am_machine.c:704-728), so a step of tens of thousands of colour clocks is one instruction whose bus
+access the DMA held off for up to 199 lines [inferred: the demo's blitter, as BLTPRI would; the cause inside the demo was not traced and need not be].
+Split of SOTA's windows from t=35 (window_reader.py.txt):
+                                    windows   events a window   fdrop a window   fph p5-p95 spread (windows that do not cross the beat)
+    max_step_cck >= 10,000             37          38.2              10.4             10,368 us (19 windows)
+    max_step_cck <  10,000             12           7.0               0.2              7,200 us  (6 windows)
+    Spooky, all windows (SPK-B)        71          10.5               0.6              7,443 us  (37 windows)
+    floor A + B (model)                 -           6.8               0.0              7,170 us  (the drift alone: 0.9 x 7,970)
+SOTA without long steps IS the floor; SOTA with long steps carries a publication spread about 3 ms wider and the fdrop that comes with it.
+
+==================================================================================================================================================
+5. EFFECT C: HOW A LONG STEP MOVES THE PUBLICATION (the mechanism, code-traced)
+==================================================================================================================================================
+5.1 [code] The order at a field's end, in the Kickstart image's loop (guest.c): am_machine_step (guest.c:988), whose last statements mark the step's
+    group and run THE DRAIN (am_machine.c:455-457); then, if the step closed the field, on_field = ks_field (guest.c:1097), which runs gov_field_at
+    "first and complete" (main.c:4193): the cut=1 path publishes what is closing (main.c:1595), reads the lead (main.c:1693-1705), and busy-waits to the
+    field's deadline (main.c:1720-1733). Line boundaries that do not close a field run ks_boundary, which also publishes what is closing (main.c:3774).
+5.2 [code] The drain reaches the end-of-field marker only when every row of the field is in the log (am_bus.c:2023: "mk->close <= bound"; else stop,
+    :2025); the rows are Denise's, pulled from her ring (am_bus_deliver_rows, am_bus.c:1910-1945), and Denise runs on her own core up to the queue's
+    depth behind the bus (Manifest v2.2). When it reaches the marker, on_frame -> fb_on_frame -> ks_cut -> fc0_cut (am_bus.c:2044, am_fb_rpi4.c:1864,
+    main.c:2674); the closing buffer is published right after that step (main.c:3774 or :1595), stamped then (am_fb_rpi4.c:2255-2256).
+5.3 [code] So a field is cut and published at the END of the step whose drain first finds all its rows: either the step that closes the field (if Denise
+    has finished its last row by then: published BEFORE the pace-wait, about lead_k before the deadline D_k), or the first step after the wait (published
+    just after D_k). With one-line or shorter steps both are fixed points of the field grid and the publication's phase follows the beat smoothly: the
+    7.2-7.4 ms spreads above (100 us resolution) leave room for at most a few hundred microseconds of jitter.
+5.4 [inferred] A step that straddles a field's end by X lines (up to 199) delays its drain by X lines of the machine's run, and changes which of the two
+    cases happens; a long step just after the wait delays the cut by its whole wall time. Either way the publication moves by milliseconds from field to
+    field, by an amount the demo's code decides (where its long blits fall against the field's end). This is the link between 4's correlation and the
+    counters. It is traced in the code and consistent with every measured figure; it is NOT measured per field (the captures give per-window maxima and
+    percentiles only). The instrument that would settle it is a per-field stamp of (publication - deadline) on core 0: not built (no src change).
+5.5 [model] With the publication jitter uniform over W (i.i.d. per field), the model gives per 1,000 fields (cdrop / fdrop / frep):
+      W = 0:     12.8 /  0.0 / 14.4        W = 2 ms:  15.1 / 12.8 / 29.5        W = 6 ms:  23.3 / 37.1 / 62.0
+      W = 1 ms:  13.9 /  6.3 / 21.8        W = 4 ms:  18.9 / 25.0 / 45.5        W = 8 ms:  28.0 / 48.9 / 78.5
+    SOTA's 29.1 / 31.7 / 61.7 lies at W of about 6 ms applied to the whole run; since only 37 of 49 windows carry the long steps, the jitter there is
+    larger than 6 ms, or not uniform (a two-point model - the cut either at the deadline or 4 ms off it, half the fields each - gives 23.3 / 38.0 /
+    62.9). The model reproduces the shape (fdrop of the same order as cdrop, frep about their sum) and the totals; it is a fit, not a prediction.
+
+Why it depends on the title, in one line: Spooky's fields end on short steps, so its publications are regular and it pays only A + B (about 2 %);
+State of the Art's demo holds the 68000 off the bus for up to 199 lines, so its publications wander and it pays A + B + C (about 6 %).
+
+==================================================================================================================================================
+6. THE HOST MODEL (reproducible, light)
+==================================================================================================================================================
+model_flip_counters.c.txt (copy of the scratch sim.c): includes src/hal/rpi4/smp_flip_cells.h UNCHANGED (FC_YIELD a no-op) and drives core 0's
+fc0_cut/fc0_publish and core 2's fc2_take_read (the L1 take without the clean: the clean is ~130 us, fcl drops nothing), fc2_commit, fc2_hold
+(reply + 2P + m), fc2_release_due (at expiry) as discrete events: cuts at k M - lead - J_k (publication one line later, 64 us), targets every P from a
+random phase, the round trip 53 us (frt's median). Args: P_us W_us nbuf fields runs m_us model q lag_us. 200 runs of 12,480 fields take seconds.
+Built and run with: TMPDIR=/home/francesco/aminds-build/tmp nice -n 19 gcc -O2 -std=c11 -I src/hal/rpi4 sim.c -o sim -lm.
+Check of the model against the identity: frep - fdrop - cdrop = 1.6 per 1,000 in every run (the beat), as on the board.
+Not modelled: Denise, the step structure (the jitter is a parameter), the clean, frt's tail, re-anchors (fsync every 12 n_1 fields, fanc <= 16 us).
+window_reader.py.txt prints sections 1, 2 and 4's figures from a capture.
+
+==================================================================================================================================================
+7. IS IT "FIELDS DROPPED"? IS IT A FIDELITY ISSUE? WHAT WOULD BRING IT TO 0? (question 3)
+==================================================================================================================================================
+7.1 The Roadmap's sense. v2.4 line 514: "paced, `ratio` never below 100, with a stated bound on fields dropped or late". cdrop + fdrop are exactly
+    "fields dropped": fields the machine made that never reached the screen (59.6 per 1,000 on SOTA). frep is their visible counterpart (a field held
+    40 ms); with the display faster than the machine there are slightly more repeats than drops (the floor). "Late" is the machine's own lateness
+    (aw late, lead_min): 0 of 12,480. Note: ADR-0084 A-Q4 (b) (RATIFIED 2026-10-15) says the cadence is "recorded, not judged" and no pass rule
+    judges it unless A-Q4 is answered otherwise; a bound on dropped fields in the acceptance reading is that "otherwise", to be recorded as such.
+7.2 Fidelity. A real Amiga 500 on a PAL television shows every field once, at its own 49.92 Hz (the television locks to the machine's sync). Every
+    drop and repeat is a departure from that experience in the PRESENTATION; the machine itself is exact (Oracle epsilon = 0, ratio 100, no late field).
+    He judged the picture fluid ("a: no, fluida"). Where the demo strobes (alternate whole frames each field, ADR-0084 A-Q4), a drop/repeat pair is a
+    visible flash; SOTA's last windows (t >= 195) are mostly the calm floor pattern.
+7.3 What would bring each part to 0, with the model's figures (per 1,000 fields; cdrop / fdrop / frep):
+    (i)   A sixth buffer (or a one-period hold). Removes B. At W = 0: 0 / 0 / 1.6 (Spooky would be the floor). At W = 6 ms: 0 / 49.3 / 50.8 -
+          State of the Art does NOT improve, the drops move from cdrop to fdrop. Cost: 1.79 MB more of the grant (6 x 572 rows = 3,432 > today's 3,000:
+          max_framebuffer_height=1716 or more) and a sixth offset the firmware must honour (it did not in October 2026, ADR-0084 A-1; a board step-0
+          test first). A one-period hold instead is ADR-0084 A-Q6 (a), refused for safety (Manifest 7.3); not proposed.
+    (ii)  A fixed-lag take (ADR-0084 A-Q4 (c), the cure R-FLIP-CADENCE names): core 0 stamps each publication with its field's DEADLINE (machine time,
+          which it knows: gov_deadline) instead of the instant; core 2 shows field k at the first target at or after deadline_k + L, L covering the
+          publication jitter. Fields come out in order, one per period, independent of the jitter. Model, L >= the jitter: with SIX buffers 0 / 0 / 1.6
+          at W = 0, 6 or 10 ms (only the beat's floor); with FIVE buffers worse than today (62-152 cdrop: the waiting publication takes the free buffer).
+          Cost: a new take rule in a ratified protocol (an ADR-0084 amendment, the explorer's proofs redone, a blind Gate 2 on Opus: a new mechanism),
+          the sixth buffer of (i), and up to L (about one field, <= 20 ms) more latency from the machine to the screen.
+    (iii) A display at the machine's rate (removes A): a custom HDMI mode, hdmi_group=2 / hdmi_mode=87 with hdmi_timings (video.adoc:1338-1366, same
+          pin; pixel_freq = total pixels x lines x frame rate: 2,640 x 1,125 x 49.9204 = 148,263,616 Hz for a 1080p raster). Whether the Pi 4's HDMI
+          clock produces that within a few ppm, and whether his television accepts 49.92 Hz, are [unverified]: a board trial by him. ALONE it is not a
+          cure: with no beat the phase stands still wherever it starts; the model averages 7.5 / 0 / 7.5 at W = 0 over random start phases (some runs 0,
+          some stuck in the hold window), and does not help at W = 6 ms (22.0 / 37.4 / 59.3). With (ii) and six buffers: 0 / 0 / 0 (model, P = M), and
+          0 / 0 / 0.1 at 100 ppm off.
+    (iv)  Pace the machine to the display (50.000 Hz): removes A by running the machine 0.16 % fast (1,594 ppm, beyond any crystal's tolerance;
+          audio 2.8 cents sharp). Changes the machine's real-time rate, Historical Fidelity first (Manifest 7.3): not proposed.
+    (v)   Regular publications (remove C at its source): publish each field at a fixed point of its deadline. Limited by 5.3: a long step after the wait
+          still delays the drain, so the jitter shrinks but does not vanish unless the drain is also forced at a fixed point (the machine's step and
+          drain order, ADR-0072/ADR-0085 territory). Not modelled further; (ii) tolerates the jitter instead of removing it.
+    Scanline determinism (Manifest 4.4) and the Oracle are unaffected by (i), (ii), (iii) and (v): they change the HAL's presentation and config.txt,
+    not the machine or its schedule; (iv) alone touches the machine's pace.
+7.4 What is cheapest and what is complete:
+    - nothing changed: SOTA about 60 dropped and 61 repeated per 1,000 (one run); Spooky about 20 / 22.
+    - (i) alone: Spooky to the floor (0 dropped, 1.6 repeated); SOTA about the same as today.
+    - (i) + (ii): every title to the floor: 0 dropped, 1.6 repeated per 1,000 (one repeat every 12.6 s), latency + <= 1 field.
+    - (i) + (ii) + (iii): 0 / 0 [model], if the television takes 49.92 Hz.
+
+==================================================================================================================================================
+8. THE BOUND, WITH THE CAUSE IN HAND (question 4)
+==================================================================================================================================================
+How much the figure moves between runs [computed, rough]: grouping SOTA's 50 windows in 25 pairs (10 s each), the never-shown count per pair has mean
+29.8 and sd 20.8; if the pairs were independent the run's total (744) would have an sd of about 104 (14 %). The pairs are not independent (the demo is
+the same every run, only the beat's starting phase changes), so this over-states the spread; it is the only estimate one run allows.
+    744 + 2 x 104 = 952 of 12,480 = 76 per 1,000.
+Options for the bound:
+  (a) [RECOMMENDED] Rule L for lateness (no machine field later than 5 ms, ratio 100 - holds: 0 late, worst lead +4,686 us) AND a stated count:
+      at most 80 dropped (cdrop + fdrop) and at most 80 repeated (frep) per 1,000 fields on State of the Art from t = 30, the cause written beside it
+      (A + B + C above). Holds today (60 and 61). 80 is the measured value plus about two standard deviations of the rough estimate above, from ONE
+      run: chosen by us, with its reason, not from a source. It honours the Roadmap's words ("a stated bound on fields dropped or late") without a
+      code change, and amends ADR-0084 A-Q4 (b) only for the acceptance reading (7.1). The F reader needs a B4 term (dropped and repeated per 1,000):
+      B3 reads late fields, not dropped ones.
+  (b) Reduce first, then bound: a release doing (i) + (ii) (optionally (iii) as a trial), then the bound "0 dropped, at most 2 repeated per 1,000".
+      Complete and faithful, but a new mechanism (Opus Gate 2, his ratification, the explorer), a sixth buffer the firmware must grant (unknown since
+      the tall frame), a board sitting, and latency; it delays State of the Art's acceptance.
+  (c) Rule L only, dropped and repeated recorded without a bound (his earlier option b): holds, but reads the Roadmap's "fields dropped" away.
+Recommendation (a), because: the cause is now known and is presentation-only; he judged the picture fluid; ADR-0084's ratified trigger to reopen the
+cadence (his naming a stutter) has not fired; the cure is a new mechanism with an open feasibility question (the sixth buffer); and the Roadmap asks a
+STATED bound, not zero. Against it, said plainly: a real A500 shows every field, and 6 % is not nothing - so the reduction should stay open as a
+named item (R-FLIP-CADENCE, with this research's model and figures) for a release after the acceptance, his call.
+Could a release reduce the drops? Yes: (i) + (ii) to the floor (one repeat every 12.6 s), (iii) to zero if his television accepts 49.92 Hz [model].
+
+==================================================================================================================================================
+9. OPEN, SAID ONCE
+==================================================================================================================================================
+- The step-to-jitter link (5.4) is inferred from the code and a per-window correlation; a per-field stamp would measure it (not built).
+- The variance of SOTA's figure between runs is estimated from one run (8).
+- Whether the firmware honours a sixth 572-row buffer, and whether the Pi 4 and his television carry 49.92 Hz HDMI: board questions, his.
+- main.c:1878's "20,031.6 us" is 20,031.887 us (a comment; nothing computes from it).
+- ADR-0084 D4.1 / A-Q4 describe the beat with the short field (19,967 us); since R0565 the machine is the slower side. Text history, not a defect in
+  the code; worth an annotation when ADR-0084 is next amended.
