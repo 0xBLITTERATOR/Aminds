@@ -152,8 +152,10 @@ GOT_STOR=$(printf '%s\n' "${STOR_CODE}" \
            | grep -oE '"[^"]*"' | tr -d '"' | tr '\n' ' ' | sed 's/[[:space:]]*$//')
 if [ -z "${GOT_STOR}" ]; then
     fail "am_storage_error_name's table could not be read - refusing to pass vacuously"
-elif [ "${GOT_STOR}" = "${WANT_STOR}" ]; then
-    pass "am_storage_error_name spells spec §6's 25 codes, in §6's order"
+# [R0592 (ADR-0097, RATIFIED by Francesco 2026-12-15; spec KS-2.1, KS-6): the Kickstart reader adds ONE code, absent (the ROM file is not there), under AMINDS_KICKSTART in the
+#  default text - so the table is §6's 25 then absent, the enum 26. Amended where the assertion lives; the 25 are untouched and in §6's order.]
+elif [ "${GOT_STOR}" = "${WANT_STOR} absent" ]; then
+    pass "am_storage_error_name spells spec §6's 25 codes, in §6's order, then absent (R0592)"
 else
     fail "am_storage_error_name's table drifted from spec §6:"
     echo "         got  [${GOT_STOR}]"
@@ -165,10 +167,10 @@ fi
 # is wrong about the thing it guards is worse than no check.)
 NSTOR=$(strip_v "${STOR_H}" 0 | awk '/AM_STORAGE_OK = 0/,/AM_STORAGE_ERR_COUNT/' \
         | grep -cE '^[[:space:]]*AM_STORAGE_(OK|ERR_[A-Z0-9_]+)([[:space:]]*=[[:space:]]*[0-9]+)?,' || true)
-if [ "${NSTOR}" -eq 25 ]; then
-    pass "the storage enum holds exactly 25 codes before AM_STORAGE_ERR_COUNT"
+if [ "${NSTOR}" -eq 26 ]; then
+    pass "the storage enum holds exactly 26 codes before AM_STORAGE_ERR_COUNT, the 25 of spec §6 and absent (R0592)"
 else
-    fail "the storage enum holds ${NSTOR} codes before AM_STORAGE_ERR_COUNT, spec §6 fixes 25"
+    fail "the storage enum holds ${NSTOR} codes before AM_STORAGE_ERR_COUNT, spec §6 fixes 25 and R0592 adds absent"
 fi
 if printf '%s\n' "${STOR_CODE}" | grep -q 'return "?"'; then
     pass "a code outside the set still prints \"?\" (spec §1.2)"
@@ -291,10 +293,11 @@ STAGE
 
     # The driver's 25 names reach the capture through exactly one call.
     NCALL=$(printf '%s\n' "${MAIN_CODE}" | grep -c 'am_sd_rpi4_error_name' || true)
-    if [ "${NCALL}" -eq 1 ]; then
-        pass "the stage prints the block device's names through one am_sd_rpi4_error_name call"
+    # [R0592 (KS-6.2): the ROM step's card refusal prints the same names through its own one call, so main.c holds two: the stage's and the ROM step's.]
+    if [ "${NCALL}" -eq 2 ]; then
+        pass "the stage and the ROM step print the block device's names through one am_sd_rpi4_error_name call each (R0592)"
     else
-        fail "main.c calls am_sd_rpi4_error_name ${NCALL} time(s), want exactly 1 (spec §6)"
+        fail "main.c calls am_sd_rpi4_error_name ${NCALL} time(s), want exactly 2 (spec §6, R0592 KS-6.2)"
     fi
 fi
 
@@ -308,7 +311,7 @@ xfrag() {   # xfrag CODE FILE-LABEL fragment want
 XSTOR=$(strip_v "${STOR_C}" 1)
 for kv in "storage: :2" "storage: entry :1" "dir:1" " entries in :1" "storage: loaded :1" " bytes=:1" " clusters=:1" " sectors=:1" " stop=:1" \
           "us sha256=:1" "storage: written stop=:1" "us bytes=:1" " fsync=:1" " sha256=:1" " generation=:1" " refused :1" " fr=:1" " dev=:1" \
-          " lba=:1" " runs=:1" "identify:7" "config:6"; do
+          " lba=:1" " runs=:1" "identify:7" "config:1"; do
     xfrag "${XSTOR}" am_storage_rpi4.c "${kv%:*}" "${kv##*:}"
 done
 XGOT=$(printf '%s\n' "${XSTOR}" | awk '/names\[AM_STORAGE_ERR_COUNT\][ \t]*=/,/^[ \t]*};/' | grep -oE '"[^"]*"' | tr -d '"' | tr '\n' ' ' | sed 's/[[:space:]]*$//')
@@ -323,7 +326,7 @@ if [ -f "${MAIN_C}" ]; then
         xfrag "${XMAIN}" main.c "${kv%:*}" "${kv##*:}"
     done
     XC=$(printf '%s\n' "${XMAIN}" | grep -c 'am_sd_rpi4_error_name' || true)
-    [ "${XC}" -eq 1 ] || { fail "XD view: main.c calls am_sd_rpi4_error_name ${XC} time(s), want 1"; XBAD=$((XBAD + 1)); }
+    [ "${XC}" -eq 2 ] || { fail "XD view: main.c calls am_sd_rpi4_error_name ${XC} time(s), want 2 (R0592: the stage and the ROM step)"; XBAD=$((XBAD + 1)); }
 fi
 [ "${XBAD}" -eq 0 ] && pass "[R0571] the AM_EXT_DRIVES view: the same 20 storage fragments plus identify x7 and config x6, today's 25 codes then absent and no-identity (27), the same 25 stage fragments plus sd: inserted df, the one error-name call (the boot stop's lines replace ks_storage_load's)"
 

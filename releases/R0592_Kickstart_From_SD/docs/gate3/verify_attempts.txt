@@ -28,3 +28,11 @@ Each row: head, rc, duration, the failing check, the cause, the fix. verify10 is
 9  head d9367c8f  rc=2  5288 s   R0581 check_r2_draw.py R6 differs from round 1
    cause: the same as 8 (a frozen-view reader not peeling R0592's layer).
    fix:   check_r2_draw.py and R0579 inject_s1.py peel undo_r0592 first; then a diagnostic run of every frozen-view reader (see the Gate 3 record).
+
+Diagnostic run after attempt 9 (every frozen-view reader and every verify item after check_r2_draw, run on the tree, not a verify):
+  ctest -R reader_injections|structure|r2_|clean_cells|layer|frozen|r0583|r0589 : 52 passed, 1 disabled (r0583_replay), 3 Not Run (r0583_den_diff, r0583_pa_diff, r0583_sprq_neon: their executables are not built in this build tree, unrelated to R0592).
+  ctest r0587_layer, r0581_config, cores_off_preprocessed_identity, smp_barrier_check and unit: passed.
+  Found and fixed (commit 9e4ab62d): R0581 check_r2_draw.py, R0579 inject_s1.py (did not peel R0592's layer).
+  Found and fixed (next commit): R0536 mutate_smp_bar.sh (not in verify; its copy list lacked R0592's declared dir, and M29's anchor in guest.c did not allow R0592's no-ROM defence block; now 84 of 85 killed, M37 the accepted survivor of R0541 Gate 5).
+  Found and fixed (next commit): tools/check_r0463_line_spelling.sh (IS in verify, after check_r2_draw; would have failed attempt 10): R0592 adds the code absent (26 storage codes), main.c holds two am_sd_rpi4_error_name calls, "config" is spelled once in the shared read_whole.
+  Run and passing: mutate_r2_fh.sh, run_clean_cells (ctest), mutate_clean_cells (ctest), check_clean_core2.py and --selftest, inject_s1_r0582.py, mutate_read_s1_r0582.sh, check_fatfs_vendoring.sh, check_r0463_line_spelling.sh.
