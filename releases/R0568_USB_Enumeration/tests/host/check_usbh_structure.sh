@@ -92,6 +92,12 @@ import r0542_frozen_view as V
 #  recipe; R0573's precedent for a C block, R0583's for the CMakeLists layer): the TWENTY-EIGHTH LAYER, the very first - R0589's pinned declared patch of the board CMakeLists (the option AMINDS_UNPACED,
 #  its banner token, its refusal, AM_CORES_UNPACED, the witness) comes off before R0586's (tests/r0542_frozen_view.py's R0589_DECLARED), and main.c's one #ifdef AM_CORES_UNPACED block is resolved
 #  OFF (the #else branch stands: the base's exit test). Nothing else about the row changes.]
+# [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0592's Gate 3, 2026-12-15 (found by its verify): the TWENTY-NINTH LAYER, the very
+#  first - R0592's pinned declared patches (tests/r0542_frozen_view.py's R0592_DECLARED) come off before R0589's. Nothing else about the row changes.]
+if f in V.R0592_DECLARED:
+    _u = V.undo_r0592(".", f, "\n".join(c).encode("utf-8"))
+    if _u is None: bad.append("%s: R0592's declared patch is missing, differs from its pin or does not reverse-apply" % f)
+    else: c = _u.decode("utf-8").split("\n")
 if f in V.R0589_DECLARED:
     _u = V.undo_r0589(".", f, "\n".join(c).encode("utf-8"))
     if _u is None: bad.append("%s: R0589's declared patch is missing, differs from its pin or does not reverse-apply" % f)
