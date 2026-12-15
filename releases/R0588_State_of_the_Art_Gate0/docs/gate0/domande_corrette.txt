@@ -1,0 +1,7 @@
+R0588 - CORREZIONI APPLICATE ALLE DOMANDE DOPO domande_check.txt (2026-12-14, il coordinatore). Il testo esatto posto e' in risposte.txt.
+- Q1 a: "gli ultimi Oracoli con questo codice sono andati bene" tolto: sulla macchina con la coda di prefetch c'e' solo King's Quest I (R0586, 14.279 campi); nessun Oracolo di scheda su Capricorn One dopo NEON e coda, ne' su State of the Art dopo R0563. Detto nelle opzioni.
+- Q2: la perdita di byte e' "nel percorso seriale verso il PC (adattatore USB-seriale, driver o tty: non accertato)", non "il cavo"; "6.121 al massimo" vale per State of the Art; altri titoli hanno coperto fino a 14.279 campi.
+- Intro: "presentazione, non velocita'" detto come ipotesi; il dato e' di Spooky da t=30.
+- Q2 b: il limite di 3 corse dichiarato come regola nuova proposta.
+- Gergo tolto o spiegato (epsilon, braccio, governatore, R-REF-IMG-SIZE, Gate 2 alla cieca).
+- Costi dichiarati in Q1 c e Q3 d; Q4 dice che dipende da Q3 e che il Gate 4 resta su Sonnet; Q4 b senza argomento a proprio svantaggio oltre al rischio dichiarato.
