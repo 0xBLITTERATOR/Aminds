@@ -1,0 +1,22 @@
+R0590 - DOMANDE DI CONGELAMENTO CORRETTE dopo domanda_check.txt (453c82d3). Correzioni:
+  1 "campi" al posto di "frame", con l'intervallo e la corsa singola.
+  2 Ai valori mediani sono affiancati i minimi.
+  3 Si dice che la prima cattura K di State of the Art era rovinata e che è stata ripetuta.
+  4 L'opzione a dice che porta in main R0588 (annotata, non congelata) e la ricerca sui frame persi.
+  5 R-UNP-READER si chiude e R-PRES-DROPS resta aperta.
+  6 La nota datata su A-5 è nominata.
+  7 La fonte di "No fermati" sono le sue parole del 2026-12-09, dette in conversazione: non sono in CLAUDE.md né in un file di memoria, e lo si scrive così.
+  8 Parole spiegate e righe brevi.
+
+Q1 "Congelo" - R0590, la seduta finale, ha superato l'accettazione di State of the Art:
+  - fluidità: 55,8 campi mai mostrati e 58,1 ripetuti su 1000, da 30 s a 270 s, in una corsa (il limite è 80); nessun campo in ritardo; tu l'hai vista fluida;
+  - correttezza: la scheda dà gli stessi risultati del PC su 13.512 campi, tutta la demo, sull'immagine finale;
+  - capacità senza ritmo: State of the Art 1,95× il tempo reale (valore tipico; il minimo 1,75×), Capricorn One 1,97× (minimo 1,56×), Workbench 1.3 1,55× (minimo 1,52×). La prima corsa di State of the Art aveva la cattura rovinata ed è stata ripetuta, come prevede il foglio.
+  R0590 non cambia la macchina: l'immagine consegnata resta kernel8-r0591-shipped. Congelo e unisco a main? La verifica completa si rifà: circa 1 h 40.
+  a: congela e unisci (Recommended) - "In main entrano R0590, i lettori e i documenti di R0588 (che resta solo annotata) e la ricerca sui frame persi. Il paragrafo A-5 dell'ADR-0084 diventa definitivo, con una nota datata su una cifra imprecisa fra parentesi. Il punto aperto sul lettore di R0588 (R-UNP-READER) si chiude; quello sui frame persi (R-PRES-DROPS) resta aperto."
+  b: aspetta - "Dimmi cosa vuoi rivedere prima."
+
+Q2 "Chiusura" - State of the Art è l'ultima milestone della Roadmap. Dopo il congelamento preparo la proposta di chiusura come per SIMD Paths: cosa è stato accettato, i punti aperti e dove vanno, i giochi rimasti. Te la porto con le domande; non chiudo niente senza la tua parola.
+  a: prepara la chiusura (Recommended) - "Proposta scritta e ricontrollata, poi le tue risposte."
+  b: non ancora - "State of the Art resta aperta."
+  [src: Roadmap v2.4 section 9B; docs/closures/2026-12-13_simd_paths/; "No fermati" (his words, 2026-12-09, in conversation, not in CLAUDE.md or memory); STATE_OF_THE_ART_MILESTONE_STATE.md:16 (six games open)]
