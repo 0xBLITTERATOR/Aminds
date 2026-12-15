@@ -54,7 +54,7 @@ TCB = os.environ["RPI4_TOOLCHAIN_BIN"]
 SRC = os.path.join(ROOT, "src/hal/rpi4")
 REL = os.path.join(ROOT, "releases/R0536_Barrier_Instrument")
 HOSTD = os.path.join(REL, "tests/host")
-ROM = os.environ.get("AMINDS_KICKSTART_ROM", "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom")
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configures type -DAMINDS_KICKSTART_ROM=ON; the ROM variable and the ROM-absent SKIPs are deleted: the ROM was only the build's input.]
 GCC = os.path.join(TCB, "aarch64-none-elf-gcc")
 OBJDUMP = os.path.join(TCB, "aarch64-none-elf-objdump")
 READELF = os.path.join(TCB, "aarch64-none-elf-readelf")
@@ -1256,14 +1256,12 @@ if "B13fire" in SKIPRUN:
     skip("B13 (fire)", "BAR_SKIP_RUN=B13fire (the mutation runner; the unmutated run and M39/M42 run it)")
 elif not HAVE_CROSS:
     skip("B13 (fire)", "no cross toolchain: the refusals are not configured")
-elif not os.path.exists(ROM):
-    skip("B13 (fire)", "the Kickstart ROM %s is not present (three of the four configures need it)" % ROM)
 else:
     tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
-    combos = [("without AMINDS_SMP", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[0][2]),     # R0539 (ADR-0078, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): SMP defaults ON, so OFF is explicit
+    combos = [("without AMINDS_SMP", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=ON"], REF[0][2]),     # R0539 (ADR-0078, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): SMP defaults ON, so OFF is explicit
               ("without the ROM", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON"], REF[2][2]),
-              ("with the fault test", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_FAULT_TEST=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], REF[1][2]),
-              ("with the board hash (R0535's refusal)", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM],
+              ("with the fault test", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_FAULT_TEST=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=ON"], REF[1][2]),
+              ("with the board hash (R0535's refusal)", ["-DAMINDS_SMP=ON", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=ON"],
                "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON")]
     fired = []
     for nm_, args, msg in combos:

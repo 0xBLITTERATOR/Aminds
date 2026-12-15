@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # check_cores_options.sh - R0542 (ADR-0081 D6.1-D6.4, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c.";
 # specs/denise_core1_board.md 4.1): THE CORES OPTIONS AT CONFIGURE. Each of the thirteen refusals is configured in a scratch directory
@@ -37,15 +38,13 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${HERE}/../../../.." && pwd)"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TC="${ROOT}/tools/rpi4-baremetal.toolchain.cmake"
 TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCB}:${PATH}"
-[ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required (read in place): ${ROM}"; exit 2; }
 command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not found"; exit 2; }
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0542_opts.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 case "${X}" in "${ROOT}"/*) echo "[FAIL] the scratch directory must be outside the work tree"; exit 2;; esac
-R="-DAMINDS_KICKSTART_ROM=${ROM}"
+R="-DAMINDS_KICKSTART_ROM=ON"
 FAIL=0; N=0
 cfg() {   # cfg <args...> -> sets OUT (whitespace-collapsed output) and RC
     rm -rf "${X}/b"

@@ -54,7 +54,7 @@ REL = os.path.join(ROOT, "releases/R0539_SMP_Flip")
 HOSTD = os.path.join(REL, "tests/host")
 DECL = os.path.join(HOSTD, "declared")
 BASE = open(os.path.join(HOSTD, "base_commit.txt")).read().strip()
-ROM = os.environ.get("AMINDS_KICKSTART_ROM", "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom")
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configures type -DAMINDS_KICKSTART_ROM=ON; the ROM variable and the ROM-absent SKIPs are deleted: the ROM was only the build's input.]
 GCC = os.path.join(TCB, "aarch64-none-elf-gcc")
 OBJDUMP = os.path.join(TCB, "aarch64-none-elf-objdump")
 HAVE_CROSS = os.path.exists(GCC) and os.path.exists(OBJDUMP)
@@ -208,21 +208,18 @@ elif not HAVE_CROSS:
     skip("F1 (fire)", "no cross toolchain: the option matrix is not configured")
 else:
     tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
-    HA, PR = ["-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], ["-DAMINDS_SUBSTRATE_PROBE=ON"]
+    HA, PR = ["-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=ON"], ["-DAMINDS_SUBSTRATE_PROBE=ON"]
     # (label, args, needs the ROM, expected: None = configures, else the refusal text, text expected in the configure output)
     combos = [("the default plain image", [], False, None, "R0535 secondary release: ON"),
               ("the probe with the default", PR, False, "build the probe image with -DAMINDS_SMP=OFF", None),
               ("the board hash with the default", HA, True, "build the hash image with -DAMINDS_SMP=OFF", None),
               ("the probe with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF"] + PR, False, None, "R0535 secondary release: OFF"),
               ("the board hash with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF"] + HA, True, None, "R0535 secondary release: OFF"),
-              ("the barrier alone", ["-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], True, None, "R0535 secondary release: ON"),
-              ("the barrier with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], True,
+              ("the barrier alone", ["-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=ON"], True, None, "R0535 secondary release: ON"),
+              ("the barrier with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_BARRIER=ON", "-DAMINDS_KICKSTART_ROM=ON"], True,
                "R0536: AMINDS_SMP_BARRIER=ON needs AMINDS_SMP=ON", None)]
     fired = []
     for nm_, args, needs_rom, refusal, stdout_has in combos:
-        if needs_rom and not os.path.exists(ROM):
-            skip("F1 (fire, %s)" % nm_, "the Kickstart ROM %s is not present" % ROM)
-            continue
         d = tempfile.mkdtemp(prefix="r0539_f1.")           # outside every work tree: the ROM placement rule allows it; removed at once
         try:
             r = run(["cmake", "-B", d, "-S", SRC, "-DCMAKE_TOOLCHAIN_FILE=" + tc, "-DAMINDS_IMAGE_NAME=f1"] + args)

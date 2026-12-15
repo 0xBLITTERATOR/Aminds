@@ -16,7 +16,7 @@ ROOT="$(cd "${HERE}/../../../.." && pwd)"; [ $# -gt 0 ] && [ "${1#--}" = "$1" ] 
 ONLY=""; [ "${1:-}" = --only ] && ONLY=" $2 "
 export PATH="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}:${PATH}"
 export SOURCE_DATE_EPOCH=1795003200
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image: the scratch configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable is deleted.]
 W="$(mktemp -d "${TMPDIR:-/tmp}/r0578_mut.XXXXXX")"; trap 'rm -rf "${W}"' EXIT
 d="${W}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
 S="${W}/t"
@@ -24,9 +24,9 @@ git clone --quiet --shared --no-checkout "${ROOT}" "${S}" && git -C "${S}" check
 ( cd "${ROOT}" && git ls-files -z | tar --null -T - -c 2>/dev/null ) | tar -x -C "${S}" || { echo "[FAIL] the scratch copy"; exit 2; }
 cp -r "${ROOT}/releases/R0578_USB_Two_Players/tests" "${S}/releases/R0578_USB_Two_Players/"
 echo "=== R0578 mutate_r0578.sh: the scratch clone ${S} of ${ROOT} ($(git -C "${ROOT}" rev-parse --short HEAD) + the working tree) ==="
-exec python3 -I -B - "${S}" "${ROOT}" "${W}" "${ROM}" "${ONLY}" "${R0578_J:-3}" <<'PY'
+exec python3 -I -B - "${S}" "${ROOT}" "${W}" "${ONLY}" "${R0578_J:-3}" <<'PY'
 import os, subprocess, sys
-S, ROOT, W, ROM, ONLY, J = sys.argv[1:7]
+S, ROOT, W, ONLY, J = sys.argv[1:6]
 T = "releases/R0578_USB_Two_Players/tests/host"
 MOD = "src/machine/am_pointing_model.c"; PH = "include/aminds/am_input_port.h"; PC = "src/hal/am_input_port.c"; BR = "src/hal/am_input_bridge.c"
 DM = "src/hal/rpi4/am_disk_menu.c"; UP = "src/hal/rpi4/usb_ptr.c"; PK = "include/aminds/am_packet.h"; CM = "src/hal/rpi4/CMakeLists.txt"
@@ -56,8 +56,8 @@ def test(key):   # -> (rc, output): rc != 0 means the test FAILED (the mutant is
         return sh("timeout 900 %s/r0578_test_tp_%s" % (HB, key))
     if key == "f77":   # T-ID (b): the shipped default with -DAMINDS_USB_PAD2=OFF must stay kernel8-r0577-shipped.img
         b = os.path.join(W, "b-f77"); sh("rm -rf %s" % b)
-        rc, o = sh("cmake -B %s -S %s/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=%s/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=r0577-f -DAMINDS_KICKSTART_ROM=%s -DAMINDS_DISK_IMAGE=Wb13_1.adf "
-                   "-DAMINDS_USB_PAD2=OFF > %s.cfg.log 2>&1 && nice -n 19 cmake --build %s -j%s > %s.build.log 2>&1" % (b, S, S, ROM, b, b, J, b))
+        rc, o = sh("cmake -B %s -S %s/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=%s/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=r0577-f -DAMINDS_KICKSTART_ROM=ON -DAMINDS_DISK_IMAGE=Wb13_1.adf "
+                   "-DAMINDS_USB_PAD2=OFF > %s.cfg.log 2>&1 && nice -n 19 cmake --build %s -j%s > %s.build.log 2>&1" % (b, S, S, b, b, J, b))
         if rc: return 1, "the image did not build"
         rc, o = sh("sha256sum %s/kernel8.img" % b)
         got = o.split()[0] if o else ""

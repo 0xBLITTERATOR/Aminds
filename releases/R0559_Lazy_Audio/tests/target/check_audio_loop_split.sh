@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # check_audio_loop_split.sh - R0559's rework F1 (2026-11-15; ADR-0041 Amendment A1, RATIFIED 2026-11-15, "R0559 A1: ratifico; ordine audio;
 # Q1 a; Q2 a; Oracolo no; Q3 b"; the fix inside R0559 by his "Q1 a"): THE BOARD COMPILER MUST NOT SPLIT THE AUDIO ENGINE'S LOOPS.
@@ -47,7 +48,6 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${LS_ROOT:-${HERE}/../../../..}" && pwd)"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCB}:${PATH}"
 CONFIGS="${LS_CONFIGS:-F S1}"
@@ -266,15 +266,14 @@ PY
 fi
 
 echo "=== R0559 check_audio_loop_split.sh: the board compiler's loop-split record for the audio engine (rework F1), tree ${ROOT} ==="
-[ -f "${ROM}" ] || { echo "  [FAIL] the Kickstart ROM is required and not present (read in place): ${ROM}"; exit 2; }
 command -v aarch64-none-elf-gcc >/dev/null || { echo "  [FAIL] aarch64-none-elf-gcc not found (RPI4_TOOLCHAIN_BIN=${TCB})"; exit 2; }
 echo "    compiler: $(aarch64-none-elf-gcc --version | head -1)"
 FAIL=0
 python3 -I -B "${X}/ls0.py" "${SRC}" "${ROOT}/include/aminds/am_chipset.h" || FAIL=1
 opts() {   # the configuration's options, exactly as build_r0559_images.sh types them
     case "$1" in
-        F)  echo "-DAMINDS_IMAGE_NAME=r0559-bench-f -DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf";;
-        S1) echo "-DAMINDS_IMAGE_NAME=r0559-bench-s1 -DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_CORES_K_ALLP=ON -DAMINDS_CORES_K_PROBE=ON";;
+        F)  echo "-DAMINDS_IMAGE_NAME=r0559-bench-f -DAMINDS_KICKSTART_ROM=ON -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf";;
+        S1) echo "-DAMINDS_IMAGE_NAME=r0559-bench-s1 -DAMINDS_KICKSTART_ROM=ON -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON -DAMINDS_CORES_K_ALLP=ON -DAMINDS_CORES_K_PROBE=ON";;
         *)  return 1;;
     esac
 }

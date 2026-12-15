@@ -38,7 +38,7 @@ T = os.environ["R0573_TREE"]; W = os.environ["R0573_W"]; ONLY = os.environ.get("
 PLANT = os.environ.get("MUT_PLANT_ONLY") == "1"; NOELF = os.environ.get("MUT_NO_ELF") == "1"
 HB = os.path.join(W, "hb"); EB = os.path.join(W, "eb")
 TC = os.path.expanduser("~/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin")
-ROM = "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom"
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image: the scratch configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable is deleted.]
 env = dict(os.environ); env["PATH"] = TC + ":" + env["PATH"]; env["SOURCE_DATE_EPOCH"] = "1795003200"
 HOST = "releases/R0573_USB_Keyboard/tests/host"
 def sh(cmd, timeout=3000):
@@ -238,8 +238,8 @@ def baseline():
     bad = bool(d) or ok is None
     if not NOELF:
         if not os.path.exists(EB + "/CMakeCache.txt"):
-            rc, o = sh("nice -n 19 cmake -B %s -S %s/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=%s/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=mut -DAMINDS_KICKSTART_ROM=%s "
-                       "-DAMINDS_DISK_IMAGE=spooky_town_fixed.adf -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON > %s/eb.cfg.log 2>&1" % (EB, T, T, ROM, W))
+            rc, o = sh("nice -n 19 cmake -B %s -S %s/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=%s/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=mut -DAMINDS_KICKSTART_ROM=ON "
+                       "-DAMINDS_DISK_IMAGE=spooky_town_fixed.adf -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON > %s/eb.cfg.log 2>&1" % (EB, T, T, W))
             if rc: print("[FAIL] the image configure fails"); return False
         ok, d = k_elf()
         print("  baseline image  %s" % ("PASS" if ok and not d else "FAIL " + " ".join(d)))

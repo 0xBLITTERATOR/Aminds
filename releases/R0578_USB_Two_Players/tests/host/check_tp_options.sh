@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # check_tp_options.sh - R0578 T-OPT (ADR-0090 Amendment A7, RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"; specs/usb_two_players.txt revision 4, TP-3.1 - TP-3.4, section 10
 # T-OPT, G2-9): THE OPTION AMINDS_USB_PAD2, ITS COMPUTED DEFAULT, ITS REFUSAL, ITS MACRO AND ITS BANNER TOKEN. The form of releases/R0577_USB_Default_Switch/tests/host/check_default_switch.sh
@@ -18,13 +19,11 @@ set -u
 COMPILE=0; [ "${1:-}" = --compile ] && COMPILE=1
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${TO_ROOT:-${HERE}/../../../..}" && pwd)"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCB}:${PATH}"
 CML="${ROOT}/src/hal/rpi4/CMakeLists.txt"
 TCF="${ROOT}/tools/rpi4-baremetal.toolchain.cmake"
 J="${R0578_J:-3}"
-[ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required (read in place): ${ROM}"; exit 2; }
 command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not on PATH"; exit 2; }
 FAIL=0
 rule() { if [ "$2" = ok ]; then echo "  [PASS] $1: $3"; else echo "  [FAIL] $1: $3"; FAIL=1; fi; }
@@ -79,7 +78,7 @@ state() {
     case "${b}" in *" usb-pad=on usb-pad2=on"*" disk="*) ord=ok;; *" usb-pad2=on"*) ord=bad;; esac
     echo "rc=${RC} usb=${u} tok=${tok} ord=${ord}"
 }
-R="-DAMINDS_KICKSTART_ROM=${ROM}"
+R="-DAMINDS_KICKSTART_ROM=ON"
 H="-DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON"
 U4="-DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON"
 NROW=0

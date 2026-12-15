@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # off_preprocessed_identity_r0578.sh - R0578 T-ID (e) (i) and (ii) (ADR-0034 A3, ADR-0068 A3, ADR-0069 A2, ADR-0086 A7, ADR-0090 A7, ADR-0093 A3, RATIFIED by Francesco 2026-12-03,
 # "a: ratifico (Recommended)"; specs/usb_two_players.txt revision 4, TP-3.5 (e), G2-4, mutant M44). The method of releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh
@@ -19,7 +20,7 @@ ROOT="$(cd "${2:-$(dirname "${BASH_SOURCE[0]}")/../../../..}" && pwd)"
 if [ ! -f "${BBARG}/CMakeFiles/aminds_rpi4_boot.dir/flags.make" ]; then
     mkdir -p "${BBARG}"
     cmake -B "${BBARG}" -S "${ROOT}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${ROOT}/tools/rpi4-baremetal.toolchain.cmake" -DAMINDS_IMAGE_NAME=r0578-f \
-        "-DAMINDS_KICKSTART_ROM=${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}" -DAMINDS_DISK_IMAGE=Wb13_1.adf > "${BBARG}.cfg.log" 2>&1 \
+        "-DAMINDS_KICKSTART_ROM=ON" -DAMINDS_DISK_IMAGE=Wb13_1.adf > "${BBARG}.cfg.log" 2>&1 \
         || { echo "  [FAIL] cannot configure image F in ${BBARG} (${BBARG}.cfg.log)"; exit 2; }
 fi
 BB="$(cd "${BBARG}" && pwd)"

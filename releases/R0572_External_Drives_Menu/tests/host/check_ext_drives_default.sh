@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # check_ext_drives_default.sh - R0572 T-DEFAULT (ADR-0091 Amendment A1.2, RATIFIED by Francesco 2026-11-25; specs/external_drives_menu.txt 9.1, 9.2, 14.7):
 # THE COMPUTED DEFAULT OF AMINDS_EXT_DRIVES.
@@ -18,7 +19,6 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${XD_ROOT:-${HERE}/../../../..}" && pwd)"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCB="${RPI4_TOOLCHAIN_BIN:-$(ls -d "${HOME}"/.local/opt/arm-gnu-toolchain-15.2.rel1-*/bin | head -1)}"
 export PATH="${TCB}:${PATH}"
 CML="${ROOT}/src/hal/rpi4/CMakeLists.txt"
@@ -78,7 +78,7 @@ BADN=0; BADL=""; N=0
 while IFS='|' read -r lab exp args; do
     [ -z "${lab}" ] && continue
     N=$((N + 1))
-    cfg "${lab}" ${args//@R@/${ROM}}
+    cfg "${lab}" ${args}   # R0592 (ADR-0097): the row text is the configure arguments as they stand (the option is a boolean, no ROM path)
     ws="$(printf '%s\n' "${OUT}" | grep -m1 'R0572 ext drives:' | sed 's/.*ext drives: //')"
     tok=""; printf '%s\n' "${OUT}" | grep -m1 'R0460 image name' | grep -q ' ext-drives=on ' && tok=on
     case "${exp}" in
@@ -87,35 +87,35 @@ while IFS='|' read -r lab exp args; do
         REFUSED:*) msg="${exp#REFUSED:}"; if [ "${RC}" -ne 0 ] && printf '%s' "${OUT}" | grep -qF -- "${msg}"; then :; else BADN=$((BADN + 1)); BADL="${BADL} ${lab}(rc ${RC}; want refusal '${msg:0:50}')"; fi;;
     esac
 done <<TABLE
-F|ON|-DAMINDS_KICKSTART_ROM=@R@
-F-explicit-OFF|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_EXT_DRIVES=OFF
-H|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON
-core0-probe|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_CORE0_PROBE=ON
-usb-probe|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_USB_PROBE=ON
+F|ON|-DAMINDS_KICKSTART_ROM=ON
+F-explicit-OFF|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_EXT_DRIVES=OFF
+H|ON|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON
+core0-probe|ON|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_CORE0_PROBE=ON
+usb-probe|ON|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_USB_PROBE=ON
 calibration|OFF|-DAMINDS_FLIP_CORE=ON -DAMINDS_FLIP_CAL=ON -DAMINDS_SMP=ON
 no-rom|OFF|
 smp-off-ks|OFF|-DAMINDS_SMP=OFF
-layout-pin|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_LAYOUT=pin
-layout-align64|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_LAYOUT=align64
-smp-barrier|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_BARRIER=ON
-smp-fault-test|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_FAULT_TEST=ON
-vsync-align|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_ALIGN=ON
-vsync-probe|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_VSYNC_PROBE=ON
-cores-k|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
-cores-force-wait|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON
-no-music|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_NO_MUSIC=ON
-bringup|OFF|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_BRINGUP_STAGES=ON
-usb-host|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_USB_HOST=ON
+layout-pin|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_LAYOUT=pin
+layout-align64|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_LAYOUT=align64
+smp-barrier|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_SMP_BARRIER=ON
+smp-fault-test|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_SMP_FAULT_TEST=ON
+vsync-align|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_VSYNC_ALIGN=ON
+vsync-probe|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_VSYNC_PROBE=ON
+cores-k|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_K=ON
+cores-force-wait|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON -DAMINDS_CORES_FORCE_WAIT=ON
+no-music|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_NO_MUSIC=ON
+bringup|OFF|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_BRINGUP_STAGES=ON
+usb-host|ON|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_USB_HOST=ON
 xd-explicit-ON-no-rom|OFF|-DAMINDS_EXT_DRIVES=OFF
-xd-with-menu|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_EXT_DRIVES=ON -DAMINDS_DISK_MENU=ON
-xd-without-menu|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_EXT_DRIVES=ON -DAMINDS_DISK_MENU=OFF
-xd-with-usb-host|ON|-DAMINDS_KICKSTART_ROM=@R@ -DAMINDS_EXT_DRIVES=ON -DAMINDS_USB_HOST=ON
+xd-with-menu|ON|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_EXT_DRIVES=ON -DAMINDS_DISK_MENU=ON
+xd-without-menu|ON|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_EXT_DRIVES=ON -DAMINDS_DISK_MENU=OFF
+xd-with-usb-host|ON|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_EXT_DRIVES=ON -DAMINDS_USB_HOST=ON
 TABLE
 if [ "${BADN}" -eq 0 ]; then rule DF2 ok "${N} configurations configured as declared: ON for F, H (the board hash is not a deny term), the core-0-probe and USB-probe images, and with the menu on or off; OFF for the calibration image, no ROM, a non-default layout, each research and bench term in turn; R0577: ON with the USB host typed, the explicit XD with the USB host ON (R0572-1 deleted); the banner token on exactly the ON images"
 else rule DF2 bad "${BADN} of ${N} differ:${BADL}"; fi
 
 # the banner token's place: after disk-menu=on, before disk=
-cfg order -DAMINDS_KICKSTART_ROM="${ROM}"
+cfg order -DAMINDS_KICKSTART_ROM=ON
 if printf '%s\n' "${OUT}" | grep -m1 'R0460 image name' | grep -q ' disk-menu=on .*ext-drives=on disk=' ; then rule DF3 ok "the banner token sits after disk-menu=on and before disk= ($(printf '%s\n' "${OUT}" | grep -m1 'R0460 image name' | sed 's/.*\[//; s/\].*//'))"
 else rule DF3 bad "the token's place is wrong: $(printf '%s\n' "${OUT}" | grep -m1 'R0460 image name')"; fi
 [ "${FAIL}" = 0 ] && echo "check_ext_drives_default: PASS" || echo "check_ext_drives_default: FAIL"

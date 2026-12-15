@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # check_usbp_refusals.sh - R0567 Gate 3, T-REF (spec 2, 11; AT-3). Model in force: Opus 5.5.
 #
@@ -20,8 +21,6 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="${1:-$(cd "${HERE}/../../../.." && pwd)}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
-[ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required: ${ROM}"; exit 2; }
 command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not on PATH"; exit 2; }
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0567_ref.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
@@ -50,17 +49,17 @@ first_err() { grep -A2 'CMake Error' "$1" | grep -m1 -oE 'R0[0-9]{3}: [^.]*' | c
 REAL="${ROOT}/src/hal/rpi4"; COPY="${X}/copy/src/hal/rpi4"
 P=(-DAMINDS_IMAGE_NAME=r0567-tref -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_PROBE=ON)
 # T0
-cfg t0 "${REAL}" "${P[@]}" "-DAMINDS_KICKSTART_ROM=${ROM}"
+cfg t0 "${REAL}" "${P[@]}" "-DAMINDS_KICKSTART_ROM=ON"
 if [ "$(cat "${X}/t0.rc")" = 0 ] && grep -qE "R0460 image name: r0567-tref \[.* flip-core=on flip-cut=on disk-menu=on usb-probe=on( simd=neon)?( ext-drives=on)? disk=Wb13_1.adf\]" "${X}/t0.log"; then   # [Amended by R0583 (ADR-0094 D3, NP-5.7, RATIFIED 2026-12-08): an AMINDS_SMP image carries " simd=neon" after the USB tokens and before ext-drives=on (optional: an image built with -DAMINDS_SIMD_NEON=OFF reads the old banner)] [Amended by R0572 (ADR-0091 A1.2, RATIFIED 2026-11-25): the probe image is the shipped configuration plus the probe, so it carries the computed default's banner token ext-drives=on before disk= (the token is optional here: a build that types -DAMINDS_EXT_DRIVES=OFF reads the old banner)]
     echo "  [PASS] T0 the probe configuration configures; its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-probe=on [simd=neon] [ext-drives=on] disk=Wb13_1.adf'"
 else echo "  [FAIL] T0 the probe configuration does not configure as required ($(first_err "${X}/t0.log"))"; FAIL=1; fi
 # the five combinations: name, message prefix, args
 COMBO=(
-  "1|R0567: AMINDS_USB_PROBE=ON needs AMINDS_FLIP_CORE=ON|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_FLIP_CORE=OFF"
+  "1|R0567: AMINDS_USB_PROBE=ON needs AMINDS_FLIP_CORE=ON|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_FLIP_CORE=OFF"
   "2|R0567: AMINDS_USB_PROBE=ON needs AMINDS_KICKSTART_ROM|-DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
-  "3|R0567: AMINDS_USB_PROBE=ON with AMINDS_BOARD_HASH=ON is refused|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_BOARD_HASH=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
-  "4|R0567: AMINDS_USB_PROBE=ON with AMINDS_CORES_K=ON is refused|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_CORES_K=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
-  "5|R0567: AMINDS_USB_PROBE=ON with AMINDS_CORE0_PROBE=ON is refused|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_CORE0_PROBE=ON"
+  "3|R0567: AMINDS_USB_PROBE=ON with AMINDS_BOARD_HASH=ON is refused|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
+  "4|R0567: AMINDS_USB_PROBE=ON with AMINDS_CORES_K=ON is refused|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_CORES_K=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
+  "5|R0567: AMINDS_USB_PROBE=ON with AMINDS_CORE0_PROBE=ON is refused|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_CORE0_PROBE=ON"
 )
 for c in "${COMBO[@]}"; do
     n="${c%%|*}"; r="${c#*|}"; msg="${r%%|*}"; args="${r#*|}"

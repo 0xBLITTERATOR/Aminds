@@ -60,7 +60,7 @@ TCB = os.environ["RPI4_TOOLCHAIN_BIN"]
 SRC = os.path.join(ROOT, "src/hal/rpi4")
 REL = os.path.join(ROOT, "releases/R0535_Secondary_Release")
 NEWF = ["smp_layout.h", "smp_rpi4.h", "smp_rpi4.c", "smp_entry.S"]
-ROM = os.environ.get("AMINDS_KICKSTART_ROM", "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom")
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configures type -DAMINDS_KICKSTART_ROM=ON; the ROM variable and the ROM-absent SKIPs are deleted: the ROM was only the build's input.]
 GCC = os.path.join(TCB, "aarch64-none-elf-gcc")
 OBJDUMP = os.path.join(TCB, "aarch64-none-elf-objdump")
 READELF = os.path.join(TCB, "aarch64-none-elf-readelf")
@@ -965,16 +965,13 @@ else:
     tc = os.path.join(ROOT, "tools/rpi4-baremetal.toolchain.cmake")
     combos = [("fault test without SMP", ["-DAMINDS_SMP=OFF", "-DAMINDS_SMP_FAULT_TEST=ON"], "R0535: AMINDS_SMP_FAULT_TEST=ON needs AMINDS_SMP=ON"),
               ("SMP with the probe", ["-DAMINDS_SMP=ON", "-DAMINDS_SUBSTRATE_PROBE=ON"], "R0535: AMINDS_SMP=ON with AMINDS_SUBSTRATE_PROBE=ON"),
-              ("SMP with the board hash", ["-DAMINDS_SMP=ON", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM],
+              ("SMP with the board hash", ["-DAMINDS_SMP=ON", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=ON"],
                "R0535: AMINDS_SMP=ON with AMINDS_BOARD_HASH=ON"),
               # R0539 (ADR-0078 D2, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the DEFAULT is ON, so the probe and the hash image without -DAMINDS_SMP=OFF stop, and say what to type
               ("the probe with the default", ["-DAMINDS_SUBSTRATE_PROBE=ON"], "build the probe image with -DAMINDS_SMP=OFF"),
-              ("the board hash with the default", ["-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM], "build the hash image with -DAMINDS_SMP=OFF")]
+              ("the board hash with the default", ["-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=ON"], "build the hash image with -DAMINDS_SMP=OFF")]
     fired = []
     for nm_, args, msg in combos:
-        if any("BOARD_HASH" in a for a in args) and not os.path.exists(ROM):
-            skip("R18 (fire, %s)" % nm_, "the Kickstart ROM %s is not present (the hash image needs it before the refusal)" % ROM)
-            continue
         d = tempfile.mkdtemp(prefix="r0535_r18.")   # outside every work tree: the ROM placement rule allows it; removed at once
         try:
             r = run(["cmake", "-B", d, "-S", SRC, "-DCMAKE_TOOLCHAIN_FILE=" + tc, "-DAMINDS_IMAGE_NAME=r18"] + args)
@@ -986,10 +983,7 @@ else:
         else:
             fired.append(nm_)
     for nm_, args in (("the probe with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF", "-DAMINDS_SUBSTRATE_PROBE=ON"]),        # R0539 (ADR-0078 D2, RATIFIED by Francesco 2026-10-10, "A-Q1: sì; C1 a; C8 ramo"): the explicit OFF is accepted
-                      ("the board hash with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=" + ROM])):
-        if "BOARD_HASH" in args[1] and not os.path.exists(ROM):
-            skip("R18 (accepted, %s)" % nm_, "the Kickstart ROM %s is not present (the hash image needs it)" % ROM)      # N5: printed, never silent; Gate 4 accepts no SKIP
-            continue
+                      ("the board hash with -DAMINDS_SMP=OFF", ["-DAMINDS_SMP=OFF", "-DAMINDS_BOARD_HASH=ON", "-DAMINDS_KICKSTART_ROM=ON"])):
         d = tempfile.mkdtemp(prefix="r0539_r18.")
         try:
             r = run(["cmake", "-B", d, "-S", SRC, "-DCMAKE_TOOLCHAIN_FILE=" + tc, "-DAMINDS_IMAGE_NAME=r18"] + args)

@@ -251,6 +251,20 @@ bf_step() {
     echo "REFUSED: the [BF] step produced no verdict"; return 2
 }
 
+# R0592 (ADR-0097 D8, KS-5.4e, AT-9): THE FULL DIGEST. An R0592 image reads the ROM from the card and prints, once the file is accepted,
+# `[KSROM] ok size=262144 sha256=<64 hex> rom="..." read_us=<n> hash_us=<n>`. When the capture holds that line, its 64 hex must equal the full
+# sha256 of the ROM argument (the banner's 16-hex prefix check stands as well); a capture without a [KSROM] ok line (every pre-R0592 image) is
+# not refused here. Prints the refusal text, or nothing.
+ksrom_refusal() {   # ksrom_refusal <capture> <ROM's full sha256>
+    local l d
+    l=$(grep -a -m1 '^\[KSROM\] ok ' "$1" || true)
+    [ -n "${l}" ] || return 0
+    d=$(printf '%s\n' "${l}" | sed -n 's/^\[KSROM\] ok size=[0-9]* sha256=\([0-9a-f]\{64\}\)\( .*\)\{0,1\}$/\1/p')
+    if [ -z "${d}" ]; then echo "KSROM: the capture's [KSROM] ok line has no 64-hex sha256"
+    elif [ "${d}" != "$2" ]; then echo "KSROM: the capture's sha256 ${d}, the ROM's $2"; fi
+    return 0
+}
+
 # --selftest (R0542, SPEC 4.4): the [BF] step on synthetic captures built here, against a synthetic host manifest; the hashes of the
 # synthetic rows are computed here (FNV-1a 64 over (vpos, units, colour[units]) as refexport.c folds them) and the check words by the
 # same oracle fnv the step uses (ORACLE, default build/oracle).
@@ -399,7 +413,22 @@ PYEOF
     xd_case xdnodf0 0 "XD a500_pal_df1_df2"$'\n'"--adf-df1"$'\n'"${ST}/x1.adf" "${ST}/x1.adf"
     if [ -z "$(grep -a -m1 '^\[BM\] medium_id=' "${ST}/xdnodf0" || true)" ]; then echo "  [PASS] selftest xd xdnodf0: no DF0 [BM] line, so the DF0 check refuses it"
     else echo "  [FAIL] selftest xd xdnodf0: a DF0 [BM] line was found"; SFAIL=$((SFAIL + 1)); fi
-    echo "selftest: $((12 + 8 + 10 - SFAIL)) of 30 cases as declared"
+    # R0592 (ADR-0097, KS-5.4e, AT-9): the [KSROM] ok line's full digest against the ROM's (synthetic digests: no ROM is read here)
+    echo "=== board_compare.sh --selftest: the [KSROM] full digest (R0592, ADR-0097 KS-5.4e) ==="
+    D1=$(printf 'a%.0s' $(seq 1 64)); D2=$(printf 'b%.0s' $(seq 1 64))
+    printf '%s\n' "[KSROM] path=/aminds/ROM/Kickstart_A500.ROM" "[KSROM] ok size=262144 sha256=${D1} rom=\"Kickstart 1.3 rev 34.5 A500\" read_us=1 hash_us=2" > "${ST}/ks_ok"
+    printf '%s\n' "[KSROM] ok size=262144 sha256=${D1} rom=\"x\" read_us=1 hash_us=2" | sed 's/sha256=a*/sha256=aaaa/' > "${ST}/ks_short"
+    printf '%s\n' "=== Aminds IMAGE: x [kickstart=yes] ===" > "${ST}/ks_none"
+    ks_case() {   # ks_case <capture> <ROM digest> <want: ok | refused> <label>
+        local out; out=$(ksrom_refusal "${ST}/$1" "$2")
+        if { [ "$3" = ok ] && [ -z "${out}" ]; } || { [ "$3" = refused ] && [ -n "${out}" ]; }; then echo "  [PASS] selftest ksrom $4: ${out:-no refusal}"
+        else echo "  [FAIL] selftest ksrom $4: '${out}' (want $3)"; SFAIL=$((SFAIL + 1)); fi
+    }
+    ks_case ks_ok "${D1}" ok "the digest equals the ROM's"
+    ks_case ks_ok "${D2}" refused "a capture whose [KSROM] digest differs from the ROM's is REFUSED"
+    ks_case ks_short "${D1}" refused "a [KSROM] ok line without 64 hex is REFUSED"
+    ks_case ks_none "${D1}" ok "a capture with no [KSROM] line (a pre-R0592 image) is not refused here; the banner's 16-hex check stands"
+    echo "selftest: $((12 + 8 + 10 + 4 - SFAIL)) of 34 cases as declared"
     [ "${SFAIL}" -eq 0 ] && exit 0 || exit 1
 fi
 
@@ -442,6 +471,8 @@ esac
 RPRE=$(grep -a -m1 'Kickstart 1.3 cold start' "${TMP}/cap" | sed -n 's/.* sha256 \([0-9a-f]\{16\}\)\.\.\..*/\1/p')
 RSHA=$(sha256sum "${ROM}" | cut -c1-16)
 [ -n "${RPRE}" ] && [ "${RPRE}" = "${RSHA}" ] || refuse "ROM: the capture's sha256 prefix '${RPRE}', the ROM's ${RSHA}"
+KSR=$(ksrom_refusal "${TMP}/cap" "$(sha256sum "${ROM}" | cut -d' ' -f1)")   # R0592 (KS-5.4e): the full digest, when the capture carries the card's [KSROM] ok line
+[ -z "${KSR}" ] || refuse "ROM: ${KSR}"
 BM=$(grep -a -m1 '^\[BM\] medium_id=' "${TMP}/cap" | sed -n 's/^\[BM\] medium_id=\([0-9a-f]\{16\}\) .*/\1/p')
 AF=$("${OR}" fnv "${ADF}" 2>/dev/null)
 [ -n "${BM}" ] && [ "${BM}" = "${AF}" ] || refuse "ADF: the capture's [BM] medium_id '${BM}', the ADF's ${AF:-unreadable}"

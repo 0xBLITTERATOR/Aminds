@@ -259,10 +259,15 @@ PY
 
 # --verify: build the pinned base and the tree under test, compare, REPORT (D-A3.8 item 4; his Q2 b). Exit 0 on PASS and on DIFFERS; exit 2
 # when an input is missing or unusable.
-cbuild() {   # cbuild <source tree> <dir> <name>: the F configuration on Spooky Town, as build_r0563_v2a_image.sh types it
+# [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 (KS-5.2 class K): the ROM is on the card, not in the image. cbuild takes the spelling of the
+#  option as its fourth argument: the BASE side (a pre-R0592 commit, whose CMake still takes the ROM's path and refuses =ON as a path-less value) keeps
+#  "${ROM}" and so still reads the ROM, in place, to rebuild the pinned base; the CANDIDATE side (this tree) types ON. The ROM precondition moved INTO the
+#  base-rebuild branch below, reached only when CCK_BASE_CACHE misses: with a cache hit this script touches no ROM. It is the ONE script that names the ROM's
+#  path after R0592, and only for the pre-R0592 base; when the base moves to an R0592-or-later image the base side types ON too and the precondition goes.]
+cbuild() {   # cbuild <source tree> <dir> <name> <the option's value>: the F configuration on Spooky Town, as build_r0563_v2a_image.sh types it
     local w
     cmake -B "${X}/$2" -S "$1/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="$1/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=$3" \
-        "-DAMINDS_KICKSTART_ROM=${ROM}" -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf > "${X}/$2.cfg.log" 2>&1 \
+        "-DAMINDS_KICKSTART_ROM=${4}" -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf > "${X}/$2.cfg.log" 2>&1 \
         || { echo "  [FAIL] configure $2: $(grep -m1 -iE 'error' "${X}/$2.cfg.log")"; return 2; }
     cmake --build "${X}/$2" -j"${CCK_J:-3}" > "${X}/$2.build.log" 2>&1 || { echo "  [FAIL] build $2: $(grep -m1 -E 'error' "${X}/$2.build.log")"; return 2; }
     for w in "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON" "R0564 disk menu: ON"; do
@@ -277,7 +282,6 @@ verify_mode() {
     echo "=== R0563 check_cck_structure --verify (REPORT-ONLY, D-A3.8 (A3.3) item 4): tree ${ROOT}; base ${BASE_COMMIT:0:12} (sat ${BASE_IMG:0:16}...) ==="
     case "${X}" in "${ROOT}"/*) echo "  [FAIL] the scratch directory must be outside the tree"; return 2;; esac
     d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "  [FAIL] the scratch directory ${X} is inside a work tree (${d})"; return 2; }; d="$(dirname "${d}")"; done
-    [ -f "${ROM}" ] || { echo "  [FAIL] the Kickstart ROM is required and not present (read in place): ${ROM}"; return 2; }
     for x in aarch64-none-elf-gcc aarch64-none-elf-objdump aarch64-none-elf-objcopy; do [ -x "${TCB}/${x}" ] || { echo "  [FAIL] the board toolchain is required: ${TCB}/${x}"; return 2; }; done
     export PATH="${TCB}:${PATH}"
     C1="$(aarch64-none-elf-gcc --version | head -1)"
@@ -290,10 +294,11 @@ verify_mode() {
         BE="${CCK_BASE_CACHE}/aminds_rpi4_boot.elf"; BI="${CCK_BASE_CACHE}/kernel8.img"
         echo "  [PASS] the base: the cached ELF and kernel8.img in ${CCK_BASE_CACHE} are the pinned bytes (ELF ${BASE_ELF:0:16}..., image ${BASE_IMG:0:16}...)"
     else
+        [ -f "${ROM}" ] || { echo "  [FAIL] the Kickstart ROM is required for the pre-R0592 base's rebuild (the base's CMake embeds it; read in place) and not present: ${ROM}"; return 2; }
         mkdir -p "${X}/base-src"
         git -C "${GIT}" archive "${BASE_COMMIT}" -- src include tools third_party | tar -x -C "${X}/base-src" \
             || { echo "  [FAIL] cannot extract the base commit ${BASE_COMMIT} from ${GIT}"; return 2; }
-        cbuild "${X}/base-src" base "${BASE_NAME}" || return 2
+        cbuild "${X}/base-src" base "${BASE_NAME}" "${ROM}" || return 2
         BE="${X}/base/aminds_rpi4_boot.elf"; BI="${X}/base/kernel8.img"
         ge="$(sha256sum < "${BE}" | cut -d' ' -f1)"; gi="$(sha256sum < "${BI}" | cut -d' ' -f1)"
         if [ "${gi}" = "${BASE_IMG}" ] && [ "${ge}" = "${BASE_ELF}" ]; then
@@ -305,7 +310,7 @@ verify_mode() {
         else echo "  [DIFFERS] the base rebuilt by this compiler is not the sat image (kernel8.img ${gi:0:16}...): expected with another compiler"; fi
     fi
     # (b) the candidate
-    cbuild "${ROOT}" cand r0563a3-f || return 2
+    cbuild "${ROOT}" cand r0563a3-f ON || return 2
     echo "  [info] the candidate (name r0563a3-f, spooky_town_fixed.adf): kernel8.img $(sha256sum < "${X}/cand/kernel8.img" | cut -d' ' -f1), ELF $(sha256sum < "${X}/cand/aminds_rpi4_boot.elf" | cut -d' ' -f1)"
     "${OBJDUMP}" -d "${BE}" > "${X}/base.dis" && "${OBJDUMP}" -d "${X}/cand/aminds_rpi4_boot.elf" > "${X}/cand.dis" || { echo "  [FAIL] objdump failed"; return 2; }
     python3 -I "${X}/cmp.py" "${X}/base.dis" "${X}/cand.dis" DIFFERS || V=1

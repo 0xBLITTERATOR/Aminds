@@ -31,16 +31,16 @@ ROOT="$(cd "${HERE}/../../../.." && pwd)"; [ $# -gt 0 ] && [ "${1#--}" = "$1" ] 
 ONLY=""; [ "${1:-}" = --only ] && ONLY=" $2 "
 export PATH="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}:${PATH}"
 export SOURCE_DATE_EPOCH=1795003200
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image: the scratch configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable is deleted.]
 W="$(mktemp -d "${TMPDIR:-/tmp}/r0577_mut.XXXXXX")"; trap 'rm -rf "${W}"' EXIT
 d="${W}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
 S="${W}/t"; mkdir -p "${S}"
 ( cd "${ROOT}" && git ls-files -z | tar --null -T - -c 2>/dev/null ) | tar -x -C "${S}" || { echo "[FAIL] the scratch copy"; exit 2; }
 cp -r "${ROOT}/releases/R0577_USB_Default_Switch/tests" "${S}/releases/R0577_USB_Default_Switch/"
 echo "=== R0577 mutate_r0577.sh: the scratch copy ${S} of ${ROOT} ($(git -C "${ROOT}" rev-parse --short HEAD) + the working tree) ==="
-exec python3 -I -B - "${S}" "${ROOT}" "${W}" "${ROM}" "${ONLY}" "${R0577_J:-3}" <<'PY'
+exec python3 -I -B - "${S}" "${ROOT}" "${W}" "${ONLY}" "${R0577_J:-3}" <<'PY'
 import os, re, shutil, subprocess, sys
-S, ROOT, W, ROM, ONLY, J = sys.argv[1:7]
+S, ROOT, W, ONLY, J = sys.argv[1:6]
 CM = "src/hal/rpi4/CMakeLists.txt"; MAIN = "src/hal/rpi4/main.c"; XH = "src/hal/rpi4/usb_xhci.c"
 T = "releases/R0577_USB_Default_Switch/tests/host"
 H = "-DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON"
@@ -51,8 +51,8 @@ def sh(cmd, cwd=S, e=env):
     return r.returncode, r.stdout + r.stderr
 def build(name, args, tag):   # build the board image from the scratch copy; returns the build dir or None
     b = os.path.join(W, "b-" + tag); shutil.rmtree(b, ignore_errors=True)
-    rc, o = sh("cmake -B %s -S %s/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=%s/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=%s -DAMINDS_KICKSTART_ROM=%s %s > %s.cfg.log 2>&1 && nice -n 19 cmake --build %s -j%s > %s.build.log 2>&1"
-               % (b, S, S, name, ROM, args, b, b, J, b))
+    rc, o = sh("cmake -B %s -S %s/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=%s/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=%s -DAMINDS_KICKSTART_ROM=ON %s > %s.cfg.log 2>&1 && nice -n 19 cmake --build %s -j%s > %s.build.log 2>&1"
+               % (b, S, S, name, args, b, b, J, b))
     return b if rc == 0 else None
 def rp_pair():   # the RP2040 build (unmutated copy) once: the OFF reference for T-HU-ELF
     global RPB

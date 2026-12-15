@@ -10,7 +10,7 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CC=${CC:-cc}
-FLAGS="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/src/hal/rpi4"
+FLAGS="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/src/hal -I $ROOT/src/hal/rpi4"
 echo "  freestanding syntax check: src/hal/am_input_bridge.c"
 $CC $FLAGS "$ROOT/src/hal/am_input_bridge.c"
 echo "  freestanding syntax check: src/hal/rpi4/kbd_input.c"
@@ -49,7 +49,7 @@ $CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
 # The second pass below defines the macro and syntax-checks the same file
 # again. It compiles NO ROM and needs none: the ROM's bytes reach the image
 # through guest.c's generated header, not through main.c. It is a syntax
-# check, not a link, exactly as the pass above.
+# check, not a link, exactly as the pass above. [R0592: there is no generated header any more; the ROM is read from the card.]
 echo "  freestanding syntax check: src/hal/rpi4/main.c (AMINDS_KICKSTART: the stage's own code)"
 $CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
            -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
@@ -105,6 +105,19 @@ $CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
            -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
            -DAMINDS_KICKSTART=1 -DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1 \
            "$ROOT/src/hal/rpi4/main.c"
+# R0592 (ADR-0097, RATIFIED by Francesco 2026-12-15; spec KS-5.4c): the pass the comment above says "is NOT here" IS here now. guest.c no longer includes a
+# generated header (the ROM is the card's: kickstart_image.h is gone, KS-4.1), so it can be syntax-checked under -DAMINDS_KICKSTART=1 where verify runs.
+# This CLOSES R-BAR-GUESTSYNTAX (STANDING_REGISTER_STATE.md): the Kickstart half of guest.c has a verify-time compile pass.
+echo "  freestanding syntax check: src/hal/rpi4/guest.c (AMINDS_KICKSTART: the Kickstart stage, no generated header)"
+$CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
+           -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
+           -DAMINDS_KICKSTART=1 \
+           "$ROOT/src/hal/rpi4/guest.c"
+echo "  freestanding syntax check: src/hal/rpi4/guest.c (AMINDS_KICKSTART + AMINDS_SMP + AMINDS_SMP_BARRIER)"
+$CC $FLAGS -DAMINDS_IMAGE_NAME='"syntax-check-only"' \
+           -DAMINDS_IMAGE_CONFIG='"syntax-check-only"' \
+           -DAMINDS_KICKSTART=1 -DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1 \
+           "$ROOT/src/hal/rpi4/guest.c"
 echo "  freestanding syntax check: src/hal/rpi4/smp_bar.c (AMINDS_SMP + AMINDS_SMP_BARRIER)"
 $CC $FLAGS -DAMINDS_SMP=1 -DAMINDS_SMP_BARRIER=1 "$ROOT/src/hal/rpi4/smp_bar.c"
 # R0463: the EMMC2 block device and the SHA-256. Both are in the Pi 4 image

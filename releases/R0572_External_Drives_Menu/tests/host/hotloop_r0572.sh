@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # hotloop_r0572.sh - R0572 12.9 DISCHARGED (specs/external_drives_menu.txt 11.1; ADR-0091 A1.4; ADR-0092 D9.3 "the obligation stays P3's, on the image P3 ships"): R0570's
 # hotloop_r0572.sh method BY CITATION, on THE IMAGE THIS RELEASE SHIPS: F (name r0569-f, Wb13_1.adf, the F configuration with the disk menu ON) built with
@@ -16,7 +17,6 @@ C="$(git -C "${REPO}" rev-parse --verify "${1:?usage: hotloop_r0572.sh <commit> 
 mkdir -p "${2:?usage}"; OUT="$(cd "$2" && pwd)"
 case "${OUT}" in /home/francesco/aminds-target-images*) echo "[FAIL] the out-dir may not be the delivery directory"; exit 2;; esac
 export SOURCE_DATE_EPOCH=1795003200
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
 W="${TMPDIR:-/tmp}/r0572-hotloop"; T="${W}/t"
@@ -28,7 +28,7 @@ st=0
 for cfg in off:OFF on:ON; do
     n="${cfg%%:*}"; v="${cfg#*:}"; b="${W}/build-${n}"
     cmake -B "${b}" -S "${T}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${T}/tools/rpi4-baremetal.toolchain.cmake" -DAMINDS_IMAGE_NAME=r0569-f \
-        "-DAMINDS_KICKSTART_ROM=${ROM}" -DAMINDS_DISK_IMAGE=Wb13_1.adf "-DAMINDS_EXT_DRIVES=${v}" > "${OUT}/${n}.cfg.log" 2>&1; c=$?
+        "-DAMINDS_KICKSTART_ROM=ON" -DAMINDS_DISK_IMAGE=Wb13_1.adf "-DAMINDS_EXT_DRIVES=${v}" > "${OUT}/${n}.cfg.log" 2>&1; c=$?
     nice -n 19 cmake --build "${b}" -j"${R0572_J:-3}" > "${OUT}/${n}.build.log" 2>&1; k=$?
     echo "  ${n} (AMINDS_EXT_DRIVES=${v}): configure exit ${c}, build exit ${k}"
     if [ "${k}" -eq 0 ]; then

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # check_hu_refusals.sh - R0577 T-HU-REFUSALS (ADR-0090 Amendment A6.2, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; specs/usb_default_switch.md revision 2b, DS-5.1..5.3, DS-8.3,
 # AT-1, AT-4): THE HASH IMAGE WITH THE USB HOST, AND THE REFUSALS THAT MATTER TO THE NEW DEFAULTS. Configure only, each in a fresh scratch directory outside every work tree (the ROM read in place).
@@ -19,8 +20,6 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="${1:-$(cd "${HERE}/../../../.." && pwd)}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
-[ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required: ${ROM}"; exit 2; }
 command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not on PATH"; exit 2; }
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0577_huref.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
@@ -46,7 +45,7 @@ cfg() {   # cfg <name> <source dir> <args...>
 }
 first_err() { grep -A3 'CMake Error' "$1" | tr '\n' ' ' | sed 's/  */ /g' | grep -oE 'R0[0-9]{3}: [^.]*' | head -1 | cut -c1-120; }
 REAL="${ROOT}/src/hal/rpi4"; COPY="${X}/copy/src/hal/rpi4"; COPYF="${X}/copyf/src/hal/rpi4"
-R="-DAMINDS_KICKSTART_ROM=${ROM}"
+R="-DAMINDS_KICKSTART_ROM=ON"
 H="-DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF -DAMINDS_BOARD_HASH=ON -DAMINDS_SMP_CORES=ON"
 U4="-DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=ON -DAMINDS_USB_PAD=ON"
 # A1

@@ -148,7 +148,7 @@ else
 fi
 
 # --- (3) the attach, the barriers ------------------------------------------
-L_LOAD=$(lnum "${KS}" 'am_memory_load_rom\(&m->memory, k_kickstart_rom,')
+L_LOAD=$(lnum "${KS}" 'am_memory_load_rom\(&m->memory, g_ks_rom,')
 L_ATT=$(lnum "${KS}" 'am_line_attach\(m, &g_ks_line\)')
 L_RST=$(lnum "${KS}" 'am_machine_reset\(m\) != AM_OK')
 L_BAR=$(lnum "${KS}" 'if \(am_machine_line_barriers\(m, &g_ks_line\) != AM_OK\) \{')

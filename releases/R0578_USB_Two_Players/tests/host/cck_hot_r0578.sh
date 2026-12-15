@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # cck_hot_r0578.sh - R0578 Gate 3 T-HOT (specs/usb_two_players.txt revision 4, TP-8.3, AT-8; ADR-0090 A7, RATIFIED by Francesco 2026-12-03, "a: ratifico (Recommended)"): RULE L ON CORE 0'S
 # OWN CODE ON R0578'S OWN IMAGE, by R0576's method (releases/R0576_USB_Other_Pads/tests/host/cck_hot_r0576.sh, not edited; R0563's check_cck_structure.sh). Builds, outside every work tree,
@@ -16,7 +17,6 @@ HC="$(git -C "${REPO}" rev-parse --verify "${1:?usage: cck_hot_r0578.sh <head> <
 mkdir -p "${2:?usage}"; OUT="$(cd "$2" && pwd)"
 case "${OUT}" in /home/francesco/aminds-target-images*) echo "[FAIL] the out-dir may not be the delivery directory"; exit 2;; esac
 export SOURCE_DATE_EPOCH=1795003200 TMPDIR="${TMPDIR:-/home/francesco/aminds-build/tmp}"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 export PATH="${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin:${PATH}"
 W="${R0578_CCK_W:-/home/francesco/aminds-build/r0578-scratch-cck}"; J="${R0578_J:-3}"
 d="${W}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] ${W} is inside a work tree"; exit 2; }; d="$(dirname "${d}")"; done
@@ -27,7 +27,7 @@ PINNED_IMG="$(sed -n 's/^BASE_IMG=\([0-9a-f]*\).*/\1/p' "${CCK}")"
 FAIL=0
 b() {   # b <tree> <dir> <name> <extra cmake args...>
     local t="$1" dd="${W}/$2" nm="$3"; shift 3
-    cmake -B "${dd}" -S "${t}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${t}/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=${nm}" "-DAMINDS_KICKSTART_ROM=${ROM}" -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf "$@" > "${dd}.cfg.log" 2>&1 \
+    cmake -B "${dd}" -S "${t}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${t}/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=${nm}" "-DAMINDS_KICKSTART_ROM=ON" -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf "$@" > "${dd}.cfg.log" 2>&1 \
       && nice -n 19 cmake --build "${dd}" -j"${J}" > "${dd}.build.log" 2>&1 || { echo "[FAIL] build ${nm}: $(grep -m1 error "${dd}.build.log")"; exit 2; }
     echo "  built ${nm}: kernel8.img $(sha256sum "${dd}/kernel8.img" | cut -c1-16)... ELF $(sha256sum "${dd}/aminds_rpi4_boot.elf" | cut -c1-16)..."
 }

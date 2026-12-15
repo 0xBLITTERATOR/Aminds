@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # check_usbh_refusals.sh - R0568 Gate 3, T-REF2 (spec revision 5, 2, 11.2; AT-4). Model in force: Opus 5.5. R0567's check_usbp_refusals.sh
 # taken over (releases/R0567_USB_Board_Probe/tests/host/check_usbp_refusals.sh), for R0568's option and refusals.
@@ -31,8 +32,6 @@ set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; ROOT="${1:-$(cd "${HERE}/../../../.." && pwd)}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
-[ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required: ${ROM}"; exit 2; }
 command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not on PATH"; exit 2; }
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0568_ref.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
@@ -61,19 +60,19 @@ first_err() { grep -A2 'CMake Error' "$1" | grep -m1 -oE 'R0[0-9]{3}: [^.]*' | c
 REAL="${ROOT}/src/hal/rpi4"; COPY="${X}/copy/src/hal/rpi4"
 P=(-DAMINDS_IMAGE_NAME=r0568-tref -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_HOST=ON)
 # T0
-cfg t0 "${REAL}" "${P[@]}" "-DAMINDS_KICKSTART_ROM=${ROM}" -DAMINDS_USB_KBD=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: the host alone, drive-less, as at R0568]
+cfg t0 "${REAL}" "${P[@]}" "-DAMINDS_KICKSTART_ROM=ON" -DAMINDS_USB_KBD=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: the host alone, drive-less, as at R0568]
 # [Amended by R0583 (ADR-0094 D3, NP-5.7, RATIFIED 2026-12-08; found by R0583 Gate 3's dev5 re-run, TA-10: the first amendment covered T1-T3 and missed T0): T0's banner accepts " simd=neon" the same way, optional]
 if [ "$(cat "${X}/t0.rc")" = 0 ] && grep -qE "R0460 image name: r0568-tref \[.* flip-core=on flip-cut=on disk-menu=on usb-host=on( simd=neon)? disk=Wb13_1.adf\]" "${X}/t0.log" && grep -qF "R0568 usb host: ON" "${X}/t0.log"; then
     echo "  [PASS] T0 the USB-host configuration configures (R0568 usb host: ON); its banner reads '... flip-core=on flip-cut=on disk-menu=on usb-host=on disk=Wb13_1.adf'"
 else echo "  [FAIL] T0 the USB-host configuration does not configure as required ($(first_err "${X}/t0.log"))"; FAIL=1; fi
 # the five combinations: name, message prefix, args
 COMBO=(
-  "1|R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_USB_PROBE=ON"
-  "2|R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_FLIP_CORE=OFF"
+  "1|R0568: AMINDS_USB_HOST=ON with AMINDS_USB_PROBE=ON is refused|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_USB_PROBE=ON"
+  "2|R0568: AMINDS_USB_HOST=ON needs AMINDS_FLIP_CORE=ON|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_FLIP_CORE=OFF"
   "3|R0568: AMINDS_USB_HOST=ON needs AMINDS_KICKSTART_ROM|-DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
-  "4|R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_BOARD_HASH=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
-  "5|R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_CORES_K=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
-  "6|R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused|-DAMINDS_KICKSTART_ROM=${ROM} -DAMINDS_CORE0_PROBE=ON"
+  "4|R0568: AMINDS_USB_HOST=ON with AMINDS_BOARD_HASH=ON is refused|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_BOARD_HASH=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
+  "5|R0568: AMINDS_USB_HOST=ON with AMINDS_CORES_K=ON is refused|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_CORES_K=ON -DAMINDS_FLIP_CORE=ON -DAMINDS_SMP_CORES=ON"
+  "6|R0568: AMINDS_USB_HOST=ON with AMINDS_CORE0_PROBE=ON is refused|-DAMINDS_KICKSTART_ROM=ON -DAMINDS_CORE0_PROBE=ON"
 )
 for c in "${COMBO[@]}"; do
     n="${c%%|*}"; r="${c#*|}"; msg="${r%%|*}"; args="${r#*|}"
@@ -91,7 +90,7 @@ for c in "${COMBO[@]}"; do
 done
 # ---- R0573's rows (KB-12.7)
 PK=(-DAMINDS_IMAGE_NAME=r0573-tref -DAMINDS_DISK_IMAGE=Wb13_1.adf)
-KA=(-DAMINDS_KICKSTART_ROM=${ROM})
+KA=(-DAMINDS_KICKSTART_ROM=ON)
 cfg t1 "${REAL}" "${PK[@]}" "${KA[@]}" -DAMINDS_USB_HOST=ON -DAMINDS_USB_KBD=ON -DAMINDS_USB_PTR=OFF -DAMINDS_EXT_DRIVES=OFF   # [R0577, 2026-12-01: re-spelled]
 # [Amended by R0583 (ADR-0094 D3, NP-5.7, RATIFIED 2026-12-08; found by R0583 Gate 3's development pass): an AMINDS_SMP image's banner carries " simd=neon" after the USB tokens, before disk=; T1-T3 accept it (optional: a -DAMINDS_SIMD_NEON=OFF build reads the old banner)]
 if [ "$(cat "${X}/t1.rc")" = 0 ] && grep -qF "R0573 usb kbd: ON" "${X}/t1.log" && grep -qE "R0460 image name: r0573-tref \[.* disk-menu=on usb-host=on usb-kbd=on( simd=neon)? disk=Wb13_1.adf\]" "${X}/t1.log"; then

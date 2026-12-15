@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # check_default_switch.sh - R0577 T-DEFAULT (ADR-0090 Amendment A6.1, ADR-0091 Amendment A2, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; specs/usb_default_switch.md revision 2b,
 # DS-3.1..3.9, DS-8.1, AT-1): THE COMPUTED DEFAULTS OF THE FOUR USB OPTIONS AND THE DRIVES' DEFAULT WITHOUT ITS HOST TERM.
@@ -17,12 +18,10 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${TD_ROOT:-${HERE}/../../../..}" && pwd)"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCB}:${PATH}"
 CML="${ROOT}/src/hal/rpi4/CMakeLists.txt"
 TCF="${ROOT}/tools/rpi4-baremetal.toolchain.cmake"
-[ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required (read in place): ${ROM}"; exit 2; }
 command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not on PATH"; exit 2; }
 FAIL=0
 rule() { if [ "$2" = ok ]; then echo "  [PASS] $1: $3"; else echo "  [FAIL] $1: $3"; FAIL=1; fi; }
@@ -141,7 +140,7 @@ state() {   # the observed USB/drives state of ${LOG}: e.g. "rc=0 usb=1111 xd=ON
     for w in " usb-host=on" " usb-kbd=on" " usb-ptr=on" " usb-pad=on" " ext-drives=on"; do printf '%s' "${b}" | grep -qF -- "${w}" && tok="${tok}1" || tok="${tok}0"; done
     echo "rc=${RC} usb=${u} xd=$(grep -m1 -oE 'R0572 ext drives: [A-Z]+' "${LOG}" | sed 's/.*: //') tok=${tok}"
 }
-R="-DAMINDS_KICKSTART_ROM=${ROM}"
+R="-DAMINDS_KICKSTART_ROM=ON"
 NROW=0; NBAD=0; BADL=""
 row() {   # row <label> <expected: USB bits (host kbd ptr pad) | REFUSED:<message>> <expected drives ON|OFF|-> <args...>
     local lab="$1" exp="$2" xd="$3"; shift 3

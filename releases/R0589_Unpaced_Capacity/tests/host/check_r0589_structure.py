@@ -29,7 +29,7 @@ below fail, which is the test's first reading. Model in force: Opus 5.5.
 
   python3 -I -B check_r0589_structure.py [--selftest]     exit 0 iff every rule holds (selftest: iff every mutant is killed by the rule it names)
   Environment: R0589_BASE (default: git merge-base HEAD origin/main when that is the release's base 2c89f06c; when it is HEAD - the release merged - or any later main, the base-relative rules are vacuous and say so),
-  AMINDS_KICKSTART_ROM (default /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom, read in place), RPI4_TOOLCHAIN_BIN, TMPDIR.
+  RPI4_TOOLCHAIN_BIN, TMPDIR. [R0592 (ADR-0097): AMINDS_KICKSTART_ROM and the ROM path are gone: the configure takes -DAMINDS_KICKSTART_ROM=ON.]
 """
 import hashlib, os, re, shutil, subprocess, sys, tempfile
 
@@ -37,7 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 REL = "releases/R0589_Unpaced_Capacity"
 H = "src/hal/rpi4/"
-ROM = os.environ.get("AMINDS_KICKSTART_ROM") or "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom"
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image: rom=True configures with -DAMINDS_KICKSTART_ROM=ON; the ROM variable is deleted.]
 TCB = os.environ.get("RPI4_TOOLCHAIN_BIN") or os.path.expanduser("~/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin")
 TMP = os.environ.get("TMPDIR") or "/tmp"
 sys.path.insert(0, os.path.join(ROOT, "tests"))
@@ -187,7 +187,7 @@ def cmake(root, name, *opts, rom=True):
     try:
         cmd = ["cmake", "-B", d + "/b", "-S", os.path.join(root, H), "-DCMAKE_TOOLCHAIN_FILE=" + os.path.join(root, "tools/rpi4-baremetal.toolchain.cmake"), "-DAMINDS_IMAGE_NAME=" + name]
         if rom:
-            cmd += ["-DAMINDS_KICKSTART_ROM=" + ROM]
+            cmd += ["-DAMINDS_KICKSTART_ROM=ON"]
         cmd += list(opts)
         env = dict(os.environ, PATH=TCB + ":" + os.environ.get("PATH", ""))
         r = subprocess.run(["nice", "-n", "19"] + cmd, capture_output=True, text=True, env=env)

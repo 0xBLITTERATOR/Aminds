@@ -28,7 +28,7 @@ S, X, ONLY = sys.argv[1], sys.argv[2], sys.argv[3:]
 H = os.path.join(S, "releases/R0568_USB_Enumeration/tests/host")
 H7 = os.path.join(S, "releases/R0567_USB_Board_Probe/tests/host")
 TC = os.environ.get("RPI4_TOOLCHAIN_BIN", os.path.expanduser("~/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin"))
-ROM = os.environ.get("AMINDS_KICKSTART_ROM", "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom")
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image: the scratch configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable is deleted.]
 def sh(cmd, timeout=900):
     try:
         r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout, cwd=S)
@@ -94,7 +94,7 @@ def uelf():
     env = "PATH=%s:$PATH" % TC
     if not os.path.isdir(BU):
         rc, o = sh("%s cmake -B %s -S %s/src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=%s/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=r0568-mut "
-                   "-DAMINDS_KICKSTART_ROM=%s -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_HOST=ON" % (env, BU, S, S, ROM))
+                   "-DAMINDS_KICKSTART_ROM=ON -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_HOST=ON" % (env, BU, S, S))
         if rc: return False, "U does not configure"
     rc, o = sh("%s nice -n 19 cmake --build %s -j3" % (env, BU), timeout=2400)
     if rc: return False, "U does not build: %s" % [l for l in o.split("\n") if "error" in l][:1]

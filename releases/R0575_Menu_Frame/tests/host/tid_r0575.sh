@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# [Amended by ADR-0097 (R0592): the ROM is on the card, not in the image. The configure takes -DAMINDS_KICKSTART_ROM=ON; the ROM variable, its default path and its "required / not present" precondition are deleted: no configure needs the file.]
 #
 # tid_r0575.sh - R0575 T-ID (spec 12.1, ADR-0086 A1.7's identity form): fb_on_line is the same code at the base and in a tree under test, on F AND on H.
 #   F: releases/R0564_Disk_Menu/tests/host/check_fb_on_line_identity.sh --identity BASE_ELF BASE_IMG ON_ELF ON_SRC, BASE = releases/R0562_Core0_HAL/tests/target/build_shipped_r0559.sh a2b1e900
@@ -19,7 +20,6 @@ BC="$(git -C "${REPO}" rev-parse --verify "${1:?usage: tid_r0575.sh <base-commit
 TREE="$(cd "${2:?usage}" && pwd)"
 mkdir -p "${3:?usage}"; OUT="$(cd "$3" && pwd)"
 case "${OUT}" in /home/francesco/aminds-target-images*) echo "[FAIL] the out-dir may not be the delivery directory"; exit 2;; esac
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
 TCBIN="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCBIN}:${PATH}"
 export SOURCE_DATE_EPOCH=1795003200
@@ -36,7 +36,7 @@ echo "  base F: ${BASE_DIR}"
 mk() {   # mk <src-root> <build-dir> <name> <extra cmake args...>
     local src="$1" bd="$2" nm="$3"; shift 3
     rm -rf "${bd}"
-    cmake -B "${bd}" -S "${src}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${src}/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=${nm}" "-DAMINDS_KICKSTART_ROM=${ROM}" "-DAMINDS_DISK_IMAGE=${WB13}" "$@" > "${bd}.cfg.log" 2>&1 \
+    cmake -B "${bd}" -S "${src}/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="${src}/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=${nm}" "-DAMINDS_KICKSTART_ROM=ON" "-DAMINDS_DISK_IMAGE=${WB13}" "$@" > "${bd}.cfg.log" 2>&1 \
       && nice -n 19 cmake --build "${bd}" -j"${J}" > "${bd}.build.log" 2>&1 || { echo "  [FAIL] build ${bd}"; FAIL=1; }
 }
 BT="${OUT}/base-tree"; rm -rf "${BT}"; mkdir -p "${BT}"; git -C "${REPO}" archive "${BC}" | tar -x -C "${BT}"
