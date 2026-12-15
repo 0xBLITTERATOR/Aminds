@@ -295,3 +295,15 @@ ASSUMED, because another session is freezing R0590 into main as this is written 
     out-of-scope titles are in no row (4.4): the two new games rows are proposed so that his D2 and D3 have a home.
   - R0590's Release Document says "R-UNP-LAYOUT's sentence is printed by the reading (its owner is R0590's reading)", while the row's own trigger says "never (a stated limit)": I read the first as
     the owner's duty and closed the row as delivered (4.3); if he prefers a stated limit to stay as a row, it moves to KEEP: CLOSE 2, KEEP 206, the standing register still 224.
+
+
+ADDENDUM, 2026-12-15, at the application (written after his four answers, risposte.txt; the text above is not rewritten)
+-----------------------------------------------------------------------------------------------------------------------
+Main moved to 30b14517 (R0590 FROZEN and merged, his "a: congela e unisci (Recommended)"); origin/main was merged into the closure branch. The assumptions A1-A3 held:
+  A1 R0590 is frozen and merged. A2 R-UNP-READER is CLOSED (its row at 30b14517 says "CLOSED 2026-12-15"; the tool's "ASSUMED" reason is now a fact). A3 R-PRES-DROPS is an open row of the state file
+  (block "New row opened by R0590"), text from docs/gate1/register_rows.txt.
+Counts re-run on the merged state file (closure_apply_tool.py.txt, closure_verify_output.txt): the register tables hold 225 rows, not 224: the 224 of section 4.2 plus R-PRES-DROPS, which the proposal counted
+as a new row "not at BASE" and which is now a table row. Nothing else differs: CLOSE 3 (R-UNP-READER, R-UNP-LAYOUT, R-UNP-ORACLE), GAMES 16, KEEP 205, new 3 (R-PRES-DROPS, R-GAMES-OPEN6, R-GAMES-OUT),
+the standing register holds 224 open rows (206 outside the games block, 18 in it) and records the 3 closed: 227 rows in the file. The state file's own text changed in the merge only at its "What is open here" line,
+the count table, the R-UNP-READER row, the R-PRES-DROPS block and its last dated note. src/ and reference/ are unchanged since d2d78f5c (git diff --stat d2d78f5c HEAD -- src reference is empty).
+Aminds 1.0 page: English only (docs/aminds_1_0.md). Nothing in this proposal or in his answers asks for an Italian version; none was written.
