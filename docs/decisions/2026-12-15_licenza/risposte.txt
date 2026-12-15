@@ -1,0 +1,16 @@
+Licenza di Aminds — le sue risposte (2026-12-15), verbatim
+
+1. Senza domanda, di sua iniziativa, dopo il messaggio sulla chiusura di State of the Art
+   ("Se vuoi pubblicare i sorgenti, prima serve una licenza. Dimmi cosa vuoi pubblicare e ti porto le opzioni."):
+   "Aminds è rilasciato in GPL ultima versione disponibile"
+
+2. Dopo il mio messaggio "Prima di applicarla mi servono due piccole cose: se «solo versione 3»
+   o «versione 3 o successive», e dove la scrivo. [...]" (la domanda non era ancora stata
+   posta con le opzioni; il controllo era in corso):
+   "virsion 3 only"
+   -> GPL-3.0-only.
+
+3. Alla domanda corretta (domanda_corretta.txt), AskUserQuestion, 2026-12-15:
+   Manifesto: "a: nella v2.2 (Recommended)"
+   Intestazioni: "a: no, solo LICENSE (Recommended)"
+   Copyright: "c: 0xBLITTERATOR"

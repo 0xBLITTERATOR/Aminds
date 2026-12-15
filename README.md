@@ -136,8 +136,14 @@ for the full, authoritative layout and the reasoning behind it.
 
 ## License
 
-Not yet defined. See the Manifest, §1.9.1, and [docs/adr](./docs/adr) for
-how this decision will be recorded once made. This does not affect the
-legal boundary already fixed by the Manifest: **Aminds will never
-distribute copyrighted Amiga system software**, regardless of which
-license is eventually chosen for its own code.
+Aminds is free software, released under the **GNU General Public License,
+version 3 only** (`GPL-3.0-only`). Copyright (C) 2026 0xBLITTERATOR. The
+licence text is in [LICENSE](./LICENSE); the notice, and the two pieces of
+third-party code that keep their own compatible licences (FatFs, MCL68), are
+in [NOTICE](./NOTICE). The decision is recorded in the Manifest, §1.9.1, and
+in [ADR-0096](./docs/adr/0096-project-licence-gpl-3-only.md).
+
+The licence does not change the legal boundary fixed by the Manifest:
+**Aminds never distributes copyrighted Amiga system software.** Kickstart
+ROMs and diskettes are the user's own, and a built image containing a
+Kickstart ROM is never handed out.

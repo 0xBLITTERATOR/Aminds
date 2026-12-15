@@ -1,0 +1,21 @@
+Licenza di Aminds — la domanda corretta dopo il controllo (2026-12-15)
+
+Domanda 1 della bozza: già risposta da lui ("virsion 3 only" -> GPL-3.0-only), non riposta.
+
+Correzioni applicate da domanda_check.txt:
+- P4: il 404 dell'API vuol dire "privato o inesistente"; il remoto risponde a git, quindi esiste: privato.
+- P2: anche CLAUDE.md, STANDING_REGISTER_STATE.md e docs/aminds_1_0.md dicono "nessuna licenza": si aggiornano.
+- Manifesto: in place v2.2 o v2.3 è una sua scelta -> domanda separata.
+- Intestazioni: ~196 file nostri in src/ include/ tools/ firmware/; mai reference/ (Frozen Reference,
+  hash fissati) né le release congelate né third_party/.
+- third_party/fatfs (BSD 1 clausola) e tests/mcl68 (MIT) tengono le loro licenze, compatibili.
+- La riga di copyright richiede nome e anno da lui (primo commit 2026-08-08).
+- La GPL non cambia la regola: l'immagine col Kickstart non si dà mai (Manifesto §1.9).
+- La pubblicazione (repo pubblico) resta un passo separato, suo; prima servirebbe un controllo del
+  materiale non nostro nel repo (pagine di manuali Commodore, un PDF Commodore, ~156 immagini tra cui
+  fotogrammi di demo); non lo avvio.
+
+Domande poste:
+Q2 Manifesto: a) registrata in §1.9.1 della v2.2 al suo posto con nota datata (Recommended) b) Manifesto v2.3
+Q3 Intestazioni: a) nessuna, solo LICENSE/README/documenti (Recommended) b) riga SPDX nei ~196 file nostri vivi
+Q4 Copyright: a) suo nome e cognome (scritto da lui) b) "gli autori di Aminds" c) 0xBLITTERATOR

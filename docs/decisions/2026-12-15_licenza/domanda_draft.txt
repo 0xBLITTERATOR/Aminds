@@ -1,0 +1,33 @@
+Licenza di Aminds — bozza della domanda (2026-12-15)
+
+Sue parole, verbatim (2026-12-15): "Aminds è rilasciato in GPL ultima versione disponibile"
+
+Premesse (da verificare):
+P1. L'ultima versione della GNU GPL è la versione 3 (29 giugno 2007). Il testo è
+    disponibile sulla macchina in /usr/share/common-licenses/GPL-3.
+P2. Il Manifesto v2.2 §1.9.1 dice che la licenza è decisione del maintainer e
+    "will be recorded here once defined". Il file LICENSE oggi è un segnaposto
+    ("No license has been chosen yet") e README.md §License dice "Not yet defined".
+P3. Il codice di terzi dentro il repo è compatibile con la GPL v3:
+    third_party/fatfs (FatFs di ChaN, licenza BSD a 1 clausola),
+    tests/mcl68/Test_Suite.bin (MCL68 di Ted Fried, MIT).
+    TinyUSB e Pico SDK non sono dentro il repo (presi da fuori al build del firmware RP2040).
+P4. Il repo su GitHub è privato (l'API pubblica risponde 404). La licenza vale per
+    chi riceve il codice; renderlo pubblico è un passo separato, solo suo.
+P5. Prima di renderlo pubblico andrebbe controllato cosa c'è nel repo che non è
+    nostro: copie di pagine degli Autodocs Commodore
+    (releases/R0529_Disk_Swap_Amiga_Time/docs/gate0_scratch/nodes/, 24 file),
+    fotogrammi di demo catturati (es. releases/R0504_Line_D_Write/docs/board_sitting_2026-09-30/host_frames/, 52 file),
+    30 kernel8.img in research/ (nessuna stringa del Kickstart trovata nei file versionati oggi),
+    e la storia git. Non lo avvio: è da fare solo se decide di pubblicare.
+
+Domanda 1 — quale GPL v3:
+ a) GPL-3.0-or-later: "versione 3 o, a scelta, qualunque versione successiva" —
+    il testo che la FSF raccomanda; una futura GPL v4 si applicherebbe da sola (Recommended)
+ b) GPL-3.0-only: solo la versione 3; per passare a una versione futura servirà una sua nuova decisione
+
+Domanda 2 — dove la scrivo:
+ a) LICENSE con il testo completo della GPL v3, README §License, Manifesto v2.2 §1.9.1
+    registrata al suo posto (il paragrafo lo prevede) con nota datata, un ADR; nessuna
+    intestazione nei singoli file (Recommended)
+ b) come a) più una riga SPDX in testa a ogni file sorgente nostro (migliaia di file toccati)

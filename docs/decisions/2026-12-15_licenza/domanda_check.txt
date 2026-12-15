@@ -1,0 +1,274 @@
+Check of domanda_draft.txt (licence of Aminds) - 2026-12-15
+Checker: independent read-only pass. Evidence = commands run on /home/francesco/projects/Aminds (HEAD f8a5776c, main).
+
+====================================================================
+P1. "The latest GNU GPL is v3 (29 June 2007); text at /usr/share/common-licenses/GPL-3"
+Verdict: CORRECT (with one limit)
+- /usr/share/common-licenses/GPL-3 exists; line 2 "Version 3, 29 June 2007"; it contains the
+  "How to Apply These Terms" section and the notice "either version 3 of the License, or (at your
+  option) any later version" (line ~640).
+- Limit: I could not check gnu.org (no network allowed), so "v3 is still the latest" rests on the
+  checker's knowledge (no GPL v4 exists as of mid-2026) and on the machine's Debian copy, not on a
+  live look at gnu.org/licenses. The draft should say so, or Francesco should not be told it was
+  checked online.
+- The draft does not claim the Debian file is byte-identical to FSF's gpl-3.0.txt. If LICENSE will be
+  that file, say "the FSF text" only after comparing (not done here).
+
+====================================================================
+P2. Manifest §1.9.1, LICENSE, README
+Verdict: CORRECT, but INCOMPLETE (other places say "no licence yet")
+- Aminds_Development_Manifest_v2.2.md line 341-343, §1.9.1 "Project Licensing": "...a governance
+  decision reserved for the project maintainer(s), and will be recorded here once defined." Quote in
+  the draft is accurate. It also says the licence is independent of §1.9 (no copyrighted Amiga system
+  software is distributed) - the draft does not mention this link; it should, since it is the reason
+  P5 matters.
+- LICENSE (13 lines): "No license has been chosen yet ... This is a deliberate placeholder"; contains
+  "Until a license is chosen, no rights ... are granted". Accurate. Note LICENSE would be REPLACED, and
+  the placeholder statement about §1.9 ("does not distribute copyrighted Amiga system software") should
+  be kept somewhere (README or NOTICE), not lost.
+- README.md line 137-143 "## License / Not yet defined." Accurate.
+- Other tracked statements that become false and must be updated by option 2a/2b (the draft lists
+  only LICENSE, README, Manifest, ADR):
+    CLAUDE.md:42  "there is no licence yet (§1.9.1 ...)"
+    STANDING_REGISTER_STATE.md:20  "The licence: none yet (Manifest 1.9.1)"
+    docs/aminds_1_0.md:40  "There is no licence yet ... sources published without one remain all rights reserved"
+  (CLAUDE.md edit has its own rule: item 1 holds only the current state, updated in place.)
+- Procedure point: §1.9.1 says the licence "will be recorded here", so a recording is anticipated,
+  but the Manifest is normative and changing it is Architectural Authority (CLAUDE.md §6.3). The
+  draft says "con nota datata" without saying whether this is an in-place edit of v2.2 with no
+  version bump, or a v2.3. The question should state which, or ask.
+
+====================================================================
+P3. Third-party code in the repo is GPL-3.0 compatible
+Verdict: INCOMPLETE (the two named are right; others exist; one more caution)
+Tracked: 11,554 files (git ls-files). Directory third_party/ has 9 files, all FatFs.
+(a) third_party/fatfs - FatFs R0.16 patch 2 by ChaN. LICENSE.txt in the tree: 1-clause-BSD-style,
+    and upstream text itself says "compatible with the most of open source software licenses include
+    GNU GPL". CORRECT, compatible. Note: ff.c, ff.h, ffunicode.c (1.96 MB) keep ChaN's notice and must
+    NOT get Aminds' licence header/SPDX line (matters for option 2b). third_party/fatfs/ffconf.h is
+    "project-owned copy, then edited" of upstream; upstream/ffconf.h is the pinned copy.
+(b) tests/mcl68/Test_Suite.bin (61,480 bytes), Ted Fried / MicroCore Labs, MIT, per
+    tests/mcl68/PROVENANCE.md (text of licence reproduced there). CORRECT, compatible. It is a
+    binary: the MIT notice must travel with it (PROVENANCE.md does that).
+(c) NOT NAMED in the draft, found:
+    - docs/A500_R6 Glossary 1989.pdf (1.1 MB, tracked, a Commodore document). Copyright and
+      redistribution right UNKNOWN; not GPL-able; not covered by P5 either. Must be in P3 or P5.
+    - Extracts of third-party manuals as text under releases/*/docs/sources/ (248 files under
+      docs/sources/ in total; 64 of them carry ARM/BCM2711/GIC/ddi* names, 4 are AHRM/RKRM extracts
+      by file name): copyright Arm, Broadcom, Commodore. Not code, but not Aminds' to license. They
+      are quotes/extracts for research; they stay under their owners' rights.
+    - Test binaries tests/execution/frozen/rulez68k.bin (547 B), tests/machine/frozen/busy68k.bin and
+      busyreal68k.bin (854 B each): built from our own sources (tests/execution/rulez.c, busy.c,
+      busy_real.c). Own work, fine. The "valkyries" guest plays Wagner (public domain, per its own
+      header) in the project's own reduction: fine.
+    - src/hal/rpi4/am_sha256.c: FIPS 180-4 transcription, "nothing here was copied from an
+      implementation" (am_sha256.h:11). Fine.
+    - 138 PNG + 6 .HIF + 6 JPG/JPEG in the tree (see P5): frames of third-party demos, photos.
+(d) Names found in source: Musashi (include/aminds/am_cpu.h and ~100 tests/*.c comments), WinUAE and
+    vAmiga (comments in am_chipset.h/am_cia.h/am_cpu.h etc.; reference/corrections/*.patch carry
+    the word only in comments). I looked for copied code: no .cpp/.hpp/.cc/.rs/.go file is tracked
+    at all, no file header names Musashi/WinUAE/vAmiga/Emu68/Circle as origin, no copyright or SPDX
+    line in src/ include/ firmware/ tools/ except FatFs. These are citations (policy: secondary
+    cross-checks, never code donors). No incompatible code found - but see (e).
+(e) Linux kernel (GPL-2.0-ONLY, incompatible with GPL-3 if code were copied) is cited in
+    src/hal/rpi4/pcie_rpi4.c (e.g. "Linux :305-317", ":1106-1110") and am_fb_rpi4.c:82
+    (include/soc/bcm2835/raspberrypi-firmware.h, rpi-6.6.y). By ADR-0088 S2 these are register
+    values/bring-up order read at a pinned commit "never copied" and confirmed on the board.
+    Register addresses/values are facts, so probably fine, but this is the one place where a
+    GPL-2.0-only source is close to our code. Recommend the draft say "consulted, not copied
+    (ADR-0088 S2)" so Francesco is not given a flat "no third-party code" assurance. Circle (GPL-3)
+    is consult-only (his decision b 2026-11-21) - compatible anyway.
+(f) firmware/rp2040/ (3 files: CMakeLists.txt, include/tusb_config.h, src/main.c) are Aminds'
+    own glue (Italian comments, own header). TinyUSB (MIT) and Pico SDK (BSD-3-Clause) are fetched
+    at firmware build, not tracked: draft's statement CORRECT. Pico images are no longer built or
+    delivered (memory rule, R0581).
+(g) tools/fetch_diagrom.sh fetches DiagROM (ChuckyGang) and tools/fetch_vectors.sh the
+    SingleStepTests corpus: both explicitly "FETCHED, NEVER COMMITTED" (and /diagrom/ gitignored).
+    The draft could say it. Not a problem.
+(h) releases/R0421_vAmigaTS_Evaluation/docs/licence_verification.md: vAmigaTS is AGPL-3.0
+    (the GPL-3 + AGPL combination rule allows it). Only an evaluation note is tracked; no vAmigaTS
+    files found in the tree.
+(i) Copyright holder / provenance: all 4,619 commits are authored "Francesco"; 4,151 commit messages
+    carry "Co-Authored-By: Claude ..." trailers (Fable, Opus, Sonnet versions). So Francesco is the
+    only human copyright holder in history (good: he can license alone, no CLA/contributors), but
+    the draft does not say whose name goes in the copyright line, nor mention that most of the code
+    was written with an AI assistant. The legal status of AI-assisted code is unsettled; it does not
+    block a GPL notice by him as owner but he should know the notice states his authorship. Mention
+    in one line; do not go deeper.
+
+====================================================================
+P4. Repo on GitHub is private (public API answers 404)
+Verdict: CORRECT but weakly proved
+- git remote origin = https://github.com/0xBLITTERATOR/Aminds.git.
+- curl -s -o /dev/null -w '%{http_code}' https://api.github.com/repos/0xBLITTERATOR/Aminds -> 404.
+- 404 from the unauthenticated API means "private OR non-existent OR renamed". It cannot tell them
+  apart. The draft's "e privato" should read "not publicly visible (404): private or not existing
+  under this name". The remote URL exists in the checkout, so private is the likely reading; whether
+  he made it private is his to confirm (he can answer in one word).
+- "The licence is for those who receive the code; publishing is separate": CORRECT. One more point
+  the draft omits: a licence applies to every copy ever given out, and the repo has no published
+  copy; adding GPL does not revoke anything.
+
+====================================================================
+P5. What in the repo is not ours (to check before publishing)
+Verdict: PARTLY WRONG on counts and INCOMPLETE
+Counts checked:
+- releases/R0529_Disk_Swap_Amiga_Time/docs/gate0_scratch/nodes/: 24 tracked files = 23 .html +
+  SHA256SUMS. The draft's "24 files" "copies of Autodocs pages" is WRONG on both counts: 23 pages, and
+  they are not all Autodocs: 7 ahrm (Hardware Reference Manual), 1 amigamail, 4 autodocs2, 10
+  rkm_devices, 1 rkm_libraries. Say "23 HTML pages of the Amiga manuals (AHRM, Autodocs, RKM,
+  Amiga Mail) + a SHA256SUMS" (SHA256SUMS has 23 lines, one per page: consistent).
+- releases/R0504_Line_D_Write/docs/board_sitting_2026-09-30/host_frames/: 52 PNG. CORRECT. What
+  they show is not stated in the draft ("captured demo frames" is an assumption; they are
+  PC-emulator frames of running software; the demo is not named in the file names).
+- research/ kernel8.img: 30 files (find: git ls-files research | grep -c kernel8.img = 30).
+  CORRECT. All under research/RealTime_Fidelity_Recovery/data/images/, 416 KB each (checked BASE:
+  416,475 B). strings/grep for exec.library, kickstart, commodore, dos.library, graphics.library in
+  all 30: zero hits. Sizes are below 512 KB but a 256 KB ROM would fit; no ROM string found, so
+  "no Kickstart string found" is CORRECT. Caveat the draft should state: this is a negative string
+  scan, not proof. Also: these images are compiled Aminds code + FatFs; distributing the binaries
+  under GPL needs the matching source (it is in the repo; fine).
+- Kickstart/ADF bytes anywhere tracked: scanned all 11,554 tracked files for exec.library,
+  "AMIGA ROM Operating System", "Commodore ... All Rights", trackdisk.device N, graphics.library N,
+  ADF header "DOS\0"..."DOS\1", ROM header 1114/4EF9, and for files of exactly 256 KB, 512 KB,
+  880 KB (901,120 B), 1 MB. Result: ZERO hits in HEAD (the 4 text hits are our own state/closure
+  notes and a probe .c that mention the words). History: listed all 58,891 objects in all refs;
+  no blob of exactly 262,144 / 524,288 / 901,120 / 1,048,576 bytes. So "no Kickstart in versioned
+  files today" is CORRECT; "in history" is checked by size only (not by hash) - say that.
+- History contains once-tracked build directories (build-a3-host/, build-rel/, ... with CMake
+  files and objects), deleted later; not copyright issues, only noise. 4,619 commits, pack
+  257.6 MiB.
+NOT in the draft (add):
+- docs/A500_R6 Glossary 1989.pdf (see P3c).
+- Raster images tracked: 156 files matching png/jpg/jpeg/HIF (138 .png, 6 .HIF, 12 jpg/jpeg;
+  docs/brand has 1 PNG, the project's own). The directories: docs/research/reference_vs_vamiga/ (6 PNG, frames of
+  State of the Art and Capricorn One = third-party demos, copyright of their authors),
+  releases/R0505_Copper_Skip_Instant (5, "pastel scene" vs vAmiga), R0509_Demo_Artefacts (6),
+  R0507, R0504 (the 52 named), R0465, R0450, R0449, R0436 (8 + 6 HIF, photos of the board), etc.
+  Whatever shows a third-party demo or game on screen is not ours. Total count to give him:
+  So "about 155 images, of which the 52 R0504 frames are one directory".
+- docs/research/games_survey/ (17 tracked files): findings/sommario naming commercial games
+  (Xenon, Bomb Jack, Bubble Bobble, ...) and Python tools for ADFs; no ADF in the tree, but the
+  text lists titles. Titles alone are fine; mention.
+- Text extracts of the Amiga manuals (HRM, RKRM) and of ARM/Broadcom/GIC manuals in
+  releases/*/docs/sources/ (see P3c), which are the real "copies of Commodore text" beyond the 23
+  HTML pages.
+- Everything above is under releases/ (10,270 of 11,554 files), mostly Gate research records.
+
+====================================================================
+Domanda 1 (a) GPL-3.0-or-later (b) GPL-3.0-only
+Verdict: CORRECT facts, but the framing leans and one premise is overstated.
+- "FSF recommends the 'version 3 ... or (at your option) any later version' notice": CORRECT. It is
+  the standard notice in GPL-3's own "How to Apply" section (line ~640 of the Debian text) and the
+  FSF's guidance "use this wording unless you have a reason". Fine.
+- "(a) a future GPL v4 would apply by itself": CORRECT for a recipient who chooses it, but the
+  draft should say precisely: it lets the RECIPIENT choose any later version the FSF publishes
+  (not Francesco), so Francesco delegates to the FSF what the future terms may be. That is the
+  real cost, and it is missing. GPL-3 sec. 14 also lets a proxy named in the notice decide
+  (third variant, not needed).
+- Reading of his words: "ultima versione disponibile" = latest version available = GPL v3 today.
+  That reading is FAIR for "which GPL" (not v2). It is NOT clear whether he meant "the version
+  that is latest today and nothing after" (-only) or "always the latest" (-or-later); his words
+  literally fit "-or-later" (always the latest available) at least as well as "-only". So the
+  choice is genuinely open from his words, and the draft is right to ask. But mark (a) "(Recommended)"
+  as the checker's recommendation, not as his: it is the one that goes further than what he said.
+  Suggest wording: "his phrase can mean either; (a) is the reading 'always the latest', (b) 'the
+  latest today'".
+- Practical consequence worth a line in each option: GPL-2.0-only code cannot be combined (not
+  relevant to us: none in the tree); both (a) and (b) are compatible with MIT and 1-clause-BSD
+  third-party code (P3). Both are one-way: once published, copies already given keep the
+  version they were given under (the licence cannot be withdrawn from them).
+- Not offered, rightly: AGPL (he said GPL), LGPL. One-line "if you meant something else, say so" is
+  enough; do not add options.
+
+====================================================================
+Domanda 2 (a) LICENSE+README+Manifest+ADR, no per-file headers; (b) a) plus SPDX line in every file
+Verdict: (a) CORRECT but INCOMPLETE; (b) CORRECT in scale, but its cost is understated
+Counts (git ls-files, HEAD):
+- Source-type files authored by us, excluding third_party/: .c/.h/.S/.s/.inc = 876; plus .py 339,
+  .sh 685, .pl 12 (non third_party total of all those extensions = 1,912). By area:
+  releases 1,389; tests 231; src 135; docs 79; tools 36; reference 28; include 26; research 10;
+  firmware 3; CMakeLists 1. Breakdown by extension (all tracked): c 657, h 197, S 15, s 2,
+  inc 11, py 339, sh 685, pl 12. Adding .md/.txt (5,426 md, 2,685 txt) the count passes 10,000.
+- So "thousands of files" is FAIR only if documents count; for pure source it is "about 1,900"
+  (src/ + include/ + tools/ + firmware/ alone: 196). Give the number, not "thousands".
+- What the draft MISSES about (b):
+  1. reference/ (28 files, 15 of them .c/.h) is the FROZEN REFERENCE, pinned by
+     reference/MANIFEST.sha256 (41 lines) and tests/check_reference_frozen.sh (fails on any hash
+     change). A header line in those files changes their hash and breaks the freeze identity (and
+     the "ELF 5842f5fb..." build base). 20 tracked .sha256 files pin frozen/third-party content
+     (e.g. third_party/fatfs/PIN.sha256, tests/*/frozen/*.sha256, tests/check_fatfs_vendoring.sh).
+     Touching a frozen file contradicts the frozen-release discipline: needs his explicit order.
+  2. releases/ holds frozen release trees (1,389 source-type files, hundreds of them copies of
+     each other, e.g. am_kbd_model.h in releases/R0419.../tests/host/). Editing frozen releases is
+     against "Smallest Correct Change" (Manifest 6.5) and against the rule that frozen releases
+     are never edited.
+  3. FatFs files and upstream-pinned files must be excluded.
+  4. It would be one huge commit, changing the hash of the closure/1.0 tree (tag aminds-1.0 is on
+     658dc471; the accepted machine identity - image kernel sha256, the Oracle) must be shown
+     unchanged: comments-only changes do not change the compiled image but DO change sha256 of
+     source-pinned artefacts. State this.
+  Therefore (b) should either be offered as "only src/, include/, tools/, firmware/, tests/
+  (not reference/, releases/, third_party/)" (about 400-700 files), or removed; as written it
+  invites him to accept something the repo's own rules forbid. The honest recommendation is (a)
+  with a LICENSE-wide statement; per-file headers can be a later, separate, ordered step.
+- (a) is missing: a NOTICE/THIRD_PARTY file listing FatFs (BSD-1) and the MCL68 suite (MIT), whose
+  notices must travel with redistribution (FatFs LICENSE.txt and tests/mcl68/PROVENANCE.md already
+  carry them; say they are kept, and that the top-level GPL statement says "except third_party/
+  and tests/mcl68, which keep their own licences"). Without that sentence the blanket GPL notice
+  would over-claim authorship of FatFs. Also missing: the copyright line (name/year) and a
+  statement that the Amiga system software (Kickstart, ADF) is never part of it (Manifest 1.9;
+  the current LICENSE already says so, keep it).
+- "un ADR": CORRECT in kind (docs/adr/NNNN-*.md; last numbers 0091/0092). Say its number is the
+  next free one; not a premise.
+
+====================================================================
+Other checks
+- Putting words in his mouth: the verbatim quote "Aminds è rilasciato in GPL ultima versione
+  disponibile" is reproduced exactly as given. Nothing is attributed to him that he did not say,
+  but the draft header "Domanda 1 - quale GPL v3" already assumes v3; it should say "I read your
+  words as GPL v3, the latest today; tell me if you meant something else".
+- Misleading: "(Recommended)" on 1a as if it were neutral; "e privato (404)" overstated; "24 file
+  of Autodocs" wrong; "30 kernel8.img... nessuna stringa" correct but unqualified.
+- Missing: GPL implications he should know in two lines: (1) anyone who gets the binary image must be
+  able to get the source (the Pi image contains Aminds code + FatFs), (2) the image contains
+  Kickstart 1.3 and is never handed out; the GPL does not change that, because Kickstart is not
+  ours and is not part of the "corresponding source". CLAUDE.md already holds this rule; the
+  question should connect them so he does not think GPL-ing means the image can be shared.
+- Missing: who will fill in the copyright line (name, year 2026, "and contributors"?); one word from him.
+
+====================================================================
+REQUIRED CORRECTIONS
+1. P1: say v3 was confirmed against the Debian copy and the checker's knowledge, not gnu.org (no
+   network); do not claim an online check.
+2. P2: add the three other "no licence yet" places (CLAUDE.md:42, STANDING_REGISTER_STATE.md:20,
+   docs/aminds_1_0.md:40) to the list of files to change; state whether the Manifest edit is an
+   in-place record (no version bump) or a v2.3, and that it needs his approval (Architectural
+   Authority); keep the "no copyrighted Amiga system software" sentence (Manifest 1.9) in LICENSE/README.
+3. P3: add what was missing: docs/A500_R6 Glossary 1989.pdf (Commodore, unknown rights, 1.1 MB);
+   manual extracts under releases/*/docs/sources/ (Amiga, Arm, Broadcom); Linux GPL-2.0-only cited
+   (not copied) in pcie_rpi4.c / am_fb_rpi4.c under ADR-0088 S2; DiagROM and SingleStepTests are
+   fetched, never committed. Say plainly: no incompatible code found; FatFs and MCL68 are the
+   only third-party code/binaries tracked; the Musashi/WinUAE/vAmiga/Emu68/Circle names are
+   citations in comments only.
+4. P4: replace "e privato" by "non risulta pubblico (l'API risponde 404: privato o non esistente
+   con quel nome)"; ask him to confirm it is private if he cares.
+5. P5: fix the counts: the R0529 folder has 23 HTML pages + 1 SHA256SUMS (24 files), and they come
+   from AHRM (7), Autodocs (4), RKM devices (10), RKM libraries (1), Amiga Mail (1), not only
+   Autodocs. 52 R0504 PNG and 30 kernel8.img confirmed. Add the Glossary PDF, the other images
+   (156 png/jpg/HIF in total; third-party demo frames in docs/research/reference_vs_vamiga and others),
+   the manual extracts. State that "no Kickstart/ADF" is a scan of all 11,554 tracked files plus a
+   size scan of all 58,891 history objects, not a proof by hash.
+6. Domanda 1: explain that "or-later" lets recipients choose future FSF versions (a delegation to
+   the FSF), say his words fit either, and mark 1a as the checker's recommendation, not his
+   wording. Add a sentence that the GPL does not change the rule that the Kickstart image is never
+   handed out.
+7. Domanda 2b: replace "migliaia di file" by the real figures (about 1,900 source-type files
+   outside third_party; 196 in src+include+tools+firmware); state that reference/ (Frozen Reference,
+   hash-pinned by MANIFEST.sha256 and check_reference_frozen.sh), releases/ (frozen), and
+   third_party/ cannot take a header without breaking pins or the frozen-release rule; offer 2b only
+   for src/include/tools/firmware/tests, or drop it.
+8. Domanda 2a: add the exceptions sentence (third_party/fatfs and tests/mcl68 keep their own
+   licences, with a NOTICE or the existing LICENSE.txt/PROVENANCE.md), and the copyright line
+   (holder name, year) as a one-word point for him; mention that most commits carry AI co-author
+   trailers (4,151 of 4,619) and he is the sole listed author.

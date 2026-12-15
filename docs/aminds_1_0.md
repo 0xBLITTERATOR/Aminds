@@ -37,7 +37,7 @@ Raspberry Pi 4 Model B Rev. 1.5, `arm_boost=1`, the CPU at 1.8 GHz. Real time on
 
 Kickstart and diskettes are the user's own and are never distributed (Manifest 1.9). The shipped image contains the Kickstart 1.3 ROM and is therefore not handed out. The Workbench diskette is on the SD card, not in the image. Whoever has only the sources supplies their own Kickstart and diskettes.
 
-There is no licence yet (Manifest 1.9.1); sources published without one remain all rights reserved. The options are for a separate question, when he says what he wants to publish.
+Aminds' own sources and documents are released under the GNU General Public License, version 3 only (GPL-3.0-only), Copyright (C) 2026 0xBLITTERATOR; see `LICENSE` and `NOTICE` (decided 2026-12-15, Manifest 1.9.1, ADR-0096). The licence covers the sources, not the image: the image contains the Kickstart ROM and is still never handed out.
 
 ## Build from source
 

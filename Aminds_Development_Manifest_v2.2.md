@@ -340,7 +340,7 @@ Aminds does not distribute copyrighted system software. The preservation objecti
 
 ### 1.9.1 Project Licensing
 
-The license under which Aminds' own source code and documentation are distributed is a governance decision reserved for the project maintainer(s), and will be recorded here once defined. This is independent from the legal boundary described above: regardless of the license eventually chosen for Aminds, the project will not distribute copyrighted Amiga system software.
+The license under which Aminds' own source code and documentation are distributed is a governance decision reserved for the project maintainer(s), and will be recorded here once defined. This is independent from the legal boundary described above: regardless of the license eventually chosen for Aminds, the project will not distribute copyrighted Amiga system software. **Defined 2026-12-15:** Aminds' own source code and documentation are distributed under the **GNU General Public License, version 3 only** (SPDX `GPL-3.0-only`), Copyright (C) 2026 0xBLITTERATOR. The text is in `LICENSE`, the notice in `NOTICE`. Third-party code inside the repository keeps its own licence (FatFs, `third_party/fatfs/`; the MCL68 suite, `tests/mcl68/`). The legal boundary above is unchanged: a built image containing a Kickstart ROM is never handed out. *(Recorded in place in v2.2, as this paragraph foresaw, by the maintainer's decision: "Aminds è rilasciato in GPL ultima versione disponibile", "virsion 3 only", and to the questions put, "a: nella v2.2 (Recommended)", "a: no, solo LICENSE (Recommended)", "c: 0xBLITTERATOR"; `docs/decisions/2026-12-15_licenza/`, ADR-0096. No rule of this Manifest changes.)*
 
 ---
 

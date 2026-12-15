@@ -1,0 +1,27 @@
+Aminds — a virtual Amiga 500 (OCS) for the Raspberry Pi 4, bare metal.
+Copyright (C) 2026 0xBLITTERATOR
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, version 3 of the License only
+(SPDX-License-Identifier: GPL-3.0-only).
+
+This program is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+Public License for more details. A copy is in the file LICENSE.
+
+Third-party code inside this repository keeps its own licence, both
+compatible with the GPL version 3:
+- third_party/fatfs/  FatFs by ChaN, 1-clause BSD-style licence
+                      (third_party/fatfs/LICENSE.txt);
+- tests/mcl68/        the MCL68 opcode test suite by Ted Fried,
+                      MicroCore Labs, MIT licence (tests/mcl68/PROVENANCE.md).
+
+Amiga system software is not part of Aminds and is not distributed with
+it (Development Manifest, section 1.9). Kickstart ROMs and diskettes are
+the user's own. A built kernel image that contains a Kickstart ROM is
+never handed out, whatever this licence allows for the sources.
+
+Recorded in the Development Manifest v2.2, section 1.9.1, and in
+docs/adr/0096-project-licence-gpl-3-only.md (decision of 2026-12-15).
