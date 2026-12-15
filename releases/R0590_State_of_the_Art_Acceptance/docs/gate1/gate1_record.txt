@@ -1,0 +1,36 @@
+R0590 GATE 1 RECORD (2026-12-15, Sonnet 5.5, claude-sonnet-5-5, as the Gate Model Policy for R0590; .claude/settings.json carries no model key. Commits carry the brief's trailer "Claude Opus 5.5".)
+==================================================================================================================================================================================================
+Inputs read: the Release Document, docs/gate0/{gate0_research,domande_corrette,domande_check,risposte}.txt, docs/gate1/{adr0084_a5_draft,f_reader_spec,register_rows_draft}.txt,
+docs/adr/0084-flip-core.md, the A-4 amendment as the format precedent, R0589's and R0591's Gate 1 folders, R0589's read_k_unpaced_r0589.py (:34, :59, :153, :341-348, :503), R0589's
+gate4_record.txt / gate5_freeze.txt (AT-2b). Research and specification only: no src/, no image, no test script written, no board.
+
+HIS ANSWERS (docs/gate0/risposte.txt, 2026-12-15, as received)
+  Q1 "a: ratifico A-5 (Recommended)"   -> A-5 enters the ADR as drafted; the reader judges it.
+  Q2 "a: si rifà (Recommended)"        -> the sitting has FIVE rows: F, H, U-sota, U-capricorn, U-wb13.
+  Q3 "b: appena pronte, anche il 16"   -> images are delivered as soon as ready (not held for Thursday 17).
+  Premise, not asked and not corrected by him: "ok non facciamo altro" -> no release changes the machine until the closure.
+
+WHAT CHANGED
+  1. docs/adr/0084-flip-core.md (the only edit outside the release folder):
+     - a new Status bullet after the A-4 bullet: "Amendment A-5 (R0590) RATIFIED by Francesco 2026-12-15 ("a: ratifico A-5 (Recommended)")", with "Frozen at R0590's freeze (not yet)";
+     - four in-place annotations, text not removed: the ratification paragraph's A-Q4 sentence, R-FLIP-CADENCE's row, A-Q4's option list, "Considered, not chosen" A-Q4 (a);
+     - a new section "Amendment A-5 (R0590) ... RATIFIED 2026-12-15" appended at the end (as A-4 is): his words, then the draft's text between "Amends:" and "CONSEQUENCES" verbatim in a fenced
+       block (nothing reworded), then one dated note recording the check's D1.
+  2. docs/gate1/f_reader_spec.txt made FINAL: header; authority line; section 0 added (five rows); 2.4's figure corrected; section 3 DECIDED (the input term is required); section 5 says the
+     reading script enforces the twin's build prefix (acceptance test AT-5).
+  3. docs/gate1/register_rows.txt (final text of R-PRES-DROPS and the rows the reading may add), docs/gate1/gate1_record.txt (this), the Release Document's status and specification.
+
+DEVIATIONS FROM THE DRAFTS (each one stated)
+  D-1  The "17.8 and 17.5" of f_reader_spec 2.4 (the check's D1) is corrected to 19.8 (never shown: 80 - 60.18) and 17.4 (repeated: 80 - 62.55). The A-5 draft carries no such figure; its
+       text is unchanged. The ADR note records that the A-5 figures (59.6 / 61.3 on t=30..end, 12,480 fields) were recomputed in the check and hold.
+  D-2  The register row's figures: the draft's "59.6 / 61.3 per 1000, 12,480 fields from t=30" is R0588's own reading (t=30..end). A-5 counts t=30..270 (60.18 / 62.55 on 12,230 fields). Both
+       are now stated in the row, so the two sets are not mistaken for a contradiction. A-5's own text is not touched (it says "R0588's sitting" for the 59.6 / 61.3 of ONE run, which is exact).
+  D-3  The F reader's input term (spec section 3) was "optional, to decide at Gate 2": decided at Gate 1 as REQUIRED, because the import is clean (checked above); the fallback is kept but
+       applies only to an actual import fault found at Gate 3.
+  D-4  The ADR's in-place annotations were to be placed "at Gate 3" in the draft; the brief for this Gate asks for A-5 applied now, so they are placed now (his ratification came 2026-12-15).
+       The draft's line numbers (:15, :436, :460, :468) in the appended text are the pre-edit ones, kept as written (the text is ratified verbatim); the real lines moved by the insertions.
+  D-5  Not changed (found by the check, cosmetic, outside the ratified texts): D3 (ADR-0095 line 114 vs 115), D7 (the "58.2-61.4 / 58.4-63.0" range in gate0_research 6.2), D2 (gate5_freeze.txt
+       :34 vs :56 for "shipped image not run"), D8. They live in Gate 0 records, which are history; none enters a Gate 1 text. The register row cites the figures of the recomputation.
+  No other deviation. Every figure in the new texts is from the cited files (docs/gate0/domande_check.txt for the recomputation; R0588's capture, not re-run here).
+
+NOT DONE HERE, BY DESIGN: the Italian run sheet (Gate 3, it names the images' sha256); the merges of origin/r0588-gate0 and origin/research-dropped-frames (start of Gate 3); any code.
