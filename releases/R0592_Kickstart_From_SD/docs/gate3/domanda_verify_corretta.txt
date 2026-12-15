@@ -1,0 +1,10 @@
+R0592 — domanda corretta dopo domanda_verify_check.txt (2026-12-15)
+
+Correzioni: (1) la macchina emulata non ha fallito: nessun test di CPU, chipset, Oracle o determinismo; i fallimenti sono nel codice
+nuovo di R0592 e nei suoi test (1-3), nel testo della verifica (4-5), nel blocco (6), nell'elenco (7), nei controlli della
+versione congelata (8-9). (2) 4 e 5 sono la stessa causa (caratteri speciali nei testi stampati): la regola mi fermava già al 5,
+e non mi sono fermato: errore mio, lo dico. (5) restano da provare singolarmente: i test della memoria SD (R0463) e dei controlli
+FatFs, i tre confronti NEON, i controlli R0583, test_chipset_slot_grid, check_move_matrix_derivation. (7) 90 minuti è un minimo.
+(8) conseguenze delle opzioni scritte.
+
+Sua risposta, AskUserQuestion, 2026-12-15, verbatim: "a: prova i rimasti, poi il 10° (Recommended)"

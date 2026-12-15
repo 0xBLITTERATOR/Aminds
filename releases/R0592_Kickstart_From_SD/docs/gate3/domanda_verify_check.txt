@@ -1,0 +1,46 @@
+R0592 - check of domanda_verify_draft.txt (read-only check, 2026-12-15)
+Sources: verify_attempts.txt, verify1..9.log (NULs stripped), verify*.rc, git log fa91fa2f..HEAD, diag_rest.log, the rule memory file.
+
+PER PREMISE
+
+P1. "9 rounds of the full verify, none passed" - CONFIRMED.
+ Evidence: 9 logs. rc files: 2=rc2/93s, 3=rc2/12s, 4=rc2/742s, 5=rc2/697s, 6=rc143/2738s, 7=rc2/834s, 8=rc2/894s, 9=rc2/5288s. verify1 has no .rc (record: rc=2, 95 s; the log ends in gmake Error 2). None ends in success; no log has a verify-complete end.
+ Note: 6 was killed by the session (rc 143, "Terminato"), not a test failure.
+
+P2. Causes as the logs show them - CONFIRMED for all nine, with two readings the draft should not hide.
+ 1: -Werror unused-function read_whole in am_storage_rpi4.c (test_xd_storage). 2: g_xd_sd_ok undeclared (r0571_xd_driver.inc, test_xd_driver.c). 3: implicit declaration of am_storage_read_rom in test_ks_determinism.c.
+ 4: "/bin/sh: Syntax error: "(" unexpected" after AT-1. 5: "Syntax error: Unterminated quoted string" after AT-2.
+ 6: no error text in the log (deadlock, killed after 2738 s); the cause comes only from the record. Last log line is the AT-3 stage; consistent, not independently provable from the log.
+ 7: "[FAIL] AT-15(e) every consumer is in inventory_final.txt: check_consumers_r0592.sh". 8: "[FAIL] (a): BAD src/hal/rpi4/main.c ... is not the base" in check_usbp_structure. 9: "[FAIL] R6 differs from round 1" in check_r2_draw.py (first difference: the R0592 #ifdef AMINDS_KICKSTART include).
+ Attempt 7 has no "cause:" line in the record (only the fix); the log supports it.
+
+P3. Which causes are the same.
+ - 8 and 9: same cause (frozen-view reader not peeling R0592's layer). CONFIRMED. Different scripts, same cause.
+ - 4 and 5: the draft calls it "same family". Under the rule's own precedent (2026-11-24: attempt 2 "an echo-quoting bug in the session's own verify line" was the cause counted) 4 and 5 are the SAME cause: shell metacharacters in R0592's echo texts. Fix 4 removed only parentheses/semicolons, not quotes. By the rule's wording the stop already fell at attempt 5, and the session went on to 6, 7, 8 without asking. The draft presents the stop as first falling at 9; it should say 5 and 9 both are second occurrences (or say plainly it is judging 4-5 as different and why).
+ - 1, 2, 3: all follow from R0592 moving code under AMINDS_KICKSTART / out of the XD block (a symbol or function no longer visible to a consumer). Different symbols and files, so "three different causes" is defensible, but 2 and 3 share the pattern; the draft states "tre cause diverse" flatly.
+ - 6, 7: distinct.
+
+P4. "La macchina emulata non ha mai fallito un test: tutti i fallimenti sono nei controlli e negli script" - HALF CORRECT, needs rewording.
+ Machine side CONFIRMED: every failing/non-PASS line in the logs was checked. All "[FAIL]" lines in 4-9 except the real stop lines are inside negative controls (RM38 T-COUPLE KILLED, B12 layer selftest "(2)/(3) B12 fails without the layer" shown PASS, "FAIL at field 5 ... fold" in board_compare T3 run D whose test line is PASS, rx_cores host-clock-read/WATCHDOG selftests with PASS, mutant KILLED lines). No CPU, chipset, Oracle or determinism test failed. AT-3 (machine from the reader's bytes vs from the path) printed PASS in 9 (log line 46544+).
+ Wrong part: "tutti i fallimenti nei controlli e negli script". Attempts 1-3 are compile errors in R0592's own product/HAL source and a test (am_storage_rpi4.c, main.c extraction, test_ks_determinism.c); attempt 1 also exposed a real behaviour change in the storage unit (R0571 T-STOR S6, out_len 0 on a size refusal), fixed by changing code and amending AT-2 row 7. These are in the release's source, not in the emulated machine and not in checks/scripts. Fair wording: "no test of the emulated machine (CPU, chipset, Oracle, determinism) ever failed; failures were in R0592's HAL/storage source and tests (1-3), the verify recipe text (4-6), the inventory (7) and frozen-view readers (8-9)".
+ Also: "never failed" holds only for what ran. Each stopped run skipped everything after its stop point; the tail after check_r2_draw never ran inside any verify (see P6).
+
+P5. Diagnostic run figures - CONFIRMED against the record: "52 passed, 1 disabled (r0583_replay), 3 Not Run (r0583_den_diff, r0583_pa_diff, r0583_sprq_neon)". The draft omits the 3 Not Run and the disabled one: these are three NEON differential tests of the tail that did NOT run in the diagnostic (executables not built in that tree). Add them to "not yet proven". The 4 fixes are as recorded: check_r2_draw + inject_s1 (commit 9e4ab62d), mutate_smp_bar (next commit, 9e4ab62d), check_r0463_line_spelling (b5de16dd). Corrections: mutate_smp_bar is NOT in verify (record says so), so only 2 of the "3 more of the same type" could have stopped a verify; diag_rest.log still shows check_r0463_line_spelling rc=1 (the pre-fix run); I re-ran it on the worktree HEAD b5de16dd and it prints all PASS (including the R0592 lines), so the fix holds. The sentence "ripuliti da parentesi, apostrofi, virgolette" matches the 21a12245/2eef713c commits.
+
+P6. What remains unrun - draft is vague ("test_*, check_move_matrix_derivation"). The verify recipe after check_r2_draw (build.make lines 1627-1716) is, precisely: mutate_r2_fh (ran in diag), R0582 run_clean_cells/mutate_clean_cells/check_clean_core2/readers/inject/mutate (ran in diag), R0583 test_den_spr_neon, test_pa_tap_neon, test_denise_sprq_neon, check_r0583_structure, run_layout_r0583, mutate_neon_kernels, mutate_r0583_structure, read_s1/read_s1b selftests, inject_s1_r0583, mutate_read_s1_r0583 (only partly via ctest r0583 pattern; 3 Not Run), then R0463 test_sd_rpi4, test_sha256, test_storage_rpi4, test_writeback_span, test_write_sectors, test_storage_runs, check_storage_confinement, check_fatfs_call_sites (check_fatfs_vendoring and check_r0463_line_spelling ran in diag), then test_chipset_slot_grid, check_move_matrix_derivation.
+ Material: the storage tests (test_storage_rpi4, test_storage_runs, test_write_sectors, test_writeback_span, check_fatfs_call_sites, check_storage_confinement) are exactly the ones R0592 touched (the storage unit, the f_read sites). They are the most likely to fail and are not named in the draft. Say so.
+
+P7. "~90 min" - SUPPORTED AS A LOWER BOUND. verify9 dur=5288 s = 88 min, and it stopped at line 1627 of 1716 of the recipe, so the 10th run is 88 min plus the tail (R0583 mutants, storage tests, etc.), likely somewhat above 90. Also: verify runs under .timing.lock; the record says verify10 "waits for the coordinator" - the draft does not mention that it is blocked on something besides his answer.
+
+OPTIONS
+ a) is a fair recommendation but incomplete: it should state (i) the tail is not tested in any verify; (ii) what happens if the 10th fails for a different cause (the rule says fix and rerun; for the same cause as before, stop again); (iii) that the run holds the timing lock for ~90+ min.
+ b) accurately says R0592 stays open with no image; it should say what it costs (the Gate 3 work stays unmerged; nothing is lost, 15 commits exist) so the choice is not lopsided.
+ Missing option c): ask him to rule on the reading of the rule itself (is 4+5 the same cause?) - this is really the question being asked and is hidden inside a). Also the draft never says that his 2026-11-24 "a" is the rule being invoked or quotes the "twice for the same cause" wording; the draft states the rule as "stessa causa due volte -> mi fermo", which is correct.
+
+CORRECTIONS TO THE DRAFT
+1. Replace "tutti i fallimenti sono nei controlli e negli script" with: no test of the emulated machine failed; failures were in R0592's HAL/storage source and tests (1-3), verify text (4-5), the recipe lock (6), the inventory (7), frozen-view readers (8-9).
+2. Say 4 and 5 are the same cause by the 2026-11-24 precedent (echo quoting), so the rule tripped at 5 and the session continued; or give the reason it is read as different.
+3. Name the unrun tail: the three NEON differentials (Not Run in diag), R0583 mutants/structure, and the R0463 storage tests (the ones R0592 touches), not "test_*".
+4. mutate_smp_bar is not in verify; r0463_line_spelling was fixed and I re-ran it PASS.
+5. ~90 min is a lower bound (88 min to the stop plus the tail); the run also waits for the coordinator/lock.
+6. Add to the options the cost of b) and what a 10th-run failure triggers.
