@@ -1,5 +1,26 @@
 # STATE OF THE ART MILESTONE - Persistent State
 
+## CLOSED 2026-12-15 (closure section; the rest of this file is closed history)
+
+**State of the Art is CLOSED, 2026-12-15**, the last milestone of Roadmap v2.4. His words, as received (the questions as put and his answers: `docs/closures/2026-12-15_state_of_the_art/risposte.txt`): Q1 "Chiusura": **"a: chiudi (Recommended)"**; Q2 "Righe": **"a: registro, mi fermo (Recommended)"**; Q3 "Aminds 1.0": **"a: l'immagine accettata (Recommended)"**; Q4 "Cosa mostri": **"a: scheda + sorgenti e documenti (Recommended)"**. The Roadmap and the Manifest are not touched. The proposal is `docs/closures/2026-12-15_state_of_the_art/proposta.txt` (with its addendum), the count and the byte-equal check are `closure_verify_output.txt` there.
+
+**The acceptance** (Roadmap v2.4 section 9B, clauses F, C, K; R0590 Gate 4, `releases/R0590_State_of_the_Art_Acceptance/docs/gate4/reading.txt`; images built at d6822129 from the src/ of main, the shipped image `kernel8-r0591-shipped`, f7a90334...852ad):
+- **F, fluid:** "F READING: VALID, bound holds (T1-T5)": ratio >= 100 and throttled 0 in every window from t=5; no field late beyond 5 ms (worst lead +4,568 us over 55 windows; strict late fields 0); never shown 682 of 12,230 fields = 55.76 per 1000 (bound 80); repeated 710 of 12,230 = 58.05 per 1000 (bound 80), over t=30..270 (ADR-0084 A-5). His eye and ear: "fatto, nessuno scatto, fluida".
+- **C, correct:** the board's own hash stream on State of the Art: "PASS over 13512 fields (>= 3100), no input; COVERAGE FULL: 13512 >= 12770 fields (the whole demo)", epsilon = 0 against the Frozen Reference.
+- **K, capacity above real time, unpaced, recorded (no bar):** State of the Art median 1.95x, minimum 1.75x, run mean 1.9598x; Capricorn One median 1.97x, minimum 1.56x, run mean 1.9205x; Workbench 1.3 median 1.55x, minimum 1.52x, run mean 1.5528x; CPU clock median 1.80 GHz in all three; twin witness AU-8: 55 common windows, all equal.
+- Verdict (reading.txt): clause F holds, clause C passes on the board's own hash stream over the whole demo on the final machine, clause K is recorded for the three titles of the acceptance set.
+
+**The limits, written (his Q1 text):**
+1. About 6 fields in 100 of State of the Art are never shown and about 6 are shown twice (the machine is never late); the cause is written and the point stays open as the register row **R-PRES-DROPS**.
+2. Capricorn One and Workbench 1.3 have their board Oracle only from before the last machine changes (Capricorn One's R0563, 11,769 fields; Workbench 1.3's R0584, 13,109 fields); on the PC epsilon = 0 holds on the final machine for the whole set.
+3. Real time is proven only on his Raspberry Pi 4 Model B Rev. 1.5 with `arm_boost=1` (1.8 GHz).
+4. K's figures are the capacity of the unpaced binary (R-UNP-LAYOUT), not a speedup against the Frozen Reference (R-UNP-REFARM), from three single runs.
+5. The shipped file itself was not run on the board: the board sat the F, H and U images built from the same source; the shipped kernel was rebuilt cmp-identical to Gate 3's and has the structure of the sat F image (`check_cck_structure.sh` strict: SC0 PASS, SC1 SAME, every SC2 SAME).
+
+**The register.** The 225 rows of the tables below (the proposal's 224 plus R-PRES-DROPS, written by R0590's freeze) went to **`STANDING_REGISTER_STATE.md`**: 3 closed (R-UNP-READER at R0590's freeze, R-UNP-LAYOUT and R-UNP-ORACLE as delivered by R0590's reading), 205 kept, 16 in the games block, plus 3 new (R-PRES-DROPS, R-GAMES-OPEN6, R-GAMES-OUT): 224 open. No milestone is open; no release starts, games included, without a fired trigger or his order. The tables below are kept as they stood, closed history; where they differ from `STANDING_REGISTER_STATE.md` the standing register wins.
+
+**Aminds 1.0** is the accepted image, `kernel8-r0591-shipped.img` (sha256 `f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad`, `config.txt` with `arm_boost=1`), the machine of main; no new image, no sitting; the tag `aminds-1.0` goes on the closure; the page is `docs/aminds_1_0.md`. He presents the board running, plus the sources and documents; the image containing Kickstart is never handed out (Manifest 1.9); there is no licence yet (Manifest 1.9.1).
+
 **Read this file first.** It is the resumption point for the active milestone. It is not normative: where this file and the Manifest, the Roadmap or an ADR disagree, **they win** (Manifest 11.1), and this file is the one to fix.
 
 **OPENED 2026-12-13 at Gate 0**, the last milestone of Roadmap v2.4 section 9B, when Francesco closed SIMD Paths (R0552-R0587, with the NEON release R0583). His words, as received: Q1 "Chiusura": **"a: chiudi (Recommended)"**; Q2 "Righe": **"a: tutte come proposto (Recommended)"**; Q3 "SotA": **"a: apri con R0588 (Recommended)"**; Q4 "Giochi": **"a: in State of the Art (Recommended)"**. Before them, to "ok cosa facciamo dopo?" (close SIMD Paths and open State of the Art, the games first, or both): **"3"** (both in parallel; `docs/closures/2026-12-13_dopo_r0586/risposta.txt`). The questions as put and his answers: `docs/closures/2026-12-13_simd_paths/risposte.txt`. The Roadmap is unchanged: State of the Art is already a v2.4 milestone, so opening it revises no governing text.
