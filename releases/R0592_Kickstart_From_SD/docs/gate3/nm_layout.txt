@@ -1,0 +1,27 @@
+symbol                       before             after              size         move       move % 64 KiB
+g_store                      0x00000000001c0d40 0x0000000000180b80 18624        -262592    NOT a multiple (65088)
+g_xrgb_lut                   0x00000000001c5600 0x0000000000185440 16384        -262592    NOT a multiple (65088)
+g_port.lto_priv.0            0x00000000001c9600 0x0000000000189440 49272        -262592    NOT a multiple (65088)
+g_audio.lto_priv.0           0x00000000001d5678 0x00000000001954b8 16832        -262592    NOT a multiple (65088)
+g_machine.lto_priv.0         0x00000000001d9880 0x0000000000199680 5099392      -262656    NOT a multiple (65024)
+g_uart0_tx_ring.lto_priv.0   0x00000000006b6800 0x0000000000676600 4096         -262656    NOT a multiple (65024)
+g_xd_medium                  0x00000000006b7ed0 0x0000000000677d98 2703372      -262456    NOT a multiple (65224)
+g_disk_medium                0x000000000094bee0 0x000000000090bda8 901124       -262456    NOT a multiple (65224)
+g_disk_io.lto_priv.0         0x0000000000a27ef0 0x00000000009e7db0 1816448      -262464    NOT a multiple (65216)
+g_pres_log.lto_priv.0        0x0000000000be3670 0x0000000000ba3530 1949792      -262464    NOT a multiple (65216)
+g_disk_select.lto_priv.0     0x0000000000dbf6d0 0x0000000000d7f590 65548        -262464    NOT a multiple (65216)
+g_xd_io.lto_priv.0           0x0000000000dcf6e0 0x0000000000d8f5a0 5449344      -262464    NOT a multiple (65216)
+g_ks_rom_buf                 (absent)           0x00000000012c1c40 262144       -          new in R0592
+g.lto_priv.0                 0x00000000001b0b40 0x0000000001301c40 66016        +18157824  NOT a multiple (4352)
+g_level2_top                 0x0000000001304000 0x0000000001313000 4096         +61440     NOT a multiple (61440)
+g_level1                     0x0000000001305000 0x0000000001314000 4096         +61440     NOT a multiple (61440)
+g_xd_cfg_buf                 0x0000000001301d60 0x0000000001315000 4096         +78496     NOT a multiple (12960)
+g_panel                      0x0000000001306000 0x0000000001316000 175488       +65536     multiple of 64 KiB
+g_pq_class                   0x0000000001330f90 0x0000000001340f98 65536        +65544     NOT a multiple (8)
+g_dispatch_index             0x0000000001340f90 0x0000000001350f98 131072       +65544     NOT a multiple (8)
+g_usb_cells                  0x0000000001361300 0x0000000001371300 10496        +65536     multiple of 64 KiB
+usbh_state                   0x0000000001363c80 0x0000000001373c80 12672        +65536     multiple of 64 KiB
+usbh_dma                     0x0000000001370000 0x0000000001380000 806912       +65536     multiple of 64 KiB
+g_smp_c0_fatal_stack         0x0000000001435790 0x0000000001445790 4096         +65536     multiple of 64 KiB
+g_smp_stack                  0x00000000014367c0 0x00000000014467c0 49152        +65536     multiple of 64 KiB
+moved symbols not by a multiple of 64 KiB: 18

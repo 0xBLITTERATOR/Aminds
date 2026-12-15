@@ -1,0 +1,50 @@
+R0592 - SCHEDA DI SEDUTA (tre righe, due kernel, piu' una quarta facoltativa). Gate 3, 2026-12-15. Immagini costruite a d13788126d22 (commit del ramo r0592-gate0, in un clone pulito fuori da ogni albero di lavoro);
+i commit successivi toccano solo documenti e test, non i sorgenti delle immagini. La validazione sulla scheda e' solo tua.
+Le immagini sono in /home/francesco/aminds-build/r0592-g3/images/out/ (una cartella per kernel, con config.txt e SHA256SUMS; SHA256SUMS in cima). NIENTE e' stato copiato in
+/home/francesco/aminds-target-images: la consegna la fa il coordinatore. Il config.txt di ogni cartella e' quello di main (src/hal/rpi4/config.txt, con arm_boost=1, 1,8 GHz) con SOLO la riga kernel= cambiata,
+piu' una prima riga di commento che dice quale avvio e'.
+
+PREPARAZIONE DELLA SCHEDA (una volta)
+  1. Sulla partizione di boot crea la cartella /aminds/ROM e copia dentro il tuo file Kickstart 1.3 rev 34.5 A500 con il nome ESATTO  Kickstart_A500.ROM  (maiuscole comprese; 262144 byte;
+     e' il file che hai gia': la scheda stessa ne controlla lo sha256, ee05862d...).
+  2. Il diskette di Workbench 1.3 (Wb13_1.adf) resta in /aminds/disks come oggi.
+  3. /aminds/drives.txt deve essere ASSENTE (nessun drive esterno): le tre righe valgono con il solo DF0.
+  4. Nessun'altra immagine ha bisogno della ROM nel kernel: NESSUNA di queste immagini contiene la ROM (provato sul PC: tools/check_no_rom_in_image.sh).
+
+| # | kernel | nome log | esito da verificare |
+|---|---|---|---|
+| 1 | kernel8-r0592-h.img (immagine H con l'hash della scheda, Blade Warrior nel drive; NESSUN tasto, nessun mouse, nessun joystick toccato; la ROM SULLA scheda; config.txt della cartella, arm_boost=1) | r0592-h-rom.log | PASS: nel log `[KSROM] ok size=262144 sha256=ee05862d...`, il banner `Kickstart 1.3 cold start ... (checked at run time)`, nessun `REFUSED`; e il lettore dell'Oracolo (sotto) PASS sullo stesso numero di campi dell'ultima seduta H, nessuna riga [BK]. `REFUSED unknown` = il file non e' il 1.3 rev 34.5 (lo dice il token, non e' un guasto della scheda); `REFUSED card/size/read/absent` = una causa diversa da quella preparata |
+| 2 | kernel8-r0592-shipped.img (l'immagine consegnata F, Workbench 1.3) con il file Kickstart_A500.ROM RIMOSSO da /aminds/ROM (la cartella resta) | r0592-f-norom.log | PASS: SULLO SCHERMO il logo Aminds e "Kickstart ROM not found" con le tre righe di KS-8.5, E nel log `[KSROM] REFUSED absent` poi la riga `[KSROM] STOPPED` completa, NESSUN banner Kickstart, NESSUNA riga [XD]; la scheda resta ferma. TV nera o sporca con la riga UART giusta = il percorso dello schermo e' fallito (si registra, non si ripete). `REFUSED unknown/size/card/read` = causa diversa da quella preparata; appare Workbench = il file era ancora la'. Annota se logo e testo sono leggibili sulla tua TV (il tuo occhio: R-KS-LOOK) |
+| 3 | kernel8-r0592-shipped.img di nuovo (STESSO kernel della riga 2), il file rimesso al suo posto con lo stesso nome | r0592-f-rom.log | PASS: appare Workbench 1.3 come con kernel8-r0592-shipped... come con kernel8-r0591-shipped.img; nel log `[KSROM] ok`. Se compare di nuovo la schermata "not found" il file non e' stato rimesso con il nome esatto |
+| 4 (FACOLTATIVA) | kernel8-r0592-spooky.img (immagine F, Spooky Town nel drive, fino alla fine; menu chiuso; config.txt della cartella, arm_boost=1) | r0592-spooky.log | Regola L come nella seduta R0591. Proposta perche' (a) check_cck_structure.sh dice DIFFERS (SC1 enter_one_cck.part.0: 3604 -> 3644 istruzioni, vedi gate3_record) e (b) g_machine si sposta di -262656 byte, che NON e' un multiplo di 64 KiB (docs/gate3/nm_layout.txt). Tocca a te se farla (KS-14) |
+
+I nomi dei log sono tutti diversi (picocom APPENDE al file: un log riusato mescolerebbe due avvii).
+
+COME SI LEGGONO (comandi; dalla radice del repository, ramo r0592-gate0)
+  riga 1 (UART):  bash releases/R0592_Kickstart_From_SD/tests/target/read_rows_r0592.sh 1 logs/r0592-h-rom.log        -> "PASS row 1 ..." oppure "FAIL <causa>"
+  riga 1 (Oracolo; gli strumenti costruiti alle immagini, id d1378812):
+          CMP=/home/francesco/aminds-build/r0592-g3/images/out.build/build-r0592-cmp
+          REFEXPORT_NEW=$CMP/refexport_new REFEXPORT_XD=$CMP/refexport_xd ORACLE=$CMP/oracle bash tools/board_compare_exit.sh logs/r0592-h-rom.log \
+              /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom "/home/francesco/Amiga_Floppy/Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf"
+          Il confronto controlla anche lo sha256 COMPLETO della riga [KSROM] ok contro quello della ROM (e il prefisso di 16 cifre del banner).
+  riga 2:         bash releases/R0592_Kickstart_From_SD/tests/target/read_rows_r0592.sh 2 logs/r0592-f-norom.log
+  riga 3:         bash releases/R0592_Kickstart_From_SD/tests/target/read_rows_r0592.sh 3 logs/r0592-f-rom.log
+  riga 4:         python3 -I releases/R0558_Spooky_Core0/tests/target/rule_l_reader.py --expect-boost logs/r0592-spooky.log
+  Le cause nominate dal lettore: WRONG-CAUSE-<card|size|unknown|read|absent>, FILE-STILL-THERE, NOT-PUT-BACK, NO-STOPPED, BANNER-AFTER-REFUSAL, XD-AFTER-REFUSAL, NO-KSROM, NO-BANNER, BAD-DIGEST.
+
+GUASTI PREVISTI, INIETTATI SUL PC (releases/R0592_Kickstart_From_SD/tests/target/inject_sitting_r0592.sh): 22 catture sintetiche (solo testo, nessuna ROM), ciascuna letta con la causa propria, uscita 0.
+  Cinque rifiuti (card, absent, size, unknown, read) alla riga 1 e alla riga 2; riga 1 senza banner, con banner "configure time", con digest tagliato, senza alcuna riga [KSROM] (un'immagine pre-R0592);
+  riga 2 con il file ancora presente, con la riga STOPPED tagliata, con banner dopo il rifiuto, con riga [XD] dopo il rifiuto; riga 3 con il file non rimesso e con ROM sconosciuta.
+  Lo schermo (logo e testo sulla TV) e' l'unica cosa che il PC non decide: lo vede il tuo occhio alla riga 2.
+  Gli altri quattro rifiuti (card, size, unknown, read) NON ti sono chiesti: provati sul PC da AT-2, AT-4 e AT-5, e il percorso dello schermo che condividono e' quello della riga 2.
+
+Non sono righe (le decide il PC): i 45 titoli della regressione, i cinque rifiuti, l'identita' bit a bit delle immagini OFF, la determinismo dello stadio con ROM da scheda.
+
+check_not_shipped_r0589.sh sull'immagine consegnata: OK (nessun "unpaced=on").
+check_cck_structure.sh (base: l'immagine F di R0591, ELF 5842f5fb...): SC1 enter_one_cck.part.0 DIFFERS (3604 -> 3644 istruzioni, 289 in regioni cambiate); registrato, mai ri-basato; vedi la riga 4 facoltativa.
+Il rollback e' kernel8-r0591-shipped.img (incorpora la ROM e parte senza /aminds/ROM): valido e invariato.
+
+sha256 delle immagini (costruite a d13788126d22):
+  kernel8-r0592-h.img         9ff064d497a8fb335526c14e3c131b533c95dbf5710f411745761ad16009fc66
+  kernel8-r0592-shipped.img   339a3fcf47b47655160bacda084a8199dfe4ec1e1d17c9e3e81dbc873392ebe4  (Workbench 1.3; il candidato della consegna: righe 2 e 3)
+  kernel8-r0592-spooky.img    924e42c619f515e80dab8f232300ce61dbe60366b9bf89beedc355bd1adc2722  (riga 4 facoltativa)
