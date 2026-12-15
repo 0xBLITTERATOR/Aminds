@@ -1,0 +1,6 @@
+R0592 — sue risposte alla domanda di ratifica corretta (domanda_ratifica_corretta.txt), AskUserQuestion, 2026-12-15, verbatim
+
+ADR-0097 (domanda come posta: "Approvi l'ADR-0097? In breve: ogni immagine legge il Kickstart da /aminds/ROM/Kickstart_A500.ROM e lo riconosce dall'impronta (oggi solo 1.3 rev 34.5). Se c'è un problema (scheda, file, dimensione, ROM sconosciuta, lettura) compare il logo con il messaggio e la scheda si ferma; per riprovare si spegne e riaccende (fermarsi è una nostra aggiunta). Una scheda SD guasta ora vuol dire niente macchina: oggi invece parte senza dischi, e anche la regola dei dischi esterni "nessun rifiuto ferma la scheda" (ADR-0092 D2.5, D3.3) cambia. Aminds 1.0 resta r0591-shipped e fa da ripiego. L'opzione di build tiene il nome AMINDS_KICKSTART_ROM (ora sì/no); rinominarla toccherebbe 305 file.")
+   -> "a: ratifico (Recommended)"
+Vecchi test (OI-10): -> "a: ritirali (Recommended)"
+Lingua: -> "a: inglese (Recommended)"
