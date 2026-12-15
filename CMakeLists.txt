@@ -4664,6 +4664,7 @@ add_executable(test_ks_determinism ${R0592_TESTS}/test_ks_determinism.c src/hal/
 target_sources(test_ks_determinism PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
 target_include_directories(test_ks_determinism PRIVATE src/hal/rpi4 third_party/fatfs include src/hal)
 target_link_libraries(test_ks_determinism PRIVATE aminds_machine m)
+target_compile_definitions(test_ks_determinism PRIVATE AMINDS_KICKSTART=1)
 add_test(NAME r0592_known_list COMMAND test_kickstart_rom WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 add_test(NAME r0592_reader COMMAND test_ks_reader)
 add_test(NAME r0592_reader_xd COMMAND test_ks_reader_xd)
