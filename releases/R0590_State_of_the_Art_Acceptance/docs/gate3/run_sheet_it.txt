@@ -1,0 +1,97 @@
+R0590 - SCHEDA DI SEDUTA (la seduta finale di accettazione di State of the Art; CINQUE righe sulla scheda, circa 30 minuti). Gate 3, 2026-12-15.
+Le immagini sono costruite a d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b (il commit C* del ramo r0590-gate0, in un clone pulito; src/ identico a main d2d78f5c, nessuna modifica di macchina, HAL o config.txt);
+sha256 in fondo. La validazione sulla scheda e' solo tua. Le immagini sono in /home/francesco/aminds-build/r0590-g3/images/out/ (una cartella per kernel, con config.txt e SHA256SUMS; SHA256SUMS in cima).
+NIENTE e' stato copiato in /home/francesco/aminds-target-images: la consegna la fa il coordinatore. Il config.txt di ogni cartella e' quello di main (src/hal/rpi4/config.txt, con arm_boost=1, 1,8 GHz) con SOLO
+la riga kernel= cambiata, piu' una prima riga di commento in italiano che dice quale avvio e'. Nessun input su nessuna riga (non toccare tastiera, mouse, joystick; non staccarli ne' attaccarli durante una riga).
+
+LA SCHEDA SD (due cose da controllare, una e' una correzione):
+  - /aminds/drives.txt NON deve esistere sulla scheda (altrimenti i drive esterni cambiano la macchina).
+  - Le diskette NON sono dentro le immagini: la macchina le carica dalla scheda per nome (am_disk_io_load, main.c:2581; lo si e' controllato sul sorgente il 2026-12-15, nel testo del compito c'era scritto "incorporate":
+    non e' cosi'). La scheda deve avere, nel posto solito, "State of the Art (Spaceballs).adf" (righe 1, 2, 3), "Capricorn One (Cydonia).adf" (riga 4) e "Wb13_1.adf" (riga 5).
+    Il nome e' scritto nel banner di avvio di ogni immagine: se una diskette manca o e' un'altra, il lettore dice WRONG-IMAGE o la macchina non parte: non e' un esito.
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| 1. kernel8-r0590-f-sota.img (immagine F: la configurazione consegnata, arm_boost=1 nel config.txt della cartella; State of the Art; menu chiuso; NESSUN input; dall'accensione fino a quando l'ultima riga di stato "[R0449 KS] t=..." nel terminale porta t=270s o piu'; poi spegni) | r0590_f_sota.log | "F READING: VALID, bound holds (T1-T5)": valida (banner giusto r0590-f, nessun FATAL, nessuna riga tagliata o persa, boost attivo, arrivata a t >= 270 con ultimo frame >= 13020, nessun input) E T1 ratio >= 100 in ogni finestra da t=5, T2 throttled 0, T3 nessuna finestra sotto -5000 us, T4 mai mostrati <= 80 su 1000 campi (t=30..270), T5 ripetuti <= 80 su 1000. Se dice "VALID, FAILS: ..." e' un RISULTATO (per te), non si ripete per trovare un passaggio. Questa cattura e' anche il gemello e la calibrazione per la riga 3: si legge per prima. |
+| 2. kernel8-r0590-h-sota.img (immagine H: hash della scheda, l'Oracolo; State of the Art; stesso arm_boost=1; NESSUN input; circa 5 minuti dall'accensione dello schermo; poi spegni) | r0590_h_sota.log | Oracolo sulla scheda: tools/board_compare_exit.sh e il lettore dicono PASS con "COVERAGE FULL" (12770 campi o piu': tutta la demo) oppure "COVERAGE PARTIAL: n of 12770" con n >= 3100 (il tuo minimo). (A R0588 la cattura H arrivo' a 14.126 campi.) |
+| 3. kernel8-r0590-u-sota.img (immagine U, non ritmata: uno STRUMENTO, mai l'immagine consegnata; State of the Art; NESSUN input; spegni quando l'ultima riga di stato porta t=270s o piu') | r0590_u_sota.log | K REGISTRATO, nessuna soglia: "K READING: VALID, RECORDED (no bar)" con CAPACITY, RUN MEAN e CLOCK (il clock accanto a ogni cifra) e il gemello uguale: "TWIN (AU-8): 55 common windows compared ... all equal". |
+| 4. kernel8-r0590-u-capricorn.img (immagine U; Capricorn One; NESSUN input; spegni quando l'ultima riga di stato porta t=205s o piu') | r0590_u_capricorn.log | "K READING: VALID, RECORDED (no bar)" con CAPACITY (capricorn) e CLOCK; nessun gemello su questa riga. |
+| 5. kernel8-r0590-u-wb13.img (immagine U; Workbench 1.3; NESSUN input; spegni quando l'ultima riga di stato porta t=200s o piu') | r0590_u_wb13.log | "K READING: VALID, RECORDED (no bar)" con CAPACITY (wb13) e CLOCK; nessun gemello su questa riga. |
+
+Ordine: righe 1, 2, 3, 4, 5. Sono cinque boot a freddo, con picocom gia' attivo PRIMA dell'accensione (il banner di avvio deve stare nel log: senza, INVALID NO-BANNER). Il log si salva in logs/ con i nomi della tabella:
+i cinque nomi (e r0590_h_sota.cmp.out, r0590_reading.out) non esistono ancora in /home/francesco/projects/Aminds/logs/ (controllato il 2026-12-15); picocom non sovrascrive ma AGGIUNGE in coda a un file vecchio:
+se rifai una riga, dai un nome nuovo (per esempio r0590_f_sota_2.log) o cancella il vecchio file prima.
+
+QUANDO SPEGNERE (i tempi, dal momento in cui lo schermo si accende; "t" e' il tempo di MACCHINA scritto nelle righe di stato "[R0449 KS] t=..." che compaiono nel terminale ogni 5 secondi di macchina):
+  Riga 1 (F, ritmata: 1 secondo di macchina = 1 secondo reale): t=270 arriva circa 4 minuti e 30 secondi dopo lo schermo acceso (t parte poco dopo l'accensione: fai fede alla riga, non all'orologio). Aspetta t=270s;
+         meglio t=275s (circa 4 minuti e 35) e poi spegni. La demo finisce al campo 12770 (circa 255 s); le finestre oltre t=270 si stampano e non si contano.
+  Riga 2 (H, hash): circa 5 minuti dallo schermo acceso (la demo finisce a 4 minuti e 15 di tempo di macchina). Puoi controllare mentre gira o dopo: grep -c '^\[BH\]' logs/r0590_h_sota.log  (12770 o piu' = copertura piena).
+  Righe 3, 4, 5 (U, NON ritmate: la macchina corre piu' veloce del tempo reale, di quanto NON e' misurato sulla scheda, ed e' proprio quello che la riga misura): i secondi t= sono di macchina, non reali. Se la macchina
+         corre piu' del tempo reale, t=270 (riga 3), t=205 (riga 4), t=200 (riga 5) arrivano PRIMA dei 270, 205, 200 secondi reali; se corresse meno, dopo. Quindi la regola e' una sola: guarda l'ultima riga
+         "[R0449 KS] t=..." nel terminale e spegni quando porta t=270s o piu' (riga 3), t=205s o piu' (riga 4), t=200s o piu' (riga 5). Non spegnere prima. Se il terminale smette di scrivere per piu' di un minuto e
+         non c'e' nessuna riga FATAL, l'immagine si e' fermata (il caso WEDGE): spegni; il lettore dira' SHORT e la riga si ripete.
+
+Come si leggono (comandi). Dal worktree del ramo, senza cambiare il ramo del tuo checkout (aggiornalo: git -C /home/francesco/aminds-build/r0590-gate0-wt pull --ff-only origin r0590-gate0):
+  cd /home/francesco/aminds-build/r0590-gate0-wt
+  B=/home/francesco/aminds-build/r0590-g3/images/out.build
+  bash releases/R0590_State_of_the_Art_Acceptance/tests/target/reading_r0590.sh --commit d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b --logs /home/francesco/projects/Aminds/logs \
+       --cmp-dir $B/build-r0590-cmp --elf-f $B/build-r0590-f-sota/aminds_rpi4_boot.elf --elf-u-dir $B/u > /home/francesco/projects/Aminds/logs/r0590_reading.out 2>&1 ; echo "uscita $?"
+  Un solo comando legge le cinque righe nell'ordine: (1) il lettore F, (2) la calibrazione dell'input sulla cattura F, (3) l'Oracolo (esegue tools/board_compare_exit.sh sulla cattura H: la replica sul PC di circa 13.000 campi
+  NON e' stata misurata; se il PC e' occupato da un'altra ricerca, premetti flock -x /home/francesco/aminds-build/.timing.lock al comando), poi il lettore H, (4) il controllo del prefisso del gemello e il lettore K per State of the Art col gemello,
+  (5) il lettore K per Capricorn One, (6) per Workbench 1.3, (7) l'elenco AT-2b (differenza di funzioni fra l'immagine U e la F, sugli ELF di questa seduta; e' una dichiarazione, non un esito), (8) la frase di R-UNP-LAYOUT.
+  In fondo tre righe, una per clausola: "CLAUSE F: ...", "CLAUSE C: ...", "CLAUSE K: ...", e "R0590 READING: exit N". Uscita 0 solo se tutti i lettori escono 0; altrimenti il codice piu' alto
+  (1 un risultato o il gemello che differisce, 2 file illeggibile, 3 invalida o non letta, 4 uso sbagliato). Se la riga 1 e' INVALID (3) la calibrazione e il gemello della riga 3 non si leggono ("NOT READ"), le altre righe si leggono ugualmente.
+  Righe singole, se le vuoi a mano (stesso worktree):
+    riga 1:  python3 -I -B releases/R0590_State_of_the_Art_Acceptance/tests/target/read_f_sota_r0590.py /home/francesco/projects/Aminds/logs/r0590_f_sota.log
+    riga 2:  D=$B/build-r0590-cmp   (costruita a d6822129: refexport_new E refexport_xd con quell'id)
+             REFEXPORT_NEW=$D/refexport_new REFEXPORT_XD=$D/refexport_xd ORACLE=$D/oracle bash tools/board_compare_exit.sh /home/francesco/projects/Aminds/logs/r0590_h_sota.log \
+               /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom "/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf" > /home/francesco/projects/Aminds/logs/r0590_h_sota.cmp.out
+             python3 -I -B releases/R0590_State_of_the_Art_Acceptance/tests/target/read_h_sota_r0590.py /home/francesco/projects/Aminds/logs/r0590_h_sota.log /home/francesco/projects/Aminds/logs/r0590_h_sota.cmp.out
+    righe 3-5: python3 -I -B releases/R0589_Unpaced_Capacity/tests/target/read_k_unpaced_r0589.py --title sota --commit d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b --twin /home/francesco/projects/Aminds/logs/r0590_f_sota.log /home/francesco/projects/Aminds/logs/r0590_u_sota.log
+             (e --title capricorn su r0590_u_capricorn.log, --title wb13 su r0590_u_wb13.log, senza --twin)
+
+COSA DICE OGNI GUASTO PREVISTO (tutti iniettati sul PC prima della consegna: docs/gate3/evidence/inject_sitting.txt, 115 casi, tutti come dichiarati; i mutanti del lettore F: 32 su 32 uccisi)
+  Riga 1 (lettore F):
+    VALID, bound holds (T1-T5)          il limite regge: ratio, throttled, ritardo, mai mostrati e ripetuti entro 80 su 1000.
+    VALID, FAILS: T1 ratio below 100 at t=...    una finestra con ratio sotto 100, da t=5 (i primi 30 s NON sono scusati): e' un risultato vero, per te.
+    VALID, FAILS: T2 throttled at t=...         la scheda si e' fermata per il caldo o la tensione.     T3 lead_min_us below -5000 at t=...   un campo di macchina oltre 5 ms in ritardo.
+    VALID, FAILS: T4 never shown N of F fields (X per 1000) > 80     troppi campi mai mostrati;   T5 repeated ...   troppi mostrati due volte. Con il confronto intero stampato accanto (1000 x N contro 80 x F).
+        Un risultato sopra il limite e' un RISULTATO per te (A-5, R3): non si ripete la corsa per passare. Sulla cattura di R0588: 60,18 mai mostrati e 62,55 ripetuti su 1000 (limite 80).
+    INVALID SHORT          la cattura finisce prima di t=270 (o prima del frame 13020): spenta troppo presto; si ripete (una volta; la seconda volta uguale e' un risultato, non si insiste).
+    INVALID DAMAGED        una riga di stato tagliata, persa, con un byte rovinato (un blocco aw illeggibile), un contatore che scende, t che torna indietro (un reset): si ripete; i byte NUL contati non sono un guasto da soli.
+    INVALID WRONG-IMAGE    banner di un'altra immagine (per esempio r0588-f, o un'immagine U/H) o diskette sbagliata: era il kernel sbagliato; non e' un esito.
+    INVALID BOOST-REFUSED  la scheda ha girato a 1,5 GHz: la riga non vale, si ripete col config.txt della cartella.
+    INVALID INPUT          un contatore USB di input e' cambiato (un tasto, un clic, il menu F12 aperto, un pad) oppure non si poteva leggere ("INPUT-UNREADABLE"): la riga non vale, si ripete senza toccare niente.
+                           (Un tasto gia' premuto all'accensione e tenuto non si vede: e' scritto come NOTE, non giudicato.)
+    INVALID FATAL / NO-FLIP / NO-BANNER / NO-FIELDS   la macchina si e' fermata / il nucleo del flip non e' partito / mancano le righe di avvio / nessun campo contato: si ripete, si guarda il log.
+  Riga 2 (lettore H):
+    FAIL ORACLE-FAIL (campo k)   la scheda e il PC differiscono al campo k: uno STOP con una scoperta, non si ripete.
+    INVALID INPUT / SHORT / REFUSED / DAMAGED / NO-EXIT / NOT-ADMISSIBLE / WRONG-IMAGE / NO-BANNER   la riga non vale; ciascuno e' nominato; DAMAGED prima del verdetto si ripete una sola volta.
+    PASS con COVERAGE PARTIAL    e' un PASS: dice quanto della demo ha coperto (almeno 3100 campi); se la cattura si rovina dopo un PASS lo dice (R-UART-RX-DAMAGE, come R0563).
+  Righe 3-5 (lettore K):
+    INVALID SHORT (anche "wedge")   nessuna riga dopo t=...: spenta troppo presto o l'immagine si e' fermata: si ripete.     INVALID FATAL ("FATAL wait=fq" nomina R-FQ-BOARD)   la macchina si e' fermata.
+    INVALID THROTTLED      throttled != 0 (attuale o storico da boot): la scheda ha sofferto (l'immagine U assorbe di piu', R-FLIP-POWER): si ripete.     INVALID BOOST-REFUSED   il clock medio sotto 1,65 GHz.
+    INVALID INPUT / WRONG-IMAGE / DAMAGED / NO-BANNER / NO-FLIP   come sopra.     VALID ma "THE TWIN DIFFERS OR WAS NOT READ" (uscita 1)   il gemello F differisce alla finestra t=... : e' un risultato per te.
+    "TWIN OF ANOTHER BUILD"   il log F e quello U non sono della stessa release: errore di file o di nome, non un esito.
+    K non ha soglia: nessuna cifra e' un fallimento; il clock sta accanto a ogni cifra.
+
+Non sono righe (le decide il PC o non servono alle clausole): Capricorn One e Workbench 1.3 con la F o l'Oracolo sulla scheda (la clausola F e la C nominano State of the Art; il codice di R0591 ha zero colpi su questi due titoli e i riferimenti
+(goldens) sono invariati); la replica del PC della cattura H (si fa dopo la seduta, Gate 4).
+Guasti che le righe NON possono mostrare (solo la scheda o il tuo occhio): come la demo appare e suona; un tasto premuto e tenuto dall'accensione (nota, non giudicato); una differenza vera della macchina sulla scheda (solo come FAIL della riga 2);
+il comportamento termico delle immagini U sulla tua scheda (NON misurato: un throttle e' nominato THROTTLED); cosa fa la demo dopo la pagina bianca sulla scheda (le finestre oltre t=270 della riga 1 lo mostrano; non e' nel conteggio).
+
+sha256 delle immagini (costruite a d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b; build_r0590_images.sh e check_images_r0590.py: tutti i controlli PASS; build_u_images_r0589.sh --prefix r0590: PASS):
+  kernel8-r0590-f-sota.img         efe87d174114ea9515288837e21762778b946fe39936dca867ff594dd2a06133
+  kernel8-r0590-h-sota.img         40ec8f5d267b657834fb5d473a69e73cd48f5056799b0c8c135809a41b550dc6
+  kernel8-r0590-u-sota.img         1123d02e6a4a5390019b798f2feae6e1a423ca5e0c8f5a18df22648e85625039
+  kernel8-r0590-u-capricorn.img    aa5c54feac5b6c15136daaa7483edb2dd8364e98f95a8272816fc4912b81ba26
+  kernel8-r0590-u-wb13.img         79b2b08faf83e6d9606d798376b1e1cb4c19273658d140f91afafb9425d30aca
+  config.txt (quello di main con arm_boost=1, solo kernel= cambiato e la prima riga di commento):
+    kernel8-r0590-f-sota/config.txt         d5e1a583717caf5055d0f120b729d4695a7fc4e57dcafd4042d461a602172e23
+    kernel8-r0590-h-sota/config.txt         7d02fd39b26daaaeb0f28ef610affc049f636a6b466158d9ab5ad7f8a4fd958d
+    kernel8-r0590-u-sota/config.txt         6d7c9c5edd4a97d6dec232a2cc1ade0e13c05763809c580250e1c463edcd91bc
+    kernel8-r0590-u-capricorn/config.txt    617302720b6f005f94509a81786c122d39d91127d1616e4530ad7f1b21067b60
+    kernel8-r0590-u-wb13/config.txt         588fb838a84a582197b6340bc5fdc82fbbc247a4f022011f3c70888ef21a475f
+
+check_not_shipped_r0589.sh (regola fissa dello stato; riga 6a/6b del collaudo): F e H "OK: no "unpaced=on"" (uscita 0); le tre U "REFUSED" (uscita 1, atteso: non possono mai essere consegnate come shipped); l'immagine consegnata kernel8-r0591-shipped.img
+(f7a90334...852ad, letta soltanto): OK.

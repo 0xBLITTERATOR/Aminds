@@ -11,8 +11,10 @@ What it checks, each line PASS or FAIL (a finding is printed, never hidden):
      plus " unpaced=on" with its diskette (the K reader's UNPACED_CFG) under r0590-u-<title>
   D  the delivery guard (check_not_shipped_r0589.sh): exit 0 on F and H, exit 1 (HIT, REFUSED) on each U (AT-6a, AT-6b) and exit 0 on the shipped image, read only (AT-6c)
   E  src/ identical to the base commit (d2d78f5c, R0591 FROZEN): git diff base..C* -- src is empty
-  F  the byte comparisons (AT-9, G6): U against U; F against the shipped kernel; F against U-sota; every differing byte classified as inside an embedded diskette window, inside a banner string, or OTHER.
-     OTHER makes that line FAIL: it is a FINDING (R-UNP-LAYOUT: any rebuild may re-lay the binary), printed with its count and first offsets, recorded in the Gate 3 record, never hidden.
+  F  the byte and function comparisons (AT-9, G6): U against U, F against U-sota, F against the shipped kernel. The diskettes are NOT inside the images (the machine loads the named .adf from the SD
+     card at run time: am_disk_io_load(AM_KS_DISK_IMAGE)), so a different diskette changes only the image name, the banner and the diskette-name string; but those strings move every address
+     behind them, so `cmp -l` lists more than the strings (layout). Printed as [FINDING] with the count and first offsets, never hidden; the evidence that the MACHINE is the same is the normalised
+     function diff of the ELFs (check_elf_r0589.at2b: addresses normalised), printed beside it. The shipped ELF is optional (--shipped-elf): without it the F-against-shipped function diff is not run.
 """
 import hashlib, importlib.util, os, re, subprocess, sys
 
@@ -46,7 +48,7 @@ def sh(cmd, cwd=None):
 
 def banner_of(img):
     m = BANNER.search(open(img, "rb").read())
-    return m.group(0).decode("latin-1") if m else None
+    return m.group(0).replace(b"\0", b"").decode("latin-1") if m else None
 
 
 def diffs(a, b):
@@ -59,30 +61,6 @@ def diffs(a, b):
                 if a[i] != b[i]:
                     out.append(i)
     return out, len(a) - len(b)
-
-
-def windows(img, disk):
-    """(start, end) of the embedded diskette in IMG: found by a 4 KiB sample of the diskette read in place; None if not found"""
-    adf = open(os.path.join(ADF_DIR, disk), "rb").read()
-    s = adf[400000:404096]
-    i = img.find(s)
-    return (i - 400000, i - 400000 + len(adf)) if i >= 0 else None
-
-
-def classify(da, a, b, disks):
-    """-> (n_adf, n_banner, other offsets) for the differing offsets DA between images A and B whose embedded diskettes are DISKS=(diskA, diskB)"""
-    wa, wb = windows(a, disks[0]), windows(b, disks[1])
-    banners = [(m.start(), m.end()) for img in (a, b) for m in BANNER.finditer(img)]
-    na = nb = 0
-    other = []
-    for o in da:
-        if any(w and w[0] <= o < w[1] for w in (wa, wb)):
-            na += 1
-        elif any(s <= o < e for s, e in banners):
-            nb += 1
-        else:
-            other.append(o)
-    return na, nb, other, (wa, wb)
 
 
 def main(args):
@@ -142,22 +120,42 @@ def main(args):
     # F
     data = {f: open(img[f], "rb").read() for f in FOLDERS}
     sh_data = open(shipped, "rb").read() if os.path.isfile(shipped) else None
-    pairs = [("u-sota", "u-capricorn", "sota", "capricorn"), ("u-sota", "u-wb13", "sota", "wb13"), ("u-capricorn", "u-wb13", "capricorn", "wb13"), ("f-sota", "u-sota", "sota", "sota")]
-    for x, y, dx, dy in pairs:
-        a, bb = data["kernel8-r0590-" + x], data["kernel8-r0590-" + y]
+    host = os.path.join(HERE, "..", "..", "..", "R0589_Unpaced_Capacity", "tests", "host", "check_elf_r0589.py")
+    spec2 = importlib.util.spec_from_file_location("elf", host)
+    E = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(E)
+    od = g("--objdump", os.path.expanduser("~/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin/aarch64-none-elf-objdump"))
+    elfs = {"f-sota": os.path.join(build, "build-r0590-f-sota", "aminds_rpi4_boot.elf"), "h-sota": os.path.join(build, "build-r0590-h-sota", "aminds_rpi4_boot.elf")}
+    for t in ("sota", "capricorn", "wb13"):
+        elfs["u-" + t] = os.path.join(build, "u", "r0590-u-" + t, "aminds_rpi4_boot.elf")
+    sel = g("--shipped-elf")
+    if sel:
+        elfs["shipped"] = sel
+    dis = {k: E.dis(v, od) for k, v in elfs.items() if os.path.isfile(v)}
+    pairs = [("u-sota", "u-capricorn"), ("u-sota", "u-wb13"), ("u-capricorn", "u-wb13"), ("f-sota", "u-sota"), ("f-sota", "shipped")]
+    for x, y in pairs:
+        a = data["kernel8-r0590-" + x] if x != "shipped" else sh_data
+        bb = data["kernel8-r0590-" + y] if y != "shipped" else sh_data
+        if a is None or bb is None:
+            print("  [INFO] F %s against %s: not compared (a file is absent)" % (x, y))
+            continue
         da, dl = diffs(a, bb)
-        na, nb, other, w = classify(da, a, bb, (DISKS[dx], DISKS[dy]))
-        print("  [INFO] F %s against %s: sizes %d / %d (delta %d); %d differing bytes: %d inside the embedded diskette, %d inside banner strings, %d OTHER%s%s" % (
-            x, y, len(a), len(bb), dl, len(da), na, nb, len(other), (" (first offsets %s)" % ",".join(hex(o) for o in other[:12])) if other else "", "" if w[0] and w[1] else "; diskette window not found (%s)" % (w,)))
-        line(dl == 0 and (len(other) == 0), "F %s vs %s: same size, every differing byte in the diskette or the banner%s" % (x, y, "" if not other else " - FINDING: %d bytes elsewhere (layout, R-UNP-LAYOUT)" % len(other)))
-    if sh_data is not None:
-        a = data["kernel8-r0590-f-sota"]
-        da, dl = diffs(a, sh_data)
-        na, nb, other, w = classify(da, a, sh_data, (DISKS["sota"], DISKS["wb13"]))
-        print("  [INFO] F f-sota against the shipped kernel (Workbench 1.3, G6): sizes %d / %d (delta %d); %d differing bytes: %d inside the diskette windows, %d inside banner strings, %d OTHER%s" % (
-            len(a), len(sh_data), dl, len(da), na, nb, len(other), (" (first offsets %s)" % ",".join(hex(o) for o in other[:12])) if other else ""))
-        line(dl == 0 and len(other) == 0, "F f-sota vs the shipped kernel: same size, every differing byte in the diskette or the banner (no machine change shown on bytes)%s" % ("" if not other else " - FINDING: %d bytes elsewhere" % len(other)))
-    print("check_images_r0590: %s" % ("ALL CHECKS PASS" if ok_all else "A CHECK FAILED (see the lines above; a finding is recorded, not hidden)"))
+        banners = [(m.start(), m.end()) for img_ in (a, bb) for m in BANNER.finditer(img_)]
+        nb = sum(1 for o in da if any(s0 <= o < e0 for s0, e0 in banners))
+        other = [o for o in da if not any(s0 <= o < e0 for s0, e0 in banners)]
+        print("  [FINDING] F %s against %s (cmp -l): sizes %d / %d (delta %d); %d differing bytes: %d inside the banner strings, %d elsewhere (image name, diskette-name string and the layout they move)%s" % (
+            x, y, len(a), len(bb), dl, len(da), nb, len(other), (" (first offsets %s)" % ",".join(hex(o) for o in other[:10])) if other else ""))
+        if x in dis and y in dis:
+            on, off = dis[y], dis[x]
+            names = sorted(set(on) | set(off))
+            diff = [f for f in names if f in on and f in off and E.norm(on[f]) != E.norm(off[f])]
+            only_on = [f for f in names if f in on and f not in off]
+            only_off = [f for f in names if f in off and f not in on]
+            print("  [INFO] F %s against %s (ELF, addresses normalised, AT-2b's tool): %d functions compared; differing: %s; only in %s: %s; only in %s: %s" % (
+                x, y, len(names), diff or "none", y, only_on or "none", x, only_off or "none"))
+        else:
+            print("  [INFO] F %s against %s: the function diff needs both ELFs (--shipped-elf for the shipped one)" % (x, y))
+    print("check_images_r0590: %s (the [FINDING] lines are recorded in the Gate 3 record, not hidden)" % ("ALL CHECKS PASS" if ok_all else "A CHECK FAILED"))
     return 0 if ok_all else 1
 
 

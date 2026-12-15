@@ -1,0 +1,7 @@
+=== R0589 check_elf_r0589: ON /home/francesco/aminds-build/tmp/r0589-uimages/build-sota/aminds_rpi4_boot.elf against OFF /home/francesco/aminds-build/tmp/r0589-uimages/build-ship/aminds_rpi4_boot.elf ===
+AT-2: drain-calling functions OFF ['guest_run_kickstart.constprop.0', 'hal_wait_cb.lto_priv.0', 'ks_drain.lto_priv.0', 'ks_field.lto_priv.0']; compare windows OFF {'ks_field.lto_priv.0': 2}, ON none
+  [PASS] OFF: 2 compare window(s), all in ks_field.lto_priv.0
+  [PASS] ON: no compare window in any drain-calling function
+  [PASS] ON: ks_field.lto_priv.0 still calls am_audio_rpi4_drain* and reads cntpct_el0 (8 read(s))
+AT-2b: 1570 functions compared (normalised); differing: ['am_fb_rpi4_geom_print.part.0.constprop.0', 'am_storage_list', 'am_storage_writeback', 'guest_run_kickstart.constprop.0', 'hal_wait_cb.lto_priv.0', 'handle_move_generic.lto_priv.0', 'hang', 'ks_drain.lto_priv.0', 'ks_field.lto_priv.0', 'ks_menu_step.constprop.0', 'ks_on_start.lto_priv.0', 'smp_secondary_entry', 'usb0_after_status']; only in ON: ['am_audio_rpi4_drain']; only in OFF: ['am_audio_rpi4_drain.part.0', 'dma_produce.lto_priv.0']
+check_elf_r0589 AT-2: HOLDS

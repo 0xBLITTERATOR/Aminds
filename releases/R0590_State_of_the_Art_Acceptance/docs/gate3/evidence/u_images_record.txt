@@ -1,0 +1,36 @@
+=== build_u_images_r0589.sh: commit d6822129b2d4; shipped build r0591-f, sha256 f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad; U names r0590-u-<title>; SOURCE_DATE_EPOCH=1795003200; -j3 ===
+  toolchain: aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203; cmake: cmake version 3.31.6
+  [PASS] (1) the commit's state file 'What ships' carries f7a9033483a7ff56... (kernel8-r0591-shipped.img)
+  [PASS] (2) the shipped recipe at d6822129b2d4 as r0591-f reproduces f7a9033483a7ff56...
+/home/francesco/aminds-build/tmp/r0590_img.ihQw8P/t/releases/R0589_Unpaced_Capacity/tests/target/build_u_images_r0589.sh: line 72: warning: command substitution: ignored null byte in input
+      shipped: === Aminds IMAGE: r0591-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=Wb13_1.adf]
+  [PASS] (3) r0590-u-sota: configure says 'R0589 unpaced: ON'
+/home/francesco/aminds-build/tmp/r0590_img.ihQw8P/t/releases/R0589_Unpaced_Capacity/tests/target/build_u_images_r0589.sh: line 82: warning: command substitution: ignored null byte in input
+      sota: === Aminds IMAGE: r0590-u-sota [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on unpaced=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=State of the Art (Spaceballs).adf]
+  [PASS] (3) r0590-u-sota: its banner is the shipped one with its name, ' unpaced=on' after 'flip-cut=on' and State of the Art (Spaceballs).adf (AU-4)
+  [PASS] (3) r0590-u-sota: the delivery guard refuses it (exit 1): it can never go out as shipped
+  [PASS] (3) r0590-u-sota: AT-2 against the shipped build (the wait's compare gone, the drain kept)
+      AT-2b: 1570 functions compared (normalised); differing: ['am_fb_rpi4_geom_print.part.0.constprop.0', 'am_storage_list', 'am_storage_writeback', 'guest_run_kickstart.constprop.0', 'hal_wait_cb.lto_priv.0', 'handle_move_generic.lto_priv.0', 'hang', 'ks_drain.lto_priv.0', 'ks_field.lto_priv.0', 'ks_menu_step.constprop.0', 'ks_on_start.lto_priv.0', 'smp_secondary_entry', 'usb0_after_status']; only in ON: ['am_audio_rpi4_drain']; only in OFF: ['am_audio_rpi4_drain.part.0', 'dma_produce.lto_priv.0']
+  [PASS] (3) r0590-u-sota: tools/check_rpi4_boot_image.sh at the commit, by the banner's rule (AT-7: 44 PASS; SIMD rule: neon (banner: neon))
+  [PASS] (3) r0590-u-capricorn: configure says 'R0589 unpaced: ON'
+/home/francesco/aminds-build/tmp/r0590_img.ihQw8P/t/releases/R0589_Unpaced_Capacity/tests/target/build_u_images_r0589.sh: line 82: warning: command substitution: ignored null byte in input
+      capricorn: === Aminds IMAGE: r0590-u-capricorn [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on unpaced=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=Capricorn One (Cydonia).adf]
+  [PASS] (3) r0590-u-capricorn: its banner is the shipped one with its name, ' unpaced=on' after 'flip-cut=on' and Capricorn One (Cydonia).adf (AU-4)
+  [PASS] (3) r0590-u-capricorn: the delivery guard refuses it (exit 1): it can never go out as shipped
+  [PASS] (3) r0590-u-capricorn: AT-2 against the shipped build (the wait's compare gone, the drain kept)
+      AT-2b: 1570 functions compared (normalised); differing: ['am_fb_rpi4_geom_print.part.0.constprop.0', 'am_storage_list', 'am_storage_writeback', 'guest_run_kickstart.constprop.0', 'hal_wait_cb.lto_priv.0', 'handle_move_generic.lto_priv.0', 'hang', 'ks_drain.lto_priv.0', 'ks_field.lto_priv.0', 'ks_menu_step.constprop.0', 'ks_on_start.lto_priv.0', 'smp_secondary_entry']; only in ON: ['am_audio_rpi4_drain']; only in OFF: ['am_audio_rpi4_drain.part.0', 'dma_produce.lto_priv.0']
+  [PASS] (3) r0590-u-capricorn: tools/check_rpi4_boot_image.sh at the commit, by the banner's rule (AT-7: 44 PASS; SIMD rule: neon (banner: neon))
+  [PASS] (3) r0590-u-wb13: configure says 'R0589 unpaced: ON'
+/home/francesco/aminds-build/tmp/r0590_img.ihQw8P/t/releases/R0589_Unpaced_Capacity/tests/target/build_u_images_r0589.sh: line 82: warning: command substitution: ignored null byte in input
+      wb13: === Aminds IMAGE: r0590-u-wb13 [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on unpaced=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=Wb13_1.adf]
+  [PASS] (3) r0590-u-wb13: its banner is the shipped one with its name, ' unpaced=on' after 'flip-cut=on' and Wb13_1.adf (AU-4)
+  [PASS] (3) r0590-u-wb13: the delivery guard refuses it (exit 1): it can never go out as shipped
+  [PASS] (3) r0590-u-wb13: AT-2 against the shipped build (the wait's compare gone, the drain kept)
+      AT-2b: 1570 functions compared (normalised); differing: ['am_fb_rpi4_geom_print.part.0.constprop.0', 'am_storage_list', 'am_storage_writeback', 'guest_run_kickstart.constprop.0', 'hal_wait_cb.lto_priv.0', 'handle_move_generic.lto_priv.0', 'hang', 'ks_drain.lto_priv.0', 'ks_field.lto_priv.0', 'ks_menu_step.constprop.0', 'ks_on_start.lto_priv.0', 'smp_secondary_entry']; only in ON: ['am_audio_rpi4_drain']; only in OFF: ['am_audio_rpi4_drain.part.0', 'dma_produce.lto_priv.0']
+  [PASS] (3) r0590-u-wb13: tools/check_rpi4_boot_image.sh at the commit, by the banner's rule (AT-7: 44 PASS; SIMD rule: neon (banner: neon))
+  SHA256SUMS:
+      1123d02e6a4a5390019b798f2feae6e1a423ca5e0c8f5a18df22648e85625039  r0590-u-sota/kernel8-r0590-u-sota.img
+      aa5c54feac5b6c15136daaa7483edb2dd8364e98f95a8272816fc4912b81ba26  r0590-u-capricorn/kernel8-r0590-u-capricorn.img
+      79b2b08faf83e6d9606d798376b1e1cb4c19273658d140f91afafb9425d30aca  r0590-u-wb13/kernel8-r0590-u-wb13.img
+  NOT DELIVERED: nothing is copied to /home/francesco/aminds-target-images; the sitting (R0590) delivers, the board is Francesco's.
+build_u_images_r0589: PASS

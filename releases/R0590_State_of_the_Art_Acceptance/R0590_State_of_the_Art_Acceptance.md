@@ -128,3 +128,9 @@ Nothing here amends a governing text before his ratification of A-5.
 ## Model, Gate 1
 
 Sonnet 5.5 (`claude-sonnet-5-5`); no escalation (decided once at Gate 0). Gate 1's record: `docs/gate1/gate1_record.txt`.
+
+## Gate 3 (2026-12-15, Sonnet 5.5): images built, failures injected, run sheet written
+
+Merges done (AT-12), readers and tests written (AT-1..AT-12 and Gate 2's G1..G10; five `add_test` entries and the verify chain; the full `verify` NOT run), the five images built at C* = `d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b`
+in `/home/francesco/aminds-build/r0590-g3/images/out/` (not delivered), 115 injected cases and 32 mutants as declared, the Italian run sheet `docs/gate3/run_sheet_it.txt`, the record `docs/gate3/gate3_record.txt` (decisions D-F3..D-F12,
+D-G10, D-X1..D-X3; the finding that the diskettes are NOT embedded in the images but loaded from the card by name). Awaiting delivery and his sitting. No `src/` line changed; nothing run on the board.

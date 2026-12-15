@@ -1,0 +1,13 @@
+  [PASS] releases/R0588_State_of_the_Art_Gate0/tests/target/read_f_sota_r0588.py is present
+  [PASS] releases/R0588_State_of_the_Art_Gate0/tests/target/read_h_sota_r0588.py is present
+  [PASS] releases/R0588_State_of_the_Art_Gate0/tests/target/build_r0588_images.sh is present
+  [PASS] releases/R0588_State_of_the_Art_Gate0/R0588_State_of_the_Art_Gate0.md is present
+  [PASS] docs/research/dropped_frames/risposta.txt is present
+  [PASS] docs/research/dropped_frames/model_flip_counters.c.txt is present
+  [PASS] docs/research/dropped_frames/window_reader.py.txt is present
+  [PASS] R0588's Release Document carries the R-UNP-READER annotation (the cyc >= 8.25e9 rule does not apply at ratio != 100)
+  [PASS] the merge eca4e87f9817687478d21e29df39c01f3deb0a55: zero files under src/ in its diff against its first parent
+  [PASS] the merge eca4e87f9817687478d21e29df39c01f3deb0a55: its two parents merge again without a conflict
+  [PASS] the merge 59cc42e33b5a3af152c0bfc4ddb86f5549b1d925: zero files under src/ in its diff against its first parent
+  [PASS] the merge 59cc42e33b5a3af152c0bfc4ddb86f5549b1d925: its two parents merge again without a conflict
+check_merges_r0590: PASS

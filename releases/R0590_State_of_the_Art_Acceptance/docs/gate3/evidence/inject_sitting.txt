@@ -1,0 +1,147 @@
+  [PASS] F0 the committed fixture is present at its pinned sha256 (e88b7bfc...)
+  [PASS] F0 read_f_sota_r0590.py --selftest: 65 checks, read_f_sota_r0590 selftest: PASS
+--- AT-1a, AT-1e: the good reading (R0588's real capture, re-bannered r0590-f); its figures were declared at Gate 1 (60.18 / 62.55 per 1000 on 12,230 fields, 736 and 765)
+  [PASS] F1 the good capture: VALID rc 0, T1-T5 HOLD, never shown 736 of 12230 (60.18), repeated 765 (62.55), 748 counted fields past the end page printed
+        summary: 55 windows (t=5..275, last frame 13728); counted t=30..270 (marked *): 49 windows, 12230 aw fields
+        span: the counted windows end at t=270, the session's choice put to him inside Q1 ('persi contati da 30 s a 270 s') and ratified by his 'a'; 3 counted window(s) (t=260,265,270) end after field 12770 (the end page) and hold 748 of the 12230 counted fi
+        ratio: the printed integer percent (rounded to nearest, so a printed 100 may be 99.5..100.49); 0 window(s) below 100 from t=5
+        health: throttled != 0 in 0 window(s); min/median/max pmu cyc 8977287960/9005319195/9015985215
+        LATE (aw): worst lead_min_us 4686 over 55 window(s) with a lead; windows with no lead (not judged): none; windows with aw fields = 0 (lead not judged): none; strict aw late fields 0 (counted windows; a late field with lead >= -5000 does not fail T3)
+        DROPPED / REPEATED (flip block, increases over the counted windows): cdrop 348, fdrop 388, frep 765; fskip 0, fmis 0, fcl 66, flip late 0, fancbad 0, fstall 0, hfail 0
+        T1 HOLDS: ratio >= 100 in every window from t=5
+        T2 HOLDS: throttled 0 in every window
+        T3 HOLDS: lead_min_us >= -5000 in every window with a lead
+        T4 HOLDS: never shown 736 of 12230 fields (60.18 per 1000) <= 80 [1000 x 736 = 736000 versus 80 x 12230 = 978400]
+        T5 HOLDS: repeated 765 of 12230 fields (62.55 per 1000) <= 80 [1000 x 765 = 765000 versus 80 x 12230 = 978400]
+        the bound (ADR-0084 A-5; his number 80, one run's measure, R5): T1-T5 all hold
+  [PASS] F1b the cause sentence is printed once
+--- AT-1c: validity failures, each its own name, rc 3 (the row is repeated, never read)
+  [PASS] F2 a real capture cut at t=265 (AT-3a: valid under R0588's rule, now incomplete for t=30..270): INVALID SHORT (rc 3): INVALID SHORT: the last window is t=265 < 270: the capture ends before the span t=30..270 is complete
+  [PASS] F2b a real capture cut at t=255: INVALID SHORT (rc 3): INVALID SHORT: the last window is t=255 < 270: the capture ends before the span t=30..270 is complete
+  [PASS] F3 a capture cut in the middle of the t=150 status line (the power-off or the receive path): INVALID DAMAGED (rc 3): INVALID DAMAGED: status line cut or unreadable at t=150 (an aw block that is absent or unparsed is a cut line)
+  [PASS] F4 the t=150 window lost: INVALID DAMAGED (rc 3): INVALID DAMAGED: a window is missing between t=145 and t=155
+  [PASS] F4b the first window lost (the first window is t=10, not 5): INVALID DAMAGED (rc 3): INVALID DAMAGED: the first window is t=10, not 5
+  [PASS] F5 one damaged byte in the aw block of the t=150 window (an aw block unparsed is a cut line): INVALID DAMAGED (rc 3): INVALID DAMAGED: status line cut or unreadable at t=150 (an aw block that is absent or unparsed is a cut line)
+  [PASS] F6 a reset in the run (t falls from 200 to 5): INVALID DAMAGED (rc 3): INVALID DAMAGED: t falls from 200 to 5 (a reset in the run)
+  [PASS] F6b the cumulative cdrop of one window set to 0 (a counter that falls, Gate 2 F7): INVALID DAMAGED (rc 3): INVALID DAMAGED: the cumulative cdrop falls from 136 to 0 at t=100 (a counter reset in the run)
+  [PASS] F6c the cumulative frep of one window set to 1 (falls): INVALID DAMAGED (rc 3): INVALID DAMAGED: the cumulative frep falls from 206 to 1 at t=100 (a counter reset in the run)
+  [PASS] F7 R0588's banner (r0588-f: the previous release's image on this release's row): INVALID WRONG-IMAGE (rc 3): INVALID WRONG-IMAGE: banner name r0588-f (want r0590-f); configuration ok
+  [PASS] F7b another diskette (Wb13_1.adf) in the banner: INVALID WRONG-IMAGE (rc 3): INVALID WRONG-IMAGE: banner name r0590-f (want r0590-f); configuration: missing ['disk=State', 'of', 'the', 'Art', '(Spaceballs).adf'], extra ['disk=Wb13_1.adf']
+  [PASS] F7c the hash image's banner (r0590-h): INVALID WRONG-IMAGE (rc 3): INVALID WRONG-IMAGE: banner name r0590-h (want r0590-f); configuration: missing ['flip-core=on', 'flip-cut=on', 'usb-pad2=on'], extra ['board-hash=on', 'id=e884ae3e6b8799
+  [PASS] F7d an unpaced banner (unpaced=on) under the F name: INVALID WRONG-IMAGE (rc 3): INVALID WRONG-IMAGE: banner name r0590-f (want r0590-f); configuration: missing none, extra ['unpaced=on']
+  [PASS] F8 no banner line: INVALID NO-BANNER (rc 3): INVALID NO-BANNER: no '=== Aminds IMAGE:' line in the capture
+  [PASS] F9 a FATAL line at t=200: INVALID FATAL (rc 3): INVALID FATAL: FATAL site=status stall
+  [PASS] F10 a status line with flip: refused: INVALID NO-FLIP (rc 3): INVALID NO-FLIP: a status line says flip: refused or flip: torn (the flip core is not running)
+  [PASS] F10b a status line with flip: torn: INVALID NO-FLIP (rc 3): INVALID NO-FLIP: a status line says flip: refused or flip: torn (the flip core is not running)
+  [PASS] F11 every window at 7.5e9 cycles (1.5 GHz: the firmware refused arm_boost or the config.txt was not the folder's): INVALID BOOST-REFUSED (rc 3): INVALID BOOST-REFUSED: median pmu cyc 7500000000 < 8250000000 (1.5 GHz reads about 7.5e9 a 5 s window, 1.8 GHz about 9.0e9)
+  [PASS] F12 aw fields = 0 in every window (no denominator, not a division): INVALID NO-FIELDS (rc 3): INVALID NO-FIELDS: the counted windows (t=30..270) hold no aw field: no denominator
+  [PASS] F13 a keyboard report counter increased from t=100 (AT-3d): INVALID INPUT (rc 3): INVALID INPUT: a machine-bound USB counter increased or is absent: kb.rep 0 -> 1 (t=5 -> t=275)
+  [PASS] F13b aw kbd_host increased from t=100 (a host key): INVALID INPUT (rc 3): INVALID INPUT: a machine-bound USB counter increased or is absent: aw.kbd_host 0 -> 2 (t=5 -> t=275)
+  [PASS] F13c the F12 menu opened at t=150 (dm_opens): INVALID INPUT (rc 3): INVALID INPUT: a machine-bound USB counter increased or is absent: aw.dm_opens 0 -> 1 (t=5 -> t=275)
+  [PASS] F13d a mouse report counter increased from t=120: INVALID INPUT (rc 3): INVALID INPUT: a machine-bound USB counter increased or is absent: pt.rep 0 -> 4 (t=5 -> t=275)
+  [PASS] F13e every USB snapshot torn: INPUT cannot be read (INPUT-UNREADABLE, Gate 3 decision D-F4): INVALID INPUT (rc 3): INVALID INPUT: INPUT-UNREADABLE: no untorn USB snapshot in the capture, so input cannot be told from idle (the row is repeated)
+  [PASS] F13f a counter (kb.rep) absent from the status block (reported as input, as the K reader does): INVALID INPUT (rc 3): INVALID INPUT: a machine-bound USB counter increased or is absent: kb.rep absent from the status block
+  [PASS] F13g a keyboard counter non-zero from t=5 and constant: NOT judged (rc 0), the NOTE is printed (a key held through boot is not seen)
+  [PASS] F14 one window with aw fields = 0 and lead none: READ (rc 0), named, its lead not judged (Gate 3 decision D-F5)
+  [PASS] F15 AT-3c a real capture cut after t=270 (frame 13,478 >= 13,020): VALID rc 0
+  [PASS] F16 NUL bytes in the banner line only: counted (2), VALID rc 0
+  [PASS] F16b 3 NUL bytes inside the t=150 line: removed and counted (3); the line reads whole, VALID rc 0 (AT-1e)
+--- AT-1b: read failures, rc 1, each term alone, named with its figure
+  [PASS] F20 ratio 99 in the FIRST window (R0588 excused the first 30 s; the bound does not): FAILS (T1 ratio below 100 at t=5), rc 1
+  [PASS] F21 ratio 99 at t=20: FAILS (T1 ratio below 100 at t=20), rc 1
+  [PASS] F22 ratio 99 at t=40: FAILS (T1 ratio below 100 at t=40), rc 1
+  [PASS] F22b the same ratio 99 at t=20 with --ratio-from 30 (the option, never the default): VALID rc 0
+  [PASS] F23 throttled 0x00000008 at t=150 (current bits): FAILS (T2 throttled at t=150), rc 1
+  [PASS] F23b throttled 0x00040000 (sticky bits) in the first window: FAILS (T2 throttled at t=5), rc 1
+  [PASS] F24 lead_min_us -5001 at t=10: FAILS (T3 lead_min_us below -5000 at t=10 (worst -5001)), rc 1
+  [PASS] F24b lead_min_us -5001 in the FIRST window: FAILS (T3 lead_min_us below -5000 at t=5 (worst -5001)), rc 1
+  [PASS] F24c lead_min_us exactly -5000: T3 HOLDS, rc 0 (the boundary)
+  [PASS] F24d one strict aw late field with lead >= -5000: printed, does not fail T3 (rc 0)
+--- AT-2: the per-1000 bound on the real capture (12,230 counted fields: 978 = 79.97 holds; 979 = 80.05 fails; 980 = 80.13 fails). The base is the real capture with its drops frozen from t=10
+  [PASS] F30 the zero-drop base (edited from the real one): VALID, never shown 0, repeated 0
+  [PASS] F31 AT-2a never shown 978 of 12,230 (79.97): HOLDS rc 0 (T4 HOLDS: never shown 978 of 12230 fields (79.97 per 1000) <= 80 [1000 x 978 = 978000 versus 80 x 12230 = 9784)
+  [PASS] F32 AT-2b never shown 979 (80.05), the integer 979000 > 978400: FAILS rc 1 (T4 FAILS: never shown 979 of 12230 fields (80.05 per 1000) > 80 [1000 x 979 = 979000 versus 80 x 12230 = 97840)
+  [PASS] F33 AT-2b never shown 980 (80.13) by fdrop alone (cdrop + fdrop are summed): FAILS rc 1 (T4 FAILS: never shown 980 of 12230 fields (80.13 per 1000) > 80 [1000 x 980 = 980000 versus 80 x 12230 = 97840)
+  [PASS] F34 AT-2a repeated 978 (79.97): HOLDS rc 0 (T4 HOLDS: never shown 0 of 12230 fields (0.00 per 1000) <= 80 [1000 x 0 = 0 versus 80 x 12230 = 978400])
+  [PASS] F35 AT-2b repeated 979 (80.05): FAILS rc 1 (T5 FAILS: repeated 979 of 12230 fields (80.05 per 1000) > 80 [1000 x 979 = 979000 versus 80 x 12230 = 978400])
+  [PASS] F36 AT-2b repeated 980 (80.13): FAILS rc 1 (T5 FAILS: repeated 980 of 12230 fields (80.13 per 1000) > 80 [1000 x 980 = 980000 versus 80 x 12230 = 978400])
+--- AT-2c, G1: the span t = 30..270 (the t=30 and t=270 windows counted, t=25 and t=275 not)
+  [PASS] F37 5,000 drops at t=25 (before the span): not counted: HOLDS rc 0 (T4 HOLDS: never shown 0 of 12230 fields (0.00 per 1000) <= 80 [1000 x 0 = 0 versus 80 x 12230 = 978400])
+  [PASS] F38 979 drops at t=30 (the first counted window): FAILS rc 1 (T4 FAILS: never shown 979 of 12230 fields (80.05 per 1000) > 80 [1000 x 979 = 979000 versus 80 x 12230 = 97840)
+  [PASS] F39 979 drops at t=270 (the last counted window, G1): FAILS rc 1 (T4 FAILS: never shown 979 of 12230 fields (80.05 per 1000) > 80 [1000 x 979 = 979000 versus 80 x 12230 = 97840)
+  [PASS] F40 100,000 drops at t=275 (past the span): printed, not counted: HOLDS rc 0 (T4 HOLDS: never shown 0 of 12230 fields (0.00 per 1000) <= 80 [1000 x 0 = 0 versus 80 x 12230 = 978400])
+  [PASS] F40b the t=275 window is printed in the table (not counted: no '*')
+--- the order of the two files: the original capture is never modified
+  [PASS] F41 AT-1e the fixture's sha256 is unchanged after every case
+  [PASS] F42 AT-1d an unreadable file: rc 2
+  [PASS] F43 AT-1d no argument: rc 4 (usage)
+  [PASS] F43b a bad --ratio-from: rc 4
+--- AT-5: the twin-prefix check (check_twin_prefix_r0590.py)
+  [PASS] T1 the twin of the same prefix (r0590-f with r0590-u-sota): accepted, rc 0
+  [PASS] T2 R0588's F capture (r0588-f) as the twin of a synthetic r0590-u-sota capture: TWIN OF ANOTHER BUILD, rc 1, the K reader not called
+  [PASS] T2b contrast: R0589's K reader ALONE accepts that twin of another release (the gap the check closes; Gate 0 section 9.4)
+  [PASS] T3 the U-sota capture of another prefix (r0588-u-sota) with the r0590-f twin: TWIN OF ANOTHER BUILD, rc 1
+  [PASS] T4 two F captures (no U banner): rc 3
+  [PASS] T5 a twin that differs at ONE t (color00 at t=50): the K reader lists the t, exit 1
+--- ROW 2 (H): the board Oracle on State of the Art, read_h_sota_r0590.py (R0588's cases carried, names changed)
+  [PASS] H0 read_h_sota_r0590.py --selftest: read_h_sota_r0590 selftest: PASS
+  [PASS] H0 the good H capture: R0558's committed capture, banner replaced by the row's own (r0590-h, State of the Art, board-hash=on)
+  [PASS] H1 PASS over 13,000 fields: the whole demo: COVERAGE FULL (rc 0)
+  [PASS] H2 R0563's shape, PASS over 6,121 then DAMAGED (EXIT 3): the cut is SAID, the row stands (floor 3,100): COVERAGE PARTIAL: 6121 of 12770 (rc 0)
+  [PASS] H3 the same: the damage named in the verdict line: the run was cut by DAMAGED at [BH] 6121 (rc 0)
+  [PASS] H4 exactly the floor 3,100 (G5): PASS: PASS over 3100 fields (rc 0)
+  [PASS] H5 3,099 fields (one under the floor, G5): INVALID SHORT (rc 3)
+  [PASS] H5b 12,769 fields: PARTIAL by one field (G5): COVERAGE PARTIAL: 12769 of 12770 (rc 0)
+  [PASS] H5c 12,770 fields: FULL (G5): COVERAGE FULL: 12770 >= 12770 (rc 0)
+  [PASS] H6 --need 12770: 12,769 is SHORT: INVALID SHORT: PASS over 12769 fields, 12770 required (rc 3)
+  [PASS] H7 --need 12770: 12,770 passes: PASS: PASS over 12770 fields (rc 0)
+  [PASS] H8 the comparison says FAIL at field 4123: FAIL ORACLE-FAIL: the board and the host first differ at field 4123 (rc 1)
+  [PASS] H9 the comparison says FAIL at [BF] 9001: FAIL ORACLE-FAIL: the board and the host first differ at field 9001 (rc 1)
+  [PASS] H10 a key pressed: INVALID INPUT (rc 3)
+  [PASS] H11 a mouse click: INVALID INPUT (rc 3)
+  [PASS] H12 a [BK] line: INVALID INPUT (rc 3)
+  [PASS] H13 the keyboard attach status 'key status 1' at boot is not input: PASS: PASS over 13000 (rc 0)
+  [PASS] H14 damage before any verdict: INVALID DAMAGED (rc 3)
+  [PASS] H15 the comparison REFUSED (build id, ROM or diskette): INVALID REFUSED (rc 3)
+  [PASS] H16 a comparison output without its EXIT line: INVALID NO-EXIT (rc 3)
+  [PASS] H17 a dirty build: INVALID NOT-ADMISSIBLE (rc 3)
+  [PASS] H18 the F image's banner on the H row's capture: INVALID WRONG-IMAGE (rc 3)
+  [PASS] H19 another diskette (Wb13_1.adf) in the banner: INVALID WRONG-IMAGE (rc 3)
+  [PASS] H20 no banner: INVALID NO-BANNER (rc 3)
+  [PASS] H20b R0588's H banner (r0588-h): the previous release's image on this release's row: INVALID WRONG-IMAGE (rc 3)
+--- ROW 2 (H): a garbled [BI] line against the compared range (R0588's H23-H25)
+  [PASS] H23 a garbled [BI] line after the last compared field: PASS, the note said: 1 garbled [BI] line in the damaged tail, not counted as input (rc 0)
+  [PASS] H24 the same garbled line INSIDE the compared range: INVALID: INVALID DAMAGED: 1 garbled [BI] line(s) inside the compared range (rc 3)
+  [PASS] H25 a well-formed key record in the damaged tail: still input: INVALID INPUT (rc 3)
+--- ROW 2 (H): the REAL tools on the scratch captures (they refuse before any replay)
+  [PASS] H21 REAL board_compare_exit.sh: another build's capture (R0558's id against this build's exporter): INVALID REFUSED (rc 3)
+  [PASS] H21b the real output: REFUSED: build id: the capture's 3ee7fce8e6cad7542da7c36ada6717f53e4062ae, the exporter's d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b
+  [PASS] H22 REAL board_compare_exit.sh on a capture of another diskette: REFUSED: build id: the capture's e884ae3e6b87994c6ef08e95260472347c518c79, the exporter's d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b
+--- AT-8: the U rows through the K reader (R0589's own injector, carried, then this release's captures' shapes)
+  [PASS] K0 R0589's inject_k_r0589.py: inject_k_r0589: 36 of 36 cases read as declared
+  [PASS] K1 the State of the Art U capture of this release's shape (r0590-u-sota): K READING: VALID (rc 0)
+  [PASS] K2 the Capricorn One U capture, stop at t=205: K READING: VALID (rc 0)
+  [PASS] K3 the Workbench 1.3 U capture, stop at t=200: K READING: VALID (rc 0)
+  [PASS] K4 the Capricorn One diskette's capture read as --title sota: INVALID WRONG-IMAGE (rc 3)
+  [PASS] K5 the Workbench 1.3 diskette's capture read as --title sota: INVALID WRONG-IMAGE (rc 3)
+  [PASS] K6 the State of the Art capture read as --title capricorn: INVALID WRONG-IMAGE (rc 3)
+--- AT-11: the reading script end to end (reading_r0590.sh) on declared captures
+  [PASS] R1 all five rows valid: exit 0, the three clause lines, the twin prefix OK and the twin equal over 55 windows
+  [PASS] R1b the order: F, calibrate, H, K sota with the twin, K capricorn, K wb13, AT-2b, the fixed sentences
+  [PASS] R1c the AT-2b statement is printed as R0589 recorded it, with the disagreement of the sources, not asserted as a count; the evidence lines are printed
+  [PASS] R1d the R-UNP-LAYOUT sentence and the cause sentence are each printed once
+  [PASS] R1e the re-bannered R0588 capture reads VALID with T1-T5 holding: never shown 60.18, repeated 62.55 per 1000 (declared at Gate 1, before the run)
+  [PASS] R2 (F11 a) the F capture INVALID (SHORT): the calibration and the State of the Art twin are NOT READ, H, Capricorn One and Workbench 1.3 are still read; exit 3
+  [PASS] R3 (F11 b) the F reader rc 1 (ratio 99 at t=5): a finding, the script CONTINUES (calibration, twin and the other rows read), exit 1
+  [PASS] R4 (AT-5) a U-sota capture of another prefix: TWIN OF ANOTHER BUILD, the K reader NOT called for it, the other rows still read, exit 1
+  [PASS] R5 no H comparison output: the H row NOT READ (exit 3), the other rows read
+  [PASS] R6 no arguments: usage, exit 4
+--- AT-6c: the delivery guard's own selftest (the guard on the images is run on the built images, check_images_r0590.sh)
+  [PASS] G0 check_not_shipped_r0589.sh --selftest: check_not_shipped_r0589 --selftest: PASS
+--- what the rows CANNOT show on the PC (stated, not injected)
+  [NOTE] N1 a key pressed during row 1 that reaches no counter at once (the counters are the witnesses; a key held through boot is printed as a NOTE, not judged)
+  [NOTE] N2 how the picture and the sound look and sound: his eye and ear, not a reader
+  [NOTE] N3 a real Oracle mismatch of the board (only ever the H row's FAIL); N4 the receive path's damage lands where it lands (F: DAMAGED, repeat once; H: a cut of the coverage or INVALID)
+  [NOTE] N5 the board's thermal behaviour of the U images (a throttle is named THROTTLED by the K reader; not measured on this board before the sitting)
+  [NOTE] N6 what the demo does past the white page on the board is not on record; the F row's windows past t=270 show it, printed and not counted
+R0590 INJECTION: ALL CASES READ AS DECLARED (115 PASS)
