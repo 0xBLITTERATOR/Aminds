@@ -1,0 +1,51 @@
+R0590 Gate 5 - independent check of domanda_draft.txt (fresh reviewer, 2026-12-15). Read only; no build, no emulator.
+Head read: r0590-gate0 279c67b6. Sources: docs/gate4/reading.txt, reading_first_pass.out.txt, read_k_u_sota_2.out.txt, docs/gate3/*, gate2_review.txt,
+gate1/register_rows.txt, gate0/gate0_research.txt section 5, STATE_OF_THE_ART_MILESTONE_STATE.md, Roadmap v2.4 section 9B (line 514), CLAUDE.md.
+
+FIGURES
+ OK  55,8 and 58,1 per 1000: 682/12,230 = 55.7645, 710/12,230 = 58.0540 (reading.txt row 1); limit 80; worst lead +4,568 us (bound is -5,000); strict late fields 0.
+ OK  13,512 fields, COVERAGE FULL (>= 12,770 the whole demo), floor 3,100, board Oracle PASS, no input (row 2).
+ OK  K medians 1.95 / 1.97 / 1.55 (rows 3-5). Verify wall 6,072 s = 101 min, "circa 1 h 40" holds. Images built at d6822129, src/ identical to main d2d78f5c (reading.txt header).
+ OK  His words "fatto, nessuno scatto, fluida" (row 1). The shipped image stays kernel8-r0591-shipped; R0590 changes no src/.
+ DEFECT 1 (unit): "13.512 frame" and "nessun frame in ritardo" are FIELDS (campi, 50 per second), not frames; a frame is two fields. Say "13.512 campi (semiquadri)" and
+   "nessun campo in ritardo oltre 5 ms". Also "55,8 / 58,1 su 1000" needs "campi" ("su 1000 campi"), and state that the span is t=30..270 s and is ONE run (R0588's was 60,18 / 62,55).
+ DEFECT 2 (minima): quote the minima beside the medians, they are not the same story for Capricorn One. Suggested: "State of the Art 1,95x (minimo 1,75x), Capricorn One 1,97x
+   (minimo 1,56x), Workbench 1.3 1,55x (minimo 1,52x), mediane di finestre da 5 secondi, CPU a 1,8 GHz con arm_boost". No bar exists for K ("registrata"), so nothing fails, but he should see
+   that the floor is 1,52x, not 1,95x. Whole-run means (1,96 / 1,92 / 1,55) are optional.
+ DEFECT 3 (omitted fact): the first State of the Art K capture (r0590_u_sota.log) was INVALID DAMAGED (UART line cut at t=605, outside the required span) and the figure 1,95x comes from the repeat
+   r0590_u_sota_2.log, as the run sheet prescribes, no rule changed. One short clause ("la prima registrazione era danneggiata, ripetuta come da procedura") so nothing looks hidden.
+
+THE ACCEPTANCE CLAIM (Roadmap 9B line 514)
+ OK  F: paced, ratio >= 100 in every window, throttled 0, bound judged under A-5 and held, his eye. C: board Oracle PASS on the board's own hash stream, whole demo, final machine
+     (State of the Art only; Capricorn One and Workbench 1.3 are K rows in this sitting, as designed and answered in Gate 0, so this is not a gap). K: recorded for all three titles
+     of the set. The claim "ha superato l'accettazione" is fair. Suggest saying "tre condizioni (fluidità, correttezza, capacità)" once, in plain words.
+
+WHAT THE DRAFT HIDES (Q1 as written gives a false picture of what "congela e unisci" does)
+ DEFECT 4 (merge): freezing R0590 and merging it to main ALSO brings origin/r0588-gate0 (9 commits, 26 files, all under releases/R0588_*) and origin/research-dropped-frames (7 files)
+   onto main. Neither is on main today (checked: main does not contain r0588-gate0; git merge-base --is-ancestor r0588-gate0 main fails; both are ancestors of this branch). Option a must say it,
+   and say that R0588 is NOT frozen by this: it has no freeze, it is only annotated (Release Document status "sitting done 2026-12-14; merged by R0590" and the sentence that the
+   cyc >= 8.25e9 rule is valid at ratio 100 only), as planned in gate0_research.txt 5.2. If he wants R0588 frozen as its own act, that is a separate question; "congela e unisci" must not read as
+   freezing R0588. The state file line 16 names R0588 as "Gate 0 open"; it should read "merged by R0590" after the merge (a Gate 5 edit to list).
+ DEFECT 5 (register): the draft's "la lettura e i lettori restano nel registro" is wrong or vague. Truth per gate1/register_rows.txt line 21: R-UNP-READER (R0589, owner = the release that merges
+   R0588's F reader) CLOSES at this merge; R-PRES-DROPS (written by R0590, no row text existed before) stays OPEN with his trigger (he sees a stutter or asks), now with the measured
+   55,8 / 58,1 on it; the other R-UNP-* rows (LAYOUT, ORACLE, REFARM, DELIVERY) stay as they are; AT-2b's ON/OFF list names handle_move_generic.lto_priv.0 and is covered by the twin witness
+   (all equal) and the board Oracle PASS (reading.txt, AT-2b). Say it that way: "R-UNP-READER si chiude; R-PRES-DROPS resta aperta".
+ DEFECT 6 (A-5 note): the draft says "ADR-0084 con A-5 diventa FROZEN" but omits the Gate 2 note F1 carried to Gate 5: A-5's ratified parenthetical ("12,770 fields plus one window past the end
+   page") is inexact (counted windows t=30..270 hold 12,230 fields; three windows, about 750 fields, lie past field 12,770). The ratified text is NOT edited; a dated note is added under A-5
+   (also Gate 2's F6, F8, F10). Not a question for him (no bound, row or window changes; Gate 2: "Nothing here needs a question to him"), but option a should list it as part of what is frozen.
+ OK  Nothing else open: R-UNP-* and R-CUST-* rows unchanged by the acceptance; no clause F, C or K is left unmet.
+
+Q2
+ OK  State of the Art is the last milestone of Roadmap v2.4 (9B, placed after External Drives); CLAUDE.md names it the one open milestone; the six games without a cause are in STATE:16.
+ DEFECT 7 (source): the draft cites "his 'No fermati' rule" and I found no such rule in CLAUDE.md or the memory index (the nearest are "aminds_stop_at_amiga_500" and the question-check rule).
+   Either cite the file/date of his words or drop it; the substance (closure only on his word) is already guaranteed by CLAUDE.md's Architectural Authority and his closing "a" at SIMD Paths.
+   Also say what a closure proposal will contain beyond the draft's list: the 202 re-homed items now to be dealt with (SIMD closure record), R-PRES-DROPS, the roadmap-end consequences
+   (what comes after: nothing is open; ECS/AGA/etc. out of scope).
+
+ITALIAN FOR A NON-DEVELOPER
+ DEFECT 8: jargon without a gloss: "Oracolo" (say "il confronto con la macchina di riferimento, sulla scheda"), "mediane", "ADR-0084 con A-5", "registro", "immagine consegnata". "limite 80" needs
+   "su 1000 campi" and the words "mostrati" vs "ripetuti" (a field never shown / a field shown twice). "Congelo" fine. The sentence of Q1 is one long run-on; split it into three short lines (fluidità,
+   correttezza, capacità). Keep the [src] notes out of what he reads.
+
+VERDICT: DEFECTS (8; none touches the acceptance itself, which is met). Fix 1-6 before delivery (4 and 5 are the substantive ones: what the merge carries and which rows close or stay open);
+7 and 8 are wording. After the corrections the question needs no new Gate 3/4 work.
