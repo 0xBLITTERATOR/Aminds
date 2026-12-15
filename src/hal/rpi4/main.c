@@ -40,8 +40,10 @@
 #endif
 #include "am_sd_rpi4.h"    /* R0463 (ADR-0059 D2/D3) - the EMMC2 block device */
 #include "am_storage_rpi4.h" /* R0463 (ADR-0059 D4/D5/D6) - the storage file  */
+#ifdef AMINDS_KICKSTART   /* the images without the ROM do not see these headers (their include path lacks src/hal): byte identity, KS-5.3(d) */
 #include "am_sha256.h"        /* R0592 (ADR-0097 KS-2.6): the ROM's digest, computed on the board before the machine exists */
 #include "am_kickstart_rom.h" /* R0592 (ADR-0097 KS-3, KS-8.5): the known list and the refusal messages */
+#endif
 #include "aminds/am_disk_medium.h" /* R0462 (ADR-0061 D1) - the diskette      */
 #include "aminds/am_disk_io.h"     /* R0525 (ADR-0068 A2) - disk-image I/O: the host and machine halves */
 #include "aminds/am_disk_swap.h"   /* R0529 (ADR-0071) - the swap's countdown: the drive stays empty for N fields */

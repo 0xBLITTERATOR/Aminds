@@ -250,7 +250,9 @@ static uint64_t elapsed_us(const am_storage_env_t *env, uint64_t start_us)
  * discard the pending run rather than write it (spec §4.2). */
 static void run_discard(void);
 
+#ifdef AMINDS_KICKSTART
 static uint32_t g_last_fr;   /* R0592: see fail() */
+#endif
 
 /* §6: "storage: <op> refused <code> fr=<n> dev=<n> lba=<n>". It also ends the
  * entry point: the block device is unbound and the seam disarmed. */
@@ -269,7 +271,9 @@ static int fail(const am_storage_env_t *env, const char *op, int code, FRESULT f
     ln_u64((uint64_t)g.seam_lba);
     ln_emit(env);
 
+#ifdef AMINDS_KICKSTART
     g_last_fr = (uint32_t)fr;   /* R0592: the FatFs result of the last refusal, for main.c's `[KSROM] REFUSED absent fr=` line */
+#endif
     g.mode = SEAM_IDLE;
     run_discard();            /* R0466: a refusal writes strictly less */
     g.bd = NULL;
@@ -1604,6 +1608,7 @@ uint32_t am_storage_rec_identity(unsigned rec)
 
 #endif /* AM_EXT_DRIVES */
 
+#if defined(AM_EXT_DRIVES) || defined(AMINDS_KICKSTART)   /* R0592: an image with neither keeps the unit as it was (KS-5.3(d)) */
 /*
  * R0592 (ADR-0097 D3, KS-2.1): THE ONE WHOLE-FILE READ of the card's two small files - /aminds/drives.txt (R0571, ADR-0092 D2.2) and the
  * Kickstart ROM /aminds/ROM/Kickstart_A500.ROM (R0592) -: the mount, the path in g.path, open_read() (FA_READ, the existing open site), the size
@@ -1665,7 +1670,9 @@ static int read_whole(const am_storage_blockdev_t *bd, const am_storage_env_t *e
     *out_len = size;
     return AM_STORAGE_OK;
 }
+#endif /* AM_EXT_DRIVES || AMINDS_KICKSTART */
 
+#ifdef AMINDS_KICKSTART   /* R0592: the images without the ROM do not carry the ROM reader (KS-5.3(d)) */
 uint32_t am_storage_last_fr(void)
 {
     return g_last_fr;
@@ -1689,6 +1696,7 @@ int am_storage_read_rom(const am_storage_blockdev_t *bd,
 {
     return read_whole(bd, env, AM_STORAGE_KS_ROM, "rom", buf, cap, want, out_len);
 }
+#endif /* AMINDS_KICKSTART */
 /* ==================================================================== */
 /* §6: the spellings                                                     */
 /* ==================================================================== */
@@ -1720,8 +1728,11 @@ const char *am_storage_error_name(int code)
         "write",
         "short-write",
         "sync",
-        "close",
+        "close"
+#if defined(AM_EXT_DRIVES) || defined(AMINDS_KICKSTART)
+        ,
         "absent"      /* R0592: leaves the AM_EXT_DRIVES guard (the Kickstart ROM's refusal); its place in the enum is unchanged */
+#endif
 #ifdef AM_EXT_DRIVES
         ,
         "no-identity"

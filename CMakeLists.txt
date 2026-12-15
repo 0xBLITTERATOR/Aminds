@@ -4001,9 +4001,9 @@ add_test(NAME r0567_mmu COMMAND bash ${R0567_TESTS}/run_usbp_mmu.sh)
 add_test(NAME r0567_read COMMAND python3 -I -B ${R0567_TESTS}/../target/read_s1.py --selftest)
 add_test(NAME r0567_refusals COMMAND bash ${R0567_TESTS}/check_usbp_refusals.sh)
 add_test(NAME r0567_structure COMMAND bash ${R0567_TESTS}/check_usbp_structure.sh)
-add_test(NAME r0567_identity COMMAND bash ${R0567_TESTS}/build_identity_r0567.sh)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0567_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 add_test(NAME r0567_mutants COMMAND bash ${R0567_TESTS}/mutate_usbp.sh)
-set_tests_properties(r0567_identity r0567_mutants PROPERTIES DISABLED TRUE)
+set_tests_properties(r0567_mutants PROPERTIES DISABLED TRUE)
 # R0568 (ADR-0090 with Amendment A1, RATIFIED by Francesco 2026-11-23 and 2026-11-24, "a: ratifico (Recommended)"; releases/R0568_USB_Enumeration/
 # specs/usb_host.md revision 5, 11, 12): the USB host's host tests - T-ENC-U and T-INTV (the encoders and the Interval against hand-derived literals),
 # T-ENUM (the four worker units against the non-coherent fake xHCI, its hub and devices, every scenario against its pinned golden), T-CELLS (the cells,
@@ -4037,9 +4037,9 @@ add_test(NAME r0568_refusals COMMAND bash ${R0568_TESTS}/check_usbh_refusals.sh)
 add_test(NAME r0568_structure COMMAND bash ${R0568_TESTS}/check_usbh_structure.sh)
 add_test(NAME r0568_usb_worker COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_usb_worker.sh)
 add_test(NAME r0568_usb_worker_selftest COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_usb_worker.sh --selftest)
-add_test(NAME r0568_identity COMMAND bash ${R0568_TESTS}/build_identity_r0568.sh)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0568_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 add_test(NAME r0568_mutants COMMAND bash ${R0568_TESTS}/mutate_usbh.sh)
-set_tests_properties(r0568_identity r0568_mutants PROPERTIES DISABLED TRUE)
+set_tests_properties(r0568_mutants PROPERTIES DISABLED TRUE)
 add_test(NAME denise_sprq COMMAND test_denise_sprq)
 add_test(NAME blitter_line_usec COMMAND test_blitter_line_usec)
 add_test(NAME copper_skip_instant COMMAND test_copper_skip_instant)
@@ -4108,8 +4108,7 @@ add_test(NAME smp_barrier_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0536_B
 # (releases/R0539_SMP_Flip/tests/host/offbuild_identity.sh check) and is not part of `verify`, as R0535-R0537's identity scripts are not.
 add_test(NAME flip_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_smp_flip.sh)
 add_test(NAME flip_unit COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/run_unit_tests.sh)
-add_test(NAME flip_identity COMMAND bash ${CMAKE_SOURCE_DIR}/releases/R0539_SMP_Flip/tests/host/offbuild_identity.sh check)
-set_tests_properties(flip_identity PROPERTIES DISABLED TRUE)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: flip_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 # R0540 (ADR-0079 D7, RATIFIED by Francesco 2026-10-11, "A-Q2: (i); A-Q3: (a); A-Q1: sì a tutti i gruppi, 256; Manifest: (a)."; A-Q1 (xvi)):
 # the Reference recipe's structural check RB1-RB12 (its RB4 and RB9 run the recipe's --identity-only stage: git archive and patch, no ROM, no
 # toolchain) and the self-test of the baseline sitting's rule script. The six images are built by name
@@ -4217,9 +4216,9 @@ target_compile_options(test_cores_teardown_tsan PRIVATE -fsanitize=thread -g)
 target_link_options(test_cores_teardown_tsan PRIVATE -fsanitize=thread)
 add_test(NAME cores_teardown_tsan COMMAND test_cores_teardown_tsan)
 set_tests_properties(cores_teardown_tsan PROPERTIES ENVIRONMENT "TSAN_OPTIONS=halt_on_error=1:exitcode=66:suppressions=${R0541_TESTS}/tsan.supp")
-add_test(NAME cores_offbuild_identity COMMAND bash ${R0541_TESTS}/offbuild_identity.sh check)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: cores_offbuild_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 add_test(NAME cores_elprof_deletion_identity COMMAND bash ${R0541_TESTS}/elprof_deletion_identity.sh check 09558f1d)
-set_tests_properties(cores_offbuild_identity cores_elprof_deletion_identity PROPERTIES DISABLED TRUE)
+set_tests_properties(cores_elprof_deletion_identity PROPERTIES DISABLED TRUE)
 # R0542 (ADR-0081, RATIFIED by Francesco 2026-10-12, "R0542: A-Q1 sì a tutti i gruppi; A-Q2 a; A-Q3 c."; releases/R0542_Denise_Core1_Board/
 # specs/denise_core1_board.md): Denise's replay on core 1, the board half - the release's own host tests, in its own directory. The [BF]
 # routine compiled from the board's own src/hal/rpi4/board_hash.c with AM_CORES_FRAME_HASH (as the H and W images), against the exporter's
@@ -4585,11 +4584,11 @@ add_test(NAME r0570_layout COMMAND test_xd_layout)
 add_test(NAME r0570_cores_layout COMMAND test_cores_xd_layout)
 # r0570_hunks (check_xd_hunks.sh) RETIRED at R0570's freeze, 2026-11-24 (spec 12.10): it guarded the release's diff, not the tree.
 add_test(NAME r0570_mutants COMMAND bash ${R0570_TESTS}/mutate_r0570.sh ${CMAKE_SOURCE_DIR})
-add_test(NAME r0570_identity COMMAND bash ${R0570_TESTS}/build_identity_r0570.sh)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0570_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 add_test(NAME r0570_kickstart COMMAND bash ${R0570_TESTS}/kickstart_r0570.sh ${CMAKE_BINARY_DIR})
 add_test(NAME r0570_oracle COMMAND bash ${R0570_TESTS}/oracle_r0570.sh ${CMAKE_BINARY_DIR})
 add_test(NAME r0570_hotloop COMMAND bash ${R0570_TESTS}/hotloop_r0570.sh)
-set_tests_properties(r0570_mutants r0570_identity r0570_kickstart r0570_oracle r0570_hotloop PROPERTIES DISABLED TRUE)
+set_tests_properties(r0570_mutants r0570_kickstart r0570_oracle r0570_hotloop PROPERTIES DISABLED TRUE)
 # R0571 (ADR-0092, RATIFIED by Francesco 2026-11-24, "a: ratifico (Recommended)"; W1 a, C-3 a, X1 a; releases/R0571_External_Drives_Board/
 # specs/external_drives_board.txt section 13) - DF1-DF3 on the board and /aminds/drives.txt, behind AM_EXT_DRIVES. The host tests: the parser
 # (T-CFG), the storage records on real FAT images (T-STOR), the boot order in two views (T-BOOT), the board's own driver text extracted at
@@ -4651,14 +4650,14 @@ add_executable(test_ks_reader ${R0592_TESTS}/test_ks_reader.c src/hal/rpi4/am_st
 target_sources(test_ks_reader PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
 target_include_directories(test_ks_reader PRIVATE src/hal/rpi4 third_party/fatfs include src/hal)
 target_link_options(test_ks_reader PRIVATE -Wl,--wrap=f_read)
-target_compile_definitions(test_ks_reader PRIVATE AMINDS_R0521_ROM="${AMINDS_R0521_ROM}"
+target_compile_definitions(test_ks_reader PRIVATE AMINDS_KICKSTART=1 AMINDS_R0521_ROM="${AMINDS_R0521_ROM}"
     AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0592_ks_images"
     AM_STORAGE_TEST_GENERATOR="${R0592_TESTS}/make_ks_images.sh")
 add_executable(test_ks_reader_xd ${R0592_TESTS}/test_ks_reader.c src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c src/hal/am_kickstart_rom.c)
 target_sources(test_ks_reader_xd PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
 target_include_directories(test_ks_reader_xd PRIVATE src/hal/rpi4 third_party/fatfs include src/hal)
 target_link_options(test_ks_reader_xd PRIVATE -Wl,--wrap=f_read)
-target_compile_definitions(test_ks_reader_xd PRIVATE AM_EXT_DRIVES=1 AMINDS_R0521_ROM="${AMINDS_R0521_ROM}"
+target_compile_definitions(test_ks_reader_xd PRIVATE AMINDS_KICKSTART=1 AM_EXT_DRIVES=1 AMINDS_R0521_ROM="${AMINDS_R0521_ROM}"
     AM_STORAGE_TEST_DIR="${CMAKE_BINARY_DIR}/r0592_ks_images_xd"
     AM_STORAGE_TEST_GENERATOR="${R0592_TESTS}/make_ks_images.sh")
 add_executable(test_ks_determinism ${R0592_TESTS}/test_ks_determinism.c src/hal/rpi4/am_storage_rpi4.c src/hal/rpi4/am_sha256.c src/hal/am_kickstart_rom.c)
@@ -4672,6 +4671,7 @@ add_test(NAME r0592_determinism COMMAND flock -x /home/francesco/aminds-build/.t
     ${AMINDS_R0521_ROM} ${AMINDS_R0521_FLOPPY_DIR}/Wb13_1.adf 600 ${R0592_TESTS}/make_ks_images.sh ${CMAKE_BINARY_DIR}/r0592_ks_determinism)
 add_test(NAME r0592_rom_step COMMAND bash ${R0592_TESTS}/check_ks_rom_step.sh ${AMINDS_R0521_ROM})
 add_test(NAME r0592_stop_screen COMMAND bash ${R0592_TESTS}/check_stop_screen.sh)
+add_test(NAME r0592_off_identity COMMAND flock -x /home/francesco/aminds-build/.timing.lock bash ${R0592_TESTS}/check_off_identity_r0592.sh ${CMAKE_SOURCE_DIR})
 # R0572 (ADR-0086 Amendment A3 and ADR-0091 Amendment A1, RATIFIED by Francesco 2026-11-25, "a: ratifico (Recommended)"; releases/R0572_External_Drives_Menu/
 # specs/external_drives_menu.txt section 14) - the F12 menu's four tabs on F1-F4, the drive light, the shipped image switched. The host tests: the menu unit's keys,
 # rows and identity with R0569's composer (T-XD-KEYS, T-XD-ROWS, T-XD-IDENT), the light entry and the form function (T-XD-LIGHT (a), (b)), the board's own menu driver
@@ -4714,9 +4714,9 @@ add_test(NAME r0572_take COMMAND test_xd_take)
 add_test(NAME r0572_panel COMMAND bash ${R0572_TESTS}/run_xd_panel_tests.sh)
 add_test(NAME r0572_default COMMAND bash ${R0572_TESTS}/check_ext_drives_default.sh)
 add_test(NAME r0572_mutants COMMAND bash ${R0572_TESTS}/mutate_r0572.sh ${CMAKE_SOURCE_DIR})
-add_test(NAME r0572_identity COMMAND bash ${R0572_TESTS}/build_identity_r0572.sh)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0572_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 add_test(NAME r0572_hotloop COMMAND bash ${R0572_TESTS}/hotloop_r0572.sh)
-set_tests_properties(r0572_mutants r0572_identity r0572_hotloop PROPERTIES DISABLED TRUE)
+set_tests_properties(r0572_mutants r0572_hotloop PROPERTIES DISABLED TRUE)
 # R0573 (ADR-0093, ADR-0090 Amendment A3, ADR-0086 Amendment A4, RATIFIED by Francesco 2026-11-26, "a: ratifico (Recommended)"; releases/R0573_USB_Keyboard/specs/usb_keyboard.md
 # revision 5, section 14): T-ENC-K, T-CELLS, T-WIRE (with R0564's P1-P4 through the wire) and T-KBD, all host, each with AM_CORES_USB_KBD given to its own targets only (the root build never defines it).
 set(R0573_TESTS ${CMAKE_SOURCE_DIR}/releases/R0573_USB_Keyboard/tests/host)
@@ -4975,8 +4975,8 @@ set_tests_properties(r0576_reader_selftest r0576_reader_injections PROPERTIES TI
 # R0576's mutants (they exit 1 while the three argued survivors of docs/gate3/mutants_run2.txt live) and T-ID (it builds eighteen images and reads the Kickstart ROM in place): registered DISABLED, as
 # R0574's and R0572's are, and run by name.
 add_test(NAME r0576_mutants COMMAND bash ${R0576_TESTS}/mutate_usbpad.sh ${CMAKE_SOURCE_DIR})
-add_test(NAME r0576_identity COMMAND bash ${R0576_TESTS}/build_identity_r0576.sh 365e22b7 HEAD ${CMAKE_BINARY_DIR}/r0576-identity)
-set_tests_properties(r0576_mutants r0576_identity PROPERTIES DISABLED TRUE)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0576_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
+set_tests_properties(r0576_mutants PROPERTIES DISABLED TRUE)
 # R0577 (ADR-0090 A6, RATIFIED by Francesco 2026-12-01, "a: ratifico (Recommended)"; specs/usb_default_switch.md revision 2b, DS-8.5, DS-8.6): T-WIRE-H and T-HU-CAP. To be integrated into the
 # root CMakeLists.txt after R0576's blocks (R0573_TESTS, R0573_UNITS, R0573_HID, R0573_INPUT, R0574_TESTS, R0574_UNITS are set by the earlier blocks). Built and run in scratch at Gate 3
 # by gcc with these exact sources, definitions and include directories (the root's -std=c17 -Wall -Wextra -Werror; the -Wframe-larger-than guard).
@@ -5015,11 +5015,11 @@ set_tests_properties(r0577_reader_selftest r0577_reader_injections PROPERTIES TI
 add_test(NAME r0577_default COMMAND bash ${R0577_TESTS}/check_default_switch.sh)
 add_test(NAME r0577_hu_refusals COMMAND bash ${R0577_TESTS}/check_hu_refusals.sh ${CMAKE_SOURCE_DIR})
 add_test(NAME r0577_rp_cfg COMMAND bash ${R0577_TESTS}/check_rp_identity.sh --cfg)
-add_test(NAME r0577_rp_identity COMMAND bash ${R0577_TESTS}/check_rp_identity.sh)
-add_test(NAME r0577_identity COMMAND bash ${R0577_TESTS}/build_identity_r0577.sh 68bfb0a5 HEAD ${CMAKE_BINARY_DIR}/r0577-identity)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0577_rp_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0577_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 add_test(NAME r0577_hu_elf COMMAND bash ${R0577_TESTS}/check_hu_elf.sh ${CMAKE_BINARY_DIR}/r0577-images/build/h-1 ${CMAKE_BINARY_DIR}/r0577-images/build/rp-1/aminds_rpi4_boot.elf --pair ${CMAKE_BINARY_DIR}/r0577-images/build/f-1)
 add_test(NAME r0577_mutants COMMAND bash ${R0577_TESTS}/mutate_r0577.sh ${CMAKE_SOURCE_DIR})
-set_tests_properties(r0577_rp_identity r0577_identity r0577_hu_elf r0577_mutants PROPERTIES DISABLED TRUE)
+set_tests_properties(r0577_hu_elf r0577_mutants PROPERTIES DISABLED TRUE)
 set_tests_properties(r0577_default r0577_hu_refusals PROPERTIES TIMEOUT 900)
 # R0578 (ADR-0034 Amendment A3, ADR-0093 Amendment A3, ADR-0090 Amendment A7, ADR-0068 Amendment A3, ADR-0086 Amendment A7, ADR-0069 Amendment A2, RATIFIED by Francesco 2026-12-03,
 # "a: ratifico (Recommended)"; releases/R0578_USB_Two_Players/specs/usb_two_players.txt revision 4, TP-3.7, section 10): TWO USB JOYSTICKS AS TWO PLAYERS. THE HOST VARIANTS (TP-3.7): the
@@ -5119,22 +5119,22 @@ add_test(NAME r0578_options COMMAND bash ${R0578_TESTS}/check_tp_options.sh)
 add_test(NAME r0578_reader_selftest COMMAND python3 -I -B ${R0578_TARGET}/read_s5.py --selftest)
 add_test(NAME r0578_reader_injections COMMAND python3 -I -B ${R0578_TARGET}/inject_s5.py)
 set_tests_properties(r0578_options r0578_reader_injections PROPERTIES TIMEOUT 900)
-add_test(NAME r0578_identity COMMAND bash ${R0578_TESTS}/build_identity_r0578.sh 5af848a1 HEAD ${CMAKE_BINARY_DIR}/r0578-identity)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0578_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 add_test(NAME r0578_off_preprocessed COMMAND bash ${R0578_TESTS}/off_preprocessed_identity_r0578.sh --objects ${CMAKE_BINARY_DIR}/r0578-identity-f ${CMAKE_SOURCE_DIR})
 add_test(NAME r0578_exporter_identity COMMAND bash ${R0578_TESTS}/exporter_identity_r0578.sh HEAD ${CMAKE_BINARY_DIR}/r0578-exporter)
 add_test(NAME r0578_firmware COMMAND bash ${R0578_TESTS}/check_tp_firmware.sh)
 add_test(NAME r0578_options_compile COMMAND bash ${R0578_TESTS}/check_tp_options.sh --compile)
 add_test(NAME r0578_cck_hot COMMAND bash ${R0578_TESTS}/cck_hot_r0578.sh HEAD ${CMAKE_BINARY_DIR}/r0578-cck)
 add_test(NAME r0578_mutants COMMAND bash ${R0578_TESTS}/mutate_r0578.sh ${CMAKE_SOURCE_DIR})
-set_tests_properties(r0578_identity r0578_off_preprocessed r0578_exporter_identity r0578_firmware r0578_options_compile r0578_cck_hot r0578_mutants PROPERTIES DISABLED TRUE)
+set_tests_properties(r0578_off_preprocessed r0578_exporter_identity r0578_firmware r0578_options_compile r0578_cck_hot r0578_mutants PROPERTIES DISABLED TRUE)
 # R0575 (ADR-0086 Amendment A5, RATIFIED by Francesco 2026-11-29, "a: ratifico, due avvii (Recommended)"; specs/menu_frame.txt 14): the F12 panel's border and margin. The panel, pixel, ownership and composer tests with the
 # pixel identity against the pinned base (run_fr_tests.sh) and the mutants; the build identity and T-ID build images and read the Kickstart ROM in place, so they are registered DISABLED as R0572's are, and run by name.
 set(R0575_TESTS ${CMAKE_SOURCE_DIR}/releases/R0575_Menu_Frame/tests/host)
 add_test(NAME r0575_frame COMMAND bash ${R0575_TESTS}/run_fr_tests.sh)
 add_test(NAME r0575_mutants COMMAND bash ${R0575_TESTS}/mutate_r0575.sh ${CMAKE_SOURCE_DIR})
-add_test(NAME r0575_identity COMMAND bash ${R0575_TESTS}/build_identity_r0575.sh)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0575_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 add_test(NAME r0575_tid COMMAND bash ${R0575_TESTS}/tid_r0575.sh)
-set_tests_properties(r0575_identity r0575_tid PROPERTIES DISABLED TRUE)
+set_tests_properties(r0575_tid PROPERTIES DISABLED TRUE)
 # R0561 (ADR-0022 Amendment A1, RATIFIED 2026-11-15: "R0561: ratifico; Q1 a; Q2 a; Q3 b; Q4 a") - the CIAs' E ticks deferred. T2, the
 # differential harness (R0559's Q1 a carried: mandatory), is ONE SOURCE BUILT TWICE: against aminds_machine and, as *_ref, against
 # aminds_reference; run_cia_diff.sh runs both on three families and compares the traces by cmp (ctest and verify run a reduced size; the
@@ -5170,8 +5170,7 @@ add_test(NAME r0542_cores_board_structure_selftest COMMAND bash ${CMAKE_SOURCE_D
 # and run by name), R0543's mutation runner, row (7d)'s mutants, and the sitting rule's self-test with its second reader. Registration only.
 set(R0543_TESTS ${CMAKE_SOURCE_DIR}/releases/R0543_Cores_Default_Flip/tests/host)
 add_test(NAME cores_default_check COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_cores_default.sh)
-add_test(NAME cores_default_identity COMMAND bash ${R0543_TESTS}/default_identity.sh check)
-set_tests_properties(cores_default_identity PROPERTIES DISABLED TRUE)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: cores_default_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 add_test(NAME r0543_default_flip_mutants COMMAND bash ${R0543_TESTS}/mutate_default_flip.sh)
 add_test(NAME r0543_observation_7d_mutants COMMAND bash ${R0543_TESTS}/mutate_observation_7d.sh)
 add_test(NAME r0543_flip_rule_selftest COMMAND python3 -I -B ${R0543_TESTS}/default_flip_rule.py --selftest)
@@ -5197,8 +5196,8 @@ add_test(NAME r0546_interlace_gating_mutants COMMAND bash ${R0546_TESTS}/mutate_
 add_test(NAME r0546_flip_cut_tests COMMAND bash ${R0546_TESTS}/run_flip_cut_tests.sh)
 add_test(NAME r0546_flip_cells_tests COMMAND bash ${R0546_TESTS}/run_flip_cells_tests.sh)
 add_test(NAME r0546_flip_cells_mutants COMMAND bash ${R0546_TESTS}/mutate_flip_cells.sh)
-add_test(NAME r0546_off_identity COMMAND bash ${R0546_TESTS}/off_identity.sh HEAD)
-set_tests_properties(r0546_flip_cut_tests r0546_flip_cells_tests r0546_flip_cells_mutants r0546_off_identity PROPERTIES DISABLED TRUE)
+# [Retired by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: r0546_off_identity compared a Kickstart image with a pre-R0592 one that embedded the ROM; the identity held to dd7689d3 and cannot hold now (class I). OFF-image identity is R0592's own check_off_identity_r0592.sh.]
+set_tests_properties(r0546_flip_cut_tests r0546_flip_cells_tests r0546_flip_cells_mutants PROPERTIES DISABLED TRUE)
 # R0550 (ADR-0058 Amendment A3, RATIFIED by Francesco 2026-11-02, "R0550 A3: sì; D1 a; D2 a; D3 a; D4 a»"; registered at Gate 3): the presented area -
 # the rectangle's tests on the host against the real driver (T-GEOM .. T-BOOT, T-INIT through a fake firmware, T-REPLICA, T-HASH, T-COPY, T-GRAM), the
 # structural checks P1-P11 with their selftest, and the mutants MA1-MA23. T-COPY reads the Kickstart ROM and the diskettes in place (3,000 fields of each
@@ -6031,6 +6030,8 @@ add_custom_target(verify
     COMMAND bash ${R0592_TESTS}/check_ks_rom_step.sh ${AMINDS_R0521_ROM}
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-5 - the stop screen's geometry over every grant and the wrapper's presentation, with its mutants, ADR-0097 KS-8.3..."
     COMMAND bash ${R0592_TESTS}/check_stop_screen.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 KS-5.3(d) - the images without the ROM (plain, SMP off, cores off, substrate probe) built at dd7689d3 and at the tree: kernel8.img and the ELF identical, ADR-0097 D6..."
+    COMMAND flock -x /home/francesco/aminds-build/.timing.lock bash ${R0592_TESTS}/check_off_identity_r0592.sh ${CMAKE_SOURCE_DIR}
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0528 T-FULL, T-SINKRESET, T-NOLOG - the presentation log: a 1,170-line step on the 1,024-row log drains inline, R0555 ADR-0085 D11, and loses nothing, the branch D4 calls unreachable raises the capacity flag, the slot discipline, every machine entry refuses from inside each callback and changes nothing, a machine without a log delivers in the clock, ADR-0072..."
     COMMAND $<TARGET_FILE:test_present_unit>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0532 T-WIN - the presentation log copy range: the setter and its refusals, the windowed copy of the producer on a hand-built bus, the rows of a real machine against the unwindowed machine, the defaults, ADR-0072 Amendment A1..."

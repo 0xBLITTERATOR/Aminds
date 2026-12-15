@@ -12,24 +12,24 @@
 #   (e) nm of the ELF holds no usbh_, usb0_ or smp_usb symbol and no g_usb_cells (the OFF images' rule since R0568)
 # With <build-dir-1> <build-dir-2> (two finished builds of the recipe, e.g. build_images_r0577.sh's build/rp-1 and rp-2) the full mode reads them instead of building.
 # Environment: RP_ROOT (the tree; default this repository), RP_NAME (default r0575-f), AMINDS_KICKSTART_ROM, RPI4_TOOLCHAIN_BIN, R0577_J.
+# [Amended by ADR-0097 (R0592), RATIFIED 2026-12-15: --cfg (a) takes -DAMINDS_KICKSTART_ROM=ON; the full mode (b)-(e) is RETIRED with ctest r0577_rp_identity (class I: the shipped r0575 image embeds the ROM; the identity held to dd7689d3).]
 # Usage: bash check_rp_identity.sh --cfg | bash check_rp_identity.sh [<build-dir-1> <build-dir-2>]
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${RP_ROOT:-${HERE}/../../../..}" && pwd)"
-ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
+# [Amended by ADR-0097 (R0592): the option is a boolean; the ROM is on the card.]
 TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
 export PATH="${TCB}:${PATH}"
 export SOURCE_DATE_EPOCH=1795003200
 SHIPPED_SHA="854bb47bc0908f8ee1fe523733308afe4833e85474465c6d1416af0dfaeda817"
 SHIPPED_FILE="/home/francesco/aminds-target-images/kernel8-r0575-shipped/kernel8-r0575-shipped.img"
 NAME="${RP_NAME:-r0575-f}"
-[ -f "${ROM}" ] || { echo "[FAIL] the Kickstart ROM is required (read in place): ${ROM}"; exit 2; }
 command -v aarch64-none-elf-gcc >/dev/null || { echo "[FAIL] aarch64-none-elf-gcc not on PATH"; exit 2; }
 FAIL=0
 rule() { if [ "$2" = ok ]; then echo "  [PASS] $1: $3"; else echo "  [FAIL] $1: $3"; FAIL=1; fi; }
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0577_trp.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "[FAIL] the scratch directory is inside a work tree (${d})"; exit 2; }; d="$(dirname "${d}")"; done
-CFGARGS=(-DCMAKE_TOOLCHAIN_FILE="${ROOT}/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=${NAME}" "-DAMINDS_KICKSTART_ROM=${ROM}" -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_HOST=OFF)
+CFGARGS=(-DCMAKE_TOOLCHAIN_FILE="${ROOT}/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=${NAME}" "-DAMINDS_KICKSTART_ROM=ON" -DAMINDS_DISK_IMAGE=Wb13_1.adf -DAMINDS_USB_HOST=OFF)
 echo "=== R0577 check_rp_identity.sh: the RP2040 image (-DAMINDS_USB_HOST=OFF, name ${NAME}) against kernel8-r0575-shipped.img (DS-4.1..4.3) ==="
 witness() {   # witness <cfg log> <banner>
     local ok=1 w miss=""

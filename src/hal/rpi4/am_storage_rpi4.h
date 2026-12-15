@@ -94,7 +94,9 @@ enum {
     AM_STORAGE_ERR_SHORT_WRITE,        /* guard 5: fewer bytes written       */
     AM_STORAGE_ERR_SYNC,               /* guard 5: f_sync                    */
     AM_STORAGE_ERR_CLOSE,              /* guard 5: f_close, or a read close  */
+#if defined(AM_EXT_DRIVES) || defined(AMINDS_KICKSTART)   /* R0592: the images without the ROM and without the drives keep the unit as it was (KS-5.3(d)) */
     AM_STORAGE_ERR_ABSENT,             /* R0571: /aminds/drives.txt is not there; R0592: also the Kickstart ROM (outside AM_EXT_DRIVES) */
+#endif
 #ifdef AM_EXT_DRIVES
     AM_STORAGE_ERR_NO_IDENTITY,        /* R0571: a file with no data cluster */
 #endif
@@ -216,6 +218,7 @@ int am_storage_read_config(const am_storage_blockdev_t *bd, const am_storage_env
 /* R0592 (ADR-0097 D1, KS-1.1): the Kickstart ROM's path, spelled ONCE, here (the reader and main.c's `[KSROM] path=` line use it). Not under AM_EXT_DRIVES. */
 #define AM_STORAGE_KS_ROM "/aminds/ROM/Kickstart_A500.ROM"
 
+#ifdef AMINDS_KICKSTART   /* R0592: only the Kickstart images carry the ROM reader (the images without the ROM are byte for byte what they were, KS-5.3(d)) */
 /* R0592: the FatFs result of the last refusal (FR_NO_FILE 4, FR_NO_PATH 5, ...), for the UART detail line; 0 when none. */
 uint32_t am_storage_last_fr(void);
 
@@ -226,6 +229,7 @@ uint32_t am_storage_last_fr(void);
  */
 int am_storage_read_rom(const am_storage_blockdev_t *bd, const am_storage_env_t *env,
                         uint8_t *buf, uint32_t cap, uint32_t want, uint32_t *out_len);
+#endif /* AMINDS_KICKSTART */
 /*
  * Sample the writes-quiet query at a 5 s status and answer whether a
  * write-back is due (CONV-SD8, spec §5.2). window_open is the stage's

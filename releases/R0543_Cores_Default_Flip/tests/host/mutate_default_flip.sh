@@ -40,7 +40,7 @@ CHK = "tools/check_rpi4_boot_image.sh"
 MOD = "tests/r0542_frozen_view.py"
 RULE = H43 + "/default_flip_rule.py"
 CDS = "tests/check_cores_default.sh"
-ROM = os.environ.get("AMINDS_KICKSTART_ROM", "/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom")
+ROM = "ON"   # [Amended by ADR-0097 (R0592): the option is a boolean; the ROM is on the card, not in the build.]
 TERMS = ["AMINDS_SMP", "AMINDS_KICKSTART_ROM", 'AMINDS_LAYOUT STREQUAL "default"', "NOT AMINDS_SMP_BARRIER", "NOT AMINDS_SMP_FAULT_TEST", "NOT AMINDS_SUBSTRATE_PROBE",
          "NOT AMINDS_ENGINE_PROFILE", "NOT AMINDS_VSYNC_ALIGN", "NOT AMINDS_BOARD_HASH", "NOT AMINDS_CORES_K", "NOT AMINDS_CORES_FORCE_WAIT", "NOT AMINDS_NO_MUSIC",
          "NOT AMINDS_BRINGUP_STAGES", "NOT AMINDS_VSYNC_PROBE"]
@@ -149,7 +149,9 @@ def fresh():
               "releases/R0586_CPU_Prefetch_Queue/tests/host/declared",
               # [Amended by ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0589 Gate 3, 2026-12-14: the twenty-eighth layer's declared
               #  directory is copied too (the frozen view and CD1 take R0589's board CMakeLists patch off first; without it the unmutated copy fails CD1). R0583's precedent. Nothing else changes.]
-              "releases/R0589_Unpaced_Capacity/tests/host/declared"):
+              "releases/R0589_Unpaced_Capacity/tests/host/declared",
+              # [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15: the twenty-ninth layer's declared directory is copied too (the frozen view and CD1 take R0592's patches off first). Nothing else changes.]
+              "releases/R0592_Kickstart_From_SD/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, d), os.path.join(T, d))
     os.makedirs(os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host"), exist_ok=True)
     shutil.copy(os.path.join(ROOT, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"), os.path.join(T, "releases/R0542_Denise_Core1_Board/tests/host/cores_sitting_rule.py"))
@@ -307,15 +309,9 @@ def _id_baseline():
     open(os.path.join(W, "bad_baseline.txt"), "w").write(s)
 
 
-mk("ID1-baseline-ks", [("id", "ks-off")], _id_baseline, "the baseline ks hash altered in a scratch copy of the file", id="ks-off")
-mk("ID2-flag-dropped", [("id", "ks-off")], lambda: edit(H43 + "/default_identity.sh", "        ks-off)         echo \"-DAMINDS_SMP_CORES=OFF -DAMINDS_KICKSTART_ROM=${ROM}\" ;;", "        ks-off)         echo \"-DAMINDS_KICKSTART_ROM=${ROM}\" ;;"),
-   "-DAMINDS_SMP_CORES=OFF dropped from ks-off (it then equals ks-default)", id="ks-off", own=True)
-mk("ID3-R0541-flag", [("id41", "ks")], lambda: (os.makedirs(os.path.join(T, "releases/R0541_Denise_Core1/tests/host"), exist_ok=True),
-   shutil.copy(os.path.join(ROOT, "releases/R0541_Denise_Core1/tests/host/offbuild_identity.sh"), os.path.join(T, "releases/R0541_Denise_Core1/tests/host/offbuild_identity.sh")),
-   shutil.copy(os.path.join(ROOT, "releases/R0541_Denise_Core1/tests/host/baseline_hashes.txt"), os.path.join(T, "releases/R0541_Denise_Core1/tests/host/baseline_hashes.txt")),
-   shutil.copy(os.path.join(ROOT, "releases/R0541_Denise_Core1/tests/host/base_commit.txt"), os.path.join(T, "releases/R0541_Denise_Core1/tests/host/base_commit.txt")),
-   edit("releases/R0541_Denise_Core1/tests/host/offbuild_identity.sh", 'echo "-DAMINDS_SMP_CORES=OFF -DAMINDS_KICKSTART_ROM=${ROM}"', 'echo "-DAMINDS_KICKSTART_ROM=${ROM}"')),
-   "R0541's script with the flag removed (the script fails on ks: 7 of 8)", id41=True)
+# [Amended by ADR-0097 (R0592, KS-5.3), RATIFIED by Francesco 2026-12-15: the mutants ID1, ID2 and ID3 are RETIRED with the full-mode identity checks they killed
+#  (default_identity.sh's ks rows and R0541's offbuild_identity.sh ks row compare a Kickstart image with a pre-R0592 one, which embedded the ROM: class I).
+#  The last commit on which that identity held is dd7689d3. The OFF-image identity is R0592's own check_off_identity_r0592.sh.]
 # ---------------------------------------------------------------- the rule script
 def rule_edit(old, new, count=1):
     return lambda: edit(RULE, old, new, count)
@@ -407,7 +403,7 @@ def main():
             failed["bar"] = r_bar()[1]
         if "rule" in keys:
             failed["rule"] = r_rule()[1]
-        if "id" in keys:
+        if False:   # ID1/ID2 retired (ADR-0097, KS-5.3)
             env = {"DI_ROWS": kw["id"], "DI_REPO": ROOT, "DI_TMP": W, "DI_NO_BASE_CMP": "1"}
             if kw.get("own"):
                 shutil.copy(os.path.join(ROOT, H43, "base_commit.txt"), os.path.join(T, H43, "base_commit.txt"))
@@ -415,7 +411,7 @@ def main():
                 env["DI_BASELINE"] = os.path.join(W, "bad_baseline.txt")
             rc, out = sh(["bash", os.path.join(T, H43, "default_identity.sh") if kw.get("own") else os.path.join(ROOT, H43, "default_identity.sh"), "check"], env)
             failed["id"] = {"ks-off"} if (rc and re.search(r"\[FAIL\] ks-off", out)) else set()
-        if "id41" in keys:
+        if False:   # ID3 retired (ADR-0097, KS-5.3)
             rc, out = sh(["bash", os.path.join(T, "releases/R0541_Denise_Core1/tests/host/offbuild_identity.sh"), "check", ROOT], {"TMPDIR": W})
             failed["id41"] = {"ks"} if (rc and re.search(r"\[FAIL\] .*", out) and "IDENTITY FAILED" in out) else set()
         if kw.get("neg"):
