@@ -1,0 +1,187 @@
+R0592 GATE 2 - ARCHITECTURE REVIEW (a fresh adversarial reading by the Gate 2 session; read-only on the worktree except this file)
+
+Model in force: Sonnet 5.5 (claude-sonnet-5-5); effort as configured by the harness (not observable from inside the session). 2026-12-15.
+Worktree /home/francesco/aminds-build/r0592-gate0-wt, branch r0592-gate0, head 70ea83b2. Form: releases/R0591_Custom_Mirror/docs/gate2/review.txt.
+No ROM byte was opened, read, printed or copied by this review (the ROM file was never opened). No build, no verify, no board, no push.
+
+What was read: CLAUDE.md; Manifest v2.2 1.9, 1.9.1, 4.4, 6.3-6.5, 7.2; docs/guides/GATE0_RESEARCH_PROTOCOL.md (form only); docs/gate0_research.txt (the parts the spec leans on);
+docs/gate0/ (risposte_anticipate.txt and risposte.txt verbatim, domande_draft_2/check/corretta); specs/kickstart_from_sd.txt; docs/gate1/adr_draft.txt and gate1_record.txt.
+Checked against code (this worktree): src/hal/rpi4/CMakeLists.txt (:284-:1030 option terms, :647-757 embedding), main.c (:2233-2345 boot stop, :2443-2560 ks_storage_load, :4432-4545
+kernel_main, :5282-5347 Kickstart block), guest.c (:70-82, :751-925), am_storage_rpi4.c/.h (:36-52, :60-105, :195-225, :440-500, :1590-1665), am_fb_rpi4.h, am_sd_rpi4.h/.c, am_menu_font.h,
+link.ld, boot.S, third_party/fatfs/ff.c (:3895-3905, :4045-4052, :4160-4168), docs/brand/gen_logo.py and README.md, tests/check_cores_default.sh, check_smp_{release,flip,barrier}.sh,
+check_fatfs_call_sites.sh, check_board_hash.sh, check_flip_mbox.sh, tests/r0542_frozen_view.py, tools/check_rpi4_boot_image.sh, check_rpi4_driver_syntax.sh, board_compare.sh, the root
+CMakeLists.txt `verify` target (:5424-6500) and its add_test lines, R0541's off_preprocessed_identity.sh, R0563's check_cck_structure.sh, R0571's check_xd_boot.sh, R0589's guard.
+
+VERDICT: PASS WITH CHANGES. The architecture holds: nothing he decided changes, the machine, the Reference and the Oracle are untouched, the ROM step is outside machine time, one
+shared reader keeps the f_* counts. But the specification's inventory of what the change touches is incomplete in ways that would leave `verify` RED (F1-F3) and one tool it relies on
+cannot do what it says (F4). Those four are BLOCKING for Gate 3: they are applied in docs/gate2/applied.txt (as R0591's C1-C2 were) before any code is written.
+"blocking" = apply before Gate 3 starts; "required" = Gate 3 must do it and show it; "note" = recorded, no change demanded.
+
+WHAT HOLDS (checked, not assumed)
+ H1  His decisions are followed verbatim. Path /aminds/ROM/Kickstart_A500.ROM (risposte_anticipate 1-2; KS-1.1); "a: tolgo quella CON dentro" and the option b text he refused ("la versione
+     col Kickstart dentro resta per i test e il banco") give: NO image embeds the ROM, bench/test/H included (KS-4.1, ADR D2); B "a: elenco di ROM note" by sha256, today one entry, no header or
+     checksum heuristic (KS-3); C "a: decido dopo" (KS-11 proves a property only, Manifesto and CLAUDE.md untouched, R-KS-HANDOUT); A "a: una release". The logo + an error, the UART copy and "then
+     stop" are disclosed as our additions (domande_corretta item 4) and the spec says so (KS-8.6, A8).
+ H2  Determinism (4.4). The read, the hash and the screen precede guest_run_kickstart's am_machine_init (main.c:5332; guest.c:865), so no line, barrier or cycle changes; the load is the same
+     call on the same bytes (guest.c:889). The hash is taken over the very buffer that is loaded (single read, KS-2.3, KS-6.3): no check/use gap. I found no machine-visible state, reset timing
+     or memory-layout effect on the [BH] path: the board hash covers machine state, not host addresses (but see F13). The earlier machine instance of kernel_main (am_machine_init at :4543,
+     the bring-up stages) is off in the shipped image (stages=off) and re-initialised by the stage in any case.
+ H3  One shared read helper is feasible: am_storage_read_config's body (am_storage_rpi4.c:1607-1662) is a single open_read / size test / one f_read / close_file; the second f_read site of
+     the count (check_fatfs_call_sites.sh header: f_read 2, f_open 2) is THIS function (:1646), so sharing keeps the counts. OI-3: confirmed implementable without touching the DF0 loader
+     (the loader's f_read is :970, a different function). ADR-0060's literal trigger ("any new f_* call site", register row, ADR-0060:424) is not fired; see F11 for the spirit.
+ H4  Option terms: grep -c AMINDS_KICKSTART_ROM src/hal/rpi4/CMakeLists.txt = 48; the "Type -DAMINDS_KICKSTART_ROM" tails: 9 (see F6 for which). The name is kept as a boolean: the smallest change.
+ H5  Manifest and ADR citations re-read: 1.9 :327, 1.9.1 :341, 4.4 :727, 6.3 :956, 6.4 :971, 6.5 :984, 7.2 :1006 all land on the named headings; docs/adr ends at 0096 and `git log --all --
+     'docs/adr/0097*'` is empty (the number is free on every branch). Gate 1's corrected line numbers for guest.c (:762, :768, :852, :889-891, :914-920), main.c (:2233, :5294-5347),
+     am_storage_rpi4.c (:44, :47, :1607-1662, :457 disk_read), the CMake block (:647-757, option :647, sha :650-651) match this tree. AM_STORAGE_ERR_ABSENT really sits inside the
+     `#ifdef AM_EXT_DRIVES` of the enum (am_storage_rpi4.h:97-100), as the spec says. f_open of a directory -> FR_NO_FILE: ff.c:3900-3901 (the spec's :3901-3902 is one line off; harmless).
+ H6  No-ROM-in-tree: the spec commits only the pinned digest (already in CMakeLists.txt:650-651) and a generated logo table; AT-7 (RB12) and the tool's synthetic selftest never need the ROM.
+ H7  Hardware: the framebuffer exists before the stop (am_fb_rpi4_init, main.c:5294), the font and flip path exist, the audio chain is stopped at init (am_audio_rpi4.c, am_pwm_dma_chain_stop
+     in init), so a halted board is silent (confirm at Gate 3: one line in the record).
+
+FINDINGS
+
+F1  BLOCKING. The consumer inventory of the build change is incomplete; as specified `verify` goes red.
+    KS-4.4 makes a path value a configure error. KS-5.1 names four scripts (check_cores_default, check_smp_{barrier,flip,release}) plus tools/. KS-5.2 asserts the other scripts passing the
+    path "are not in the verify recipe (Gate 3 checks)". They are. The root CMakeLists.txt `verify` target (:5424-) runs, among others, each of these, and each passes
+    `-DAMINDS_KICKSTART_ROM=${ROM}` (a path) to a configure:
+      releases/R0563_Eon_Interrupt_Sampling/tests/target/check_cck_structure.sh --verify and --selftest  (cbuild :265; run by verify :6264-6265; also a FREEZE step, KS-7.4)
+      releases/R0589_Unpaced_Capacity/tests/host/check_r0589_structure.py   (:40, :190; verify :5943-5944)
+      releases/R0559_Lazy_Audio/tests/target/check_audio_loop_split.sh      (:50, :276-277; verify :6261-6262)
+      releases/R0578_USB_Two_Players/tests/host/check_tp_options.sh         (:21, :82; verify :6427)
+      releases/R0577_USB_Default_Switch/tests/host/check_hu_refusals.sh, check_default_switch.sh, check_rp_identity.sh (:22/:49, :20/:144, :19/:32; verify :6401, :6399, :6403)
+      releases/R0572_External_Drives_Menu/tests/host/check_ext_drives_default.sh (:21, :90-94; verify :6318)
+      releases/R0568_USB_Enumeration/tests/host/check_usbh_refusals.sh and R0567_USB_Board_Probe/tests/host/check_usbp_refusals.sh (:34/:64-76 and :23/:53-63; verify :6098, :6081)
+      releases/R0543_Cores_Default_Flip/tests/host/mutate_default_flip.sh   (:43-48, :311-317: it mutates check_cores_default.sh and the identity scripts' text; verify :6451)
+      releases/R0540_Cores_Allocation/tests/host/check_reference_recipe.sh RB7 (:185: counts `"-DAMINDS_KICKSTART_ROM=${ROM}"` in the R0540 build scripts; they stay history, so RB7 holds, but it must be re-run)
+    The ctest-only ones (add_test) that build with the path (flip_identity, cores_offbuild_identity, r0546_off_identity, r0577_rp_identity) are in the same family and must be listed with their status.
+    Three further effects the spec misses: (a) several of these scripts SKIP or FAIL when the ROM file is absent ("the Kickstart ROM ... is not present"; check_smp_barrier.sh:1259, check_smp_flip.sh:223,
+    check_smp_release.sh:975/990, check_cores_default.sh CD2/CD3 "required and not present"): after the change no ROM is needed, so every such precondition must be DELETED, not left as a dead skip
+    (the standing rule: a printed SKIP is never accepted at Gate 4); (b) check_cck_structure's cbuild builds BOTH the pinned base (an old tree: needs the old path spelling) and the candidate (needs
+    =ON): one function cannot pass both, the base side must keep its own spelling or come from the CCK_BASE_CACHE bytes; (c) it is a FREEZE step (KS-7.4), so it is a hard dependency, not an optional check.
+    Required change: replace KS-5.1/5.2 by an inventory GENERATED from the recipe (every COMMAND and add_test of the `verify` target and of ctest that runs a script mentioning the option; the grep
+    above is the seed), with, per script, the edit and its reason; add an AT (extension of AT-11): no script reachable from verify or ctest contains `AMINDS_KICKSTART_ROM=` followed by a path or
+    a ROM variable, and none depends on the ROM file's presence. The Gate 3 development pass over the verify recipe (R0583's lesson) is then confirmation, not discovery.
+
+F2  BLOCKING. The frozen-view chain (declared patches) is not in the specification; the release edits files it pins.
+    tests/r0542_frozen_view.py holds src/hal/rpi4/CMakeLists.txt, main.c, guest.c, am_fb_rpi4.c/.h, mmu.h, config.txt to a base through DECLARED patches, one layer per release that edits them
+    (R0579, R0581, R0582 for am_fb_rpi4.c/.h and main.c; R0583 and R0589 for CMakeLists.txt; R0586 for main.c and mmu.h; ...). Its readers run in `verify`: check_cores_default.sh CD1
+    (:60-140, "the first to come off" layers; TERMS read from the cores-default condition), check_smp_barrier.sh B11/B12 (EDITED list :65-66 names guest.c, main.c, CMakeLists.txt; rule (a) at
+    :917-920 fails on ANY removed line against the base, and a pin per file), check_smp_flip.sh F3, check_smp_release.sh R8, tests/check_input_boundary.sh. R0592 REMOVES lines from three of them:
+    CMakeLists.txt (the embedding block :647-757 and the rewritten option), guest.c (the include :762, the sha constant :852, the load :889-891, the banner tail :920), main.c (the XD-only guard
+    on the boot stop :5296-5298, the `#else` first part of ks_storage_load :2452-2500) and ADDS an unconditional function to am_fb_rpi4.c/.h. R0571/R0572 avoided this by keeping the base text in an
+    `#else`; R0592 cannot. Without a declared patch, a re-cut pin and a new CD1 layer, CD1 and B11 fail. The spec lists none of this (KS-5.1d only the board-hash anchor).
+    Required change: add a section to the specification: the files edited (CMakeLists.txt, main.c, guest.c, guest.h, am_fb_rpi4.c/.h, am_storage_rpi4.c/.h, am_menu_font use), for each whether a frozen
+    reader pins it, and the declared-patch plan on R0589's pattern (releases/R0592_Kickstart_From_SD/tests/host/declared/, a recut_declared_r0592.sh, R0592_DECLARED in r0542_frozen_view.py,
+    the CD1 layer, the annotation in each reader), run as part of the Gate 3 verify pass. Where a removed line can be avoided cheaply (e.g. keep a line as a comment) the spec may say so, but the
+    default is the declared patch.
+
+F3  BLOCKING. A new header in include/aminds/ fails the OFF-preprocessed identity (CS7).
+    KS-3.1 puts include/aminds/am_kickstart_rom.h beside src/hal/am_kickstart_rom.c. releases/R0541_Denise_Core1/tests/host/off_preprocessed_identity.sh (verify :6181; add_test :4140) preprocesses
+    EVERY include/aminds/*.h with AM_CORES undefined and requires a header that is new since 09558f1d to preprocess to NOTHING (:237-241: "is new and preprocesses to something"). The only
+    precedent, am_xd_config.h, passes because its whole body is inside `#ifdef AM_EXT_DRIVES` (include/aminds/am_xd_config.h:19-21, "an image or a library without it sees nothing here"). A
+    declarations-only header for the known list is non-empty and fails verify.
+    Required change: either place the header with its unit under src/hal/ (the unit is HAL-only, G0 1.3: the machine never includes it; the host tests include it by path) or guard it under a
+    dedicated macro on the xd_config model; state which. Either way list the root CMakeLists.txt host target for the unit and its tests (R0479's lesson: "also in the host targets that test them").
+
+F4  BLOCKING. docs/brand/gen_logo.py cannot support `--splash --check` as specified (KS-8.4, AT-10).
+    The script writes the SVG files at MODULE level, unguarded (the `OUT=...; for n,s in files.items(): open(os.path.join(OUT,n),"w")` block before the `if __name__ == "__main__"` line): every
+    invocation, `--social` included, rewrites docs/brand/*.svg in place. So `--splash --check` would write into the tree, and AT-10's "the existing modes and their outputs are byte-identical" is
+    tested by an operation that itself rewrites the outputs. A check mode must read, not write.
+    Required change: the specification states that gen_logo.py is restructured so that the SVG writes run only in the no-argument mode (the documented README invocation, behaviour unchanged byte
+    for byte) and `--splash` / `--splash --check` / `--social` never write the SVGs; AT-10 compares the SVGs by sha256 before and after running every mode and asserts the tree is unchanged by
+    `--splash --check`. (Provenance is sound: the lockup is the project's own, README-adopted 2026-11-22, no third-party art; note that raster() fills polygons without the SVG's 1.2-unit stroke, so
+    the splash symbol is marginally smaller than the SVG's; say so in the table's provenance header and leave R-KS-LOOK to his eye.)
+
+F5  REQUIRED. The no-ROM check (KS-11): possible false positives on uniform runs, an overstated claim, and a thin control set.
+    The rule "no 4,096-byte run that also occurs in the ROM" is sound for VERBATIM copies at any image alignment (every 4,096-byte ROM run contains 127 whole aligned 32-byte chunks; the lookup is at
+    every image offset). But (i) it is indifferent to content: if the ROM contains any run of 4,096 or more bytes of one repeated value (zero or 0xFF padding), then any image with that many such
+    bytes in a row is "found". The clean image has such runs: ELF segment padding in the flat image, and am_splash_logo's index-0 background (the lockup has blank rows above and below the symbol, i.e.
+    thousands of consecutive zero bytes in the 450 x 120 array). I did not open the ROM, so I cannot say whether it has such a run; the freeze step (a) would find out as a RED on the clean image, late.
+    (ii) It detects verbatim runs only: a compressed, XORed, byte-swapped, even/odd-split (16-bit EPROM halves) or interleaved copy, or one with a changed byte every 4,000 bytes, evades it. ADR D8 and
+    KS-11 call it "the proof that an image carries no ROM"; it proves only "no verbatim run of 4,096 bytes". The stronger evidence is the source (no code path embeds; file(READ ...HEX) and the header
+    are deleted, AT-14's nm check), and the sentence should say that. (iii) KS-11.3's mutants cover always-0, odd-offset stride and the run length 8,192; add a mutant that indexes only image offsets
+    that are multiples of 32 (the alignment hole) and one that compares only the first chunk of a hit.
+    Required change: the tool first reports, offsets and counts only, the ROM's longest single-value run, and the rule excludes windows consisting of one repeated byte (state the exclusion in the
+    claim); a selftest row S7 (synthetic ROM with an 8,192-byte zero run, image with 16,384 zeros: passes; image with the ROM's non-uniform windows: caught); the two added mutants; the ADR D8 and
+    KS-11.2 claim reworded to what is proved. It must never print a byte: the longest-run report is a length, not content.
+
+F6  REQUIRED. KS-4.4/4.5, the configure refusal: placement, set of accepted values, and the message list.
+    (a) The check must run BEFORE the first use of the option, not at :647: the option is read at :312, :359, :376, :425 and :473 and refused combinations at :783 onward; a stale path value
+    would otherwise reach another refusal (or compute a default) first, and the user would never see KS-4.4's text. Put it at the head of the file next to the first option reading. (b) The spec says
+    "anything other than a CMake boolean constant"; the regex `^(ON|OFF|TRUE|FALSE|1|0)$` is narrower and case-sensitive (`-DAMINDS_KICKSTART_ROM=on`/`yes` would be refused though CMake treats them as
+    true). Either accept CMake's whole set or say in the message and the spec that only these six spellings are accepted. (c) KS-4.5's list is not exact: the nine lines containing "Type
+    -DAMINDS_KICKSTART_ROM" are :784, :866, :869, :931, :940, :956, :982, :992, :1030; :841 has no such clause, and :940's text is "Type -DAMINDS_KICKSTART_ROM= (empty)" (it asks for OFF; change it
+    to =OFF, not to =ON). Gate 3 greps the final text, not this list. (d) The stale-directory row of check_cores_default.sh (first configure without the ROM, second with it, same directory) keeps its
+    meaning with =ON; AT-11 shows it.
+
+F7  REQUIRED. KS-6.1 says the stop is "VERBATIM what main.c:2233-2318 does today"; it is not, and two ratified statements change that the ADR does not annotate.
+    ks_xd_boot_stop (main.c:2233) is `#ifdef AM_EXT_DRIVES`-only and also reads drives.txt, prints the [XD] lines and sets the profile; its header says "Every outcome is a printed line; none halts"
+    and a failed SD init CONTINUES to a500_pal (:2303-2307: g_xd_cfg.reason = UNREAD). Under R0592 a card that does not initialise is the CARD refusal and the board halts, in XD images too. That is a
+    behaviour change of ADR-0092 D2.5 ("every refusal is the DF0-only profile") and D3.1 ("none halts") that ADR-0097 C6 does not list (it lists A4 and D3.3 only). A non-XD image cannot contain the
+    function as written (it uses g_xd_cfg and the XD config reader): the unconditional part must be split from the XD tail, or the XD parts fenced inside the function.
+    Required change: the spec states the structure (one common card stop that ends before drives.txt, the ROM step, then the XD tail), where each R0571 pin lands (check_xd_boot.sh B1/B2/B4;
+    tools/check_rpi4_boot_image.sh:598-605 counts am_storage_read_config( once INSIDE ks_xd_boot_stop; check_flip_mbox.sh P2_CALLERS/BOOT :86-91), and which function calls am_fb_rpi4_stop_screen (a
+    new caller of the flip's mailbox call is a new P2 caller and must be in BOOT). ADR-0097 Consequences C6 adds ADR-0092 D2.5 and D3.1's "none halts" to the annotated texts. A structural row
+    (a B7 beside R0571's) asserts the refusal path ends the Kickstart block before guest_set_present_log and guest_run_kickstart, and that the drives.txt read follows the ROM step.
+
+F8  REQUIRED. OI-5 is answerable now; the spec must state it and Gate 3 must show it.
+    kernel_main releases cores 1-3 (smp_rpi4_release_all, main.c:4512) and runs the USB host's core-0 part (usb_boot_run :4535; core 3 runs the xHCI) BEFORE the Kickstart block. At the error stop they
+    are therefore already running: the flip worker waits, the USB core polls. Neither writes the framebuffer or the mailbox without the machine; kernel_main returns to boot.S's wfe loop (boot.S:169-173)
+    on core 0 only. So the halted board is "harmless", not "stopped": the spec should say that, name what keeps running, and require the log capture of sitting row 2 to show the UART line after the
+    STOPPED line is complete (no ring left undrained: uart0_tx_flush before `return`, as main.c:5340/:5345). Confirm the PWM chain is stopped (H7).
+
+F9  REQUIRED. AT-5 tests one geometry; the shipped image has others.
+    AT-5 draws on the STD 640 x 512 rung. The shipped F presents the WIDE (908-wide) or tall (572-row) frame with a flip-core request of several buffers (am_fb_rpi4.h:131, :181-196; fc_nbuf,
+    back_parity, pitch from the firmware). KS-8.3's "back half" and its flip are specified against the double-buffer story; the flip-core grant (N = min(N_max, rows/height) buffers) and the
+    single-buffer fallback are different cases (OI-9 left them to the board). Required change: AT-5 runs the pure drawing over every rung's width/height from the header's constants (STD, MID, WIDE,
+    tall, and a pitch larger than 4 x width), and for the single-buffer case; the spec states which half is drawn and presented in each grant and that `last_flip_parity` stays consistent for
+    the (never reached) stage; a host fake for am_fb_rpi4_flip records the parity it was asked for. The board row 2 is then confirmation of the screen, not the first test of the geometry.
+
+F10 REQUIRED. Three factual statements in the spec are wrong or unsupported (No Fabricated Knowledge); none changes the design.
+    (a) KS-2.2: "one disk_read count is at most 512 sectors": FatFs clips every direct multi-sector read at the cluster boundary (ff.c:4050-4051 for reads, :4165-4166), so a disk_read is at most one
+    cluster (csize <= 128 sectors); the 256 KiB read is many calls. Nothing exceeds AM_SD_MAX_BLOCK_COUNT (65,535; defined at am_sd_rpi4.h:310, the spec says :308; the test is am_sd_rpi4.c:1103).
+    AT-2 item 14 counts f_read calls, which is right; it should also record the disk_read call and sector counts it sees (it is the measured basis of R-KS-TIME). (b) KS-2.3 says "the card driver's DMA
+    and the cache rules": the SD driver is polled PIO, one 512-byte block at a time (am_sd_rpi4.h:4). The destination is written by the CPU into cacheable .bss, so there is no DMA coherency question;
+    state that instead. (c) KS-5.4: the boot-image .bss bound has ample room (CD4: upper bound 8,388,608 + g_machine - 1,486,112 + XD; the buffer adds 262,144); say "re-read at Gate 3" with that
+    figure, not "may move".
+
+F11 NOTE. ADR-0060's trigger, in spirit. The row fires on "any new f_* call site"; the shared helper adds none. But the same site now serves a 262,144-byte, multi-cluster read of a user-supplied
+    file where its header (check_fatfs_call_sites.sh clause 5) says "at most 4,096 bytes ... an image built with AMINDS_EXT_DRIVES only". The CVE caller obligations (ADR-0060 S3.7: bound before read) are met
+    by the exact-size test before the read (KS-2.1), which AT-2 item 7 proves by a canary. Cheap and proportionate: the freeze re-reads the FatFs known-problems page as R0571's did (R-XD-FATFS), and the
+    script's header text is amended for the helper (KS-2.7 does that); say in ADR-0097 D3 that the re-read happens although the trigger is not literal.
+
+F12 REQUIRED. The failure injection and the sitting table are close to minimal and sufficient; three gaps.
+    (a) AT-4 injects the five refusals on an EXTRACTED decision function. The harness must extract main.c's own text (R0571's extract_xd_driver.sh does), never a copy, and carry mutants (token strings
+    swapped; a refusal falling through to guest_set_kickstart_rom; the drives.txt read before the ROM step), each killed. (b) Sitting row 2 names one expected outcome; the table must also say how the
+    foreseeable failures read, since the screen path is the one thing the PC cannot decide: logo and text AND `[KSROM] REFUSED absent` = pass; TV blank or garbled with the UART line correct = the
+    screen path failed (record, do not retry); `[KSROM] REFUSED unknown|size|card|read` instead = a different cause than the one set up (named by the token); Workbench appears = the file was still
+    there. Row 1 likewise: `REFUSED unknown sha256=...` means his file is not the pinned 1.3 rev 34.5, distinguishable from a card fault by the token. (c) AT-4 asserts "never reads drives.txt" by a stub;
+    F7's structural B7 row covers the real code. The table is otherwise right: rows 2 and 3 are one kernel and one file move; the other four failures are PC-decided (the "minimise board runs"
+    rule); row 1 is the only place the board hash can be shown unchanged (ε = 0) and is needed.
+
+F13 NOTE. Layout. The image loses 262,144 bytes of .rodata and gains the same in .bss, and the splash table (54 KB), the font and new code are added: every later symbol in .data/.bss moves.
+    check_layout_pin.sh pins only the hot .text order (link.ld head of .text) and is unaffected. check_cck_structure.sh decides on instruction counts of enter_one_cck, not on where g_machine and the hot
+    statics sit relative to cache sets; rule L on Spooky Town is proven only on his Pi 4B with arm_boost=1. Machine state is unaffected, so determinism is not at stake; the board's wall-clock margin is
+    what cannot be proved by SAME. Gate 4 records the addresses of g_machine and the hot statics (nm) before and after; if they move by other than a multiple of 64 KiB, the Spooky rule-L row is
+    proposed to him with the evidence, or his waiver is recorded. Precedent: R0460 (every size change records its pin).
+
+F14 NOTE. Smaller corrections for the spec text. (a) AM_STORAGE_ERR_ABSENT leaving its #ifdef (KS-2.4) changes AM_STORAGE_ERR_COUNT and the name table in non-XD images (NO_IDENTITY stays inside);
+    R0463's host tests that compare counts or names are re-run unchanged (AT-2 item 13 covers the config path, not the enum); say so. (b) KS-3.5's BADSIZE is unreachable in the board flow (the reader refuses
+    a wrong size first); it is a documented defence for other callers and costs nothing, keep. (c) KS-5.1g: the sd lines moving before the banner in non-XD images is handled by Gate 3's first greps
+    (OI-9); the freeze capture of the old image is the comparison. (d) The new .rodata of the splash table (54,000 bytes) and the font are added to every Kickstart image: say so in AT-14's size
+    arithmetic (the image shrinks by 262,144 minus these, not by exactly 262,144). (e) check_board_hash.sh:151's anchor must become `g_ks_rom,` and the three rows around it ((3) order: load < attach <
+    reset) keep holding because the load stays one call between init and reset.
+
+NOT FOUND (checked, nothing to change)
+ - No consumer of the generated header other than guest.c (grep k_kickstart_rom / KICKSTART_ROM_SIZE / kickstart_image over src, tests, tools: only guest.c, CMakeLists.txt and check_board_hash.sh:151).
+ - "checked at configure time" is pinned by no script (only guest.c:920 and old capture logs under releases/R0539, R0540); board_compare.sh matches `Kickstart 1.3 cold start` and the 16-hex prefix only (:442).
+ - include_directories(${CMAKE_BINARY_DIR}) (:756): the only reader of a binary-dir header in this CMake is kickstart_image.h (the build-identity header uses its own generated/ directory, :1345): KS-4.1's
+   "if its only user" holds; Gate 3 greps once more.
+ - The shared-helper design leaves the card read after am_sd_rpi4_init and before the machine in every image, as ADR-0059 D3's "no colour clocks advance" requires.
+
+CHANGES REQUIRED BEFORE GATE 3 (to be applied in docs/gate2/applied.txt, then the specification and ADR draft edited to match)
+ F1 (the generated inventory and its AT), F2 (the declared-patch section), F3 (the header's home), F4 (gen_logo.py's structure and AT-10). Then F5-F10 and F12 are added to the specification at the same time
+ (they are text and test changes); F11, F13, F14 are recorded. ADR-0097: D8 reworded (F5), C6 gains ADR-0092 D2.5/D3.1 (F7), D3 gains the re-read sentence (F11). The questions to Francesco at ratification
+ (OI-1, OI-2, OI-8) are unchanged by this review; OI-3 is answered (yes, F-H3); OI-4 keep the name with the structure of F7; OI-5 answered (F8); OI-6 keep; OI-7 and OI-9 are Gate 3's greps, F1 and F2 widen OI-9.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
