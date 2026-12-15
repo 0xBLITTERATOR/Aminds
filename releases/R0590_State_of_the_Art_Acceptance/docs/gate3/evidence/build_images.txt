@@ -1,0 +1,33 @@
+=== R0590 build_r0590_images.sh from d6822129b2d4 (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-r0590-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0590-f; disk=State of the Art (Spaceballs).adf; disk-menu=on
+  [PASS] F build-r0590-f-sota: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19509720 bytes (g_machine 5099392)
+  [PASS] kernel8-r0590-f-sota/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0590-f-sota.img), arm_boost=1 kept, plus the first comment line
+  [PASS] H build-r0590-h-sota: configure 'R0546 flip: OFF R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON R0522 board hash image: ON'; name r0590-h; disk=State of the Art (Spaceballs).adf; disk-menu=on; board-hash=on id=d6822129b2d4
+  [PASS] H build-r0590-h-sota: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 20063160 bytes (g_machine 5099392)
+  [PASS] kernel8-r0590-h-sota/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0590-h-sota.img), arm_boost=1 kept, plus the first comment line
+  [PASS] build-r0590-cmp: refexport_new --version is d6822129b2d4..., the H image's identity
+  [PASS] build-r0590-cmp: refexport_xd --version is d6822129b2d4..., the H image's identity
+  [INFO] the shipped image at d6822129b2d4: build name r0591-f, sha256 f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad
+  [PASS] build_u_images_r0589.sh --prefix r0590: build_u_images_r0589: PASS
+  [PASS] kernel8-r0590-u-sota/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0590-u-sota.img), arm_boost=1 kept, plus the first comment line
+  [PASS] kernel8-r0590-u-capricorn/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0590-u-capricorn.img), arm_boost=1 kept, plus the first comment line
+  [PASS] kernel8-r0590-u-wb13/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0590-u-wb13.img), arm_boost=1 kept, plus the first comment line
+  [PASS] SHA256SUMS (relative paths): sha256sum -c OK
+# R0590 board images from d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b (build_r0590_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0590-f-sota r0590-f "State of the Art (Spaceballs).adf" 1213220 efe87d174114ea9515288837e21762778b946fe39936dca867ff594dd2a06133 elf 6698a94fd180b2b6a2e62e24c6d0164167f6ac617a10577171de63cffa67d707
+H build-r0590-h-sota r0590-h "State of the Art (Spaceballs).adf" 1180680 40ec8f5d267b657834fb5d473a69e73cd48f5056799b0c8c135809a41b550dc6 elf d7a74ad4435664c3eb641cf7968e37546dedad38a767a286e4e3b568cfa036d0
+U r0590-u-sota r0590-u-sota "State of the Art (Spaceballs).adf" 1213236 1123d02e6a4a5390019b798f2feae6e1a423ca5e0c8f5a18df22648e85625039 elf 7a9d60ed97fbfcf729e6ddca7cdc124a9234eabfe6f61a3bd2acc0deb2bd2c4d
+U r0590-u-capricorn r0590-u-capricorn "Capricorn One (Cydonia).adf" 1213236 aa5c54feac5b6c15136daaa7483edb2dd8364e98f95a8272816fc4912b81ba26 elf a010bbe54bd8d8369f5ce468547b1e673d4ac534aa143ede19d991c788e1c065
+U r0590-u-wb13 r0590-u-wb13 "Wb13_1.adf" 1213196 79b2b08faf83e6d9606d798376b1e1cb4c19273658d140f91afafb9425d30aca elf 19345cbda1a39270851a6775e1fba136f648b61d3d71d071ca66e56d0c64e603
+--- SHA256SUMS
+efe87d174114ea9515288837e21762778b946fe39936dca867ff594dd2a06133  kernel8-r0590-f-sota/kernel8-r0590-f-sota.img
+40ec8f5d267b657834fb5d473a69e73cd48f5056799b0c8c135809a41b550dc6  kernel8-r0590-h-sota/kernel8-r0590-h-sota.img
+aa5c54feac5b6c15136daaa7483edb2dd8364e98f95a8272816fc4912b81ba26  kernel8-r0590-u-capricorn/kernel8-r0590-u-capricorn.img
+1123d02e6a4a5390019b798f2feae6e1a423ca5e0c8f5a18df22648e85625039  kernel8-r0590-u-sota/kernel8-r0590-u-sota.img
+79b2b08faf83e6d9606d798376b1e1cb4c19273658d140f91afafb9425d30aca  kernel8-r0590-u-wb13/kernel8-r0590-u-wb13.img
+d5e1a583717caf5055d0f120b729d4695a7fc4e57dcafd4042d461a602172e23  kernel8-r0590-f-sota/config.txt
+7d02fd39b26daaaeb0f28ef610affc049f636a6b466158d9ab5ad7f8a4fd958d  kernel8-r0590-h-sota/config.txt
+617302720b6f005f94509a81786c122d39d91127d1616e4530ad7f1b21067b60  kernel8-r0590-u-capricorn/config.txt
+6d7c9c5edd4a97d6dec232a2cc1ade0e13c05763809c580250e1c463edcd91bc  kernel8-r0590-u-sota/config.txt
+588fb838a84a582197b6340bc5fdc82fbbc247a4f022011f3c70888ef21a475f  kernel8-r0590-u-wb13/config.txt
+R0590 IMAGES: ALL CHECKS PASS

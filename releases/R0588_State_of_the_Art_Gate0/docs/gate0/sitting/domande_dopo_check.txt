@@ -1,0 +1,66 @@
+R0588 - CONTROLLO FRESCO di domande_dopo_draft.txt (2026-12-14). Fonti rilette: reading.txt, read_f_sota_r0588.txt, board_compare_r0588_h_sota.txt,
+gate0_research.txt (1.1, 1.1.2, 1.2), tests/target/read_h_sota_r0588.py, la cattura H (copia senza NUL), Roadmap v2.4 par. 9B, STATE_OF_THE_ART_MILESTONE_STATE.md,
+R0586 gate4 (risposta_rule_l.txt, domanda_rule_l_check.txt), R0563 (6,121).
+
+PER CLAIM
+1.  "ratio 100 in tutte le finestre, anche nei primi 30 s"                      CONFIRMED (55 finestre, 0 sotto 100 anche per t<30; nota: "100" stampato = 99,5..100,49)
+2.  "0 frame su 12.480 in ritardo"                                              CONFIRMED (aw late 0 su 12480 da t=30; 0 anche nelle finestre t<30 della tabella)
+3.  "finestra peggiore 4,7 ms di anticipo" / worst lead +4,686 us              CONFIRMED (t=160, 4686 us; nessuna finestra sotto -5000)
+4.  744/12.480 mai mostrati = ~6 su 100 (59,6 su 1000)                         CONFIRMED (356+388=744; 59,62 per mille; fonte: reading.txt, read_f)
+5.  765 ripetuti = ~6 su 100 (61,3 su 1000)                                     CONFIRMED (765/12480 = 61,30)
+6.  "su Spooky circa 2 e 2"                                                      CONFIRMED (gate0_research 1.1.2: cdrop 321 + fdrop 44 = 365/17.971 = 20,3 per mille = 2,0 %; frep 388 = 21,6 per mille = 2,2 %). Il dato e' di
+                                                                                 Spooky da t=30, a 1,8 GHz; State of the Art e' circa 3 volte piu' alto.
+7.  "sembra la presentazione ... causa non accertata"                            CONFIRMED come ipotesi, ben coperta: gate0_research 1.1.2 la marca [inferred] ("non accertata"); la frase "(Not a late field: the machine was on time)"
+                                                                                 e' solo la definizione del contatore cdrop. Il draft dice "sembra" e "non accertata": adeguato. Vedi correzione C1 sull'uso di "sembra".
+8.  "14.126 frame su cui la scheda concorda col PC"                             CONFIRMED (PASS over 14126 fields; host 14128 campi)
+9.  "tutta la demo (12.770) e oltre"                                             CONFIRMED (12.770 da R0547 findings via il lettore; 14.126 - 12.770 = 1.356 campi oltre)
+10. "poi si sono persi alcuni byte nel percorso seriale"                        CONFIRMED come fatto (DAMAGED at field 14126: indice 14130 al posto di 14126; "cut tail 5 bytes"); la causa del percorso (adattatore, driver, tty) NON e'
+                                                                                 accertata: il draft non la dice, bene (domande_corrette.txt l'aveva gia' tolta dal "cavo").
+11. "il lettore ha scritto INVALID per una riga rovinata proprio nel tratto perso" CONFIRMED con una precisazione. "[BI] 609136dcad" e' alla riga 64369 della cattura, tra "[BH] 14125" (64368) e "[BI] 14130:173 mouse btn 0"
+                                                                                 (64370): cioe' nel tratto dei campi 14126-14129 mancanti. Il lettore (read_h_sota_r0588.py, IDLE = "^\S+ (mouse btn 0|joy sw 0|pad status N|key status N)")
+                                                                                 NON lo ammette (non ha "campo:riga" ne' parola dispositivo), quindi lo conta come input; e' prima dell'ultimo [BH] (14227 ecc.), percio' entra nel giudizio.
+                                                                                 WRONG nel draft: "l'ha scambiata per un tasto": il lettore la classifica "input" in generale, non un tasto. Scrivere "l'ha contata come un input (un tasto,
+                                                                                 un clic...)" o "come un comando".
+12. "e' un difetto del lettore, non della macchina"                             CONFIRMED sul piano del lettore (test non scritto: riga [BI] rovinata dopo l'intervallo confrontato). UNVERIFIABLE solo che la riga rovinata NON fosse un
+                                                                                 vero input: le righe [BI] vicine e tutte quelle dell'intervallo confrontato sono "mouse btn 0"; e' un'inferenza ragionevole (stile R0563), non una prova.
+13. "mouse btn 0" ammessi                                                        CONFIRMED (IDLE li ammette; sono l'idle del mouse collegato, es. "[BI] 14126:0 mouse btn 0"; stessa regola del lettore di R0586). Nel draft non e' detto
+                                                                                 all'utente che il lettore ammette gia' quelle righe: non serve.
+14. "la Roadmap chiede un limite dichiarato ai frame persi o in ritardo"       CONFIRMED (Roadmap v2.4 par. 9B: "with a stated bound on fields dropped or late"; STATE: "The bound is Francesco's number").
+15. "R0563: 6.121 campi"                                                          CONFIRMED (draft non lo cita; l'ultimo Oracolo di scheda su SotA: 6,121 e DAMAGED, accettato col suo "a: valgono"). 14.126 e' piu' del doppio.
+16. "R0590 viene comunque dopo"                                                  UNVERIFIABLE (R0590 non compare in STATE_OF_THE_ART_MILESTONE_STATE.md ne' in gate0_research; verificare la fonte o togliere il numero).
+17. "(oggi 60)" in Q2 c                                                           CONFIRMED come arrotondamento di 59,6 per mille (744/12480). "70 su 1000" invece e' ARBITRARIO: nessuna fonte (non e' B3 ne' un dato Spooky ne' un
+                                                                                 margine calcolato; e' +17 % sul solo valore misurato, una corsa). Il draft lo dice "per esempio", ma va detto che non ha fonte.
+
+GIUDIZI
+Q1 Occhio: utile (e' la prova che manca ai contatori: dice se 6 % si vede), neutra nelle opzioni. Manca "c: non ho guardato" come costo: se risponde c, il numero resta
+   senza prova percettiva; scriverlo. Nota: non ha ancora risposto "Occhio" in reading.txt ("his eye on the picture (asked)"): coerente.
+Q2 Limite: opzioni quasi oneste, tre correzioni.
+   - a (Recommended): onesta, ma il costo e' omesso: una ricerca e' un'altra corsa del ciclo e puo' non trovare la causa; e il limite continua a mancare. Dirlo.
+   - b: NON contraddice la lettera della Roadmap solo se si legge "dropped" come "registrato"; la Roadmap dice "a stated bound on fields dropped or late", cioe'
+     il limite riguarda ANCHE i campi persi. b fissa un limite sui soli in ritardo (B1) e lascia i persi senza limite: e' una rilettura del par. 9B, che spetta a
+     lui. Il draft scrive solo "non hanno un limite": va scritto "e' piu' stretta del testo della Roadmap, che nomina anche i persi". "Tiene gia' oggi" e' vero (B1 HOLDS).
+   - c: "70 su 1000" non ha fonte (vedi 17); inoltre e' tarato su UNA corsa (finestre da 0 a ~76 persi per 250 campi: la variabilita' e' alta) e fissa come accettabile
+     "un valore di cui non conosciamo la causa", come il draft dice. Aggiungere: sarebbe un limite di una sola misura; il margine del 17 % puo' fallire alla prossima corsa.
+     Il costo pratico di c e' vero: B3 nel testo di Gate 0 e' "N late per 1000", cioe' sui IN RITARDO, non sui persi: c e' una lettura B3 estesa ai persi.
+   - Mancano due fatti che servono a decidere: (i) persi (744) e ripetuti (765) sono quasi uguali (e su Spooky 365 contro 388): sono quasi certamente lo stesso
+     fenomeno (un campo saltato, un altro mostrato due volte), non due difetti da 6 % l'uno: "circa 6 persi e circa 6 ripetuti" puo' essere letto come 12 %; scrivere
+     "sono probabilmente due facce dello stesso scarto" [inferenza, non provata]. (ii) la comparazione e' una sola corsa.
+Q3 Oracolo: cornice non del tutto equa.
+   - Precedente R0586: li' il lettore diede INVALID per "key status 1", lui scelse "a: torno al Gate 3" (la riga e' stata corretta nel lettore e King's Quest I
+     rifatta con lettore corretto); non "ho contato valida una riga INVALID". Il precedente per accettare un esito dopo un PASS seguito da DAMAGED e' R0563 ("a: valgono"),
+     ma li' il lettore NON diede INVALID. Quindi a ("si', vale") e' senza precedente diretto: accetta una riga che il lettore marca INVALID.
+   - L'alternativa vera manca: correggere il lettore sul PC (ignorare/segnalare le righe [BI] rovinate nel tratto danneggiato dopo l'intervallo confrontato, con test)
+     e RILEGGERE la stessa cattura, senza riprendere la scheda: costo minuti sul PC, nessuna corsa. La b del draft ("la ripeto... 5 minuti di scheda") non e' l'unica
+     strada e non e' nemmeno necessaria. Il draft offre solo a (vale) o b (ripeti scheda): falso dilemma.
+   - "Registrato e da correggere con un test nella prossima release che lo usa" lascia il lettore difettoso per la prossima: R0586 corresse il lettore subito.
+
+CORREZIONI SUGGERITE
+C1. Introduzione: "sembra la presentazione" -> "l'ipotesi e' la presentazione (il passaggio dei frame allo schermo): su Spooky i contatori dicono lo stesso ma non la causa; non e' provata".
+C2. Introduzione/Q1-Q3: "l'ha scambiata per un tasto" -> "l'ha contata come un input".
+C3. Introduzione: aggiungere che persi (744) e ripetuti (765) sono quasi uguali e probabilmente un solo fenomeno (inferenza), e che la misura e' una sola corsa.
+C4. Q2 a: dire che puo' non trovare la causa e che il limite resta da fissare; togliere "R0590" o dare la fonte.
+C5. Q2 b: dire che e' piu' stretta del testo della Roadmap (par. 9B nomina anche i campi persi) e che e' una rilettura sua.
+C6. Q2 c: scrivere "70 e' un numero scelto da me senza fonte (+17 % sul 59,6 misurato su una sola corsa), non un dato"; oppure dare l'opzione senza numero ("il numero lo scegli tu dopo aver visto Q1").
+C7. Q1: aggiungere il costo di "non ho guardato".
+C8. Q3: aggiungere l'opzione "correggo il lettore sul PC e rileggo la stessa cattura (nessuna corsa di scheda)" come raccomandata o almeno presente; spiegare che a e' senza
+    precedente diretto (R0563: lettore non INVALID; R0586: INVALID corretto subito); togliere "5 minuti di scheda" come unica alternativa.

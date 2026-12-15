@@ -1,0 +1,24 @@
+  [PASS] full run: PASS, coverage FULL: 1
+  [PASS] half run: PASS, coverage PARTIAL: 1
+  [PASS] R0563's shape (PASS then DAMAGED, EXIT 3) is a PASS with the cut said: PASS
+  [PASS] damage with no PASS line is INVALID DAMAGED: INVALID DAMAGED
+  [PASS] EXIT 3 without a DAMAGED line is INVALID EXIT-3: INVALID EXIT-3
+  [PASS] boundary: exactly the floor passes: PASS
+  [PASS] floor - 1 is SHORT: INVALID SHORT
+  [PASS] --need 12770: 12769 is SHORT, 12770 passes: ('INVALID SHORT', 'PASS')
+  [PASS] FAIL at field k: (1, 'FAIL ORACLE-FAIL')
+  [PASS] FAIL at [BF] k: FAIL ORACLE-FAIL
+  [PASS] a FAIL after damage is still FAIL: FAIL ORACLE-FAIL
+  [PASS] a key -> INPUT: INVALID INPUT
+  [PASS] idle records and statuses are not input: True
+  [PASS] a click, a move, a direction, a key make/break are input: [True, True, True, True, True]
+  [PASS] no EXIT line: INVALID NO-EXIT
+  [PASS] REFUSED: INVALID REFUSED
+  [PASS] dirty build: INVALID NOT-ADMISSIBLE
+  [PASS] the right banner: None
+  [PASS] an F banner (flip core): WRONG-IMAGE
+  [PASS] another diskette: WRONG-IMAGE
+  [PASS] no banner: NO-BANNER
+  [PASS] a record after the last [BH] (a truncated tail) is outside the compared span: ([], 2)
+  [PASS] the committed capture r0558_h_wb13.log (7349 [BH] lines): its input records are idle ones: []
+read_h_sota_r0588 selftest: PASS

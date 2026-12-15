@@ -1,0 +1,25 @@
+R0590 GATE 1 FINAL - REGISTER ROWS (2026-12-15, Sonnet 5.5; final text. Written into STATE_OF_THE_ART_MILESTONE_STATE.md at Gate 5 / the freeze, not before)
+===========================================================================================================================================================
+Source of the draft: docs/gate1/register_rows_draft.txt (2026-12-14). The text of row 1 below is the draft's, with two clarifications, both recorded in docs/gate1/gate1_record.txt (D-1, D-2):
+the two figure sets (A-5's span and R0588's reading) are both stated, and A-5 is named RATIFIED.
+
+1. R-PRES-DROPS (named at STATE_OF_THE_ART_MILESTONE_STATE.md:16, his "a: lo scrivo e ne riparliamo (Recommended)", docs/gate0/inherited/research_dropped_frames_risposta.txt:8-12; no row text
+   existed anywhere before this one, docs/gate0/gate0_research.txt section 9.1)
+   | row | what | state | owner; trigger |
+   | **R-PRES-DROPS** (new, written by R0590; his Q2 "a" of research-dropped-frames) | State of the Art on the board never shows about 6 % of its fields (cdrop + fdrop 59.6 per 1000) and shows
+     about 6 % twice (frep 61.3), the machine never late (R0588's sitting, 12,480 fields from t=30; over A-5's span t=30..270 the same capture reads 60.18 and 62.55 per 1000 on 12,230 fields;
+     Spooky Town about 2 % and 2 %). Cause (research-dropped-frames DROPPED/findings.txt, graded): A the beat of the machine's 49.920 Hz against the HDMI's 50.000 Hz (a floor of 1.59 repeats per
+     1000); B the five buffers' hold window (cdrop and frep, about 12.8 and 14.4 per 1000 in the model); C publication jitter from the title's long machine steps (fdrop; State of the Art only;
+     inferred, not measured per field). Bounded, not removed: ADR-0084 Amendment A-5, RATIFIED 2026-12-15 ("a: ratifico A-5 (Recommended)"): at most 80 never shown and 80 shown twice per 1000 over
+     t=30..270, his number. Solutions with their model figures and costs: (i) a sixth buffer (removes B only; State of the Art does not improve, the drops move from cdrop to fdrop; needs
+     max_framebuffer_height >= 1716 and a sixth firmware offset that did not work in October 2026); (ii) a fixed-lag take, ADR-0084 A-Q4 (c) (0 / 0 / 1.6 with six buffers; up to one field of
+     latency, about 20 ms, which he refused at R0586, "a: No, niente ritardo"); (iii) a display at the machine's rate, hdmi_group=2 / hdmi_mode=87 (unverified for his television and the Pi 4; not
+     a cure alone); (iv) pacing the machine to the display (refused: 1,594 ppm fast, Historical Fidelity); (v) regular publication at a fixed point of the deadline (not modelled further) |
+     OPEN, bounded | owner: none; trigger: he sees a stutter or asks, or a reading above the bound (A-5 R3) |
+
+2. Rows the sitting may add (written at Gate 4/5 from the reading, only if it says so; not facts now)
+   - R-UNP-READER closes at R0590's merge of R0588 (annotation in R0588's Release Document), docs/gate0/gate0_research.txt section 5.
+   - R-UNP-LAYOUT's sentence is printed by the reading (its owner is R0590's reading, state file:393); R-UNP-ORACLE's AT-2b statement is printed too: R0589's record (gate4_record.txt N3,
+     gate5_freeze.txt:56) says the ON/OFF function diff lists handle_move_generic.lto_priv.0 (am_cpu.c, source unchanged, LTO layout) and a twelve-function list; the reading states it, with
+     R0590's own twin witness (AU-8) as the behavioural evidence.
+   - The coverage sentence for Capricorn One (docs/gate0/gate0_research.txt section 3.3, last paragraph) and for Workbench 1.3 is a statement in the acceptance record, not a row.

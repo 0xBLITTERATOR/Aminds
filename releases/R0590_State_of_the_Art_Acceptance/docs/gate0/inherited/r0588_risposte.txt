@@ -1,0 +1,25 @@
+R0588 - RISPOSTE DI FRANCESCO (2026-12-14) alle quattro domande del Gate 0, poste con AskUserQuestion dopo domande_check.txt e domande_corrette.txt. Domande e opzioni come poste; risposte come ricevute.
+
+Q1 "Righe" - "R0588, la seduta: quali righe sulla scheda? Il limite ai frame persi o in ritardo te lo chiedo dopo la seduta, con i numeri veri. Sulla macchina di oggi (con la coda di prefetch) l'Oracolo sulla scheda c'è solo per King's Quest I. Non ce n'è nessuno su State of the Art dopo R0563, né su Capricorn One dopo NEON e coda."
+  a: due righe su SotA (Recommended) - "State of the Art con la configurazione consegnata (fluidità) e State of the Art con l'hash per l'Oracolo. Circa 10 minuti di scheda. Capricorn One e Workbench 1.3 li decide il PC (Oracolo esatto a ogni release); sulla scheda non sono provati con la coda."
+  b: quattro righe - "Le due più l'Oracolo sulla scheda di Capricorn One e Workbench 1.3, circa 10 minuti in più. Copre anche gli altri due titoli dell'accettazione sulla macchina di oggi."
+  c: solo la fluidità adesso - "Una riga sola adesso; l'Oracolo su State of the Art in una seduta successiva (un'altra seduta da fare)."
+  SUA RISPOSTA: "a: due righe su SotA (Recommended)"
+
+Q2 "Copertura" - "R0588: quanta parte della demo deve coprire l'Oracolo sulla scheda? La demo dura 12.770 frame (4 min 15 s). Su State of the Art la scheda ne ha confrontati al massimo 6.121 (R0563): poi alcuni byte si sono persi nel percorso seriale verso il PC (adattatore, driver o porta del PC; la causa non è accertata). Su altri titoli si è arrivati fino a 14.279 frame."
+  a: quanto arriva, min 3.100 (Recommended) - "Vale la corsa fin dove arriva, con almeno 3.100 frame (il primo minuto); l'accettazione scrive il numero vero, per esempio "6.121 di 12.770". Il PC confronta comunque tutta la demo a ogni release."
+  b: tutta la demo, fino a 3 corse - "Si ripete la riga finché una corsa copre tutti i 12.770 frame, al massimo 3 volte (regola nuova che propongo); se nessuna ci riesce si torna ad a. Circa 5 minuti a corsa."
+  c: solo il primo minuto - "3.100 frame come nelle sedute di prima: la copertura più debole."
+  SUA RISPOSTA: "a: quanto arriva, min 3.100 (Recommended)"
+
+Q3 "Capacità" - "R0588, la capacità: parte lo strumento "senza freno"? È un'immagine speciale, mai consegnata, che toglie l'attesa che tiene la macchina al tempo reale. Misura quante volte il tempo reale la macchina riesce a fare, su State of the Art, Capricorn One e Workbench 1.3. È un meccanismo nuovo nella parte della scheda: prima un ADR nuovo, una revisione indipendente e la tua ratifica, poi il codice."
+  a: sì, R0589 dopo la seduta (Recommended) - "Solo la macchina consegnata, misurata a 1,8 GHz, con la frequenza scritta accanto ai numeri. È ciò che chiede la Roadmap."
+  b: sì, anche col Riferimento - "Misura anche il Riferimento congelato, per dire "quante volte più veloce". Prima però va sistemata la sua immagine per la scheda, che oggi non si costruisce (una tua decisione). La Roadmap non lo chiede."
+  c: no, una stima - "Si stima la capacità dal tempo che la macchina passa in attesa, senza meccanismo nuovo. È solo un limite, non la misura "senza freno" della Roadmap."
+  d: rimanda - "Ne riparliamo dopo la seduta. La clausola della capacità resta aperta e l'accettazione non si chiude finché non si decide."
+  SUA RISPOSTA: "a: sì, R0589 dopo la seduta (Recommended)"
+
+Q4 "Modello" - "R0588: quale modello per le prossime release? Vale solo se lo strumento senza freno parte (domanda sulla capacità, a o b)."
+  a: Opus per il meccanismo nuovo (Recommended) - "R0588 tutto Sonnet. R0589 (lo strumento senza freno): revisione indipendente del progetto e implementazione su Opus; Gate 0, 1, 4 e 5 su Sonnet. R0590 (la seduta finale di accettazione) su Sonnet."
+  b: tutto Sonnet - "Più economico. Su un meccanismo nuovo che tocca l'attesa, i nuclei e l'audio aumenta il rischio di un errore che una revisione su Opus vedrebbe."
+  SUA RISPOSTA: "a: Opus per il meccanismo nuovo (Recommended)"

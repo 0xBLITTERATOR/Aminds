@@ -1,0 +1,15 @@
+RISPOSTE DI FRANCESCO (2026-12-14) alle due domande della ricerca research-dropped-frames, poste con AskUserQuestion dopo domanda_check.txt e domanda_corretta.txt. Domande e opzioni come poste; risposte come ricevute.
+
+Q1 "Limite" - "State of the Art: come fisso il limite ai frame persi che chiede la Roadmap? La causa è nel passaggio delle immagini allo schermo, non nella macchina. Il PAL dell'Amiga (qui 49,92 Hz) e l'HDMI (50 Hz) si sfasano; i cinque buffer delle immagini a volte sono tutti occupati; State of the Art, con i suoi passi lunghi, consegna i frame in modo più irregolare (dedotto, non misurato frame per frame). Oggi: nessun frame in ritardo, circa 60 su 1000 persi e 61 su 1000 ripetuti. A te è sembrata fluida."
+  a: limite con la causa scritta (Recommended) - "Nessun frame in ritardo oltre 5 ms e ratio 100 (come Spooky), e al massimo 80 persi e 80 ripetuti su 1000. L'80 l'ho scelto io: circa due deviazioni sopra il valore di oggi, misurato su una sola corsa. Cambia una tua decisione di ottobre (la cadenza "registrata, non giudicata") e serve un controllo nuovo nel lettore."
+  b: solo la regola L - "Nessun frame in ritardo oltre 5 ms e ratio 100; i frame persi e ripetuti si scrivono con la causa, ma senza limite. Lascia com'è la decisione di ottobre, ma la Roadmap nomina i frame persi."
+  c: prima ridurli - "Per ridurli serve mostrare ogni frame con un ritardo fisso: fino a circa 20 ms in più di ritardo, che a R0586 avevi rifiutato ("a: No, niente ritardo"). Serve anche un sesto buffer, mai provato a questa altezza. Il limite si fissa dopo."
+  SUA RISPOSTA: "a: limite con la causa scritta (Recommended)"
+
+Q2 "Dopo" - "Frame persi: cosa ne faccio dopo il limite? Portarli quasi a zero richiede fino a circa 20 ms di ritardo in più (che avevi rifiutato) e un sesto buffer mai provato a questa altezza. Il solo sesto buffer non basta per State of the Art."
+  a: lo scrivo e ne riparliamo (Recommended) - "Una riga di registro aperta con la causa e le possibili soluzioni; nessuna release finché non vedi scatti o non lo chiedi tu."
+  b: release dopo l'accettazione - "Dopo la seduta finale R0590, una release che li riduce, accettando fino a circa 20 ms di ritardo in più."
+  c: b + prova a 49,92 Hz - "Come b, più una prova di un'uscita HDMI a 49,92 Hz. Non è verificato che la tua TV e il Pi 4 la accettino, e da sola non basta."
+  SUA RISPOSTA: "a: lo scrivo e ne riparliamo (Recommended)"
+
+ESITO: il limite della clausola F di State of the Art e': nessun frame in ritardo oltre 5 ms (lead_min_us >= -5000 in ogni finestra), ratio 100, throttled 0, e al massimo 80 frame persi (cdrop+fdrop) e 80 ripetuti (frep) su 1000 da t=30, con la causa scritta (findings.txt). Emendamento di ADR-0084 A-Q4 (b) (la cadenza ora e' giudicata con questo limite) e il termine nuovo nel lettore F: da fare nella release che legge l'accettazione (R0590), con il suo Gate 1. Riga di registro aperta R-PRES-DROPS (la causa, le soluzioni (i)-(iv), il costo di latenza che lui ha rifiutato a R0586, il trigger: lui vede scatti o lo chiede).

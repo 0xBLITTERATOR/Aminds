@@ -1,0 +1,19 @@
+=== R0588 build_r0588_images.sh from e884ae3e6b87 (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+  [PASS] F build-r0588-f-sota: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0588-f; disk=State of the Art (Spaceballs).adf; disk-menu=on
+  [PASS] F build-r0588-f-sota: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 19509720 bytes (g_machine 5099392)
+  [PASS] kernel8-r0588-f-sota/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0588-f-sota.img), arm_boost=1 kept, plus the first comment line
+  [PASS] H build-r0588-h-sota: configure 'R0546 flip: OFF R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON R0522 board hash image: ON'; name r0588-h; disk=State of the Art (Spaceballs).adf; disk-menu=on; board-hash=on id=e884ae3e6b87
+  [PASS] H build-r0588-h-sota: tools/check_rpi4_boot_image.sh (44 PASS; .bss is 20063160 bytes (g_machine 5099392)
+  [PASS] kernel8-r0588-h-sota/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0588-h-sota.img), arm_boost=1 kept, plus the first comment line
+  [PASS] build-r0588-cmp: refexport_new --version is e884ae3e6b87..., the H image's identity
+  [PASS] build-r0588-cmp: refexport_xd --version is e884ae3e6b87..., the H image's identity
+  [PASS] SHA256SUMS (relative paths): sha256sum -c OK
+# R0588 board images from e884ae3e6b87994c6ef08e95260472347c518c79 (build_r0588_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0588-f-sota r0588-f "State of the Art (Spaceballs).adf" 1213220 1a22ab450be3e99cc7d1f12a1b1dea81c27752e039415a410e1d1e46cd3e6c60 elf 07b6a0f9a3ef01a53d28085a54957a1a6370ec36cf0bb1581c9b3b2ddb4435f5
+H build-r0588-h-sota r0588-h "State of the Art (Spaceballs).adf" 1180680 b831ad2868b961c42d2c319a6d8b6dd5bfdd2fa75427926038523184097d315a elf 22f56e84db291d5fb6e823c09f4d4d1d5bb366e61ea365076f58dcf3035e1ca7
+--- SHA256SUMS
+1a22ab450be3e99cc7d1f12a1b1dea81c27752e039415a410e1d1e46cd3e6c60  kernel8-r0588-f-sota/kernel8-r0588-f-sota.img
+b831ad2868b961c42d2c319a6d8b6dd5bfdd2fa75427926038523184097d315a  kernel8-r0588-h-sota/kernel8-r0588-h-sota.img
+39b4e1d441c38f4150065a0c548968dc3691baadbfc4f2c41db06c553884e711  kernel8-r0588-f-sota/config.txt
+5a409c1befb1d92c1197ac8a7537fdf9aa12fe66cc2f0f965a9aecebb7012ef8  kernel8-r0588-h-sota/config.txt
+R0588 IMAGES: ALL CHECKS PASS

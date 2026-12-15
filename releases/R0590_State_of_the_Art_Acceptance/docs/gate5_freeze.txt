@@ -1,0 +1,63 @@
+R0590, Gate 5: the freeze record (the final acceptance sitting of State of the Art; the acceptance met; no machine code, no image change, no Reference correction, no tag), 2026-12-15
+=========================================================================================================================================================================================
+Gate 5 ran on Sonnet 5.5 (claude-sonnet-5-5), a subagent of the coordinating session (Gate Model Policy rule 13), on 2026-12-15. Written as .txt. Paths are relative to the repository root.
+
+1. His words
+   - Gate 5 (docs/gate5/risposta_freeze.txt, 2026-12-15): "a: congela e unisci (Recommended)"; closure: "a: prepara la chiusura (Recommended)". Earlier answers: docs/gate0/risposte.txt (Q1 "a: ratifico A-5 (Recommended)", Q2 "a: si rifa' (Recommended)", Q3 "b: appena pronte, anche il 16").
+
+2. WHAT IS FROZEN
+   - R0590 (Release Document Status FROZEN); ADR-0084 Amendment A-5 FROZEN 2026-12-15 (status lines set; a dated note under A-5 on Gate 2's note F1: the parenthetical "12,770 fields plus one window past the end page" is inexact, the counted windows t=30..270 hold 12,230 fields, about 11,270 of the demo's and about 750 in three windows (260, 265, 270) at or past the end page; the ratified text is not edited).
+   - Merged with it: R0588's records and readers (R0588 annotated in its Release Document, not frozen; no .py edited) and the research research-dropped-frames (docs/research/dropped_frames/). R-UNP-READER closed; R-PRES-DROPS added, open and bounded; STATE_OF_THE_ART_MILESTONE_STATE.md updated (ledger R0590 FROZEN, R0588 annotated, "What is open here", the register counts).
+   - The acceptance (docs/gate4/reading.txt): F VALID, the bound holds (never shown 55.76 per 1000, repeated 58.05, bound 80; worst lead +4,568 us; ratio >= 100; throttled 0; his "fatto, nessuno scatto, fluida"); C PASS over 13,512 fields, COVERAGE FULL; K recorded, no bar (State of the Art 1.95 x, minimum 1.75 x; Capricorn One 1.97 x, minimum 1.56 x; Workbench 1.3 1.55 x, minimum 1.52 x).
+
+3. The merge and the verify
+   - Merge commit adc405ac23127be6f67cb70d89ef8ce2d8bd7ba3 (--no-ff of origin/r0590-gate0, head 40bbae4c, into main d2d78f5c; no conflict). Clone /home/francesco/aminds-build/r0590-freeze-clone from the local repository /home/francesco/projects/Aminds, with the local branch r0583-gate0-prerebase fetched into it (R0583's N6/N7 need its commit 67965c5d). The freeze commit sits on top of the merge; the tree was the merge commit untouched while the verify ran.
+   - cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized; flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build . --target verify -j3, TMPDIR=/home/francesco/aminds-build/tmp.
+   - RESULT: rc 0, wall 6,066 s, 59,340 log lines; 40,000 lines containing [PASS]; 0 lines starting [FAIL]; 5 lines containing [SKIP]. No flake fired; one run. Log /home/francesco/aminds-build/r0590-freeze-verify.log sha256 8848bd94f4669741746e96a5840f998ef02f3eed76957cac36c05bf7d01f7ed2.
+   - The tracked .pyc releases/R0574_USB_Mouse_Joystick/tests/target/__pycache__/read_s3b.cpython-313.pyc was rewritten by a test and restored with git checkout; it is in no commit.
+
+4. The shipped image: unchanged
+   - kernel8-r0591-shipped.img, sha256 f7a9033483a7ff56...852ad (src/ at the image commit d6822129 equals main d2d78f5c). No tag, no cck base move. The guard, read only: bash releases/R0589_Unpaced_Capacity/tests/target/check_not_shipped_r0589.sh /home/francesco/aminds-target-images/kernel8-r0591-shipped/kernel8-r0591-shipped.img printed, rc 0:
+       check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0591-shipped.img (sha256 f7a9033483a7ff56...)
+
+4b. Every file outside releases/R0590_State_of_the_Art_Acceptance/ that the merge (and this freeze) changes
+   - CMakeLists.txt
+   - docs/adr/0084-flip-core.md
+   - docs/research/dropped_frames/domanda_check.txt
+   - docs/research/dropped_frames/domanda_corretta.txt
+   - docs/research/dropped_frames/domanda_draft.txt
+   - docs/research/dropped_frames/findings.txt
+   - docs/research/dropped_frames/model_flip_counters.c.txt
+   - docs/research/dropped_frames/risposta.txt
+   - docs/research/dropped_frames/window_reader.py.txt
+   - releases/R0588_State_of_the_Art_Gate0/R0588_State_of_the_Art_Gate0.md
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/domande_check.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/domande_corrette.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/domande_draft.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/evidence/build_images.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/evidence/f_reading_example_spooky_fixture.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/evidence/inject_sitting.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/evidence/inject_sitting_tail_garble.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/evidence/reread_h_sota.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/evidence/selftest_f.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/evidence/selftest_h.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/gate0_research.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/risposte.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/run_sheet_it.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/sitting/board_compare_r0588_h_sota.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/sitting/domande_dopo_check.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/sitting/domande_dopo_corrette.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/sitting/domande_dopo_draft.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/sitting/read_f_sota_r0588.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/sitting/reading.txt
+   - releases/R0588_State_of_the_Art_Gate0/docs/gate0/sitting/risposte_dopo.txt
+   - releases/R0588_State_of_the_Art_Gate0/tests/target/build_r0588_images.sh
+   - releases/R0588_State_of_the_Art_Gate0/tests/target/inject_sitting_r0588.sh
+   - releases/R0588_State_of_the_Art_Gate0/tests/target/mk_case_r0588.py
+   - releases/R0588_State_of_the_Art_Gate0/tests/target/read_f_sota_r0588.py
+   - releases/R0588_State_of_the_Art_Gate0/tests/target/read_h_sota_r0588.py
+   - STATE_OF_THE_ART_MILESTONE_STATE.md (this freeze)
+   (CMakeLists.txt gained 19 lines: the R0590 test registrations (the F and H readers, the injector, the mutants, the merge check); docs/adr/0084-flip-core.md: A-5 and this freeze's note; the R0588 folder: the records and readers merged from r0588-gate0.)
+
+5. Open items
+   - R-PRES-DROPS (open, bounded) and the rows of the milestone; the closure of the milestone is being prepared (his "a: prepara la chiusura (Recommended)"). CLAUDE.md is the coordinator's.

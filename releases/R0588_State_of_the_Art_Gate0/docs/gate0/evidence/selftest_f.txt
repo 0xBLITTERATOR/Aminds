@@ -1,0 +1,16 @@
+  [PASS] a clean full capture is valid: None
+  [PASS] no banner: NO-BANNER
+  [PASS] another image's banner: WRONG-IMAGE
+  [PASS] another diskette: WRONG-IMAGE
+  [PASS] a hash image: WRONG-IMAGE
+  [PASS] a FATAL line: FATAL
+  [PASS] a cut last status line: DAMAGED
+  [PASS] a lost window: DAMAGED
+  [PASS] 1.5 GHz: BOOST-REFUSED
+  [PASS] ends before the end page: SHORT
+  [PASS] no window: DAMAGED
+  [PASS] ratio 99 at t=40 is named: ['ratio below 100 at t=40']
+  [PASS] ratio 99 at t=20 is not judged by default: []
+  [PASS] ratio 99 at t=20 is judged with --ratio-from 0: ['ratio below 100 at t=20']
+  [PASS] throttled is named: ['throttled at t=50']
+read_f_sota_r0588 selftest: PASS

@@ -1,0 +1,117 @@
+capture r0590_u_sota_2.log: 2 NUL byte(s) removed before reading (the file itself is not modified)
+    t   frame ratio            cyc  CLOCK_GHz  +-%%   d_cdrop d_fdrop d_frep  lead_min_us throttled  temp_mC
+    5     250   194     4635052206     1.7984  0.44       128       0      0       489066 0x00000000    47188
+   10     499   183     4929629223     1.8042  0.45       112       3      0      2426115 0x00000000    50111
+   15     749   176     5110076910     1.7987  0.47       108       0      0      4681701 0x00000000    51085
+   20     998   174     5163308877     1.7968  0.47       106       0      0      6844140 0x00000000    51572
+   25    1248   177     5090665746     1.8021  0.38       108       0      0      8970327 0x00000000    52546
+   30    1497   196     4588436076     1.7987  0.26       122       0      0     11145884 0x00000000    53033
+   35    1747   202     4457667183     1.8009  0.25       126       0      0     13591233 0x00000000    53033
+   40    1997   232     3872020446     1.7966  0.22       142       0      0     16118433 0x00000000    54007
+   45    2246   238     3778169121     1.7984  0.21       145       0      0     18972359 0x00000000    55468
+   50    2496   191     4721434179     1.8036  0.52       118       0      0     21866978 0x00000000    53520
+   55    2745   175     5145621783     1.8010  0.40       107       0      0     24246465 0x00000000    54981
+   60    2995   196     4585759935     1.7976  0.40       122       0      0     26382825 0x00000000    52546
+   65    3245   185     4869557688     1.8017  0.42       115       0      0     28839060 0x00000000    54494
+   70    3494   186     4852160160     1.8050  0.42       114       0      0     31137481 0x00000000    54981
+   75    3744   185     4874389407     1.8035  0.48       115       0      0     33438083 0x00000000    54007
+   80    3993   187     4805651277     1.7973  0.47       115       0      0     35736116 0x00000000    54981
+   85    4243   190     4737952348     1.8004  0.45       119       0      0     38056426 0x00000000    55468
+   90    4493   196     4597898477     1.8024  0.44       122       0      0     40427608 0x00000000    54981
+   95    4742   177     5076077079     1.7969  0.39       108       0      0     42875951 0x00000000    54981
+  100    4992   181     4976848242     1.8016  0.39       112       0      0     45051376 0x00000000    55955
+  105    5241   181     4970757045     1.7994  0.39       111       0      0     47290388 0x00000000    55468
+  110    5491   189     4749550710     1.7953  0.45       118       0      0     49523198 0x00000000    54981
+  115    5741   191     4715644533     1.8014  0.44       119       0      0     51889064 0x00000000    56442
+  120    5991   191     4716902847     1.8019  0.44       118       0      0     54273386 0x00000000    55955
+  125    6240   190     4727499790     1.7964  0.45       118       0      0     56658889 0x00000000    56442
+  130    6489   191     4717475546     1.8021  0.44       118       0      0     59023623 0x00000000    56442
+  135    6739   190     4737242496     1.8002  0.45       119       0      0     61396903 0x00000000    54494
+  140    6989   191     4727803492     1.8060  0.44       118       0      0     63769157 0x00000000    56442
+  145    7238   191     4709775065     1.7991  0.44       119       0      0     66148597 0x00000000    55468
+  150    7488   190     4732700202     1.7984  0.45       118       0      0     68523715 0x00000000    56442
+  155    7738   189     4769457546     1.8029  0.51       117       0      0     70899639 0x00000000    55468
+  160    7988   186     4855153707     1.8061  0.51       115       0      0     73253175 0x00000000    55468
+  165    8237   187     4815072819     1.8008  0.51       116       0      0     75564415 0x00000000    55955
+  170    8486   187     4814698953     1.8007  0.51       115       0      0     77878254 0x00000000    55955
+  175    8736   187     4821823662     1.8034  0.45       116       0      0     80197448 0x00000000    54494
+  180    8986   191     4720315059     1.8032  0.44       119       0      0     82524234 0x00000000    55955
+  185    9235   190     4732805457     1.7985  0.45       118       0      0     84905131 0x00000000    56929
+  190    9485   192     4686563454     1.7996  0.44       119       0      0     87269239 0x00000000    56442
+  195    9734   195     4623306114     1.8031  0.26       121       0      0     89669929 0x00000000    55955
+  200    9984   194     4641845829     1.8010  0.26       121       0      0     92094722 0x00000000    56442
+  205   10234   192     4689528666     1.8008  0.26       119       0      0     94519680 0x00000000    56442
+  210   10483   198     4536862785     1.7966  0.25       124       0      0     96918208 0x00000000    56442
+  215   10733   199     4532330670     1.8039  0.25       124       0      0     99392535 0x00000000    56442
+  220   10982   188     4784157240     1.7988  0.38       116       0      0    101878764 0x00000000    55955
+  225   11232   181     4983156663     1.8039  0.39       112       0      0    104214571 0x00000000    55955
+  230   11482   181     4984300176     1.8043  0.39       111       0      0    106449048 0x00000000    56442
+  235   11731   196     4588097352     1.7985  0.36       122       0      0    108682873 0x00000000    55955
+  240   11981   202     4444592484     1.7956  0.36       126       0      0    111129847 0x00000000    56442
+  245   12230   202     4459094139     1.8015  0.36       126       0      0    113665780 0x00000000    55468
+  250   12480   202     4456951068     1.8006  0.36       126       0      0    116181401 0x00000000    55955
+  255   12730   209     4301902312     1.7982  0.35       130       0      0    118710071 0x00000000    55468
+  260   12979   212     4236757571     1.7964  0.24       131       0      0    121323843 0x00000000    55955
+  265   13229   213     4234441863     1.8039  0.23       133       0      0    123963758 0x00000000    56442
+  270   13478   213     4235068269     1.8041  0.23       131       0      0    126615422 0x00000000    56442
+  275   13728   213     4235269248     1.8042  0.23       132       0      0    129256360 0x00000000    55955
+  280   13978   212     4236060978     1.7961  0.24       133       0      0    131907614 0x00000000    55955
+  285   14227   213     4235145954     1.8042  0.23       131       0      0    134558428 0x00000000    56929
+  290   14477   213     4235231883     1.8042  0.23       132       0      0    137199239 0x00000000    56442
+  295   14726   212     4236356370     1.7962  0.24       132       0      0    139850405 0x00000000    56929
+  300   14976   213     4235261376     1.8042  0.23       132       0      0    142490664 0x00000000    56442
+  305   15226   212     4235482365     1.7958  0.24       132       0      0    145141891 0x00000000    56442
+  310   15475   212     4236047314     1.7961  0.24       132       0      0    147793071 0x00000000    57416
+  315   15725   212     4235385578     1.7958  0.24       132       0      0    150433362 0x00000000    56929
+  320   15974   213     4235260851     1.8042  0.23       132       0      0    153084556 0x00000000    56929
+  325   16224   212     4236427725     1.7962  0.24       132       0      0    155725285 0x00000000    56442
+  330   16474   213     4235022801     1.8041  0.23       132       0      0    158375813 0x00000000    56442
+  335   16723   212     4236306816     1.7962  0.24       132       0      0    161027222 0x00000000    56929
+  340   16973   212     4235377131     1.7958  0.24       132       0      0    163667478 0x00000000    55955
+  345   17222   213     4235269623     1.8042  0.23       132       0      0    166318597 0x00000000    56929
+  350   17472   213     4233435750     1.8034  0.23       132       0      0    168959416 0x00000000    55955
+summary: 70 windows (t=5..350, last frame 17472); the headline over t >= 30: 65 windows, 16224 fields
+CAPACITY (sota): median ratio 195 (1.95 x real time), minimum 175 (1.75 x), worst phase t=55..55 (1 window(s), ratio 175..176)
+RUN MEAN: 1.9598 x real time, exact from the lead (T_machine 345 s, lead 168.959416 s; T_machine known to one field, 0.01 %)
+CLOCK: median 1.8008 GHz (cyc * ratio / 500), error bound under 0.52 % per window (|e|/5 + 0.5/ratio from each window's max_step_cck); build commit d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b
+presentation: cdrop+fdrop 7998 (493.0 per 1000 fields), frep 0 (0.0 per 1000), from t=30: capacity facts at a machine faster than the display, not defects (ADR-0095 D2)
+thermal: max temp_mC 57416, throttled 0 in every window; this image draws more SoC power than the paced one (core 1 never idles): a throttle is R-FLIP-POWER's trigger (F11)
+WARNING flip-stall lines: 0 (counted, not an invalidation: AU-6)
+note t=10: lead moved +1.9370 s, 5 - 500/ratio says +2.2678 s, tolerance 0.0253 s (AU-7: a note, not judged)
+note t=15: lead moved +2.2556 s, 5 - 500/ratio says +2.1591 s, tolerance 0.0260 s (AU-7: a note, not judged)
+note t=20: lead moved +2.1624 s, 5 - 500/ratio says +2.1264 s, tolerance 0.0260 s (AU-7: a note, not judged)
+note t=25: lead moved +2.1262 s, 5 - 500/ratio says +2.1751 s, tolerance 0.0213 s (AU-7: a note, not judged)
+note t=30: lead moved +2.1756 s, 5 - 500/ratio says +2.4490 s, tolerance 0.0163 s (AU-7: a note, not judged)
+note t=35: lead moved +2.4453 s, 5 - 500/ratio says +2.5248 s, tolerance 0.0162 s (AU-7: a note, not judged)
+note t=40: lead moved +2.5272 s, 5 - 500/ratio says +2.8448 s, tolerance 0.0161 s (AU-7: a note, not judged)
+note t=45: lead moved +2.8539 s, 5 - 500/ratio says +2.8992 s, tolerance 0.0161 s (AU-7: a note, not judged)
+note t=50: lead moved +2.8946 s, 5 - 500/ratio says +2.3822 s, tolerance 0.0291 s (AU-7: a note, not judged)
+note t=55: lead moved +2.3795 s, 5 - 500/ratio says +2.1429 s, tolerance 0.0222 s (AU-7: a note, not judged)
+note t=60: lead moved +2.1364 s, 5 - 500/ratio says +2.4490 s, tolerance 0.0236 s (AU-7: a note, not judged)
+note t=65: lead moved +2.4562 s, 5 - 500/ratio says +2.2973 s, tolerance 0.0240 s (AU-7: a note, not judged)
+note t=80: lead moved +2.2980 s, 5 - 500/ratio says +2.3262 s, tolerance 0.0266 s (AU-7: a note, not judged)
+note t=85: lead moved +2.3203 s, 5 - 500/ratio says +2.3684 s, tolerance 0.0257 s (AU-7: a note, not judged)
+note t=90: lead moved +2.3712 s, 5 - 500/ratio says +2.4490 s, tolerance 0.0254 s (AU-7: a note, not judged)
+note t=95: lead moved +2.4483 s, 5 - 500/ratio says +2.1751 s, tolerance 0.0222 s (AU-7: a note, not judged)
+note t=100: lead moved +2.1754 s, 5 - 500/ratio says +2.2376 s, tolerance 0.0221 s (AU-7: a note, not judged)
+note t=110: lead moved +2.2328 s, 5 - 500/ratio says +2.3545 s, tolerance 0.0258 s (AU-7: a note, not judged)
+note t=160: lead moved +2.3535 s, 5 - 500/ratio says +2.3118 s, tolerance 0.0287 s (AU-7: a note, not judged)
+note t=180: lead moved +2.3268 s, 5 - 500/ratio says +2.3822 s, tolerance 0.0255 s (AU-7: a note, not judged)
+note t=190: lead moved +2.3641 s, 5 - 500/ratio says +2.3958 s, tolerance 0.0255 s (AU-7: a note, not judged)
+note t=195: lead moved +2.4007 s, 5 - 500/ratio says +2.4359 s, tolerance 0.0164 s (AU-7: a note, not judged)
+note t=205: lead moved +2.4250 s, 5 - 500/ratio says +2.3958 s, tolerance 0.0165 s (AU-7: a note, not judged)
+note t=210: lead moved +2.3985 s, 5 - 500/ratio says +2.4747 s, tolerance 0.0164 s (AU-7: a note, not judged)
+note t=220: lead moved +2.4862 s, 5 - 500/ratio says +2.3404 s, tolerance 0.0219 s (AU-7: a note, not judged)
+note t=225: lead moved +2.3358 s, 5 - 500/ratio says +2.2376 s, tolerance 0.0221 s (AU-7: a note, not judged)
+note t=235: lead moved +2.2338 s, 5 - 500/ratio says +2.4490 s, tolerance 0.0218 s (AU-7: a note, not judged)
+note t=240: lead moved +2.4470 s, 5 - 500/ratio says +2.5248 s, tolerance 0.0217 s (AU-7: a note, not judged)
+note t=255: lead moved +2.5287 s, 5 - 500/ratio says +2.6077 s, tolerance 0.0216 s (AU-7: a note, not judged)
+note t=260: lead moved +2.6138 s, 5 - 500/ratio says +2.6415 s, tolerance 0.0161 s (AU-7: a note, not judged)
+the fixed sentences (AU-6):
+  at 1.80 GHz (+-0.8 %)
+  capacity of this binary (d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b, r0590-u-sota); the shipped binary's may differ by up to the layout lottery (R0460: 6.3 % on one title), not necessarily the same on every title; differences between titles are this binary's
+  sustained-overrun throughput of the shipped pipeline; this image cannot attribute it to core 0 or core 1
+  no bar (ADR-0083 D1.8)
+  ratio is an integer percent: +-0.5 point at every ratio; near 1.0 the margin above real time is coarse; the run mean is exact
+TWIN (AU-8): 55 common windows compared on frame, pc, dmacon, bplcon0, color00, max_step_cck, dsk; all equal
+K READING: VALID, RECORDED (no bar)

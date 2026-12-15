@@ -1,0 +1,38 @@
+R0588 - DOMANDE (bozza, per Francesco). State of the Art, Gate 0. Quattro domande, ognuna con la raccomandazione per prima.
+
+PRIMA, COSA NON TI CHIEDO ADESSO
+  La soglia sui campi "persi o in ritardo" (B1, B2 o B3 della Roadmap) la scegli DOPO la seduta, non adesso: oggi qualunque numero sarebbe un'invenzione. La seduta stampa i conteggi
+  veri di State of the Art e te li mette accanto alle tre soglie. Un dato che serve a scegliere: su Spooky Town (a 1,8 GHz) la macchina non e' MAI in ritardo (0 campi su 17.971), ma
+  circa il 2 % dei campi non viene mostrato e circa il 2 % viene mostrato due volte (e' un fatto di presentazione, non di velocita'). Quindi "nessun campo perso" (B2) non tiene
+  gia' oggi su quel titolo; per State of the Art si vedra' nella seduta.
+  DOPO la seduta ti chiedero' anche: se i primi 30 secondi (il caricamento) contano per "ratio mai sotto 100", e se i campi persi o ripetuti entrano nella soglia o si registrano soltanto.
+
+1. LA SEDUTA: QUALI RIGHE SULLA SCHEDA?
+   a: Due righe: State of the Art con la configurazione consegnata (fluidita') e State of the Art con l'hash della scheda (Oracolo). Circa 10 minuti di scheda in tutto. (Recommended)
+      Capricorn One e Workbench 1.3 non servono a queste due clausole (sono della capacita'), e il PC decide la macchina: l'Oracolo del PC e' a epsilon = 0 a ogni rilascio e gli ultimi
+      Oracoli sulla scheda con questo codice sono andati bene.
+   b: Quattro righe: le due piu' l'Oracolo sulla scheda di Capricorn One e di Workbench 1.3 (altri 10 minuti circa).
+   c: Solo la riga della fluidita' adesso, l'Oracolo piu' tardi.
+
+2. L'ORACOLO SULLA SCHEDA: QUANTA DEMO DEVE COPRIRE?
+   La demo dura 12.770 campi (4 min 15 s). Finora la scheda ne ha coperti 6.121 al massimo (R0563), perche' il cavo seriale che porta i dati al PC a volte perde dei byte: non e' la
+   macchina, e' il cavo, e non ha un momento fisso.
+   a: Quanto arriva, con minimo 3.100 campi, e l'accettazione scrive il numero vero (per esempio "6.121 di 12.770"). Il PC copre comunque tutta la demo a ogni rilascio. (Recommended)
+   b: Tutta la demo (12.770 campi): si ripete la riga finche' una corsa non si rovina, al massimo 3 volte, poi si torna ad a. Costa 5 minuti a corsa e dipende dalla fortuna del cavo.
+   c: Il primo minuto come prima (3.100 campi): il piu' debole.
+
+3. LA CAPACITA' (K): PARTE ADESSO LO STRUMENTO "SENZA FRENO"?
+   Serve un'immagine speciale, mai nell'immagine consegnata, che toglie l'attesa del governatore (la macchina corre alla sua velocita' massima) e legge quante volte il tempo
+   reale riesce a fare, per State of the Art, Capricorn One e Workbench 1.3. E' un meccanismo nuovo nella parte della scheda (Manifest 6.3): un ADR nuovo, una revisione alla cieca e la tua
+   ratifica prima di scrivere codice. Nessun codice parte senza la tua ratifica.
+   a: Si': dopo la seduta si apre R0589 con la sola macchina consegnata, un braccio solo, misurata a 1,8 GHz con il clock scritto accanto ai numeri. E' quello che chiede la frase della
+      Roadmap ("la capacita' sopra il tempo reale, senza freno"). (Recommended)
+   b: Si', con anche il Riferimento congelato (un secondo braccio, per dire "quante volte piu' veloce"): chiede prima di sistemare l'immagine del Riferimento che oggi non si costruisce
+      (R-REF-IMG-SIZE, una modifica alla parte della scheda: decidi tu), e la Roadmap non lo chiede.
+   c: No: si stima la capacita' dal tempo che la macchina passa in attesa (e' un limite per un solo nucleo, non il "senza freno" della Roadmap), senza meccanismo nuovo.
+   d: Rimandalo a dopo la seduta.
+
+4. IL MODELLO: CHI FA COSA
+   a: R0588 (questo Gate e la seduta) tutto Sonnet. R0589 (lo strumento senza freno, un meccanismo nuovo): Gate 2 alla cieca e Gate 3 su Opus; Gate 0, 1 e 5 su Sonnet. R0590
+      (la seduta finale di accettazione): Sonnet. Deciso una volta qui. (Recommended)
+   b: Tutto Sonnet, anche lo strumento senza freno (piu' economico; un meccanismo nuovo sul governatore, sui nuclei e sull'audio rischia un errore che solo Opus vedrebbe).
