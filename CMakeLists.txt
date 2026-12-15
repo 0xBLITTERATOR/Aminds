@@ -6033,11 +6033,11 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-2 - the reader on FAT images: one f_read, the call record, the refusals, the drives.txt bounds, ADR-0097 KS-2 - with and without AM_EXT_DRIVES..."
     COMMAND $<TARGET_FILE:test_ks_reader>
     COMMAND $<TARGET_FILE:test_ks_reader_xd>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-3 - the machine from the reader's bytes against the machine from the path, every barrier hash, ADR-0097 KS-9..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-3 - the machine from the readers bytes against the machine from the path, every barrier hash, ADR-0097 KS-9..."
     COMMAND flock -x /home/francesco/aminds-build/.timing.lock $<TARGET_FILE:test_ks_determinism> ${AMINDS_R0521_ROM} ${AMINDS_R0521_FLOPPY_DIR}/Wb13_1.adf 600 ${R0592_TESTS}/make_ks_images.sh ${CMAKE_BINARY_DIR}/r0592_ks_determinism
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-4 - the board's ROM step text on every outcome, with its mutants, ADR-0097 KS-4, KS-8..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-4 - the boards ROM step text on every outcome, with its mutants, ADR-0097 KS-4, KS-8..."
     COMMAND bash ${R0592_TESTS}/check_ks_rom_step.sh ${AMINDS_R0521_ROM}
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-5 - the stop screen's geometry over every grant and the wrapper's presentation, with its mutants, ADR-0097 KS-8.3..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 AT-5 - the stop screens geometry over every grant and the wrappers presentation, with its mutants, ADR-0097 KS-8.3..."
     COMMAND bash ${R0592_TESTS}/check_stop_screen.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0592 KS-5.3- d - the images without the ROM - plain, SMP off, cores off, substrate probe built at dd7689d3 and at the tree: kernel8.img and the ELF identical, ADR-0097 D6..."
     COMMAND flock -x /home/francesco/aminds-build/.timing.lock bash ${R0592_TESTS}/check_off_identity_r0592.sh ${CMAKE_SOURCE_DIR}
