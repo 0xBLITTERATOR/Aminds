@@ -1,0 +1,168 @@
+R0590 GATE 2 REVIEW (2026-12-15) - the approved specification, read before any code
+==========================================================================================
+Reviewer: fresh eyes, did not write the work. Model in force: Sonnet 5.5 (claude-sonnet-5-5, stated by the session; the commit trailer "Claude Opus 5.5" is the brief's, as at Gate 1).
+Head read: r0590-gate0 22f080f4. Read only; no build, no emulator. Method: every file named in the brief read; the A-5 block diffed against the draft; the F figures
+recomputed from R0589's committed fixture of R0588's capture (tests/target/fixtures/r0588_f_sota_capture.txt, 55 windows t=5..275); the two merges simulated with
+`git merge-tree` (no working tree touched).
+
+VERDICT: PASS WITH NOTES. No BLOCKING finding. Gate 3 may start once the notes marked [fix at Gate 3 start] are written into the spec files (text only, no ratification needed,
+none touches his words or A-5).
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+1. A-5 IN THE ADR
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+OK: the fenced block in docs/adr/0084-flip-core.md (from "Amends:" to the last CONSEQUENCES line) is byte-identical to docs/gate1/adr0084_a5_draft.txt (diff empty). The only
+additions are the framing paragraph (his words, "as received"), the Status bullet, four in-place annotations (text not removed) and one dated note. The annotations
+are the ones the draft's closing list names. His ratification words match risposte.txt Q1 exactly.
+
+F1 NOTE (ratified text misdescribes the span; do NOT edit the ratified block; add a dated note at Gate 5)
+   The B-DROP clause says "windows 30..270: the demo's whole run, 12,770 fields, plus one window past the end page". Recomputed from the fixture: the counted windows t=30..270
+   hold 12,230 aw fields, of which about 750 are in windows ending after field 12,770 (end frames: t=255 12,730; t=260 12,979; t=265 13,229; t=270 13,478): three windows
+   (260, 265, 270) lie at or past the end page, not one, and the span does not hold "the demo's whole run, 12,770 fields" (it holds about 11,270 demo fields from t=25). The
+   rule itself (labels 30..270, integer comparison) is unambiguous and the reader follows it; only the parenthetical is wrong. The figures 60.18 / 62.55 / 12,230 / 736 / 765 /
+   margins 19.8 and 17.4 all reproduce exactly (my recomputation: 736 and 765 counted over 12,230 fields). Fix: a dated note under A-5 at Gate 5 ("three windows, about 750
+   fields past field 12,770"), and the reading prints the number of counted fields whose window ends after frame 12,770, so he sees how much of the denominator is the end page.
+   This also bears on his own words ("da t=30" with no end): the end at 270 is the session's choice, put to him inside Q1's text ("persi contati da 30 s a 270 s") and ratified
+   by his "a"; no contradiction, but the reading should say so once.
+
+F2 OK: R1-R5 and the CAUSE paragraph carry no figure without a source (59.6/61.3 = R0588's t=30..end reading, recomputed at the Gate 1 check; 4,686 us verified here).
+   R5 states the single-run basis honestly. The 80 is his.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+2. THE FIVE ROWS AGAINST CLAUSES F, C, K (Roadmap v2.4 9B)
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+F "paced, ratio never below 100, with a stated bound on fields dropped or late": row 1 (F image, State of the Art). Met, with the bound now judged (A-5).
+C "the Oracle passes on the board's own hash stream": row 2 (H image, State of the Art), COVERAGE FULL or PARTIAL n >= 3,100 (his floor, R0588). Met. Capricorn One and
+   Workbench 1.3 have no C row: the clause names State of the Art; the argument (R0591's zero hits, goldens unchanged) is in Gate 0 section 3.3 and is stated as a
+   statement in the record, not claimed as an Oracle. Consistent with R0588 Q1 (his "a"). Acceptable; the coverage sentence must be printed (it is in register_rows.txt
+   item 2 last bullet; see N9).
+K "capacity unpaced, recorded": rows 3-5, one per title of the acceptance set, to the durations of ADR-0095 D5 (270/205/200 s), twin from row 1, no bar. Met.
+Missing: nothing structural. The AT-2b statement and R-UNP-LAYOUT's sentence are not rows (they are printed by the reading: Release Document Gate 1 section, AT-11).
+Superfluous: nothing. Row 1 doubles as twin and idle calibration (no extra boot).
+
+F3 NOTE [fix at Gate 3 start] AT-2b's description is inconsistent across the records it quotes
+   The Release Document says "a twelve-function list" (from R0589 gate4_record.txt N3 line 74). R0589's gate5_freeze.txt:56 says handle_move_generic.lto_priv.0 "and four
+   non-machine HAL functions" (five), and gate3_record.txt:73 speaks of per-title lists of twelve. The tool that produces the list is check_elf_r0589.py's at2b() (report-only,
+   exit code unaffected); neither the Release Document nor the AT table names it, nor says which ELF pairs it runs on (U-sota vs F-sota, U-capricorn vs F, U-wb13 vs F?).
+   Fix: name the tool and the pairs in AT-11; quote only "as R0589 recorded it (sources disagree on the count: ...)" and print what the re-run finds. AT-11 already
+   says the reading prints the list it finds; the quoted number must not be asserted as a fact.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+3. THE F READER SPECIFICATION (f_reader_spec.txt)
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+Unambiguous and correct on: the t=5 start for T1-T3 (ratio, throttled, lead); the t=30..270 label window for T4/T5; the integer comparison 1000*n <= 80*fields (80.0 holds,
+80.1 fails; at 12,230 fields exactly 80.0 is not reachable, so AT-2a/2b must use synthetic fields, e.g. 12,500 and n = 1,000, as AT-2 declares "exactly"); windows after 270
+printed, not counted; rc 0/1/2/3/4 as R0588's; validity judged before the terms. Rc 1 vs R3 ("a reading above the bound is never repeated") is consistent.
+
+Cases where two honest implementations could disagree on a real or realistic capture:
+
+F4 NOTE [fix at Gate 3 start] input term when no snapshot is usable
+   R0589's input_check() (read_k_unpaced_r0589.py:153) compares the FIRST and LAST untorn USB snapshots. With no untorn snapshot it returns ([], "INPUT cannot be read") -
+   an empty increase list, i.e. not INVALID. A counter ABSENT from the status block is reported as an "increase" (INVALID). The spec says only "INVALID INPUT if a counter
+   increased". Two implementations (one calling input_check, one re-implementing) would disagree on an all-torn capture, and on a window-by-window versus first/last test
+   (a counter that rises and returns cannot happen with monotonic counters, so only the all-torn and the first-window cases differ). Also the first window's non-zero input
+   counters produce only a NOTE ("not judged"): a key held through boot is not seen. Fix: state that "cannot be read" is INVALID (INPUT-UNREADABLE, rc 3, the row repeated) or
+   explicitly not judged and printed; state that the F reader calls the K reader's own parse_window/input_check (one parser), and that the first-window note is printed. Add
+   one AT-3d case each: all snapshots torn; a counter absent; a counter non-zero at t=5.
+
+F5 NOTE [fix at Gate 3 start] "fields = 0" is a validity name in AT-1c but has no rule in the spec
+   Section 2 defines no such name. It is undefined whether it means the TOTAL counted fields (t=30..270) or any single window with aw fields = 0 (a window with no aw block
+   would also leave lead_min_us undefined for T3). Fix: define both: total counted fields = 0 -> INVALID (no division); a window with the aw block absent or unparsed is a cut
+   status line -> DAMAGED (R0588's rule); a window with aw fields = 0 is read, its lead not judged and printed as such. Add AT-1c cases for each.
+
+F6 NOTE The completeness rule: the frame condition cannot fail where the time condition holds
+   SHORT requires a window with t >= 270 AND last frame >= 13,020. At ratio >= 100 field 13,020 is reached near t=261 (the fixture: t=265 frame 13,229); a window at t=270 has
+   frame about 13,478. So the second condition is implied by the first in any valid paced capture; AT-3b ("last frame below 13,020 with a window at t>=270") is reachable only
+   synthetically, which the AT should say. Harmless and inherited from R0588; keep both, state the redundancy, and name "last frame" as the frame of the last window.
+
+F7 NOTE Counter monotonicity is not specified
+   deltas are differences of cumulative counters. A window whose cdrop/fdrop/frep is LOWER than the previous window's (without t falling) is neither DAMAGED (t falling) nor
+   defined. Fix: such a window is DAMAGED (counter reset), with an AT-1c case.
+
+F8 NOTE The ratio is the printed integer percent (rounded to nearest; 99.5 prints 100)
+   B-RATIO "never below 100" is judged on the rounded integer, as at R0588 (stated there, guest.c:1260-1262). State it once in the reading so "ratio 100" is not read as
+   exact; no change to the judgement.
+
+F9 NOTE Printing: figures are printed with two decimals while the judgement is integer
+   A true 80.004 prints "80.00" and FAILS. The final line then reads "80.00 > 80". Fix: print the integer comparison (1000 x n versus 80 x fields) beside the two-decimal
+   figure on any FAIL.
+
+F10 NOTE No Magic: constants. 80 (his), 30 (his "da t=30"), 270 (ADR-0095 D5, ratified, Q1 text), -5000 (rule L), 13,020 (12,770 + 250, ADR-0095 D5/R0588 with the cited
+   findings), 3,100 (his, R0588), 5 s window (guest.c:1276). 8.25e9 cyc (BOOST-REFUSED) is inherited from R0587/R0588 without its derivation in these files (it sits between
+   about 7.5e9 at 1.5 GHz and about 9.0e9 at 1.8 GHz per a 5 s window; say "midpoint" and cite). "About 30 minutes of board time" is labelled an estimate. No unexplained
+   constant remains.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+4. THE READING SCRIPT (reading_r0590.sh) AND THE TWIN CHECK
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+F11 NOTE [fix at Gate 3 start] control flow and exit status are not specified
+   The order is given (F reader; K --calibrate on the F capture; H; K x3; twin check; AT-2b list). Not given: what happens when the F capture is INVALID (the twin and the
+   calibration then rest on an invalid capture; the K reader's --calibrate would read it anyway), when the F reader returns 1 (continue: yes, it is a finding), and what the
+   script's own exit status is (worst of the readers? a named code?). Fix: declare (a) F rc 3 or 2 stops the script before the K steps that use the F capture, and the other
+   rows are still readable; (b) rc 1 continues; (c) the script exits 0 only if every reader exits 0, else the highest named code, and prints one summary line per clause F, C, K.
+   Add an AT-11 case for (a).
+
+F12 NOTE The twin check compares banner NAMES only
+   "r0590-f" is the name of every F build of this release; a rebuild at another commit would keep it. The K reader's --commit is a caller-supplied string and is not compared with
+   anything in the capture. What does bind the pair is the per-window agreement (AU-8: frame, pc, dmacon, bplcon0, color00, max_step_cck, dsk at each t). Say so: the prefix
+   check catches a twin from ANOTHER RELEASE; same-release different-commit is caught only by AU-8's equality and by the builder (all images at one C*). AT-5 as written is
+   right for what it tests; do not describe it as proving "the same commit".
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+5. ACCEPTANCE TESTS AT-1 .. AT-12: GAPS
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+Covered: every rc (0 AT-1a, 1 AT-1b, 3 AT-1c, 2/4 AT-1d); every term alone; the -5001/-5000 edge; ratio 99 at t=5, 20, 40; 80.0/80.1 for each of the two terms; the t=30 inclusion;
+t>270 exclusion; SHORT at t=265 and 255; the twin prefix both ways; the guard both ways (AT-6a exit 0 on F and H, 6b exit 1 on each U, 6c its selftest and the shipped
+image read-only); H and K cases; the images; the merges; the failure list (AT-10 refers to Gate 0 section 8 in full).
+Gaps (each one concrete):
+  G1  the t=270 label itself: AT-2c pins t=30 in and t>270 out, not t=270 in (a drop placed in the t=270 window must count). AT-4's limit mutants would catch a wrong limit,
+      but the intended positive case should be named.
+  G2  AT-1b names ratio 99 and lead edges but not a lead failure AT t=5 (first window) nor T2 at t=5; add "from t=5" for T3 and T2 explicitly (R0588 excused the first 30 s).
+  G3  F4 above: input cases (all torn; absent counter; non-zero at the first window) - AT-3d has only the "increased" and idle cases.
+  G4  F5/F7 above: fields = 0 (total and per window), counter decreasing, aw block absent.
+  G5  H coverage boundaries: AT-7 lists SHORT (< 3,100) but not 3,099 / 3,100 and 12,769 / 12,770 (PARTIAL vs FULL edge); add them.
+  G6  AT-9 for the F image: it checks names, commit id, config.txt bytes and src/ diff, and for the U kernels the cmp -l list. It does NOT compare kernel8-r0590-f against
+      kernel8-r0591-shipped or the F kernel against the U kernels. The M5 claim is "the readings on the image in force"; R0588 accepted a banner-only check because the shipped
+      image carries Workbench 1.3 in DF0 (R0588 Gate 0 note, build_r0588_images.sh header). For parity with the U-vs-U comparison, add: cmp -l of F against the shipped kernel and
+      against U-sota lists only the diskette strings, the image name and the build id (and, for U, the option), so "no machine change" is shown on bytes. If the layout differs
+      beyond that (R-UNP-LAYOUT's lottery applies to any rebuild), record it as a finding, do not hide it.
+  G7  AT-9/AT-10 do not check that the delivered copy equals the built one (sha256 after copy into the delivery folder, SHA256SUMS -c in place). R0588's builder does this
+      (sha256sum -c); carry it as a named case.
+  G8  The reading script's control flow (F11) and the AT-2b tool run (F3) have no AT row of their own beyond AT-11's "order, list printed".
+  G9  AT-11/AT-4 inputs: the injector "reads logs/r0588_f_sota.log in place". logs/ is gitignored (.gitignore:44), so the file is absent in a worktree or clean clone (the
+      main checkout has it, root-owned). Use the committed fixture releases/R0589_Unpaced_Capacity/tests/target/fixtures/r0588_f_sota_capture.txt (55 windows, complete, one
+      banner line) as the base for the re-bannered cases; I recomputed all declared figures from it.
+  G10 INVALID rows are "repeated": no count is stated. R0588 repeated once for H DAMAGED. Say how many repeats before it goes to him (suggest: once, then it is a finding).
+No test is missing for a rule that A-5 states (B-LATE, B-RATIO, B-DROP, B-CAUSE); B-CAUSE's "printed once" is in AT-11.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+6. THE MERGES AND R-UNP-READER
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+Correct and smallest. Verified with git merge-tree: origin/r0588-gate0 (merge base e884ae3e, 9 commits, 26 files, 0 lines under src/) merges clean; origin/research-dropped-frames
+(11 commits, 31 files, 0 under src/) merges clean in either order. The two branches share R0588's history up to 31be5a15; the research branch holds the OLDER read_h_sota_r0588.py
+(149 lines) and r0588-gate0 the FIXED one (179 lines): merging r0588-gate0 first or second, the result is the 179-line file (checked). Nothing outside releases/R0588*,
+docs/research/dropped_frames and logs/ is touched. Merge r0588-gate0 first (as written) so the reader fix is never in doubt.
+F13 NOTE R-UNP-READER closes at the MERGE TO MAIN, not at the merge into r0590-gate0. The state-file row's owner is "the release that merges R0588's F reader to main ... annotated
+   then"; the row text is edited at Gate 5 with the other register rows. Write that into AT-12 (the annotation is checked at Gate 3, the row closed at Gate 5). The annotation
+   must say what the row says: the absolute cyc >= 8.25e9 rule does not apply at ratio != 100; R0590's reader refuses unpaced captures by banner and the K reader's
+   CLOCK = cyc x ratio / 500 is the rule on an unpaced capture. R0588's Release Document is annotated, not edited: agreed.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+7. RECORDED WORDS OF HIS: CONTRADICTIONS
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+None found. Checked against risposte.txt (Q1 a, Q2 a, Q3 b + the premise "ok non facciamo altro") and the inherited answers: 80/80 per 1000 (his), "nessun frame in ritardo oltre
+5 ms" -> T3, "ratio 100" -> T1, "da t=30" -> T4/T5 (end 270 ratified in Q1), the five rows (Q2), images delivered when ready (Q3: the schedule's "Thu 12-17" is the sitting day,
+compatible), floor 3,100 and the H row (R0588 answers), no input on any row, no machine change before the closure, the solutions (i)-(v) listed as OPEN with his R0586 refusal of
+latency quoted correctly. The register row R-PRES-DROPS says "not removed, bounded" and keeps his trigger. One wording point: his throttled = 0 appears in the session's ESITO
+line of the inherited file, not in his option text; the reader's T2 is nonetheless the Roadmap's "health" fact and was in R0588's reader. No change.
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+8. SUMMARY
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+BLOCKING: none.
+NOTES to apply before or at the start of Gate 3 (spec text only): F3 (AT-2b tool and pairs), F4 (input term edge cases), F5 (fields = 0), F7 (counter monotonic), F9 (print the
+integer comparison), F11 (reading script flow and exit), F12 (twin check scope), G1-G10 (AT additions), F13 (when R-UNP-READER closes). To record at Gate 5: F1 (dated note
+under A-5: three windows, about 750 fields past the end page), F6, F8, F10. No ratified text is to be edited.
+Nothing here needs a question to him: every fix is inside the approved specification's intent; none changes a bound, a row or a window.
+
+VERDICT: PASS WITH NOTES
