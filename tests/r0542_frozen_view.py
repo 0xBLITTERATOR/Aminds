@@ -601,7 +601,7 @@ R0592_DECLARED = {   # [ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 ("a: 
     "src/hal/rpi4/guest.h": "f3d833fa5422f0ced2f443110a1e33bf8acde99c4bf26ed274322f1652db261f",
     "src/hal/rpi4/am_fb_rpi4.c": "3bd3cfcaeb3ca6683326e134aec94109c16f27c1497df5779e665435fba53017",
     "src/hal/rpi4/am_fb_rpi4.h": "c5938b56329f8eb42833b7441b5d36134c4e13305c0c4cac1bc6189fbeed30e1",
-    "src/hal/rpi4/am_storage_rpi4.c": "2184fd5db5f911089396ea304f2376f0f07abb77671acd71090c5ccf9b8e1bee",
+    "src/hal/rpi4/am_storage_rpi4.c": "cfcdf88c634face56a919241ddb59cadc3a1fd1603d86794aee0a6c152c8e4cf",
     "src/hal/rpi4/am_storage_rpi4.h": "d7b3c58a312d2618d4d07540bcc413a529fb583f5bbf918f3620760e9331f195",
     "tests/check_smp_release.sh": "1a247503f9d0035167fb1910e672fa47c035da0d6c1299dc29723993fbff7de7",   # [R0592 Gate 3: the NINTH file - R8 and R10's reader of the base; the spec's eight named only src/hal/rpi4/, and B12 and F3 found this one]
 }

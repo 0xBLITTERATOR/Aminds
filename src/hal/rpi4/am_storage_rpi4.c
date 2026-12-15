@@ -1651,7 +1651,9 @@ static int read_whole(const am_storage_blockdev_t *bd, const am_storage_env_t *e
         return fail(env, tag, code, fr);
     }
     if (g.fil.obj.objsize > (FSIZE_t)cap || (want != 0u && g.fil.obj.objsize != (FSIZE_t)want)) {
-        *out_len = (g.fil.obj.objsize > (FSIZE_t)0xFFFFFFFFu) ? 0xFFFFFFFFu : (uint32_t)g.fil.obj.objsize;
+        if (want != 0u) {   /* the ROM's refusal names the file's own size (KS-2.2); the configuration's keeps R0571's out_len 0 (nothing read) */
+            *out_len = (g.fil.obj.objsize > (FSIZE_t)0xFFFFFFFFu) ? 0xFFFFFFFFu : (uint32_t)g.fil.obj.objsize;
+        }
         cleanup_close();
         return fail(env, tag, AM_STORAGE_ERR_SIZE, fr);   /* refused whole, nothing read */
     }
@@ -1677,6 +1679,7 @@ uint32_t am_storage_last_fr(void)
 {
     return g_last_fr;
 }
+#endif /* AMINDS_KICKSTART */
 
 #ifdef AM_EXT_DRIVES
 /* spec 2.2 (ADR-0092 D2.2): THE CONFIGURATION'S READ, at the card's first stop; any size up to `cap` (read_whole, want 0). */
@@ -1688,6 +1691,7 @@ int am_storage_read_config(const am_storage_blockdev_t *bd,
 }
 #endif /* AM_EXT_DRIVES */
 
+#ifdef AMINDS_KICKSTART
 /* R0592 (ADR-0097 D3, KS-2.1, KS-2.2): THE KICKSTART ROM'S READ, before the machine is composed; exactly `want` bytes or AM_STORAGE_ERR_SIZE
  * with the file's own size in *out_len, nothing read. The unit hashes nothing and decides nothing about identity (am_kickstart_rom owns it). */
 int am_storage_read_rom(const am_storage_blockdev_t *bd,

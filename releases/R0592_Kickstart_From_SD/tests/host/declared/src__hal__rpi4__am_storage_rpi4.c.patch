@@ -1,5 +1,5 @@
 diff --git a/src/hal/rpi4/am_storage_rpi4.c b/src/hal/rpi4/am_storage_rpi4.c
-index 6d4b70d..773f7df 100644
+index 6d4b70d..76ef97e 100644
 --- a/src/hal/rpi4/am_storage_rpi4.c
 +++ b/src/hal/rpi4/am_storage_rpi4.c
 @@ -42,6 +42,7 @@
@@ -58,7 +58,7 @@ index 6d4b70d..773f7df 100644
  {
      FRESULT fr = FR_OK;
      UINT br = 0u;
-@@ -1621,43 +1633,70 @@ int am_storage_read_config(const am_storage_blockdev_t *bd,
+@@ -1621,43 +1633,74 @@ int am_storage_read_config(const am_storage_blockdev_t *bd,
          return AM_STORAGE_ERR_ARGUMENT;
      }
      if (bd == NULL || bd->read == NULL || buf == NULL || out_len == NULL) {
@@ -86,7 +86,9 @@ index 6d4b70d..773f7df 100644
      }
 -    if (g.fil.obj.objsize > (FSIZE_t)cap) {
 +    if (g.fil.obj.objsize > (FSIZE_t)cap || (want != 0u && g.fil.obj.objsize != (FSIZE_t)want)) {
-+        *out_len = (g.fil.obj.objsize > (FSIZE_t)0xFFFFFFFFu) ? 0xFFFFFFFFu : (uint32_t)g.fil.obj.objsize;
++        if (want != 0u) {   /* the ROM's refusal names the file's own size (KS-2.2); the configuration's keeps R0571's out_len 0 (nothing read) */
++            *out_len = (g.fil.obj.objsize > (FSIZE_t)0xFFFFFFFFu) ? 0xFFFFFFFFu : (uint32_t)g.fil.obj.objsize;
++        }
          cleanup_close();
 -        return fail(env, "config", AM_STORAGE_ERR_SIZE, fr);   /* refused whole, nothing read */
 +        return fail(env, tag, AM_STORAGE_ERR_SIZE, fr);   /* refused whole, nothing read */
@@ -115,6 +117,7 @@ index 6d4b70d..773f7df 100644
 +{
 +    return g_last_fr;
 +}
++#endif /* AMINDS_KICKSTART */
 +
 +#ifdef AM_EXT_DRIVES
 +/* spec 2.2 (ADR-0092 D2.2): THE CONFIGURATION'S READ, at the card's first stop; any size up to `cap` (read_whole, want 0). */
@@ -126,6 +129,7 @@ index 6d4b70d..773f7df 100644
 +}
  #endif /* AM_EXT_DRIVES */
 +
++#ifdef AMINDS_KICKSTART
 +/* R0592 (ADR-0097 D3, KS-2.1, KS-2.2): THE KICKSTART ROM'S READ, before the machine is composed; exactly `want` bytes or AM_STORAGE_ERR_SIZE
 + * with the file's own size in *out_len, nothing read. The unit hashes nothing and decides nothing about identity (am_kickstart_rom owns it). */
 +int am_storage_read_rom(const am_storage_blockdev_t *bd,
@@ -138,7 +142,7 @@ index 6d4b70d..773f7df 100644
  /* ==================================================================== */
  /* §6: the spellings                                                     */
  /* ==================================================================== */
-@@ -1690,9 +1729,12 @@ const char *am_storage_error_name(int code)
+@@ -1690,9 +1733,12 @@ const char *am_storage_error_name(int code)
          "short-write",
          "sync",
          "close"

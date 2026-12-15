@@ -255,7 +255,7 @@ int main(void)
         canary();
         rc = read_rom("k_s262145.img", ROMSZ, 0u, &len);
         check_i(rc, AM_STORAGE_ERR_SIZE, "7 a size above `cap` (want 0): SIZE");
-        check(g_k.data_calls == 0u && canary_intact() && len == 262145u, "7 ... nothing read, buffer intact, out_len the size");
+        check(g_k.data_calls == 0u && canary_intact() && len == 0u, "7 ... nothing read, buffer intact, out_len 0 (the configuration's call keeps R0571 T-STOR S6: only a ROM call, want != 0, names the file's size)");
         /* want is exact, not a maximum: 262,143 wanted from the 262,143-byte file is OK */
         canary();
         rc = read_rom("k_s262143.img", ROMSZ, 262143u, &len);
