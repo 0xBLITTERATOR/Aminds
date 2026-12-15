@@ -138,7 +138,9 @@ def fresh():
                "releases/R0586_CPU_Prefetch_Queue/tests/host/declared",
                # [Amended by ADR-0095 (R0589), RATIFIED by Francesco 2026-12-14 ("a: ratifico (Recommended)"); AMENDED BY NAME at R0589 Gate 3, 2026-12-14: the twenty-eighth layer's declared
                #  directory is copied too (the frozen view and CD1 take R0589's board CMakeLists patch off first; without it the unmutated copy fails CD1). R0583's precedent. Nothing else changes.]
-               "releases/R0589_Unpaced_Capacity/tests/host/declared"):
+               # [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 ("a: ratifico (Recommended)"): the twenty-ninth layer's declared directory is copied too (the frozen view takes R0592's patches off first; without it the unmutated copy fails). R0589's precedent. Nothing else changes.]
+               "releases/R0589_Unpaced_Capacity/tests/host/declared",
+               "releases/R0592_Kickstart_From_SD/tests/host/declared"):
         shutil.copytree(os.path.join(ROOT, _d), os.path.join(T, _d))
 
 
@@ -282,7 +284,9 @@ INIT = "    if (am_machine_init(m) != AM_OK) {\n        uart0_puts(\"[R0449 KS] 
 # [2026-11-25, after R0568's freeze: R0571 (ADR-0092 D3.2) put its '#ifdef AM_EXT_DRIVES ... #else' composition between part A and
 #  am_machine_init (guest.c), so the pattern follows it to the block's '#endif', as R0539 did for R0537's wrapper; the mutant is the same (part A
 #  moved after the machine's initialisation). The runner had been stale since R0571 (and its copy list since R0555, above). Fixed, not worked around.]
-mk("M29", "S", "B9", lambda: resub(G, r"(#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a\(pmu_ok\);[^\n]*\n#endif\n)(#ifdef AM_EXT_DRIVES\n[\s\S]*?#else\n" + re.escape(INIT) + "#endif\n)", r"\2\1"))
+# [R0592 (ADR-0097, RATIFIED by Francesco 2026-12-15 "a: ratifico (Recommended)"; spec KS-6.3): the no-ROM defence block (`if (g_ks_rom == NULL) {...}`) sits between part A and the
+#  composition, so the pattern follows it as it followed R0537's wrapper and R0571's block; the mutant is the same (part A moved after the machine's initialisation). Fixed where it lives.]
+mk("M29", "S", "B9", lambda: resub(G, r"(#ifdef AMINDS_SMP_BARRIER\n    smp_bar_part_a\(pmu_ok\);[^\n]*\n#endif\n)(    /\* R0592 \(KS-6\.3\)[^\n]*\n    if \(g_ks_rom == NULL\) \{\n[^\n]*\n        return 4;\n    \}\n)(#ifdef AM_EXT_DRIVES\n[\s\S]*?#else\n" + re.escape(INIT) + "#endif\n)", r"\2\3\1"))
 
 
 def m30():

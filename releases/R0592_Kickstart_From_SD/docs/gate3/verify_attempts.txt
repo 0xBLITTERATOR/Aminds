@@ -1,0 +1,30 @@
+R0592 Gate 3 - the full-verify attempts 1-9 (clean clone, flock on .timing.lock, cmake --build . --target verify -j3).
+Each row: head, rc, duration, the failing check, the cause, the fix. verify10 is not started: it waits for the coordinator.
+
+1  head f98e7748  rc=2    95 s   am_storage_rpi4.c read_whole defined but not used (test_xd_storage: AM_EXT_DRIVES without AMINDS_KICKSTART)
+   cause: the AMINDS_KICKSTART block had swallowed am_storage_read_config.
+   fix:   KICKSTART block closed after am_storage_last_fr, read_config kept under AM_EXT_DRIVES, own block for read_rom (f5cb1d21).
+   follow-up found by it: R0571 T-STOR S6 (out_len 0 on a size refusal of the config call): out_len is set only when want != 0; AT-2 row 7 amended to len == 0.
+2  head f5cb1d21  rc=2    93 s   test_xd_driver.c: g_xd_sd_ok undeclared
+   cause: g_xd_sd_ok and g_ks_stop_start_us moved out of the XD block of main.c.
+   fix:   extract_xd_driver.sh emits both statics; test_xd_driver.c rows amended (the default view makes no SD part).
+3  head a333b836  rc=2    12 s   test_ks_determinism.c: implicit declaration of am_storage_read_rom
+   cause: read_rom is under AMINDS_KICKSTART and the test did not define it.
+   fix:   target_compile_definitions(test_ks_determinism PRIVATE AMINDS_KICKSTART=1).
+4  head 42cb4365  rc=2   742 s   /bin/sh: Syntax error: "(" unexpected after AT-1
+   cause: parentheses in an R0592 verify echo text (the COMMANDs are not VERBATIM).
+   fix:   parentheses and semicolons removed from the R0592 echo texts.
+5  head 21a12245  rc=2   697 s   Syntax error: Unterminated quoted string after AT-2
+   cause: an apostrophe in the AT-3 echo text.
+   fix:   quotes, backticks and dollar signs removed from the R0592 echo texts.
+6  head 2eef713c  rc=143 2738 s  deadlock (killed by me, own PIDs only)
+   cause: the AT-3 recipe line took .timing.lock inside a verify that already holds it.
+   fix:   flock removed from the two R0592 verify recipe lines (AT-3 determinism, off_identity); the ctest add_test lines keep theirs.
+7  head 30300d10  rc=2   834 s   AT-15(e): check_consumers_r0592.sh is itself a consumer missing from inventory_final.txt
+   fix:   inventory_final.txt regenerated.
+8  head a4a1b3f6  rc=2   894 s   check_usbp_structure.sh row (a): BAD main.c, am_fb_rpi4.c ... not the base
+   cause: the frozen-view reader did not take the R0592 layer (the 29th) off first.
+   fix:   undo_r0592 block added to check_usbp_structure.sh (and preventively check_usbh_structure.sh).
+9  head d9367c8f  rc=2  5288 s   R0581 check_r2_draw.py R6 differs from round 1
+   cause: the same as 8 (a frozen-view reader not peeling R0592's layer).
+   fix:   check_r2_draw.py and R0579 inject_s1.py peel undo_r0592 first; then a diagnostic run of every frozen-view reader (see the Gate 3 record).

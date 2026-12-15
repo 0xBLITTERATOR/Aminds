@@ -117,7 +117,9 @@ def check(text, r1n):
     #  to fails R6. Found by R0582 Gate 3's run of R0581's runners. The rules are otherwise unchanged.]
     sys.path.insert(0, os.path.join(REPO, 'tests'))
     import r0542_frozen_view as fv
-    u = fv.undo_r0582(REPO, 'src/hal/rpi4/am_fb_rpi4.c', text.encode('utf-8'))
+    # [AMENDED BY NAME, R0592 (ADR-0097, RATIFIED by Francesco 2026-12-15; found by its verify): the twenty-ninth layer, R0592's declared patch of am_fb_rpi4.c (the stop screen), comes off FIRST, before R0582's.]
+    u = fv.undo_r0592(REPO, 'src/hal/rpi4/am_fb_rpi4.c', text.encode('utf-8'))
+    u = fv.undo_r0582(REPO, 'src/hal/rpi4/am_fb_rpi4.c', u) if u is not None else None
     if u is None:
         res = rules(norm(text), r1n)
         res['R6'] = (False, "R0582's declared patch of am_fb_rpi4.c is missing, differs from its pin or does not reverse-apply (AMENDED BY NAME, R0582)")

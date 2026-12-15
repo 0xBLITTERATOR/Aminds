@@ -69,7 +69,11 @@ def boot_lines():
             # AMENDED BY NAME (R0582, ADR-0084 Amendment A-4, RATIFIED by Francesco 2026-12-07, "a: ratifico (Recommended)"; specs/clean_core2.md CC-15.12 row 10;
             # R0582 gate3_implementation_notes.txt F-6): R0582's declared patch, the twenty-fourth layer, edits both files and comes off FIRST, then R0581's.
             # Was: undo_r0581 on the live file. A refusal of either layer is a FAILURE.
-            data = V.undo_r0582(ROOT, rel, open(os.path.join(ROOT, rel), "rb").read())
+            # AMENDED BY NAME (R0592, ADR-0097, RATIFIED by Francesco 2026-12-15; found by its verify): the twenty-ninth layer, R0592's declared patch of both files, comes off before R0582's.
+            data = V.undo_r0592(ROOT, rel, open(os.path.join(ROOT, rel), "rb").read())
+            if data is None:
+                sys.exit("[FAIL] the frozen view's R0592 layer refused " + rel)
+            data = V.undo_r0582(ROOT, rel, data)
             if data is None:
                 sys.exit("[FAIL] the frozen view's R0582 layer refused " + rel + " (R0582's declared patch moved or does not reverse-apply)")
             data = V.undo_r0581(ROOT, rel, data)
