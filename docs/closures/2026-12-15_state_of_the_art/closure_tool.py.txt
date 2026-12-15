@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+# Closure of State of the Art, 2026-12-15: the register count (READ-ONLY; this tool edits no file and applies nothing).
+# Run from the repository root (any worktree that has the BASE commit):  python3 -I docs/closures/2026-12-15_state_of_the_art/closure_tool.py.txt count
+# It reads STATE_OF_THE_ART_MILESTONE_STATE.md as it stood at BASE, takes every register table row, and applies the dispositions proposed in proposta.txt section 4.
+# Nothing is counted by eye. Precedent: docs/closures/2026-12-13_simd_paths/closure_tool.py.txt (which also had "apply" and "verify"; there is no "apply" here:
+# the application waits for his word and would be written then).
+import re, subprocess, sys, collections
+
+BASE = 'd2d78f5c'                 # origin/main when this was written
+R0590 = 'origin/r0590-gate0'      # head 40bbae4c; R0590's freeze is being merged by another session
+SOTA = 'STATE_OF_THE_ART_MILESTONE_STATE.md'
+SIMD_PROP = 'docs/closures/2026-12-13_simd_paths/proposta.txt'
+
+def sh(*a):
+    return subprocess.run(a, capture_output=True, text=True, check=True).stdout
+
+# ---- the dispositions (proposta.txt section 4). Everything not listed is KEEP (to the successor's standing register, byte-equal, owner and trigger unchanged).
+GAMES = ['R-AUD-DATPEND', 'R-CIA-CORNER-00', 'R-CIA-CORNER-11', 'R-CIA-NODE014B-PATTERN', 'R-DM-MTR-PREV', 'R-COP-SKIP-MOVEONLY', 'CC-50', 'CC-51',
+         'R-PQ-DISAGREE', 'R-PQ-DMA', 'R-AE-PREFETCH', 'R-CUST-MIRROR-HW', 'R-CUST-MIRROR-RANGE', 'R-CUST-MIRROR-POTGO', 'R-TURRICAN-DSKBLK', 'R-DM-WPROT']
+# CLOSE: R-UNP-READER is closed by R0590's merge (ASSUMED: the other session's freeze; his answer on R0590's Q1 says so, risposta_freeze.txt).
+#        The other two are the only rows whose owner was "R0590's reading": the reading delivered what each names (reading.txt: the AT-2b statement and the "capacity OF THE UNPACED BINARY" sentence; twin AU-8 all equal).
+CLOSE = {
+ 'R-UNP-READER': 'ASSUMED at R0590\'s freeze (its merge of R0588 closes it; R0590 Gate 5 risposta_freeze.txt Q1 a)',
+ 'R-UNP-LAYOUT': 'delivered: its owner was R0590\'s reading, which prints the sentence (reading.txt row 3 note); a stated limit, now in the acceptance record',
+ 'R-UNP-ORACLE': 'delivered: its owner was R0590; AT-2b stated and the twin witness AU-8 read "55 common windows ... all equal" (reading.txt row 3 and AT-2b); its trigger (a differing t) did not fire',
+}
+CAND = ['R-FLIP-DECL', 'R-ENGPROF-STALE', 'E-PROF', 'R-IC-ORACLE', 'R-SW-BURST', 'R-PROBE-FRAGMENT', 'R-CORES-STALEDIR', 'R-VS-DORMANT', 'R-DM-FWHASH', 'R-DM-OLDIMG', 'R-PAD1', 'R-USB-PAD-PICO']
+NEW_FROM_R0590 = ['R-PRES-DROPS']         # written by R0590's freeze (register_rows.txt on R0590's branch); not in BASE
+NEW_AT_CLOSURE = {                        # proposed here, text in proposta.txt section 4.4; not in BASE
+ 'R-GAMES-OPEN6': 'the six titles without a cause (his D2 "a")',
+ 'R-GAMES-OUT': 'Road Rash, Sinbad, Master Axe out of scope (his D3 "a")',
+}
+
+def rows_at_base():
+    L = sh('git', 'show', BASE + ':' + SOTA).split('\n')
+    start = next(i for i, l in enumerate(L) if l.startswith('### The games block'))
+    end = next(i for i, l in enumerate(L) if l.startswith('## Rows closed or re-homed'))
+    sec, out = None, []
+    rx = re.compile(r"^\*{0,2}([A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9']+)*)")
+    for i in range(start, end):
+        l = L[i]
+        if l.startswith('#'):
+            sec = l.lstrip('# ').strip()
+        if l.startswith('| '):
+            c = [x.strip() for x in l.split('|')]
+            first = c[1]
+            if first in ('', 'row', 'item', 'rows') or set(first) <= set('-: '):
+                continue
+            m = rx.match(first)
+            out.append((i + 1, m.group(1), sec, l))
+    return out
+
+def simd_tags():
+    # the proposal's tags by id: [cap], [oracle], [cand] (SIMD proposta.txt 2.4)
+    rx = re.compile(r'^  (\S+)\s+(HOME|GAMES|CLOSE|DONE|DUP)\s+\[(.*?), :(\d+)\] (?:\[([a-z,]+)\] )?')
+    T = {}
+    for l in sh('git', 'show', BASE + ':' + SIMD_PROP).split('\n'):
+        m = rx.match(l)
+        if m and m.group(5):
+            T[m.group(1)] = m.group(5).split(',')
+    return T
+
+def count():
+    R = rows_at_base()
+    ids = [r[1] for r in R]
+    fails = []
+    def check(ok, msg):
+        print(('[PASS] ' if ok else '[FAIL] ') + msg)
+        if not ok:
+            fails.append(msg)
+    print('BASE %s  %s' % (BASE, sh('git', 'log', '-1', '--format=%s', BASE).strip()[:100]))
+    print('rows in the register tables at BASE (games block through the end of the tables): %d' % len(R))
+    dup = [k for k, v in collections.Counter(ids).items() if v > 1]
+    check(not dup, 'every id distinct (duplicates: %s)' % dup)
+    check(len(R) == 224, '224 rows = 16 games + 202 re-homed + F-9B + 5 R-UNP (the state file\'s own table, "Re-homed 202 / New 1 / New 5 / games 16")')
+    byblock = collections.OrderedDict()
+    for r in R:
+        byblock.setdefault(r[2][:60], []).append(r[1])
+    print('\nby block (heading, rows):')
+    for k, v in byblock.items():
+        print('  %3d  %s' % (len(v), k))
+    S = set(ids)
+    for name, lst in (('GAMES', GAMES), ('CLOSE', list(CLOSE)), ('CAND', CAND)):
+        miss = [x for x in lst if x not in S]
+        check(not miss, '%s: every id is a row at BASE (missing: %s)' % (name, miss))
+    games_rows = [r[1] for r in R if r[2].startswith('The games block')]
+    check(sorted(games_rows) == sorted(GAMES), 'GAMES = exactly the rows of the state file\'s games block (%d)' % len(games_rows))
+    check(all(x not in S for x in NEW_FROM_R0590 + list(NEW_AT_CLOSURE)), 'the new ids are not already rows at BASE')
+    # R0590's branch: R-PRES-DROPS has its text there
+    rp = sh('git', 'show', R0590 + ':releases/R0590_State_of_the_Art_Acceptance/docs/gate1/register_rows.txt')
+    check('R-PRES-DROPS' in rp and 'OPEN, bounded' in rp, 'R-PRES-DROPS text is on R0590\'s branch (docs/gate1/register_rows.txt), state OPEN, bounded')
+    # tags
+    T = simd_tags()
+    cap = sorted(k for k, v in T.items() if 'cap' in v and k in S)
+    ora = sorted(k for k, v in T.items() if 'oracle' in v and k in S)
+    cnd = sorted(k for k, v in T.items() if 'cand' in v and k in S)
+    print('\ntags carried from SIMD Paths\' proposal 2.4, restricted to rows present at BASE: cap %d, oracle %d, cand %d' % (len(cap), len(ora), len(cnd)))
+    check(len(cap) == 22 and len(ora) == 11, 'cap 22 and oracle 11, as the state file states')
+    check(sorted(cnd) == sorted(CAND), 'the [cand] list equals the state file\'s 12 (%d found)' % len(cnd))
+    # rows whose own text says CLOSED (outside the re-homing sentence)
+    closed_text = []
+    for r in R:
+        t = re.sub(r'\*\*RE-HOMED.*?\)\.', '', r[3])
+        t = re.sub(r'\*\*CLOSED 2026-12-13 at the milestone.s closure\*\*', '', t)
+        if re.search(r'\bCLOSED\b', t):
+            closed_text.append(r[1])
+    print('\nrows whose text contains the word CLOSED (not a disposition; listed to be read at the application): %d  %s' % (len(closed_text), closed_text))
+    # owner or trigger that names the milestone being closed
+    pat = re.compile(r'(owner|trigger)[^.;|]*?(the milestone|State of the Art|the closure audit)', re.I)
+    named = sorted(set(r[1] for r in R if pat.search(r[3])))
+    print('rows whose owner or trigger names "the milestone", "State of the Art" or "the closure audit" (pattern match, NOT exhaustive): %d' % len(named))
+    print('  ' + ', '.join(named))
+    # dispositions
+    disp = collections.OrderedDict()
+    for r in R:
+        i = r[1]
+        if i in CLOSE:
+            d = 'CLOSE'
+        elif i in GAMES:
+            d = 'GAMES'
+        else:
+            d = 'KEEP'
+        disp[i] = d
+    C = collections.Counter(disp.values())
+    print('\nDISPOSITIONS of the %d rows at BASE:' % len(R))
+    print('  CLOSE  %d  (%s)' % (C['CLOSE'], ', '.join(CLOSE)))
+    print('  GAMES  %d  (kept together as the successor\'s games block)' % C['GAMES'])
+    print('  KEEP   %d  (to the successor\'s standing register, byte-equal, owner and trigger unchanged)' % C['KEEP'])
+    print('    of KEEP, tagged [cand] %d, [cap] %d, [oracle] %d (the tags are the SIMD proposal\'s)' % (
+        len([x for x in CAND if disp[x] == 'KEEP']), len([x for x in cap if disp[x] == 'KEEP']), len([x for x in ora if disp[x] == 'KEEP'])))
+    print('  total  %d' % sum(C.values()))
+    check(sum(C.values()) == 224, 'CLOSE + GAMES + KEEP = 224')
+    print('\nNEW rows (not at BASE): from R0590\'s freeze %d (%s); proposed at the closure %d (%s)' % (
+        len(NEW_FROM_R0590), ', '.join(NEW_FROM_R0590), len(NEW_AT_CLOSURE), ', '.join(NEW_AT_CLOSURE)))
+    standing = C['KEEP'] + C['GAMES'] + len(NEW_FROM_R0590) + len(NEW_AT_CLOSURE)
+    print('SUCCESSOR\'S REGISTER would hold: KEEP %d + GAMES %d + R0590 new %d + closure new %d = %d rows (%d outside the games block)' % (
+        C['KEEP'], C['GAMES'], len(NEW_FROM_R0590), len(NEW_AT_CLOSURE), standing, standing - C['GAMES'] - len(NEW_AT_CLOSURE)))
+    print('\nper-row list (line at BASE, id, disposition, block):')
+    for r in R:
+        extra = ''
+        if r[1] in CLOSE: extra = ' <- ' + CLOSE[r[1]][:90]
+        tg = ','.join(t for t, lst in (('cand', CAND), ('cap', cap), ('oracle', ora)) if r[1] in lst)
+        print('  :%-4d %-26s %-5s [%s]%s%s' % (r[0], r[1], disp[r[1]], r[2][:42], (' {' + tg + '}') if tg else '', extra))
+    print('\nRESULT: %s' % ('ALL CHECKS PASS' if not fails else '%d FAILED' % len(fails)))
+    sys.exit(1 if fails else 0)
+
+if __name__ == '__main__':
+    {'count': count}[sys.argv[1]]()

@@ -1,0 +1,278 @@
+BASE d2d78f5c  CLAUDE.md item 1: R0591 FROZEN, the shipped image kernel8-r0591-shipped, thirteen Reference correcti
+rows in the register tables at BASE (games block through the end of the tables): 224
+[PASS] every id distinct (duplicates: [])
+[PASS] 224 rows = 16 games + 202 re-homed + F-9B + 5 R-UNP (the state file's own table, "Re-homed 202 / New 1 / New 5 / games 16")
+
+by block (heading, rows):
+   16  The games block - the R-DM-GAMES family (16 rows)
+   16  Carried from SMP Substrate's own rows (30 with R-GNG-TRIPWIR
+   18  B — carried from Independent Components (23) - 18 rows
+    2  C — carried from Independent Components (2) - 2 rows
+   23  D — carried from Independent Components (24) - 23 rows
+    2  New rows opened at the closure - 2 rows
+    3  New rows opened by ADR-0079 (R0540, RATIFIED by Francesco 20
+    5  New rows opened by ADR-0080 (R0541, RATIFIED by Francesco 20
+    5  New rows opened by ADR-0081 (R0542, RATIFIED by Francesco 20
+    3  New rows opened by ADR-0081 Amendment A1 (R0542, RATIFIED by
+    2  New rows opened by ADR-0082 (R0543, RATIFIED by Francesco 20
+    8  New rows opened by ADR-0084 (R0546, RATIFIED by Francesco 20
+   41  F — Francesco's (10) - 41 rows
+   11  Re-homed from Disk Menu at its closure (14 rows, 2026-11-21)
+   44  Re-homed from Native USB Input at its closure (41 rows, 2026
+   13  Re-homed from External Drives at its closure (13 rows, 2026-
+    6  The Gate 3 findings of R0583 never entered as rows (6) - F-4
+    1  New at the closure (1)
+    5  New rows opened by ADR-0095 (R0589, RATIFIED by Francesco 20
+[PASS] GAMES: every id is a row at BASE (missing: [])
+[PASS] CLOSE: every id is a row at BASE (missing: [])
+[PASS] CAND: every id is a row at BASE (missing: [])
+[PASS] GAMES = exactly the rows of the state file's games block (16)
+[PASS] the new ids are not already rows at BASE
+[PASS] R-PRES-DROPS text is on R0590's branch (docs/gate1/register_rows.txt), state OPEN, bounded
+
+tags carried from SIMD Paths' proposal 2.4, restricted to rows present at BASE: cap 22, oracle 11, cand 12
+[PASS] cap 22 and oracle 11, as the state file states
+[PASS] the [cand] list equals the state file's 12 (12 found)
+
+rows whose text contains the word CLOSED (not a disposition; listed to be read at the application): 4  ['C-IP2', 'R-PA5', 'R-USB-PTR-MULTI', 'F-9B']
+rows whose owner or trigger names "the milestone", "State of the Art" or "the closure audit" (pattern match, NOT exhaustive): 57
+  C-0068-Q, C-0069-FLD, E-IC-CITE, R-0068-FIFO, R-0068-TA, R-0070-KV, R-0070-LOC, R-0070-TX, R-AE-PREFETCH, R-AUD-DATPEND, R-BAR-GUESTSYNTAX, R-BAR-RING2, R-BF-WINDOW, R-BPL0DAT-2ND, R-CIA-CORNER-00, R-CIA-CORNER-11, R-CIA-NODE014B-PATTERN, R-CORES-DESC, R-DM-MTR-PREV, R-DN-FLAG, R-DN1, R-DN5, R-DRIVE-MOTOROFF, R-ENGPROF-STALE, R-FLIP-CAMERA, R-FLIP-DECL, R-FLIP-MBOX, R-FLIP-PHASE, R-IC-ORACLE, R-IPL-STAMPS, R-LA-CLOCK, R-LA-OBS, R-MEMCPY-UNALIGNED, R-PA-INT2, R-PA3, R-PA5, R-PERIOD1, R-PQ-DMA, R-PRES-CORE3, R-ROW-ALIGN, R-SPOOKY-BAND, R-SPOOKY-CATH-AUDIO, R-SPOOKY-VLINES, R-SPRITE-LASTLINE, R-STOP-BATCH, R-SW-BURST, R-SW-INSERT-WRITE, R-SW-POLL, R-SW-WRITE-EMPTY, R-TEST-WS, R-UNP-REFARM, R-USB-KBD-STALL, R-USB-OVERCURRENT, R-USB-REINIT, R-USB-XHCI-ERRATA, R-VS-DORMANT, R-XD-TWOSEL
+
+DISPOSITIONS of the 224 rows at BASE:
+  CLOSE  3  (R-UNP-READER, R-UNP-LAYOUT, R-UNP-ORACLE)
+  GAMES  16  (kept together as the successor's games block)
+  KEEP   205  (to the successor's standing register, byte-equal, owner and trigger unchanged)
+    of KEEP, tagged [cand] 12, [cap] 22, [oracle] 11 (the tags are the SIMD proposal's)
+  total  224
+[PASS] CLOSE + GAMES + KEEP = 224
+
+NEW rows (not at BASE): from R0590's freeze 1 (R-PRES-DROPS); proposed at the closure 2 (R-GAMES-OPEN6, R-GAMES-OUT)
+SUCCESSOR'S REGISTER would hold: KEEP 205 + GAMES 16 + R0590 new 1 + closure new 2 = 224 rows (206 outside the games block)
+
+per-row list (line at BASE, id, disposition, block):
+  :78   R-AUD-DATPEND              GAMES [The games block - the R-DM-GAMES family (1]
+  :79   R-CIA-CORNER-00            GAMES [The games block - the R-DM-GAMES family (1]
+  :80   R-CIA-CORNER-11            GAMES [The games block - the R-DM-GAMES family (1]
+  :81   R-CIA-NODE014B-PATTERN     GAMES [The games block - the R-DM-GAMES family (1]
+  :82   R-DM-MTR-PREV              GAMES [The games block - the R-DM-GAMES family (1]
+  :83   R-COP-SKIP-MOVEONLY        GAMES [The games block - the R-DM-GAMES family (1]
+  :84   CC-50                      GAMES [The games block - the R-DM-GAMES family (1]
+  :85   CC-51                      GAMES [The games block - the R-DM-GAMES family (1]
+  :86   R-PQ-DISAGREE              GAMES [The games block - the R-DM-GAMES family (1]
+  :87   R-PQ-DMA                   GAMES [The games block - the R-DM-GAMES family (1]
+  :88   R-AE-PREFETCH              GAMES [The games block - the R-DM-GAMES family (1]
+  :89   R-CUST-MIRROR-HW           GAMES [The games block - the R-DM-GAMES family (1]
+  :90   R-CUST-MIRROR-RANGE        GAMES [The games block - the R-DM-GAMES family (1]
+  :91   R-CUST-MIRROR-POTGO        GAMES [The games block - the R-DM-GAMES family (1]
+  :92   R-TURRICAN-DSKBLK          GAMES [The games block - the R-DM-GAMES family (1]
+  :93   R-DM-WPROT                 GAMES [The games block - the R-DM-GAMES family (1]
+  :103  R-LPROF-HMODEL             KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :104  R-LPROF-AUDIO              KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :105  R-BAR-SPACING              KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :106  R-BAR-RING2                KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :107  R-BAR-GUESTSYNTAX          KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :108  R-SMP-ASYNC                KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :109  R-SMP-MAPCOUPLE            KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :110  R-SMP-PREFETCH             KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :111  R-SMP-LOADADDR             KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :112  R-PROBE-L2CTL              KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :113  R-PROBE-FWREV              KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :114  R-FLIP-DECL                KEEP  [Carried from SMP Substrate's own rows (30 ] {cand}
+  :115  R-FLIP-SCAN                KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :116  R-FLIP-L1D                 KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :117  R-ENGPROF-STALE            KEEP  [Carried from SMP Substrate's own rows (30 ] {cand}
+  :118  R-TEST-WS                  KEEP  [Carried from SMP Substrate's own rows (30 ]
+  :124  R-IC-PORTCORE              KEEP  [B — carried from Independent Components (2]
+  :125  R-PA1                      KEEP  [B — carried from Independent Components (2]
+  :126  R-IC-SERIAL                KEEP  [B — carried from Independent Components (2]
+  :127  R-DN6                      KEEP  [B — carried from Independent Components (2] {cap}
+  :128  R-DN5                      KEEP  [B — carried from Independent Components (2]
+  :129  R-IC-DISKCORE              KEEP  [B — carried from Independent Components (2]
+  :130  R-IC-DISKSTOP              KEEP  [B — carried from Independent Components (2]
+  :131  E-PROF                     KEEP  [B — carried from Independent Components (2] {cand}
+  :132  R-PA6                      KEEP  [B — carried from Independent Components (2]
+  :133  R-PRES-INSTR-CORES         KEEP  [B — carried from Independent Components (2]
+  :134  R-PRES-FULL                KEEP  [B — carried from Independent Components (2] {cap}
+  :135  R-PRES-CORES               KEEP  [B — carried from Independent Components (2]
+  :136  R-IP1                      KEEP  [B — carried from Independent Components (2]
+  :137  C-IP2                      KEEP  [B — carried from Independent Components (2]
+  :138  R-0023-PREV                KEEP  [B — carried from Independent Components (2]
+  :139  R-0023-SERVERS             KEEP  [B — carried from Independent Components (2]
+  :140  R-WINDOW-COUPLING          KEEP  [B — carried from Independent Components (2]
+  :141  R-ROW-ALIGN                KEEP  [B — carried from Independent Components (2]
+  :147  R-IC-ORACLE                KEEP  [C — carried from Independent Components (2] {cand,oracle}
+  :148  O-AUDIO-DMA                KEEP  [C — carried from Independent Components (2] {oracle}
+  :154  R-DN1                      KEEP  [D — carried from Independent Components (2]
+  :155  R-0068-FIFO                KEEP  [D — carried from Independent Components (2]
+  :156  R-PA3                      KEEP  [D — carried from Independent Components (2]
+  :157  R-DN-FLAG                  KEEP  [D — carried from Independent Components (2]
+  :158  R-0068-TA                  KEEP  [D — carried from Independent Components (2]
+  :159  C-0068-Q                   KEEP  [D — carried from Independent Components (2]
+  :160  R-IC-ADFSIZE               KEEP  [D — carried from Independent Components (2] {oracle}
+  :161  R-SW-EXP                   KEEP  [D — carried from Independent Components (2] {oracle}
+  :162  R-0070-MOUSE               KEEP  [D — carried from Independent Components (2] {oracle}
+  :163  R-0070-LOC                 KEEP  [D — carried from Independent Components (2] {oracle}
+  :164  R-0070-KV                  KEEP  [D — carried from Independent Components (2] {oracle}
+  :165  R-0070-TX                  KEEP  [D — carried from Independent Components (2] {oracle}
+  :166  R-IC-DISKBOARD             KEEP  [D — carried from Independent Components (2]
+  :167  R-SW-POLL                  KEEP  [D — carried from Independent Components (2]
+  :168  R-SW-WRITE-EMPTY           KEEP  [D — carried from Independent Components (2]
+  :169  R-SW-INSERT-WRITE          KEEP  [D — carried from Independent Components (2]
+  :170  R-SW-BURST                 KEEP  [D — carried from Independent Components (2] {cand}
+  :171  R-IC-OBS-X                 KEEP  [D — carried from Independent Components (2]
+  :172  C-0069-FLD                 KEEP  [D — carried from Independent Components (2]
+  :173  C-PRES-ERR                 KEEP  [D — carried from Independent Components (2]
+  :174  R-PA5                      KEEP  [D — carried from Independent Components (2]
+  :175  R-MEMCPY-UNALIGNED         KEEP  [D — carried from Independent Components (2]
+  :176  E-IC-CITE                  KEEP  [D — carried from Independent Components (2]
+  :182  G-GIC                      KEEP  [New rows opened at the closure - 2 rows]
+  :183  R-PROBE-FRAGMENT           KEEP  [New rows opened at the closure - 2 rows] {cand}
+  :189  R-Q3-RETURN                KEEP  [New rows opened by ADR-0079 (R0540, RATIFI]
+  :190  R-QUEUE-WAIT-READING       KEEP  [New rows opened by ADR-0079 (R0540, RATIFI]
+  :191  R-WORKER-DEADLINE          KEEP  [New rows opened by ADR-0079 (R0540, RATIFI]
+  :197  R-FIELD-WRAP-WAIT          KEEP  [New rows opened by ADR-0080 (R0541, RATIFI]
+  :198  R-CORES-RMW                KEEP  [New rows opened by ADR-0080 (R0541, RATIFI]
+  :199  R-HOST-WAKE-MASKED         KEEP  [New rows opened by ADR-0080 (R0541, RATIFI]
+  :200  R-HOST-STACK               KEEP  [New rows opened by ADR-0080 (R0541, RATIFI]
+  :201  R-TEARDOWN                 KEEP  [New rows opened by ADR-0080 (R0541, RATIFI]
+  :207  R-CORES-INSTR              KEEP  [New rows opened by ADR-0081 (R0542, RATIFI] {cap}
+  :208  R-BF-WINDOW                KEEP  [New rows opened by ADR-0081 (R0542, RATIFI]
+  :209  R-CORES-NOLTO              KEEP  [New rows opened by ADR-0081 (R0542, RATIFI] {cap}
+  :210  R-CORES-DESC               KEEP  [New rows opened by ADR-0081 (R0542, RATIFI]
+  :211  R-HOST-ASM                 KEEP  [New rows opened by ADR-0081 (R0542, RATIFI]
+  :217  R-FQ-BOARD                 KEEP  [New rows opened by ADR-0081 Amendment A1 (] {cap}
+  :218  R-FW-HOLD                  KEEP  [New rows opened by ADR-0081 Amendment A1 (]
+  :219  R-W-STEPS                  KEEP  [New rows opened by ADR-0081 Amendment A1 (]
+  :225  R-CORES-STALEDIR           KEEP  [New rows opened by ADR-0082 (R0543, RATIFI] {cand}
+  :226  R-C-OUTPUT                 KEEP  [New rows opened by ADR-0082 (R0543, RATIFI] {oracle}
+  :232  R-FLIP-PHASE               KEEP  [New rows opened by ADR-0084 (R0546, RATIFI]
+  :233  R-FLIP-FIRMWARE            KEEP  [New rows opened by ADR-0084 (R0546, RATIFI]
+  :234  R-FLIP-HOLD                KEEP  [New rows opened by ADR-0084 (R0546, RATIFI]
+  :235  R-FLIP-CADENCE             KEEP  [New rows opened by ADR-0084 (R0546, RATIFI] {cap}
+  :236  R-FLIP-POWER               KEEP  [New rows opened by ADR-0084 (R0546, RATIFI] {cap}
+  :237  R-FLIP-CAMERA              KEEP  [New rows opened by ADR-0084 (R0546, RATIFI]
+  :238  R-FLIP-MBOX                KEEP  [New rows opened by ADR-0084 (R0546, RATIFI]
+  :239  R-VS-DORMANT               KEEP  [New rows opened by ADR-0084 (R0546, RATIFI] {cand}
+  :245  R-0023-I5                  KEEP  [F — Francesco's (10) - 41 rows]
+  :246  R-0023-TIMING              KEEP  [F — Francesco's (10) - 41 rows]
+  :247  C-SW1                      KEEP  [F — Francesco's (10) - 41 rows]
+  :248  R-SW-LOSS                  KEEP  [F — Francesco's (10) - 41 rows]
+  :249  R-0061-VISIBLE             KEEP  [F — Francesco's (10) - 41 rows]
+  :250  R-0061-HIST                KEEP  [F — Francesco's (10) - 41 rows]
+  :251  R-UART-RX-DAMAGE           KEEP  [F — Francesco's (10) - 41 rows] {oracle}
+  :252  R-HOOK-L2                  KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :253  R-KBD-SOTA                 KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :254  R-WRITETEST-R0549          KEEP  [F — Francesco's (10) - 41 rows]
+  :255  R-BPL0DAT-2ND              KEEP  [F — Francesco's (10) - 41 rows]
+  :256  C-PA1                      KEEP  [F — Francesco's (10) - 41 rows]
+  :257  R-PA-TUBE                  KEEP  [F — Francesco's (10) - 41 rows]
+  :258  R-PA-FW                    KEEP  [F — Francesco's (10) - 41 rows]
+  :259  R-DIW-WRAP-HW              KEEP  [F — Francesco's (10) - 41 rows]
+  :260  R-DIW-NTSC                 KEEP  [F — Francesco's (10) - 41 rows]
+  :261  R-DIW-STREQU               KEEP  [F — Francesco's (10) - 41 rows]
+  :262  R-DIW-BPL1DAT              KEEP  [F — Francesco's (10) - 41 rows]
+  :263  R-DIW-PICEND-COUPLING      KEEP  [F — Francesco's (10) - 41 rows]
+  :264  R-SPAN-BOUND               KEEP  [F — Francesco's (10) - 41 rows]
+  :265  R-ARM-BOOST-REV            KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :266  R-ARM-BOOST-THERM          KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :267  R-BOOST-CYC                KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :268  R-PA-ROW-ORIGIN            KEEP  [F — Francesco's (10) - 41 rows]
+  :269  R-SCALEK-UNSRC             KEEP  [F — Francesco's (10) - 41 rows]
+  :270  R-PA-INT2                  KEEP  [F — Francesco's (10) - 41 rows]
+  :271  R-PA-REGRANT               KEEP  [F — Francesco's (10) - 41 rows]
+  :272  R-LA-OBS                   KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :273  R-LA-CLOCK                 KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :274  R-STEP-GLUE                KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :275  R-PRES-CORE3               KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :276  R-SPOOKY-VLINES            KEEP  [F — Francesco's (10) - 41 rows]
+  :277  R-DRIVE-MOTOROFF           KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :278  R-SPRITE-LASTLINE          KEEP  [F — Francesco's (10) - 41 rows]
+  :279  R-SPOOKY-BAND              KEEP  [F — Francesco's (10) - 41 rows]
+  :280  R-BPL-CODEGEN              KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :281  R-SPOOKY-CATH-AUDIO        KEEP  [F — Francesco's (10) - 41 rows]
+  :282  R-IPL-STAMPS               KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :283  R-CCK-TEXT-STEER           KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :284  R-STOP-BATCH               KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :285  R-PERIOD1                  KEEP  [F — Francesco's (10) - 41 rows] {cap}
+  :291  C-DM1                      KEEP  [Re-homed from Disk Menu at its closure (14]
+  :292  R-DM-FWHASH                KEEP  [Re-homed from Disk Menu at its closure (14] {cand}
+  :293  R-DM-OLDIMG                KEEP  [Re-homed from Disk Menu at its closure (14] {cand}
+  :294  R-DM-SINGLEBUF             KEEP  [Re-homed from Disk Menu at its closure (14]
+  :295  R-DM-CP437                 KEEP  [Re-homed from Disk Menu at its closure (14]
+  :296  R-DM-CUTSAME               KEEP  [Re-homed from Disk Menu at its closure (14]
+  :297  R-DM-FONTCMP               KEEP  [Re-homed from Disk Menu at its closure (14]
+  :298  R-DM-CALFONT               KEEP  [Re-homed from Disk Menu at its closure (14]
+  :299  R-0070-SWAP                KEEP  [Re-homed from Disk Menu at its closure (14] {oracle}
+  :300  R-DM-STALEMSG              KEEP  [Re-homed from Disk Menu at its closure (14]
+  :301  R-DM-PROBE-L               KEEP  [Re-homed from Disk Menu at its closure (14]
+  :307  R-USB-PAD-REAL             KEEP  [Re-homed from Native USB Input at its clos]
+  :308  R-USB-PAD-IDENT            KEEP  [Re-homed from Native USB Input at its clos]
+  :309  R-USB-PAD-MULTICOLL        KEEP  [Re-homed from Native USB Input at its clos]
+  :310  R-USB-PAD-MULTIPKT         KEEP  [Re-homed from Native USB Input at its clos]
+  :311  R-USB-PAD-DPAD             KEEP  [Re-homed from Native USB Input at its clos]
+  :312  R-USB-PAD-LONG             KEEP  [Re-homed from Native USB Input at its clos]
+  :313  R-USB-PAD-TOORID           KEEP  [Re-homed from Native USB Input at its clos]
+  :314  R-USB-PAD-POOLFULL         KEEP  [Re-homed from Native USB Input at its clos]
+  :315  R-USB-TWOPAD-REAL          KEEP  [Re-homed from Native USB Input at its clos]
+  :316  R-TP-REPLAY                KEEP  [Re-homed from Native USB Input at its clos]
+  :317  R-TP-THIRD                 KEEP  [Re-homed from Native USB Input at its clos]
+  :318  R-TP-WB0                   KEEP  [Re-homed from Native USB Input at its clos]
+  :319  R-TP-ORDER                 KEEP  [Re-homed from Native USB Input at its clos]
+  :320  R-USB-REINIT               KEEP  [Re-homed from Native USB Input at its clos]
+  :321  R-USB-INTXHCI              KEEP  [Re-homed from Native USB Input at its clos]
+  :322  R-USB-DATASHEET            KEEP  [Re-homed from Native USB Input at its clos]
+  :323  R-MMU-LOWPERI              KEEP  [Re-homed from Native USB Input at its clos]
+  :324  R-USBP-FWEVID              KEEP  [Re-homed from Native USB Input at its clos]
+  :325  R-USBP-RCRESET             KEEP  [Re-homed from Native USB Input at its clos]
+  :326  R-USB-RP2040-OUT           KEEP  [Re-homed from Native USB Input at its clos]
+  :327  R-USB-PTR-UNPLUG-BOARD     KEEP  [Re-homed from Native USB Input at its clos]
+  :328  R-USB-KBD-LOCKRESET        KEEP  [Re-homed from Native USB Input at its clos]
+  :329  R-USB-LSFS-SPEED           KEEP  [Re-homed from Native USB Input at its clos]
+  :330  R-USB-KBD-MULTI            KEEP  [Re-homed from Native USB Input at its clos]
+  :331  R-USB-KBD-STALL            KEEP  [Re-homed from Native USB Input at its clos]
+  :332  R-USB-KBD-DROP             KEEP  [Re-homed from Native USB Input at its clos]
+  :333  R-HU-UART                  KEEP  [Re-homed from Native USB Input at its clos]
+  :334  R-HU-DMA                   KEEP  [Re-homed from Native USB Input at its clos]
+  :335  R-USB-PTR-CPI              KEEP  [Re-homed from Native USB Input at its clos]
+  :336  R-USB-HATORIGIN            KEEP  [Re-homed from Native USB Input at its clos]
+  :337  R-USB-CPRO-CAUSE           KEEP  [Re-homed from Native USB Input at its clos]
+  :338  R-USB-PTR-MULTI            KEEP  [Re-homed from Native USB Input at its clos]
+  :339  R-USB-PTR-DROP             KEEP  [Re-homed from Native USB Input at its clos]
+  :340  R-PAD1                     KEEP  [Re-homed from Native USB Input at its clos] {cand}
+  :341  R-USB-PAD-FIELDBIG         KEEP  [Re-homed from Native USB Input at its clos]
+  :342  R-USB-PAD-EXTUSAGE         KEEP  [Re-homed from Native USB Input at its clos]
+  :343  R-USB-PAD-SILENT           KEEP  [Re-homed from Native USB Input at its clos]
+  :344  R-USB-PAD-STICKS           KEEP  [Re-homed from Native USB Input at its clos]
+  :345  R-USB-PAD-PICO             KEEP  [Re-homed from Native USB Input at its clos] {cand}
+  :346  R-USB-MTT                  KEEP  [Re-homed from Native USB Input at its clos]
+  :347  R-USB-OVERCURRENT          KEEP  [Re-homed from Native USB Input at its clos]
+  :348  R-USB-FS-PERIODIC          KEEP  [Re-homed from Native USB Input at its clos]
+  :349  R-USB-PIPE-PARENT          KEEP  [Re-homed from Native USB Input at its clos]
+  :350  R-USB-XHCI-ERRATA          KEEP  [Re-homed from Native USB Input at its clos]
+  :356  R-XD-PROFILE               KEEP  [Re-homed from External Drives at its closu]
+  :357  R-XD-TWOSEL                KEEP  [Re-homed from External Drives at its closu]
+  :358  R-XD-PBON                  KEEP  [Re-homed from External Drives at its closu]
+  :359  R-XD-LIGHT                 KEEP  [Re-homed from External Drives at its closu]
+  :360  R-XD-BLINK                 KEEP  [Re-homed from External Drives at its closu]
+  :361  R-XD-SAMEFILE              KEEP  [Re-homed from External Drives at its closu]
+  :362  R-XD-525                   KEEP  [Re-homed from External Drives at its closu]
+  :363  R-XD-HOTPLUG               KEEP  [Re-homed from External Drives at its closu]
+  :364  R-XD-PERSIST               KEEP  [Re-homed from External Drives at its closu]
+  :365  R-FR-NONEXT                KEEP  [Re-homed from External Drives at its closu]
+  :366  R-FR-H                     KEEP  [Re-homed from External Drives at its closu]
+  :367  R-XD-ICONCODE              KEEP  [Re-homed from External Drives at its closu]
+  :368  R-XD-TABMARK               KEEP  [Re-homed from External Drives at its closu]
+  :376  F-4                        KEEP  [The Gate 3 findings of R0583 never entered]
+  :377  F-5                        KEEP  [The Gate 3 findings of R0583 never entered]
+  :378  F-6                        KEEP  [The Gate 3 findings of R0583 never entered]
+  :379  F-7                        KEEP  [The Gate 3 findings of R0583 never entered]
+  :380  F-8                        KEEP  [The Gate 3 findings of R0583 never entered]
+  :381  F-10                       KEEP  [The Gate 3 findings of R0583 never entered]
+  :387  F-9B                       KEEP  [New at the closure (1)]
+  :393  R-UNP-LAYOUT               CLOSE [New rows opened by ADR-0095 (R0589, RATIFI] <- delivered: its owner was R0590's reading, which prints the sentence (reading.txt row 3 not
+  :394  R-UNP-ORACLE               CLOSE [New rows opened by ADR-0095 (R0589, RATIFI] <- delivered: its owner was R0590; AT-2b stated and the twin witness AU-8 read "55 common win
+  :395  R-UNP-REFARM               KEEP  [New rows opened by ADR-0095 (R0589, RATIFI]
+  :396  R-UNP-READER               CLOSE [New rows opened by ADR-0095 (R0589, RATIFI] <- ASSUMED at R0590's freeze (its merge of R0588 closes it; R0590 Gate 5 risposta_freeze.txt 
+  :397  R-UNP-DELIVERY             KEEP  [New rows opened by ADR-0095 (R0589, RATIFI]
+
+RESULT: ALL CHECKS PASS
