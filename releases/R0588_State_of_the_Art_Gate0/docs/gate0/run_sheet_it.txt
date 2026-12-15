@@ -1,0 +1,58 @@
+R0588 - SCHEDA DI SEDUTA (Gate 0 di State of the Art; due righe sulla scheda). Immagini costruite da main e884ae3e6b87 in un clone pulito; sha256 in fondo.
+La validazione sulla scheda e' solo tua. Le immagini sono in /home/francesco/aminds-build/r0588-g0/images/out/ (una cartella per kernel, con config.txt e SHA256SUMS; SHA256SUMS
+in cima). NIENTE e' stato copiato in /home/francesco/aminds-target-images: la consegna la fa il coordinatore. Questa seduta NON cambia la macchina: sono le immagini di main
+(la macchina di R0586 piu' il boost di R0587), con la diskette State of the Art al posto di quella di Workbench 1.3.
+
+A COSA SERVE
+  Leggere State of the Art sulla scheda com'e' oggi: (riga 1) quanto e' fluido (ratio, campi in ritardo, campi persi o ripetuti, su tutta la demo) e (riga 2) se la scheda fa
+  quello che fa il PC (Oracolo sulla scheda). I numeri della riga 1 servono a SCEGLIERE la soglia sui campi persi o in ritardo (domande_draft.txt): la soglia non e' ancora decisa
+  e la scheda non la giudica; il lettore la stampa in tre forme (B1, B2, B3) accanto ai numeri.
+
+| kernel | nome log | esito da verificare |
+|---|---|---|
+| kernel8-r0588-f-sota.img (immagine F, la configurazione consegnata, arm_boost=1 nel config.txt della cartella; State of the Art nel drive; menu chiuso; NESSUN input: non toccare tastiera, mouse, joystick; dall'accensione fino a quando l'ultima riga di stato "[R0449 KS] t=..." porta t=270 o piu' (circa 5 minuti dall'accensione); poi spegni) | r0588_f_sota.log | Il lettore read_f_sota_r0588.py dice "F READING: VALID" (cattura valida: banner giusto, nessun FATAL, nessuna riga tagliata o persa, il boost attivo "median pmu cyc >= 8250000000" cioe' 1,8 GHz, arrivata oltre la fine della demo: ultimo frame >= 13020) E "ratio >= 100 from t=30 and throttled 0". Poi stampa B1, B2, B3 e i conteggi: sono i numeri da cui scegli la soglia (non un esito). Il tuo occhio e il tuo orecchio: la demo si vede e si sente giusta? (immagine fluida, musica senza scatti ne' crepitii; quando il ballerino esce e arriva la pagina bianca, intorno a 4 min 15 s). Dopo la pagina bianca guarda cosa fa la demo (non e' registrato: finisce, si ripete, si ferma). Obbligatoria. |
+| kernel8-r0588-h-sota.img (immagine H con l'hash della scheda, State of the Art nel drive, stesso arm_boost=1; NESSUN input: non toccare tastiera, mouse, joystick; lasciare andare circa 5 minuti dall'accensione, la demo finisce a 4 min 15 s di tempo macchina; poi spegni) | r0588_h_sota.log | Oracolo sulla scheda: tools/board_compare_exit.sh e poi il lettore read_h_sota_r0588.py dice PASS, con la copertura: "COVERAGE FULL" (12770 campi o piu': tutta la demo) oppure "COVERAGE PARTIAL: n of 12770" (almeno 3100 campi; se la cattura si rovina dopo un PASS lo dice: "the run was cut by DAMAGED at [BH] n", e' la perdita di byte sul cavo seriale, R-UART-RX-DAMAGE, come in R0563). Una cattura rovinata prima di qualunque verdetto, o sotto 3100 campi, e' INVALID: si ripete UNA volta. Obbligatoria. |
+
+Ordine: riga 1, poi riga 2. Le due righe sono due boot freddi, con picocom gia' attivo prima dell'accensione (il banner di avvio deve essere nel log: senza, INVALID NO-BANNER). Un mouse o un pad USB lasciati collegati mandano solo il loro stato ("pad status"), e la tastiera il suo attacco
+("key status"): non sono input; un tasto, un clic, un movimento, una direzione rendono la riga H INVALID, e sulla riga F non si vedono dalla cattura (nessuna riga [BI]): nessun input.
+Il log si salva in logs/ con i nomi della tabella: i nomi non esistono ancora in logs/, picocom non aggiunge in coda a un file vecchio.
+
+Come si leggono (comandi; dalla radice del repository, ramo r0588-gate0):
+  riga 1:  python3 -I -B releases/R0588_State_of_the_Art_Gate0/tests/target/read_f_sota_r0588.py logs/r0588_f_sota.log
+           (opzioni: --ratio-from 0 per leggere il ratio anche nei primi 30 s, come dice la lettera della Roadmap; --b3 N,M per provare una soglia B3 "al massimo N in ritardo
+            ogni 1000 campi e nessuno in ritardo piu' di M ms")
+           Esce 0 se valida e il ratio e' >= 100 da t=30 con throttled 0; 1 se valida ma ratio < 100 o throttled (nominati); 3 se la cattura non e' valida (si ripete).
+           Le righe da guardare: "F READING: VALID|INVALID", "INVALID <nome>: <motivo>", poi LATE, DROPPED / REPEATED, B1, B2, B3.
+  riga 2:  D=/home/francesco/aminds-build/r0588-g0/images/out.build/build-r0588-cmp   (costruita a e884ae3e: refexport_new E refexport_xd con quell'id)
+           REFEXPORT_NEW=$D/refexport_new REFEXPORT_XD=$D/refexport_xd ORACLE=$D/oracle \
+           bash tools/board_compare_exit.sh logs/r0588_h_sota.log /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom "/home/francesco/Amiga_Floppy/State of the Art (Spaceballs).adf" > logs/r0588_h_sota.cmp.out
+           python3 -I -B releases/R0588_State_of_the_Art_Gate0/tests/target/read_h_sota_r0588.py logs/r0588_h_sota.log logs/r0588_h_sota.cmp.out
+           (opzione --need N: impone almeno N campi; --need 12770 se hai deciso "tutta la demo")
+  Il lettore H dice PASS (con la copertura), FAIL (l'Oracolo trova una differenza: il campo e' nominato) o INVALID (rifiutata: input presente, meno di 3100 campi, immagine o
+  diskette sbagliati, trasmissione danneggiata prima del verdetto, niente riga EXIT, build sporca). La replica sul PC di 12.770 campi non e' stata misurata (il lock del PC era occupato dalla ricerca sui giochi); stima: qualche minuto.
+
+COSA DICE OGNI GUASTO PREVISTO (tutti iniettati sul PC prima della consegna: docs/gate0/evidence/inject_sitting.txt)
+  Riga 1:
+    INVALID SHORT            la cattura finisce prima della fine della demo (spenta troppo presto): si ripete, fino a t=270.
+    INVALID DAMAGED          una riga di stato tagliata, persa o con un byte rovinato, o t che torna indietro (un reset): si ripete; i byte NUL contati non sono un guasto da soli.
+    INVALID WRONG-IMAGE      banner di un'altra immagine o diskette sbagliata: era il kernel sbagliato; non e' un esito.
+    INVALID BOOST-REFUSED    la scheda ha girato a 1,5 GHz: la riga non vale, si ripete col config.txt della cartella (come R0587).
+    INVALID FATAL / NO-FLIP / NO-BANNER   la macchina si e' fermata / il nucleo del flip non e' partito / mancano le righe di avvio: si ripete, si guarda il log.
+    VALID, FAILS: ratio below 100 at t=...    una finestra sotto 100 dopo t=30: e' un esito vero (il ritmo non e' tenuto).   throttled at t=...  la scheda si e' fermata per il caldo.
+    I B1/B2/B3 "DOES NOT HOLD" non sono guasti: sono la soglia scelta contro i numeri, che decidi tu dopo.
+  Riga 2:
+    FAIL ORACLE-FAIL (campo k)   la scheda e il PC differiscono al campo k: uno STOP con una scoperta, non si ripete.
+    INVALID INPUT / SHORT / REFUSED / DAMAGED / NO-EXIT / NOT-ADMISSIBLE / WRONG-IMAGE / NO-BANNER   la riga non vale; ciascuno e' nominato; DAMAGED si ripete una sola volta.
+    PASS con COVERAGE PARTIAL    e' un PASS: dice quanto della demo ha coperto; se basta lo decidi tu (domande_draft.txt).
+
+Non sono righe (le decide il PC o non servono a F e C): Capricorn One e Workbench 1.3 sulla scheda (sono dell'altra clausola, la capacita'; l'Oracolo del PC e' a epsilon = 0 a ogni
+rilascio e gli ultimi Oracoli sulla scheda con questo codice sono Workbench 1.3, Rainbow Islands, King's Quest I).
+Guasti che le due righe NON possono mostrare (solo la scheda o il tuo occhio): un tasto premuto durante la riga F (non si vede dalla cattura; una demo finita prima si vede come SHORT);
+come la demo appare e suona; una differenza vera della macchina sulla scheda (si vede solo come FAIL della riga 2).
+
+sha256 delle immagini (costruite a e884ae3e6b87994c6ef08e95260472347c518c79; build_r0588_images.sh, tutti i controlli PASS):
+  kernel8-r0588-f-sota.img   1a22ab450be3e99cc7d1f12a1b1dea81c27752e039415a410e1d1e46cd3e6c60
+  kernel8-r0588-h-sota.img   b831ad2868b961c42d2c319a6d8b6dd5bfdd2fa75427926038523184097d315a
+  config.txt: quello di main (arm_boost=1), solo kernel= cambiato e la prima riga di commento:
+    kernel8-r0588-f-sota/config.txt   39b4e1d441c38f4150065a0c548968dc3691baadbfc4f2c41db06c553884e711
+    kernel8-r0588-h-sota/config.txt   5a409c1befb1d92c1197ac8a7537fdf9aa12fe66cc2f0f965a9aecebb7012ef8

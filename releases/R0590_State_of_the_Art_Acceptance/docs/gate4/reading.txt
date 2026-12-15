@@ -1,0 +1,31 @@
+R0590 Gate 4 - THE READING of the final acceptance sitting (2026-12-15). Read only after his "avvii completati"; the repeated row 3 after his "fatto".
+Images built at d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b (src/ identical to main d2d78f5c; the shipped image stays kernel8-r0591-shipped, f7a90334...852ad).
+Readers at r0590-gate0 7e0b5c9b (reading_r0590.sh; R0589's read_k_unpaced_r0589.py for the repeated row). Outputs, byte for byte: reading_first_pass.out.txt, read_k_u_sota_2.out.txt.
+
+Captures (logs/, root-owned, not versioned), sha256:
+  r0590_f_sota.log        0088075ab90da6b67373ee88059457db640ce7abd5c8090b26244d013d7a3dfa
+  r0590_h_sota.log        0e8cb3468b105015afa26408e156d249d87a6afc2e9d59265c91dfb1708c50b6
+  r0590_u_sota.log        9c28672a32bf41500437a623fdfb0a69cb861397f59822a37ac940a6921afe3a   (INVALID DAMAGED, see row 3)
+  r0590_u_sota_2.log      184e5787483b001b17099de43807d6acb5e3c35138629378548466b4ed06eb96
+  r0590_u_capricorn.log   75c059f82e819a095837791abcde7f5f8659cbdd41502cfaf23dae07fb48b78f
+  r0590_u_wb13.log        f4a01600171da12b1e235b475c9a742246490a7b77fe7d372b43dd24494ee68b
+
+ROW 1 - CLAUSE F (State of the Art, paced, F image): "F READING: VALID, bound holds (T1-T5)".
+  T1 ratio >= 100 in every window from t=5; T2 throttled 0; T3 every window lead_min_us >= -5000 (worst lead +4,568 us over 55 windows; strict aw late fields 0);
+  T4 never shown 682 of 12,230 fields = 55.76 per 1000 <= 80; T5 repeated 710 of 12,230 = 58.05 per 1000 <= 80 (t=30..270, ADR-0084 A-5). R0588's same span: 60.18 and 62.55.
+  His eye and ear (2026-12-15, after the sitting, asked in text "durante la riga 1 hai visto scatti o sentito difetti nell'audio di State of the Art?"): "fatto, nessuno scatto, fluida".
+ROW 2 - CLAUSE C (State of the Art, H image, the board Oracle): "PASS over 13512 fields (>= 3100), no input; COVERAGE FULL: 13512 >= 12770 fields (the whole demo)".
+ROW 3 - CLAUSE K, State of the Art (U image):
+  first capture r0590_u_sota.log: "INVALID DAMAGED: status line cut or unreadable at t=605" - the capture ran to t=670 (the required span ends at t=270); the line at t=605 is cut in the UART stream
+  (tx_stalls counted on the image). Repeated as the run sheet prescribes for DAMAGED (no rule changed, no question needed); he stopped the repeat earlier.
+  repeat r0590_u_sota_2.log: "K READING: VALID, RECORDED (no bar)", rc 0. CAPACITY median ratio 195 (1.95 x real time), minimum 175 (1.75 x) at t=55; RUN MEAN 1.9598 x (exact from the lead,
+  T_machine 345 s); CLOCK median 1.8008 GHz; TWIN (AU-8): 55 common windows with r0590_f_sota.log, all equal.
+ROW 4 - CLAUSE K, Capricorn One: "K READING: VALID, RECORDED (no bar)". CAPACITY median 197 (1.97 x), minimum 156 (1.56 x) at t=185..195; RUN MEAN 1.9205 x; CLOCK median 1.8005 GHz.
+ROW 5 - CLAUSE K, Workbench 1.3: "K READING: VALID, RECORDED (no bar)". CAPACITY median 155 (1.55 x), minimum 152 (1.52 x) at t=30..40; RUN MEAN 1.5528 x; CLOCK median 1.8006 GHz.
+  The K figures are the capacity OF THE UNPACED BINARY (R-UNP-LAYOUT, printed by the reading); presentation drops in U rows are capacity facts, not defects (ADR-0095 D2).
+AT-2b (R-UNP-ORACLE), stated: the ON/OFF function diff lists handle_move_generic.lto_priv.0 among the differing functions (the full lists are in reading_first_pass.out.txt section (7));
+  the behavioural evidence for it is the twin witness (row 3's AU-8, all equal) and the board Oracle row (row 2, PASS).
+
+VERDICT: clause F holds (the bound, the eye); clause C passes on the board's own hash stream over the whole demo on the final machine; clause K is recorded for the three titles of the acceptance set.
+The State of the Art milestone's acceptance (Roadmap v2.4 section 9B) is met on the machine of main d2d78f5c, shipped as kernel8-r0591-shipped.
+Gate 2's NOTE on A-5's parenthetical ("12,770 fields plus one window past the end page") is carried to Gate 5 as a dated note; the ratified text is not edited.

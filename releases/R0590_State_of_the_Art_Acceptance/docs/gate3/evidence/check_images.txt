@@ -1,0 +1,40 @@
+=== R0590 check_images_r0590: /home/francesco/aminds-build/r0590-g3/images/out at commit d6822129b2d4 ===
+  [PASS] A kernel8-r0590-f-sota: .img, config.txt, SHA256SUMS present; sha256sum -c in place OK (G7)
+  [PASS] A kernel8-r0590-h-sota: .img, config.txt, SHA256SUMS present; sha256sum -c in place OK (G7)
+  [PASS] A kernel8-r0590-u-sota: .img, config.txt, SHA256SUMS present; sha256sum -c in place OK (G7)
+  [PASS] A kernel8-r0590-u-capricorn: .img, config.txt, SHA256SUMS present; sha256sum -c in place OK (G7)
+  [PASS] A kernel8-r0590-u-wb13: .img, config.txt, SHA256SUMS present; sha256sum -c in place OK (G7)
+  [PASS] A the top-level SHA256SUMS (relative names): sha256sum -c OK
+  [PASS] A kernel8-r0590-f-sota: the delivered file is byte-equal to the build tree's (G7: sha256 efe87d174114ea9515288837e21762778b946fe39936dca867ff594dd2a06133)
+  [PASS] A kernel8-r0590-h-sota: the delivered file is byte-equal to the build tree's (G7: sha256 40ec8f5d267b657834fb5d473a69e73cd48f5056799b0c8c135809a41b550dc6)
+  [PASS] A kernel8-r0590-u-sota: the delivered file is byte-equal to the build tree's (G7: sha256 1123d02e6a4a5390019b798f2feae6e1a423ca5e0c8f5a18df22648e85625039)
+  [PASS] A kernel8-r0590-u-capricorn: the delivered file is byte-equal to the build tree's (G7: sha256 aa5c54feac5b6c15136daaa7483edb2dd8364e98f95a8272816fc4912b81ba26)
+  [PASS] A kernel8-r0590-u-wb13: the delivered file is byte-equal to the build tree's (G7: sha256 79b2b08faf83e6d9606d798376b1e1cb4c19273658d140f91afafb9425d30aca)
+  [PASS] B kernel8-r0590-f-sota/config.txt: the source config.txt at C* with only kernel= changed to kernel8-r0590-f-sota.img, arm_boost=1 kept, first line an Italian comment; sha256 d5e1a583717caf5055d0f120b729d4695a7fc4e57dcafd4042d461a602172e23
+  [PASS] B kernel8-r0590-h-sota/config.txt: the source config.txt at C* with only kernel= changed to kernel8-r0590-h-sota.img, arm_boost=1 kept, first line an Italian comment; sha256 7d02fd39b26daaaeb0f28ef610affc049f636a6b466158d9ab5ad7f8a4fd958d
+  [PASS] B kernel8-r0590-u-sota/config.txt: the source config.txt at C* with only kernel= changed to kernel8-r0590-u-sota.img, arm_boost=1 kept, first line an Italian comment; sha256 6d7c9c5edd4a97d6dec232a2cc1ade0e13c05763809c580250e1c463edcd91bc
+  [PASS] B kernel8-r0590-u-capricorn/config.txt: the source config.txt at C* with only kernel= changed to kernel8-r0590-u-capricorn.img, arm_boost=1 kept, first line an Italian comment; sha256 617302720b6f005f94509a81786c122d39d91127d1616e4530ad7f1b21067b60
+  [PASS] B kernel8-r0590-u-wb13/config.txt: the source config.txt at C* with only kernel= changed to kernel8-r0590-u-wb13.img, arm_boost=1 kept, first line an Italian comment; sha256 588fb838a84a582197b6340bc5fdc82fbbc247a4f022011f3c70888ef21a475f
+  [PASS] C F banner is exactly the shipped configuration with State of the Art: === Aminds IMAGE: r0590-f [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on flip-core=on flip-cut=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on usb-pad2=on simd=neon ext-drives=on disk=State of the Art (Spaceballs).adf] ===
+  [PASS] C H banner: r0590-h, State of the Art, board-hash=on id=d6822129b2d4 (the commit C*, the exporters' id), no flip core: === Aminds IMAGE: r0590-h [layout=default kickstart=yes music=on stages=off smp=on smp-cores=on disk-menu=on usb-host=on usb-kbd=on usb-ptr=on usb-pad=on simd=neon ext-drives=on disk=State of the Art (Spaceballs).adf board-hash=on id=d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b] ===
+  [PASS] C U-sota banner: the shipped configuration plus unpaced=on with State of the Art (Spaceballs).adf
+  [PASS] C U-capricorn banner: the shipped configuration plus unpaced=on with Capricorn One (Cydonia).adf
+  [PASS] C U-wb13 banner: the shipped configuration plus unpaced=on with Wb13_1.adf
+  [PASS] D kernel8-r0590-f-sota: check_not_shipped_r0589.sh exit 0 (want 0): check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0590-f-sota.img (sha256 efe87d174114ea95...)
+  [PASS] D kernel8-r0590-h-sota: check_not_shipped_r0589.sh exit 0 (want 0): check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0590-h-sota.img (sha256 40ec8f5d267b6578...)
+  [PASS] D kernel8-r0590-u-sota: check_not_shipped_r0589.sh exit 1 (want 1): check_not_shipped_r0589: REFUSED: /home/francesco/aminds-build/r0590-g3/images/out/kernel8-r0590-u-sota/kernel8-r0590-u-sota.img holds "unpa
+  [PASS] D kernel8-r0590-u-capricorn: check_not_shipped_r0589.sh exit 1 (want 1): check_not_shipped_r0589: REFUSED: /home/francesco/aminds-build/r0590-g3/images/out/kernel8-r0590-u-capricorn/kernel8-r0590-u-capricorn.img h
+  [PASS] D kernel8-r0590-u-wb13: check_not_shipped_r0589.sh exit 1 (want 1): check_not_shipped_r0589: REFUSED: /home/francesco/aminds-build/r0590-g3/images/out/kernel8-r0590-u-wb13/kernel8-r0590-u-wb13.img holds "unpa
+  [PASS] D the shipped image (read only): exit 0: check_not_shipped_r0589: OK: no "unpaced=on" in kernel8-r0591-shipped.img (sha256 f7a9033483a7ff56...)
+  [PASS] E src/ at C* is identical to d2d78f5c (no machine, HAL or config change): git diff --stat is empty
+  [FINDING] F u-sota against u-capricorn (cmp -l): sizes 1213236 / 1213236 (delta 0); 7759 differing bytes: 237 inside the banner strings, 7522 elsewhere (image name, diskette-name string and the layout they move) (first offsets 0x1bfd,0x1c6d,0x1ed5,0x1ee5,0x1fa9,0x1fb1,0x2071,0x2079,0x2185,0x2186)
+  [INFO] F u-sota against u-capricorn (ELF, addresses normalised, AT-2b's tool): 1568 functions compared; differing: ['usb0_after_status']; only in u-capricorn: none; only in u-sota: none
+  [FINDING] F u-sota against u-wb13 (cmp -l): sizes 1213236 / 1213196 (delta 40); 13159 differing bytes: 294 inside the banner strings, 12865 elsewhere (image name, diskette-name string and the layout they move) (first offsets 0xc8,0x1bfd,0x1c6d,0x1ed5,0x1ee5,0x1fa9,0x1fb1,0x2071,0x2079,0x2185)
+  [INFO] F u-sota against u-wb13 (ELF, addresses normalised, AT-2b's tool): 1568 functions compared; differing: ['hang', 'usb0_after_status']; only in u-wb13: none; only in u-sota: none
+  [FINDING] F u-capricorn against u-wb13 (cmp -l): sizes 1213236 / 1213196 (delta 40); 5662 differing bytes: 287 inside the banner strings, 5375 elsewhere (image name, diskette-name string and the layout they move) (first offsets 0xc8,0x4721,0x4859,0x49fd,0x4a05,0x4be1,0x4c15,0x4ce5,0x4ce9,0x4e35)
+  [INFO] F u-capricorn against u-wb13 (ELF, addresses normalised, AT-2b's tool): 1568 functions compared; differing: ['hang']; only in u-wb13: none; only in u-capricorn: none
+  [FINDING] F f-sota against u-sota (cmp -l): sizes 1213220 / 1213236 (delta -16); 806093 differing bytes: 249 inside the banner strings, 805844 elsewhere (image name, diskette-name string and the layout they move) (first offsets 0xa8,0xc8,0x1745,0x174d,0x1875,0x1a08,0x1a09,0x1a94,0x1b84,0x1b85)
+  [INFO] F f-sota against u-sota (ELF, addresses normalised, AT-2b's tool): 1570 functions compared; differing: ['am_fb_rpi4_geom_print.part.0.constprop.0', 'am_storage_list', 'am_storage_writeback', 'guest_run_kickstart.constprop.0', 'hal_wait_cb.lto_priv.0', 'handle_move_generic.lto_priv.0', 'hang', 'ks_drain.lto_priv.0', 'ks_field.lto_priv.0', 'ks_menu_step.constprop.0', 'ks_on_start.lto_priv.0', 'smp_secondary_entry']; only in u-sota: ['am_audio_rpi4_drain']; only in f-sota: ['am_audio_rpi4_drain.part.0', 'dma_produce.lto_priv.0']
+  [FINDING] F f-sota against shipped (cmp -l): sizes 1213220 / 1213180 (delta 40); 13177 differing bytes: 278 inside the banner strings, 12899 elsewhere (image name, diskette-name string and the layout they move) (first offsets 0xc8,0x1bfd,0x1c6d,0x1ed5,0x1ee5,0x1fa9,0x1fb1,0x2071,0x2079,0x2185)
+  [INFO] F f-sota against shipped (ELF, addresses normalised, AT-2b's tool): 1569 functions compared; differing: ['hang', 'usb0_after_status']; only in shipped: none; only in f-sota: none
+check_images_r0590: ALL CHECKS PASS (the [FINDING] lines are recorded in the Gate 3 record, not hidden)

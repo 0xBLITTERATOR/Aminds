@@ -1,0 +1,27 @@
+R0588 - BOZZA DELLE DOMANDE DOPO LA RICERCA SUI FRAME PERSI (research-dropped-frames, 2026-12-14). Da ricontrollare con un agente nuovo prima che le veda.
+Fonte di ogni numero: findings.txt (stessa cartella). Due domande.
+
+Premessa da dirgli prima delle domande (breve):
+  La causa è trovata, quasi tutta, e non è la macchina: l'Amiga è sempre in orario e l'Oracolo concorda. È il passaggio dei frame allo schermo.
+  1) Lo schermo va a 50 Hz esatti, l'Amiga PAL a 49,92 Hz: ogni 12,6 secondi i due ritmi si incrociano.
+  2) In quell'incrocio, con 5 buffer, per circa un millisecondo dopo ogni cambio di immagine i buffer sono tutti occupati: il frame nuovo si perde
+     e il precedente si ripete. Su Spooky Town è solo questo: circa 2 su 100.
+  3) State of the Art in più ha istruzioni lunghissime (il processore resta fermo fino a 199 righe, probabilmente mentre lavora il Blitter): il momento in cui un
+     frame è pronto diventa irregolare e intorno all'incrocio se ne perdono di più: circa 6 su 100. Nei tratti della demo senza quelle istruzioni
+     è come Spooky.
+  Un modello sul PC, che usa il codice vero del passaggio allo schermo, riproduce questi numeri.
+
+Q1 "Limite" - "R0588: come fisso il limite ai frame persi o in ritardo che chiede la Roadmap, ora che la causa è nota?"
+  a: limite con la causa scritta (Recommended) - "In ritardo: nessuno oltre 5 ms e ratio 100 (regola L). Persi al massimo 80 su 1000 e ripetuti al
+     massimo 80 su 1000, su State of the Art, con la causa scritta accanto. Oggi 60 e 61: tiene. L'80 l'ho scelto io: il misurato più un margine
+     stimato da una sola corsa."
+  b: prima li riduco, poi il limite - "Una release che cambia il passaggio allo schermo (un sesto buffer e una regola nuova): sul PC il modello dà
+     zero persi e un solo ripetuto ogni 12,6 secondi. Costa una revisione su Opus, la tua ratifica e una seduta; il sesto buffer va prima provato
+     sulla scheda (a ottobre il firmware non lo accettava). L'accettazione di State of the Art arriva dopo."
+  c: solo regola L - "Nessun limite sui persi: si scrivono e basta. Tiene oggi, ma la Roadmap nomina i frame persi."
+
+Q2 "Dopo" - "R0588: se scegli il limite (a o c), cosa faccio della riduzione dei frame persi? Un Amiga vero su un televisore mostra ogni frame una volta."
+  a: la registro, decidi più avanti (Recommended) - "Resta una voce aperta con la causa e il modello; nessun lavoro ora. Tu la demo l'hai vista fluida."
+  b: release dopo l'accettazione - "La riduzione (sesto buffer e regola nuova) come release a parte, dopo la seduta finale R0590."
+  c: release con lo schermo a 49,92 Hz - "Come b, più la prova di un modo HDMI a 49,92 Hz, il ritmo dell'Amiga: sul modello anche l'ultimo ripetuto sparisce,
+     se il tuo televisore accetta quel modo. Se non lo accetta: schermo nero, e si torna togliendo le righe dal config.txt."

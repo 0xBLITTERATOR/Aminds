@@ -1,0 +1,22 @@
+R0590 - RISPOSTE DI FRANCESCO (2026-12-15) alle domande di domande_corrette.txt, poste con AskUserQuestion dopo domande_check.txt. Domande e opzioni come poste; risposte come ricevute.
+
+PREMESSA posta dentro Q3, non come domanda: "col tuo "non facciamo altro" nessuna release cambia la macchina fino alla chiusura." Le sue parole (2026-12-14): "ok non facciamo altro, puntiamo a chiudere la prossima release. Prima di Natale dobbiamo presentare a tutti aminds 1.0." Non l'ha corretta.
+
+Q1 "Limite" - "R0590: il limite di fluidità che hai deciso (al massimo 80 frame persi e 80 ripetuti su 1000) contraddice l'ADR-0084, che diceva "cadenza registrata, non giudicata". Lo emendo con un paragrafo (A-5) e faccio giudicare la cattura dal programma che la legge. Scelte mie: persi contati da 30 s a 270 s, ritardo e ratio controllati da 5 s. Sulla cattura di R0588: 60,2 persi e 62,6 ripetuti su 1000. Sopra 80 è un risultato per te, non si ripete la corsa per passare."
+  a: ratifico A-5 (Recommended) - "Il limite entra nell'ADR e il programma lo giudica. Nessuna modifica alla macchina."
+  b: ratifico, cambio qualcosa - "Il numero, l'inizio a 30 s o a 5 s, la fine a 270 s, o la regola sopra 80: dimmi cosa."
+  c: non emendare - "Il limite resta solo nella lettura finale. Sconsigliato: contraddice il tuo 'a' sul limite, il programma non potrebbe giudicarlo."
+  SUA RISPOSTA: "a: ratifico A-5 (Recommended)"
+
+Q2 "Oracolo" - "R0590: rifaccio sulla scheda la riga dell'Oracolo di State of the Art (circa 5 min)? Per saltarla: sul PC la demo non cambia con R0591 (la tua regola la salterebbe); il codice di R0591 è già passato sulla scheda (Spooky, Blade Warrior); a R0588 la demo ha concordato su 14.126 frame. Per rifarla: la chiusura approvata (M5) vuole le letture sull'immagine finale, e senza questa riga l'immagine finale non avrebbe nessun Oracolo sulla scheda."
+  a: si rifà (Recommended) - "5 righe, circa 30 minuti. L'accettazione dice che l'Oracolo ha controllato il codice accettato."
+  b: si salta - "4 righe, circa 25 minuti. Vale l'Oracolo di R0588, con quella data e quel codice."
+  SUA RISPOSTA: "a: si rifà (Recommended)"
+
+Q3 "Seduta" - "R0590: quando puoi fare la seduta finale (circa 30 minuti alla scheda)? Le immagini, se tutto va bene, sono pronte mercoledì 16 sera. L'ultimo giorno che tiene la chiusura prima di Natale è lunedì 21. (Premessa: col tuo "non facciamo altro" nessuna release cambia la macchina fino alla chiusura.)"
+  a: giovedì 17 (Recommended) - "Restano 18-21 come riserva per una corsa da ripetere."
+  b: appena pronte, anche il 16 - "Te lo dico appena le immagini sono nella cartella."
+  c: più tardi, entro il 21 - "Dimmi il giorno; il congelamento slitta di conseguenza."
+  SUA RISPOSTA: "b: appena pronte, anche il 16"
+
+ESITO: A-5 ratificato come scritto (docs/gate1/adr0084_a5_draft.txt); la seduta ha cinque righe (F, H, tre U); le immagini si consegnano appena pronte.

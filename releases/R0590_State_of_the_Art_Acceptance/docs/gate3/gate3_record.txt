@@ -1,0 +1,96 @@
+R0590 GATE 3 RECORD (2026-12-15, Sonnet 5.5, claude-sonnet-5-5; the commit trailer "Claude Opus 5.5" is the brief's, as at Gate 1 and Gate 2)
+==================================================================================================================================================
+Brief: Gate 3 of R0590 = merges, readers, tests AT-1..AT-12 plus Gate 2's G1..G10, five images at one commit, the guard, AT-9, every foreseen sitting failure injected on the PC (AT-10), the Italian run sheet.
+NOT done by design: the full `verify` (a separate step after delivery), delivery to /home/francesco/aminds-target-images (the coordinator), the board (his), any change to src/, the HAL or config.txt.
+
+1. THE COMMITS
+   C* = d6822129b2d4c60a3d4ba91c3b5936ac5d5f216b: the commit the five images are built at (readers, injector, mutants, builder, image check, merge check, the R0588 annotation, the CMake wiring: all committed
+   BEFORE the build). Later commits of this release add only documents (this record, the run sheet, evidence) and two tools written after C* (build_shipped_elf_r0590.sh, and check_images_r0590.py's
+   function-diff section, both test scripts: no src/ line, no image byte). `git diff d2d78f5c C* -- src` is empty (check_images_r0590.py, line E).
+   Merges (AT-12): origin/r0588-gate0 (eca4e87f) and origin/research-dropped-frames (59cc42e3), no conflict, zero files under src/ in each merge's diff; R0588's Release Document is annotated, not edited above
+   the annotation (the cyc >= 8.25e9 rule does not apply at ratio != 100; R-UNP-READER: the annotation is placed here, the row's text is CLOSED at Gate 5, F13). tests/host/check_merges_r0590.sh holds it.
+
+2. WHAT WAS WRITTEN (tests/target/ unless said; R0588's and R0589's files read, copy-adapted or imported read-only, none edited)
+   read_f_sota_r0590.py        the F reader, a judge: T1..T5, validity, the input term; its own --selftest (65 checks)
+   read_h_sota_r0590.py        the H reader, R0588's with the name r0590-h (selftest PASS; its tail-garble tests H23-H25 carried)
+   mk_case_r0590.py            the case maker, from R0588's, on the committed fixture (new ops: fields, awnofields, setcum, cyc, usb, usbdel, awset, torn-all, frame, fliptorn, fieldsall)
+   check_twin_prefix_r0590.py  the twin prefix check (AT-5; F12 scope stated in its header and printed by the reading)
+   reading_r0590.sh            the reading of the five rows (F11 flow), AT-2b's list (F3), the R-UNP-LAYOUT sentence
+   inject_sitting_r0590.sh     the injector: 115 cases (F 60, twin 6, H 31, K 7, reading script 10, guard selftest 1), "ALL CASES READ AS DECLARED"; every verdict declared in the call before the run
+   mutate_f_reader_r0590.py    AT-4: 32 mutants of the F reader, 32 KILLED (each by its selftest and by the injector's F cases)
+   build_r0590_images.sh       R0588's builder, names changed, plus the U step (build_u_images_r0589.sh --prefix r0590 called from the clean clone) and the U folders' delivery layout
+   check_images_r0590.py       AT-6, AT-9, G6, G7 on the built folders;  build_shipped_elf_r0590.sh  the shipped recipe rebuilt to keep its ELF (reproduces f7a90334...852ad)
+   host/check_merges_r0590.sh  AT-12.     CMakeLists.txt: five add_test entries (r0590_f_reader_selftest, r0590_h_reader_selftest, r0590_sitting_inject, r0590_f_mutants, r0590_merges) and the verify chain
+   (five echo/command groups after R0589's; the echo lines pass sh -n, no apostrophes). `ctest -R r0590`: 5 of 5 passed (87 s). The full verify was NOT run.
+
+3. GATE 3 DECISIONS (each is Gate 2's proposal applied; no ratified text edited; the A-5 wording note F1 is for Gate 5)
+   D-F3  AT-2b: the tool is R0589's check_elf_r0589.py (report-only, exit code unaffected); the reading prints R0589's statement "as recorded" with the sources' disagreement (twelve / one function plus four HAL
+         functions), asserts no count, and re-runs the tool on R0590's own ELFs: each U image (ON) against the sitting's F image (OFF). The builder's own run against the shipped build is kept in evidence.
+   D-F4  the F reader calls the K reader's own parse_window and input_check (importlib, read-only; one parser). "INPUT cannot be read" (no untorn snapshot) is INVALID INPUT (INPUT-UNREADABLE, rc 3, the row
+         repeated) - stricter than the K reader, which does not refuse it; a counter absent from the status block is INVALID INPUT (as the K reader reports it); a non-zero counter in the FIRST window is a printed NOTE,
+         not judged. Cases F13 .. F13g and the selftest's AT-3d.
+   D-F5  fields: the TOTAL of counted aw fields = 0 is INVALID NO-FIELDS (no division); a window whose aw block is absent or unparsed is a cut line, DAMAGED; a window with aw fields = 0 and lead "none" is read,
+         its lead not judged and named in the printed line (case F14).
+   D-F6  SHORT states both conditions (a window with t >= 270 and the last window's frame >= 13,020); the frame condition is implied by the time condition in any paced capture and is reachable only
+         synthetically (AT-3b is a selftest case).
+   D-F7  a cumulative cdrop, fdrop or frep lower than in the window before is DAMAGED (counter reset): cases F6b, F6c and the selftest. Only these three counters (the judged ones).
+   D-F8  the ratio is the printed integer percent (rounded to nearest; 99.5 prints 100): stated once in the printed reading.
+   D-F9  on every T4/T5 line the integer comparison is printed beside the two-decimal figure ("[1000 x 979 = 979000 versus 80 x 12230 = 978400]").
+   D-F10 constants, each with its source: 80 (his), 30 ("da t=30", his), 270 (ADR-0095 D5, ratified, put to him in Q1), -5000 (rule L), 13,020 (12,770 + 250), 8.25e9 (midpoint of about 7.5e9 and about 9.0e9
+         per 5 s window; R0587/R0588), 5 s window (guest.c:1276), 3,100 (his, the H floor).
+   D-F11 control flow of the reading: F rc 2/3 stops the calibration and the State of the Art twin ("NOT READ"), the other rows are read; F rc 1 continues; a twin of another build stops only that K step;
+         exit 0 only if every reader that ran is 0 and none was skipped, else the highest code (a skipped step counts 3); one summary line per clause. Cases R1..R6.
+   D-F12 the twin check compares build NAMES (prefix) only and says so; same-release different-commit is caught by AU-8's equality and the builder.
+   D-G10 an INVALID row is repeated ONCE; a second INVALID of the same name is a finding (printed in the run sheet and the reader's own text). A VALID reading above the bound is never repeated (A-5 R3).
+   D-X1  the F reader's banner check is CLOSED WORLD (name r0590-f and EXACTLY the K reader's SHIPPED_CFG with State of the Art): stricter than R0588's token-contains rule, and equal to what the K reader's
+         load_twin demands of the twin, so the F capture and its twin can never disagree. The real F image's banner equals it (check_images line C).
+   D-X2  AMINDS_K_READER_PATH (an environment override of the K reader's path) exists only for the mutant runner (a mutant is a copy of the F reader in a scratch directory); unset, the path is relative.
+   D-X3  an import fault is not worked around: the F reader exits 2 with "IMPORT FAULT" (the spec's fallback was not needed: the import is clean).
+
+4. THE IMAGES (build_r0590_images.sh at C*, a clean clone, SOURCE_DATE_EPOCH=1795003200, nice 19, -j3; every check PASS; /home/francesco/aminds-build/r0590-g3/images/out/, build trees in out.build/)
+   kernel8-r0590-f-sota.img       efe87d174114ea9515288837e21762778b946fe39936dca867ff594dd2a06133   config.txt d5e1a583717caf5055d0f120b729d4695a7fc4e57dcafd4042d461a602172e23
+   kernel8-r0590-h-sota.img       40ec8f5d267b657834fb5d473a69e73cd48f5056799b0c8c135809a41b550dc6   config.txt 7d02fd39b26daaaeb0f28ef610affc049f636a6b466158d9ab5ad7f8a4fd958d
+   kernel8-r0590-u-sota.img       1123d02e6a4a5390019b798f2feae6e1a423ca5e0c8f5a18df22648e85625039   config.txt 6d7c9c5edd4a97d6dec232a2cc1ade0e13c05763809c580250e1c463edcd91bc
+   kernel8-r0590-u-capricorn.img  aa5c54feac5b6c15136daaa7483edb2dd8364e98f95a8272816fc4912b81ba26   config.txt 617302720b6f005f94509a81786c122d39d91127d1616e4530ad7f1b21067b60
+   kernel8-r0590-u-wb13.img       79b2b08faf83e6d9606d798376b1e1cb4c19273658d140f91afafb9425d30aca   config.txt 588fb838a84a582197b6340bc5fdc82fbbc247a4f022011f3c70888ef21a475f
+   Comparison tools: build-r0590-cmp (refexport_new, refexport_xd, oracle), --version id d6822129b2d4... for both: the H image's identity.
+   The shipped recipe at C* (name r0591-f, Wb13_1.adf) reproduces f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad (build_u_images_r0589.sh step 2, and again by build_shipped_elf_r0590.sh).
+   AT-6 (guard): F and H exit 0 ("OK: no unpaced=on"); the three U exit 1 ("REFUSED", the expected HIT); the shipped image (read only) exit 0; the guard's own selftest PASS (injector G0).
+   AT-9 / G6 / G7 (docs/gate3/evidence/check_images.txt): banners exact (F = the shipped configuration + State of the Art; H name r0590-h, board-hash=on id=C*; U = the shipped configuration + unpaced=on + its
+   diskette, under r0590-u-<title>); config.txt = src/hal/rpi4/config.txt at C* with only kernel= changed, arm_boost=1, one Italian comment line first; SHA256SUMS -c in place and at the top; every delivered file
+   byte-equal to the build tree's; src/ diff against d2d78f5c empty.
+   FINDING (said once; the brief's and the spec's wording did not anticipate it): the diskettes are NOT embedded in the images - the machine loads the named .adf from the SD card (am_disk_io_load(AM_KS_DISK_IMAGE),
+   main.c:2581; the image carries only the NAME in the banner). The brief said "the ADFs are embedded". Consequences: (i) the card must hold the three .adf files in the usual place: written in the run sheet;
+   (ii) `cmp -l` of two images differing only in the diskette name lists far more than the name strings: the longer or shorter string moves every address behind it. Measured: u-sota/u-capricorn 7,759 differing
+   bytes (237 in the banner strings), u-sota/u-wb13 13,159, u-capricorn/u-wb13 5,662, F/shipped 13,177 (the shipped one has Workbench 1.3), F/u-sota 806,093 (a different binary: LTO, R-UNP-LAYOUT).
+   So AT-9's "the three U kernels differ only in diskette strings and image name" cannot be shown at byte level; it IS shown at function level, addresses normalised (AT-2b's tool): u-sota/u-capricorn differ
+   in ONE function, usb0_after_status (HAL); u-sota/u-wb13 in hang and usb0_after_status; u-capricorn/u-wb13 in hang; F-sota against the REBUILT shipped ELF in hang and usb0_after_status only
+   (all non-machine HAL/diagnostic, the same layout effect R0589 recorded for usb0_after_status); F-sota against u-sota: the twelve functions of R0589's list (handle_move_generic.lto_priv.0 among them) plus
+   am_audio_rpi4_drain / .part.0 / dma_produce.lto_priv.0 (inlining), exactly as R0589 recorded. No machine function differs between F-sota and the shipped build.
+   Not measured: the images were not run (no emulator on a kernel8 image); the sizes are 1,213,220 (F), 1,180,680 (H), 1,213,236 (U sota, capricorn), 1,213,196 (U wb13).
+
+5. AT-10: EVERY FORESEEN SITTING FAILURE INJECTED ON THE PC (docs/gate3/evidence/inject_sitting.txt; run under flock -x /home/francesco/aminds-build/.timing.lock with --cmp for the two real-tool cases)
+   115 cases PASS, 0 FAIL, "R0590 INJECTION: ALL CASES READ AS DECLARED". F: the good capture (VALID, 736 / 12,230 = 60.18 and 765 = 62.55 per 1000, 748 counted fields past the end page: declared at Gate 1
+   and Gate 2 before the run); SHORT at t=265 and t=255 (valid at t=270); DAMAGED (cut line, lost window, the first window lost, damaged aw byte, t falling, a falling counter); WRONG-IMAGE (r0588, another
+   diskette, hash, unpaced); NO-BANNER; FATAL; NO-FLIP (refused, torn); BOOST-REFUSED; NO-FIELDS; INPUT (key, host key, menu, mouse, all torn, counter absent) and the t=5 non-zero note; ratio 99 at t=5, 20, 40
+   and --ratio-from 30; throttled current and sticky and at t=5; lead -5001 (t=10, t=5) FAILS, -5000 HOLDS, a late field above -5000 does not fail; the bound on the real capture with its drops frozen:
+   978 holds, 979 (80.05) and 980 (80.13) fail, each for never shown, repeated and by fdrop alone; the span: t=25 not counted, t=30, t=270 counted, t=275 printed not counted; NUL bytes counted; unreadable
+   rc 2, usage rc 4; the original fixture unchanged (sha256). The exact 80.0 / 80.1 cases and the 80.01 integer-comparison case are in the selftest (synthetic 12,250 / 12,500 / 100,000 fields): the real capture's
+   12,230 fields cannot reach 80.0 exactly (Gate 2). Twin prefix (AT-5): same prefix accepted; R0588's F capture as the twin of a synthetic r0590-u-sota: TWIN OF ANOTHER BUILD, rc 1, and the K reader ALONE accepts
+   that twin (the gap, shown); a twin differing at one t (color00 at t=50): the t listed, exit 1. H (R0588's 60 cases carried, names changed, plus G5): FULL and PARTIAL, 3,100 / 3,099, 12,769 PARTIAL / 12,770 FULL,
+   FAIL at field and [BF], INPUT (key, click, [BK]), DAMAGED before and after the verdict, garbled [BI] in the tail and inside, SHORT, WRONG-IMAGE (F banner, another diskette, R0588's H banner), NO-BANNER, NO-EXIT,
+   NOT-ADMISSIBLE, REFUSED, the two REAL board_compare_exit.sh refusals (H21 another build's id, H22 the capture's own id against this build's exporter). K rows: R0589's 36 cases carried, plus this release's
+   three U captures valid and the capricorn/wb13 diskette under --title sota refused. Reading script: all five valid (exit 0, the order, the twin equal over 55 windows, the cause and R-UNP-LAYOUT sentences once);
+   F INVALID (calibration and twin NOT READ, others read, exit 3); F rc 1 (continues, exit 1); a U capture of another prefix (the K reader not called, exit 1); no H comparison (NOT READ, exit 3); usage (exit 4).
+   Not injectable (stated): a key pressed and held from power-on (a NOTE), how it looks and sounds, a real Oracle mismatch, the board's thermal behaviour on the U images, what the demo does past the white page on the board.
+   AT-4: 32 of 32 mutants killed (evidence/mutants_f_reader.txt). Two mutant texts needed re-aiming and one new selftest case (a flip block cut) was added after the first run showed M32 surviving: said once.
+
+6. DEVIATIONS AND THINGS THAT COULD BLOCK DELIVERY
+   - The diskettes are not embedded (section 4): not a blocker, the run sheet says so; the card must have them (they were there for R0588's State of the Art row; Capricorn One's and Workbench 1.3's names to check).
+   - /aminds/drives.txt must be absent on the card (run sheet).
+   - The H comparison replay (about 13,000 fields) was NOT measured (Gate 4); the reading script runs board_compare_exit.sh itself when given --cmp-dir and no cmp.out.
+   - No machine, HAL or config change; nothing was run on the board; no board result is claimed.
+   - verify not run, as the brief says. Known flakes if it is run later: R0536 T10/T11, R0541 T-WAKE-LAT, R0541 T-TEARDOWN, r0542_bf_e2e / mutate_bf.sh.
+   - The log names r0590_f_sota.log, r0590_h_sota.log, r0590_h_sota.cmp.out, r0590_u_sota.log, r0590_u_capricorn.log, r0590_u_wb13.log, r0590_reading.out do not exist in /home/francesco/projects/Aminds/logs/ (checked).
+   - The run sheet's commands run from the worktree /home/francesco/aminds-build/r0590-gate0-wt (the branch's readers), reading and writing logs in /home/francesco/projects/Aminds/logs/ by absolute path.
+   - Gate 5 notes carried (Gate 2): F1 (a dated note under A-5: three windows, about 750 fields past the end page), F6, F8, F10.

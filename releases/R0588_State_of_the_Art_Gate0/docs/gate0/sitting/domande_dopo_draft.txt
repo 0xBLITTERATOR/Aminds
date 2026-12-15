@@ -1,0 +1,20 @@
+R0588 - DOMANDE DOPO LA SEDUTA (bozza, 2026-12-14), prima del controllo fresco.
+
+Testo introduttivo:
+La seduta di State of the Art e' andata cosi' (reading.txt):
+- Riga 1, fluidita': ratio 100 in tutte le finestre, anche nei primi 30 s; la macchina non e' mai in ritardo (0 frame su 12.480; la finestra peggiore ha 4,7 ms di anticipo). Pero' circa 6 frame su 100 non arrivano allo schermo e circa 6 su 100 vengono mostrati due volte (su Spooky erano circa 2 e 2). La causa non e' accertata: sembra la presentazione (il passaggio dei frame allo schermo), non la velocita' della macchina.
+- Riga 2, Oracolo sulla scheda: la scheda fa come il PC su 14.126 frame, cioe' tutta la demo (12.770) e oltre; poi si sono persi alcuni byte nel percorso seriale. Il lettore pero' ha scritto "INVALID" per una riga rovinata proprio nel tratto perso: l'ha scambiata per un tasto. E' un difetto del lettore, non della macchina.
+
+Q1 "Occhio" - "Guardando State of the Art sulla scheda, hai visto scatti o movimenti non fluidi?"
+  a: no, fluida
+  b: si', qualche scatto
+  c: non ho guardato
+
+Q2 "Limite" - "La Roadmap chiede un limite dichiarato ai frame persi o in ritardo. In ritardo: zero. Persi o ripetuti: circa 6 su 100. Come fisso il limite?"
+  a: prima capire i frame persi (Recommended) - una ricerca breve (senza codice) sul perche' circa 6 frame su 100 si perdono o si ripetono su State of the Art (2 su Spooky); poi ti propongo il limite con la causa in mano. La seduta finale R0590 viene comunque dopo.
+  b: limite = regola L, persi solo registrati - il limite e' quello di Spooky (nessun frame della macchina in ritardo oltre 5 ms, ratio 100); i frame persi o ripetuti si scrivono nell'accettazione ma non hanno un limite. Tiene gia' oggi.
+  c: limite numerico adesso - per esempio "nessun frame in ritardo oltre 5 ms e al massimo 70 frame persi su 1000" (oggi 60): tiene oggi, ma fissa come accettabile un valore di cui non conosciamo la causa.
+
+Q3 "Oracolo" - "La riga dell'Oracolo: la conto valida?"
+  a: si', vale (Recommended) - la scheda concorda col PC su tutta la demo; l'INVALID del lettore e' il suo difetto, registrato e da correggere con un test nella prossima release che lo usa.
+  b: no, la ripeto - un'altra corsa della riga 2 dopo la correzione del lettore (circa 5 minuti di scheda).

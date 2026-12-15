@@ -1,0 +1,66 @@
+  [PASS] a clean full capture is valid: None
+  [PASS] no banner: NO-BANNER
+  [PASS] R0588's banner (another release): WRONG-IMAGE
+  [PASS] another diskette: WRONG-IMAGE
+  [PASS] a hash image: WRONG-IMAGE
+  [PASS] an unpaced banner (unpaced=on): WRONG-IMAGE
+  [PASS] a missing token (usb-pad2=on): WRONG-IMAGE
+  [PASS] a FATAL line: FATAL
+  [PASS] flip: refused: NO-FLIP
+  [PASS] flip: torn: NO-FLIP
+  [PASS] a cut last status line: DAMAGED
+  [PASS] an aw block absent from one line is a cut line: DAMAGED
+  [PASS] a lost window: DAMAGED
+  [PASS] a flip counter block cut (fcl absent from one line) is a cut line: DAMAGED
+  [PASS] t falling (a reset): DAMAGED
+  [PASS] the first window is not t=5: DAMAGED
+  [PASS] a cumulative cdrop that falls: DAMAGED
+  [PASS] a cumulative frep that falls: DAMAGED
+  [PASS] 1.5 GHz: BOOST-REFUSED
+  [PASS] cut at t=265 (a real-shaped capture): SHORT by the time: SHORT
+  [PASS] cut at t=255: SHORT: SHORT
+  [PASS] AT-3b synthetic: a window at t=270 but the last frame 13,019 < 13,020: SHORT by the frame: the last frame 13019 (t=270) <
+  [PASS] AT-3b: the same with 13,020 is valid: None
+  [PASS] AT-3c: a window at t=270 with the real frame (13,478) is valid: None
+  [PASS] no window: DAMAGED
+  [PASS] AT-3d a key edge from t=100: INPUT: INPUT
+  [PASS] AT-3d the menu opened (dm_opens): INPUT: INPUT
+  [PASS] AT-3d idle: the calibrated pattern is not input: None
+  [PASS] AT-3d every snapshot torn: INPUT cannot be read, INVALID: ('INPUT', 'INPUT-UNREADABLE: no')
+  [PASS] AT-3d a counter absent from the status block (kb.rep): INVALID INPUT: INPUT
+  [PASS] AT-3d a counter non-zero at t=5 and constant: NOT judged, the note is printed: (None, True)
+  [PASS] AT-1c fields = 0 in every counted window: NO-FIELDS: NO-FIELDS
+  [PASS] G4 a window with aw fields = 0 is read (lead none), not invalid: None
+  [PASS] G4 that window's lead is not judged (T3 holds): True
+  [PASS] AT-1b T1 ratio 99 at t=5 (the first window is not excused): ['T1 ratio below 100 at t=5']
+  [PASS] AT-1b T1 ratio 99 at t=20: ['T1 ratio below 100 at t=20']
+  [PASS] AT-1b T1 ratio 99 at t=40: ['T1 ratio below 100 at t=40']
+  [PASS] AT-1b T1 ratio 100 everywhere holds: []
+  [PASS] T1 --ratio-from 30 excuses t=20 (the option, not the default): []
+  [PASS] AT-1b T2 throttled (current bits) at t=50: ['T2 throttled at t=50']
+  [PASS] AT-1b T2 throttled (sticky bits 16-19) at t=50: ['T2 throttled at t=50']
+  [PASS] AT-1b T2 throttled at t=5 (the first window): ['T2 throttled at t=5']
+  [PASS] AT-1b T3 lead -5001 at t=10 FAILS: True
+  [PASS] AT-1b T3 lead -5000 at t=10 HOLDS: []
+  [PASS] AT-1b T3 lead -5001 at t=5 (the first window) FAILS: True
+  [PASS] T3 a late field with lead >= -5000 does not fail: []
+  [PASS] AT-2a never shown 980 of 12,250 (exactly 80.0): HOLDS: []
+  [PASS] AT-2b never shown 981 of 12,250 (80.08): FAILS, named with its number: True
+  [PASS] AT-2a repeated 980 (80.0): HOLDS: []
+  [PASS] AT-2b repeated 981 (80.08): FAILS: True
+  [PASS] AT-2 the sum cdrop + fdrop is what counts (500 + 481): T4
+  [PASS] AT-2 the sum cdrop + fdrop at 500 + 480 holds: []
+  [PASS] AT-2 literal 12,500 fields: 1000 holds, 1001 fails: ([], 1)
+  [PASS] AT-2 80.01 per 1000 fails and prints 80.01 (an integer test: a rounded float would pass it): True
+  [PASS] each term alone: a T4 failure leaves T5 holding: ['T4']
+  [PASS] both T4 and T5 named together: ['T4', 'T5']
+  [PASS] AT-2c t=30 is counted: 981 at t=30 fails: ['T4']
+  [PASS] AT-2c t=25 is not counted (981 at t=25, fields of t=25 = 1): holds: []
+  [PASS] G1 t=270 itself is counted: 981 at t=270 fails: ['T4']
+  [PASS] AT-2c t=275 is printed, not counted: a huge cdrop at t=275 holds: []
+  [PASS] AT-2c t=275's fields are not in the denominator (fields 12,250): 12250
+  [PASS] F1 the reading prints how many counted fields lie past the end page: True
+  [PASS] the cause sentence is printed once: 1
+  [PASS] on a FAIL the integer comparison is printed beside the figure (F9): True
+  [PASS] one parser: this reader's window is the K reader's window plus the flip counters: True
+read_f_sota_r0590 selftest: PASS

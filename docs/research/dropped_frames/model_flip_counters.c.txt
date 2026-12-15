@@ -1,0 +1,84 @@
+/* Host-side model of the flip core's counters (research-dropped-frames). It drives the SHIPPED protocol header
+ * src/hal/rpi4/smp_flip_cells.h (fc0_cut, fc0_publish, fc2_take_read, fc2_commit, fc2_hold, fc2_release_due) with a time model:
+ *   machine: field k's cut at D_k - lead_k (D_k = k*M, M = 71051/3546895 s), published one line (64 us) later;
+ *   display: core 2's targets at j*P + off, the post's reply frt later, the hold reply + 2P + m (m = 1000 us), releases at expiry.
+ * lead_k = L0 + jitter (uniform [0, W] i.i.d., or a random walk), all in nanoseconds. Prints cdrop, fdrop, frep per 1000 fields. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <math.h>
+#include "smp_flip_cells.h"
+
+static uint64_t rs = 88172645463325252ull;
+static double urand(void) { rs ^= rs << 13; rs ^= rs >> 7; rs ^= rs << 17; return (double)(rs >> 11) / 9007199254740992.0; }
+
+int main(int argc, char **argv)
+{
+    double M = 71051.0 / 3546895.0 * 1e9;                 /* ns */
+    double P = (argc > 1) ? atof(argv[1]) * 1e3 : 20000e3; /* display period, us -> ns */
+    double W = (argc > 2) ? atof(argv[2]) * 1e3 : 0.0;     /* jitter width, us -> ns */
+    int nbuf = (argc > 3) ? atoi(argv[3]) : 5;
+    long nfields = (argc > 4) ? atol(argv[4]) : 12480;
+    int runs = (argc > 5) ? atoi(argv[5]) : 200;
+    double hold_m = (argc > 6) ? atof(argv[6]) * 1e3 : 1000e3;
+    int model = (argc > 7) ? atoi(argv[7]) : 0;
+    double q = (argc > 8) ? atof(argv[8]) : 0.5; double lag = (argc > 9) ? atof(argv[9]) * 1e3 : -1.0; /* >= 0: fixed-lag take (not the shipped rule) */ long hist[40] = {0}; double lastT = -1e18;            /* 0: i.i.d. uniform [0,W]; 1: bounded random walk in [0,W], step W/10 */
+    double L0 = 3000e3;                                     /* lead floor: only differences matter (the phase sweeps) */
+    double frt = 53e3, line = 64e3;
+    double tc = 0, tf = 0, tr = 0; long tot = 0;
+    for (int r = 0; r < runs; r++) {
+        fc_pub_t Pb = {0}; fc_back_t B = {0}; fc0_t c0 = {0}; fc2_t s2 = {0};
+        uint32_t cur = 0; double off = urand() * P;         /* the display grid's phase against the machine's, random per run */
+        double J = urand() * W;
+        c0.nbuf = nbuf; c0.d = 1; s2.nbuf = nbuf; s2.busy = 1u << cur;
+        atomic_store(&B.back, fc_pack(0, s2.busy));
+        long k = 1; double tcut, tpub = -1; int pend = 0;
+        long j = 0; double T = off;
+        while (T < 1.0 * M) T += P;
+        /* pending event times */
+        J = (model == 0) ? urand() * W : (model == 2 ? 0.0 : J);
+        tcut = k * M - (L0 + J);
+        long fields = 0;
+        while (fields < nfields) {
+            double tnext_hold = 1e300; uint64_t nd = fc2_next_due(&s2);
+            if (nd != UINT64_MAX) tnext_hold = (double)nd;
+            double tmin = tcut; int ev = 0;
+            if (pend && tpub < tmin) { tmin = tpub; ev = 1; }
+            if (T < tmin) { tmin = T; ev = 2; }
+            if (tnext_hold < tmin) { tmin = tnext_hold; ev = 3; }
+            if (ev == 0) {                                   /* core 0's cut */
+                { uint64_t before = c0.cdrop; fc0_cut(&c0, &Pb, &B); if (c0.cdrop != before && lastT > -1e17) { int b = (int)((tcut - lastT) / 500e3); if (b >= 0 && b < 40) hist[b]++; } }
+                if (c0.nclosing) { pend = 1; tpub = tcut + line; }
+                fields++; k++;
+                if (model == 0) J = urand() * W; else if (model == 2) J = (urand() < q) ? W : 0.0;
+                else { J += (urand() - 0.5) * W / 5.0; if (J < 0) J = -J; if (J > W) J = 2 * W - J; }
+                tcut = k * M - (L0 + J);
+            } else if (ev == 1) {
+                fc0_publish(&c0, &Pb, (uint64_t)(lag >= 0 ? (double)(k - 1) * M : tpub)); pend = 0;
+            } else if (ev == 3) {
+                fc2_release_due(&s2, &B, (uint64_t)tmin);
+            } else {                                         /* core 2's target */
+                fc2_release_due(&s2, &B, (uint64_t)T);
+                uint32_t idx;
+                if (lag < 0) idx = fc2_take_read(&s2, &Pb);
+                else {   /* fixed lag: the newest publication whose field deadline + lag <= T; older unconsumed ones dropped; newer ones wait */
+                    uint64_t h = atomic_load(&Pb.head), i, best = UINT64_MAX;
+                    for (i = s2.tail; i < h; i++) if ((double)Pb.slot_t[i % FC_Q] + lag <= T) best = i;
+                    if (best == UINT64_MAX) { s2.frep++; idx = FC_NONE; }
+                    else { idx = Pb.slot_idx[best % FC_Q]; s2.fdrop += best - s2.tail; s2.tail = best + 1; s2.busy |= 1u << idx; }
+                }
+                if (idx != FC_NONE) {
+                    fc2_commit(&s2, &B);
+                    if (cur != idx) fc2_hold(&s2, cur, (uint64_t)(T + frt + 2 * P + hold_m));
+                    cur = idx;
+                }
+                lastT = T; j++; T += P;
+            }
+        }
+        tc += c0.cdrop; tf += s2.fdrop; tr += s2.frep; tot += fields;
+    }
+    printf("P=%.3fus W=%.0fus nbuf=%d model=%d m=%.0fus: per 1000 fields cdrop %.1f fdrop %.1f frep %.1f  (events %.1f, never shown %.1f)\n",
+           P / 1e3, W / 1e3, nbuf, model, hold_m / 1e3, 1000 * tc / tot, 1000 * tf / tot, 1000 * tr / tot, 1000 * (tc + tf + tr) / tot, 1000 * (tc + tf) / tot);
+    if (getenv("HIST")) { printf("cdrop by (cut - last target), 0.5 ms bins:"); for (int b = 0; b < 40; b++) if (hist[b]) printf(" [%.1f,%.1f):%ld", b * 0.5, b * 0.5 + 0.5, hist[b]); printf("\n"); }
+    return 0;
+}

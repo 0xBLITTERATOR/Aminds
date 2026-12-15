@@ -1,0 +1,51 @@
+ADR-0084 AMENDMENT A-5 (R0590) - THE PICTURE'S CADENCE IS JUDGED AT A BOUND (DRAFT, Gate 1 drafts of 2026-12-14, Sonnet 5.5; NOT RATIFIED)
+=====================================================================================================================================================
+Status: PROPOSED, a release-local draft. Placed in docs/adr/0084-flip-core.md at Gate 3 only after his ratification (Manifest 6.3: a ratified ADR is not amended unilaterally). Until
+then the ratified A-Q4 (b) stands (docs/adr/0084-flip-core.md:15: "recorded, not judged ... no rule judges it").
+Amends: ADR-0084 A-Q4 (b) (RATIFIED 2026-10-15, "R0546 A-Q1 sì a tutti i gruppi; A-Q4 b; A-Q5 b; A-Q6 b"). Annotates, text not removed: D12.4 row 9 (reopening), R-FLIP-CADENCE's
+row (docs/adr/0084-flip-core.md:436), A-Q4 itself (:460) and "Considered, not chosen" (:468). Does NOT touch D1-D17's mechanism, the buffers, the hold, the take rule or any code.
+His words that stand as premises (not reopened; copies in docs/gate0/inherited/research_dropped_frames_risposta.txt): Q1 "a: limite con la causa scritta (Recommended)" - "Nessun frame in
+ritardo oltre 5 ms e ratio 100 (come Spooky), e al massimo 80 persi e 80 ripetuti su 1000. L'80 l'ho scelto io: circa due deviazioni sopra il valore di oggi, misurato su una sola corsa. Cambia una tua decisione
+di ottobre (la cadenza "registrata, non giudicata") e serve un controllo nuovo nel lettore."; Q2 "a: lo scrivo e ne riparliamo (Recommended)".
+Serves: Roadmap v2.4 section 9B, clause F: "paced, ratio never below 100, with a stated bound on fields dropped or late"; STATE_OF_THE_ART_MILESTONE_STATE.md:16.
+
+THE AMENDED TEXT (replaces A-Q4 (b)'s sentence in the ratification paragraph; the old sentence is kept under it as history, struck by an annotation, not deleted)
+
+A-Q4 = (b), AMENDED BY A-5 (R0590): the picture's cadence is JUDGED at a bound, for the acceptance reading of State of the Art on the board. The instrument still counts repeats and drops
+(cdrop, fdrop, frep; unchanged). The bound, from his decision of 2026-12-14:
+  B-LATE   no machine field late beyond 5 ms: in every status window lead_min_us >= -5000 (the aw block's own lead, main.c:1685-1705; this is rule L's -5,000 us as on Spooky Town);
+  B-RATIO  ratio >= 100 in every window and throttled = 0 in every window;
+  B-DROP   at most 80 fields never shown per 1000, (cdrop + fdrop) / fields x 1000 <= 80, and at most 80 shown twice per 1000, frep / fields x 1000 <= 80, counted over the windows labelled
+           t = 30 .. 270 of a valid capture of State of the Art (windows 30..270: the demo's whole run, 12,770 fields, plus one window past the end page);
+  B-CAUSE  the cause is written (below), and "never shown / repeated" is stated in the reading as a PRESENTATION figure, not a machine one.
+Reading rules (declared here so the number cannot be tuned to the capture):
+  R1 ALL windows from the first (t = 5) are read for B-LATE and B-RATIO and throttled; the first 30 s are not excused. (R0588's capture: ratio 100 and a smallest lead of +4,686 us over all of them.)
+  R2 The counts of B-DROP are the increases of the cumulative counters over the windows t = 30..270 (each window's delta covers its five seconds); the denominator is the sum of those windows'
+     aw fields. Windows after t = 270 are printed and not counted. The comparison is on integers: 1000 x n <= 80 x fields.
+  R3 A reading above the bound is a FINDING of the acceptance, named with its figures, and goes to him. It is never repeated to look for a pass. A capture that is INVALID (cut, damaged,
+     wrong image, boost refused, input present) is repeated, as for every row.
+  R4 The bound is for the F image of the acceptance sitting on State of the Art. It is not a rule of any other title or release; rule L on Spooky Town (R0558) is unchanged.
+  R5 The bound's number (80) is his; it was chosen at about two deviations above ONE measured run (59.6 never shown and 61.3 repeated per 1000, R0588's sitting). A second State of the Art
+     reading does not exist; the spread between boots on this title is not measured.
+THE CAUSE, WRITTEN (research-dropped-frames, DROPPED/findings.txt, Opus 5.5, 2026-12-14; graded there; the machine is not involved: it was never late, ratio 100, the board Oracle PASS over 14,126 fields)
+  A. The beat. The machine's field is 313 x 227 colour clocks = 20,031.9 us (49.920 Hz, am_timing.h; main.c:1878), the HDMI mode 31 is 50.000 Hz: the display makes one period more than the machine
+     makes fields every 627 fields (12.56 s): a floor of 1.59 repeats per 1000 whatever the buffers or the take rule.
+  B. The hold window of five buffers. Once per beat cycle the cut passes the ~1.05 ms after a flip where the screen, three held pictures and the draw buffer exhaust the five buffers: the cut
+     drops the field (cdrop) and the next blank repeats (frep). The shipped protocol header driven by a timing model gives 12.8 cdrop and 14.4 frep per 1000 (Spooky Town: 17.7 / 21.9 measured).
+     ADR-0084 D4.1 had predicted this cost for five buffers (13.5-15.1 % of events, before R0565 made the field long); the grant of five was chosen (A-Q6 (b), A-1).
+  C. Publication jitter from long machine steps (State of the Art only). A field is published when the drain that reaches its end marker runs, at the END of a machine step; State of the Art has
+     steps of 19,000-45,206 colour clocks (up to 199 lines of one 68000 instruction held off the bus) in 37 of its 49 windows; Spooky Town never above 2,697. The publication instant wanders by
+     milliseconds and two publications fall into one display period (fdrop) and none into the next (frep): 28.5 cdrop, 31.1 fdrop, 61.3 frep per 1000 on State of the Art. The step-to-jitter link is
+     code-traced and modelled (a fit), not measured per field: INFERRED (findings.txt 5.4).
+  Fidelity: a real Amiga 500 on a PAL television shows every field once; every drop and repeat is a departure in the PRESENTATION. He judged the picture fluid ("a: no, fluida",
+  docs/gate0/inherited/r0588_risposte_dopo.txt Q1).
+WHAT STAYS OPEN (register row R-PRES-DROPS, docs/gate1/register_rows_draft.txt): the reductions (i) a sixth buffer, (ii) a fixed-lag take (A-Q4 (c)), (iii) a display at the machine's rate,
+(iv) pacing the machine to the display, (v) regular publication - each with its model figure and its cost, including the up-to-one-field latency he refused at R0586 ("a: No, niente ritardo"). Trigger:
+he sees a stutter or asks. D12.4 row 9 (a statement that names flashing or stutter: PARTIAL, A-Q4 reopened) is unchanged. A-Q4 (a) and (c) remain "not chosen".
+CONSEQUENCES
+ + clause F's "stated bound on fields dropped or late" is stated, with its cause; the acceptance reads it by a reader that judges it (docs/gate1/f_reader_spec.txt).
+ + no code, no image, no machine change; the Oracle and scanline determinism are untouched (the bound reads presentation counters).
+ - the bound is one number from one run; a repeat reading could exceed 80 on a machine that did nothing wrong (R3: a finding for him, not a repeat).
+ - it judges what A-Q4 (b) chose not to judge; the ratified October decision changes by his word of 2026-12-14.
+ANNOTATIONS TO BE PLACED IN PLACE AT GATE 3 (text not removed): at :15 (ratification paragraph), :436 (R-FLIP-CADENCE), :460 (A-Q4's option list: "(b) [CHOSEN] ... AMENDED BY A-5"), :468
+("Considered, not chosen", A-Q4 (a): "its judging form is taken by A-5, at his bound, for State of the Art only"), and the header Status line gains "Amendment A-5 (R0590) RATIFIED <date> (<his words>)".

@@ -1,0 +1,9 @@
+R0590 Gate 3 - the full verify, run by the coordinator after the images were delivered (2026-12-15), as planned at Gate 3 so that delivery did not wait on it.
+
+Tree: a clean clone of the local repository at 8deeb51a (r0590-gate0 head, Gate 3 record), with the local branch r0583-gate0-prerebase fetched so that R0583's N6/N7 find their base 67965c5d (the environmental cause recorded at R0591's freeze).
+Configure: cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-Wno-error=maybe-uninitialized ..
+Run: flock -x /home/francesco/aminds-build/.timing.lock nice -n 19 cmake --build . --target verify -j3
+Result: rc 0; 40,000 [PASS] lines (R0591's freeze: 39,781); 0 lines starting [FAIL]; 2 indented [FAIL] lines, both the expected inner verdicts of R0587 T-AB2's tamper cases (2) and (3), each followed by its own [PASS]; 5 [SKIP]; wall 6,072 s.
+The R0590 tests ran inside it (check_merges_r0590: PASS among them).
+Log: /home/francesco/aminds-build/r0590-g3-verify.log (not versioned), sha256 981f7ad3a4452df376e6fc16507512bb74fe232d1437b78df4adcf23080c77ff.
+The sitting images were built at d6822129; the commits after it touch tests and records only (gate3_record.txt).

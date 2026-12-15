@@ -1,0 +1,28 @@
+R0590 - DOMANDE CORRETTE dopo domande_check.txt (e42a9ec3). Le correzioni:
+  - D1: i due margini sono scritti separatamente (19,8 sui persi, 17,4 sui ripetuti).
+  - D2: la citazione corretta e' gate5_freeze.txt:56.
+  - D4/D5: Q3 della bozza tolta. Le sue parole del 2026-12-14 sono gia' la risposta: "ok non facciamo altro, puntiamo a chiudere la prossima release. Prima di Natale dobbiamo presentare a tutti aminds 1.0." La conseguenza (nessuna release che cambia la macchina fino alla chiusura) e' scritta come premessa, che lui puo' correggere; non e' una domanda.
+  - D6: l'opzione b nomina anche l'inizio a t=5 e la fine a t=270, scelte della bozza e non sue.
+  - D9: l'opzione c dice che contraddice il suo "a" sul limite.
+  - D10/D11: Q2 aggiunge che il codice di R0591 e' gia' passato sulla scheda (Spooky, Blade Warrior), che la sua regola letta alla lettera salterebbe H, e che saltare H lascia l'immagine finale senza Oracolo sulla scheda.
+  - D12: nuova domanda sul giorno della seduta.
+  - D13: "finestra", "lettore" e "A-5" spiegati.
+
+PREMESSA (non una domanda): hai detto "ok non facciamo altro, puntiamo a chiudere la prossima release. Prima di Natale dobbiamo presentare a tutti aminds 1.0". Quindi fino alla chiusura nessuna release cambia la macchina: le correzioni dei giochi aspettano. Se una e' urgente, dimmelo; la seduta andrebbe rifatta.
+
+Q1 "Limite" - R0590: il limite di fluidita' che hai deciso (al massimo 80 frame persi e 80 ripetuti su 1000) contraddice l'ADR-0084, che a ottobre diceva "cadenza registrata, non giudicata". Lo emendo con un paragrafo (A-5) e faccio giudicare la cattura dal programma che la legge. Le scelte mie, non tue: i persi si contano da 30 s a 270 s (tutta la demo); ritardo e ratio in ogni blocco da 5 s gia' da 5 s. Sulla cattura di R0588 darebbe 60,2 persi e 62,6 ripetuti su 1000: margine 19,8 e 17,4. Sopra 80 e' un risultato che porto a te, non si ripete la corsa per passare.
+  a: ratifico A-5 (Recommended) - "Il limite entra nell'ADR e il programma lo giudica. Nessuna modifica alla macchina."
+  b: ratifico ma cambio qualcosa - "Il numero, l'inizio a 30 s o a 5 s, la fine a 270 s, o la regola sopra 80: dimmi cosa."
+  c: non emendare - "Il limite resta solo nella lettura finale. Lo sconsiglio: contraddice il tuo 'a' sul limite, perche' il programma non potrebbe giudicarlo."
+  [src: 60.18/62.55 recomputed in domande_check.txt; 80: research_dropped_frames_risposta.txt; "recorded, not judged": docs/adr/0084-flip-core.md:15; draft A-5: docs/gate1/adr0084_a5_draft.txt]
+
+Q2 "Oracolo" - R0590: rifaccio sulla scheda la riga dell'Oracolo di State of the Art (circa 5 minuti)? Per saltarla: sul PC State of the Art non cambia con R0591, e la tua regola, letta alla lettera, la salterebbe; il codice di R0591 e' gia' passato sulla scheda (Spooky 277 su 277, Blade Warrior Oracolo su 9.386 frame); a R0588 State of the Art ha concordato su 14.126 frame. Per rifarla: la chiusura che hai approvato (M5) vuole le letture sull'immagine finale, e senza questa riga l'immagine finale non avrebbe nessun Oracolo sulla scheda per nessuno dei tre titoli.
+  a: si rifa' (Recommended) - "5 righe, circa 30 minuti. L'accettazione dice che l'Oracolo ha controllato il codice accettato."
+  b: si salta - "4 righe, circa 25 minuti. Vale l'Oracolo di R0588, con quella data e quel codice."
+  [src: R0591 gate5_freeze.txt:56 (shipped image not run), :17 (board rows Spooky, Blade); 14,126: r0588_sitting_reading.txt:38-39; M5: docs/closures/2026-12-13_simd_paths/proposta.txt:403-404; skip rule: memory aminds_skip_board_when_pc_identical; minutes: estimates, not measured]
+
+Q3 "Seduta" - R0590: quando puoi fare la seduta finale (circa 30 minuti alla scheda)? Le immagini sono pronte, se tutto va bene, mercoledi 16 sera. L'ultimo giorno che tiene la chiusura prima di Natale e' lunedi 21.
+  a: giovedi 17 (Recommended) - "Restano 18-21 come riserva per una corsa da ripetere."
+  b: appena pronte, anche il 16 - "Te lo dico appena le immagini sono nella cartella."
+  c: piu' tardi, entro il 21 - "Dimmi il giorno; il congelamento slitta di conseguenza."
+  [src: schedule docs/gate0/gate0_research.txt section 7.2 (a proposal)]

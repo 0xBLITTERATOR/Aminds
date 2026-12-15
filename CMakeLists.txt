@@ -3947,6 +3947,15 @@ add_test(NAME r0589_reader_selftest COMMAND python3 -I -B ${R0589_TARGET}/read_k
 add_test(NAME r0589_reader_inject COMMAND python3 -I -B ${R0589_TARGET}/inject_k_r0589.py)
 add_test(NAME r0589_reader_mutants COMMAND python3 -I -B ${R0589_TARGET}/mutate_k_reader_r0589.py)
 add_test(NAME r0589_guard_selftest COMMAND bash ${R0589_TARGET}/check_not_shipped_r0589.sh --selftest)
+# R0590 (the final acceptance sitting; ADR-0084 Amendment A-5, RATIFIED 2026-12-15; docs/gate1/f_reader_spec.txt, Gate 2 notes): AT-1..AT-4 the F reader (selftest, every case on the
+# committed capture, its mutants), AT-5 the twin prefix, AT-7 the H reader, AT-8/AT-11 the K rows and the reading script, AT-12 the merges. AT-6/AT-9/AT-10 run on the built images at Gate 3.
+set(R0590_HOST ${CMAKE_SOURCE_DIR}/releases/R0590_State_of_the_Art_Acceptance/tests/host)
+set(R0590_TARGET ${CMAKE_SOURCE_DIR}/releases/R0590_State_of_the_Art_Acceptance/tests/target)
+add_test(NAME r0590_f_reader_selftest COMMAND python3 -I -B ${R0590_TARGET}/read_f_sota_r0590.py --selftest)
+add_test(NAME r0590_h_reader_selftest COMMAND python3 -I -B ${R0590_TARGET}/read_h_sota_r0590.py --selftest)
+add_test(NAME r0590_sitting_inject COMMAND bash ${R0590_TARGET}/inject_sitting_r0590.sh)
+add_test(NAME r0590_f_mutants COMMAND python3 -I -B ${R0590_TARGET}/mutate_f_reader_r0590.py)
+add_test(NAME r0590_merges COMMAND bash ${R0590_HOST}/check_merges_r0590.sh)
 # R0586 (spec section 8)
 add_test(NAME prefetch_queue COMMAND test_prefetch_queue)
 add_test(NAME prefetch_queue_ref COMMAND test_prefetch_queue_ref)
@@ -5941,6 +5950,16 @@ add_custom_target(verify
     COMMAND python3 -I -B ${R0589_TARGET}/read_k_unpaced_r0589.py --selftest
     COMMAND python3 -I -B ${R0589_TARGET}/inject_k_r0589.py
     COMMAND python3 -I -B ${R0589_TARGET}/mutate_k_reader_r0589.py
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0590 AT-1..AT-3 - the F reader judges the bound T1-T5 on integers, its selftest..."
+    COMMAND python3 -I -B ${R0590_TARGET}/read_f_sota_r0590.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0590 AT-7 - the H reader of the board Oracle row, its selftest..."
+    COMMAND python3 -I -B ${R0590_TARGET}/read_h_sota_r0590.py --selftest
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0590 AT-1..AT-5, AT-7, AT-8, AT-11 - every foreseen sitting failure injected on the committed capture, the twin prefix, the H cases, the reading script end to end..."
+    COMMAND bash ${R0590_TARGET}/inject_sitting_r0590.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0590 AT-4 - the mutants of the F reader, each killed by its selftest or the injector..."
+    COMMAND python3 -I -B ${R0590_TARGET}/mutate_f_reader_r0590.py
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0590 AT-12 - the merges of the R0588 and dropped-frames branches: files present, zero src lines, R0588 annotated..."
+    COMMAND bash ${R0590_HOST}/check_merges_r0590.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-P1..T-P9b, T-P5j - the 68000 holds two words ahead, IRD and IRC, the order of refill and write per form, JSR as WinUAE, ADR-0035 A1 CC-51, the machine tree..."
     COMMAND $<TARGET_FILE:test_prefetch_queue>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0586 T-P1..T-P9b, T-P5j - the same rule in the Frozen Reference tree..."

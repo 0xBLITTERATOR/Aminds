@@ -1,0 +1,8 @@
+CORREZIONI APPLICATE ALLA DOMANDA DOPO domanda_check.txt (2026-12-14, il coordinatore). Il testo esatto posto e' in risposta.txt.
+- La riduzione richiede la presa a ritardo fisso: fino a circa un frame (circa 20 ms) di ritardo in piu'. Lui ha gia' risposto "a: No, niente ritardo" alla richiesta "+20 ms" (research-lead-20ms; R0586 gate3_record riga 455). Detto nelle opzioni.
+- Il solo sesto buffer non migliora State of the Art (modello 0/49,3/50,8); a 572 righe non e' mai stato provato (servirebbe max_framebuffer_height >= 1716); il rifiuto di ottobre era a 512 righe.
+- L'opzione del limite numerico cambia una sua decisione ratificata (ADR-0084 A-Q4 (b): cadenza "registrata, non giudicata") e chiede un termine nuovo nel lettore: detto.
+- 80 per mille: scelto da me, circa due deviazioni sopra il valore di oggi (60 e 61), da una sola corsa, da t=30.
+- 49,92 Hz: vale perche' dal R0565 ogni campo e' lungo (313 righe); punto 3 (passi lunghi) e "Spooky e' solo questo" detti come deduzione/approssimazione; il jitter del modello e' adattato al dato di State of the Art.
+- Il modo HDMI 49,92 Hz: non verificato sulla sua TV ne' sul clock del Pi 4; da solo non basta.
+- Nel findings: il residuo dell'identita' con i contatori della seduta e' +21 (State of the Art) e +23 (Spooky), non +11/+20/+31; fcl non e' a :404 (li' c'e' k->late++). Da correggere nel findings con una nota.
