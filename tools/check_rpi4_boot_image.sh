@@ -309,10 +309,18 @@ else
         XD_SIZE=0
         for XH in $("${NM}" -S "${ELF}" 2>/dev/null | awk '$4 ~ /^(g_xd_medium|g_xd_io)(\.|$)/ { print $2 }'); do XD_SIZE=$(( XD_SIZE + 0x${XH} )); done
         [ "${XD_SIZE}" -gt 0 ] && XD_SIZE=$(( XD_SIZE + XD_REC ))
+        # [R0592, ADR-0097 D2, RATIFIED by Francesco 2026-12-15; spec KS-6.1, AT-14] A KICKSTART IMAGE carries the card's ROM buffer, g_ks_rom_buf (262,144 bytes, main.c), in .bss: the
+        # bound is stated against what the image contains, as R0543 stated it against g_machine and R0571 against the external drives. KS_SIZE = the nm -S size of g_ks_rom_buf (or its
+        # LTO-renamed g_ks_rom_buf.*); 0 for an image without the symbol, so every other image's bound, and every line this script prints for it, are today's. The H image (the board hash,
+        # flip off) had 195,000 bytes of slack under the old bound and the buffer is larger; the check's purpose (a missing machine, a .bss that is not NOLOAD) is unchanged.
+        KS_SIZE=0
+        for KH in $("${NM}" -S "${ELF}" 2>/dev/null | awk '$4 ~ /^g_ks_rom_buf(\.|$)/ { print $2 }'); do KS_SIZE=$(( KS_SIZE + 0x${KH} )); done
         BSS_MAX=$(( 8388608 + GM_SIZE - 1486112 + XD_SIZE ))
+        BSS_MAX=$(( BSS_MAX + KS_SIZE ))   # R0592: a separate line, so the pinned text of the line above (check_cores_default.sh CD4 and the mutants that anchor on it) is untouched
         if [ "${BSS_SIZE}" -ge "${BSS_MIN}" ] && [ "${BSS_SIZE}" -lt "${BSS_MAX}" ]; then
             echo "  [PASS] .bss is ${BSS_SIZE} bytes (g_machine ${GM_SIZE}; bound [${BSS_MIN}, ${BSS_MAX}) ) - the machine instance and the dispatch index are linked"
             [ "${XD_SIZE}" -gt 0 ] && echo "  [PASS] [R0571] the bound includes the external drives' statics and records, ${XD_SIZE} bytes (ADR-0092 D9.1)"
+            [ "${KS_SIZE}" -gt 0 ] && echo "  [PASS] [R0592] the bound includes the card's ROM buffer, ${KS_SIZE} bytes (ADR-0097 D2)"
         else
             echo "  [FAIL] .bss is ${BSS_SIZE} bytes - expected [${BSS_MIN}, ${BSS_MAX}) for a g_machine of ${GM_SIZE} bytes; is g_machine actually linked?"
             FAIL=1
