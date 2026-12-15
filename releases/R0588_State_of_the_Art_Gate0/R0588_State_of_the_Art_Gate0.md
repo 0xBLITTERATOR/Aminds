@@ -46,3 +46,12 @@ A machine or HAL change (the harness) is Architectural Authority (Manifest 6.3) 
   was queued behind it for 11 minutes and cancelled: it is NOT measured (research section 2, 8).
 - **Later releases:** R0589 (the harness) only after his answers to Q3 and Q4 and the ADR's ratification; R0590 (the acceptance sitting) on the image in force then. Games corrections that move the machine
   after the sitting make F and C read again on the final image (the closure's M5).
+
+## Annotation (R0590 Gate 3, 2026-12-15; the text above is not edited)
+
+- **R-UNP-READER** (STATE_OF_THE_ART_MILESTONE_STATE.md, opened by ADR-0095 D4): this release's F reader (`tests/target/read_f_sota_r0588.py`) judges BOOST-REFUSED by the absolute rule
+  `median pmu cyc >= 8.25e9` per 5 s window. That rule holds only at `ratio` 100 (the paced image): it does NOT apply at `ratio` != 100. R0590's F reader (`read_f_sota_r0590.py`, copy-adapted, this file's
+  reader untouched) refuses an unpaced capture by its banner (`unpaced=on` is WRONG-IMAGE), and on an unpaced capture the standing rule is the K reader's `CLOCK = cyc x ratio / 500` (R0589's
+  `read_k_unpaced_r0589.py`). The row closes at the merge of this branch into main (R0590's Gate 5 edits the row's text with the other register rows).
+- Status words above ("Gate 0 DONE, awaiting his sitting") are history: the sitting was done and read (his answers in `docs/gate0/risposte.txt` and the later record), and the bound he set
+  (80 never shown and 80 repeated per 1000, 2026-12-14) is now judged by R0590's reader under ADR-0084 Amendment A-5.
