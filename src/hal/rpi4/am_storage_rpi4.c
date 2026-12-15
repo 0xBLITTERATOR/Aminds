@@ -42,6 +42,7 @@
 
 /* ADR-0059 D6: the directory, spelled once. */
 #define AM_STORAGE_DIR "/aminds/disks"
+/* R0592 (ADR-0097 D1, KS-1.1): the Kickstart ROM's path AM_STORAGE_KS_ROM is spelled once, in am_storage_rpi4.h (main.c prints it); not under AM_EXT_DRIVES. */
 #ifdef AM_EXT_DRIVES
 /* R0571 (ADR-0092 D2.1; ADR-0059 Amendment A4, D6): the second path, spelled once, beside the directory and outside it */
 #define AM_STORAGE_XD_CONFIG "/aminds/drives.txt"
@@ -249,6 +250,8 @@ static uint64_t elapsed_us(const am_storage_env_t *env, uint64_t start_us)
  * discard the pending run rather than write it (spec §4.2). */
 static void run_discard(void);
 
+static uint32_t g_last_fr;   /* R0592: see fail() */
+
 /* §6: "storage: <op> refused <code> fr=<n> dev=<n> lba=<n>". It also ends the
  * entry point: the block device is unbound and the seam disarmed. */
 static int fail(const am_storage_env_t *env, const char *op, int code, FRESULT fr)
@@ -266,6 +269,7 @@ static int fail(const am_storage_env_t *env, const char *op, int code, FRESULT f
     ln_u64((uint64_t)g.seam_lba);
     ln_emit(env);
 
+    g_last_fr = (uint32_t)fr;   /* R0592: the FatFs result of the last refusal, for main.c's `[KSROM] REFUSED absent fr=` line */
     g.mode = SEAM_IDLE;
     run_discard();            /* R0466: a refusal writes strictly less */
     g.bd = NULL;
@@ -1598,15 +1602,18 @@ uint32_t am_storage_rec_identity(unsigned rec)
     return g.rec[rec].clusters[0];
 }
 
+#endif /* AM_EXT_DRIVES */
+
 /*
- * spec 2.2 (ADR-0092 D2.2): THE CONFIGURATION'S READ, once, at the card's first stop: the mount, the one spelling of the path, open_read()
- * (FA_READ, the existing open site), a size above `cap` refused without reading, ONE f_read of the whole file into `buf`, close_file().
- * The seam is idle throughout, so nothing is recorded and nothing can be written. A file that is not there (FR_NO_FILE, FR_NO_PATH) is
- * AM_STORAGE_ERR_ABSENT, distinct from a card that cannot be read.
+ * R0592 (ADR-0097 D3, KS-2.1): THE ONE WHOLE-FILE READ of the card's two small files - /aminds/drives.txt (R0571, ADR-0092 D2.2) and the
+ * Kickstart ROM /aminds/ROM/Kickstart_A500.ROM (R0592) -: the mount, the path in g.path, open_read() (FA_READ, the existing open site), the size
+ * tested BEFORE any data is read (above `cap`, or, when `want` is not 0, not exactly `want`: AM_STORAGE_ERR_SIZE with *out_len = the file's own
+ * size, nothing read), ONE f_read of the whole file into `buf`, close_file(). The seam is idle throughout, so nothing is recorded and nothing can
+ * be written. A file that is not there (FR_NO_FILE, FR_NO_PATH; a directory of that name is FR_NO_FILE too) is AM_STORAGE_ERR_ABSENT, distinct
+ * from a card that cannot be read. `want` 0 = any size up to cap (the configuration's call); non-zero = exactly that size (the ROM's call).
  */
-int am_storage_read_config(const am_storage_blockdev_t *bd,
-                           const am_storage_env_t *env,
-                           uint8_t *buf, uint32_t cap, uint32_t *out_len)
+static int read_whole(const am_storage_blockdev_t *bd, const am_storage_env_t *env, const char *path, const char *tag,
+                      uint8_t *buf, uint32_t cap, uint32_t want, uint32_t *out_len)
 {
     FRESULT fr = FR_OK;
     UINT br = 0u;
@@ -1621,43 +1628,67 @@ int am_storage_read_config(const am_storage_blockdev_t *bd,
         return AM_STORAGE_ERR_ARGUMENT;
     }
     if (bd == NULL || bd->read == NULL || buf == NULL || out_len == NULL) {
-        return fail(env, "config", AM_STORAGE_ERR_ARGUMENT, FR_OK);
+        return fail(env, tag, AM_STORAGE_ERR_ARGUMENT, FR_OK);
     }
-    for (i = 0u; AM_STORAGE_XD_CONFIG[i] != '\0'; i++) {
-        g.path[i] = AM_STORAGE_XD_CONFIG[i];
+    for (i = 0u; path[i] != '\0'; i++) {
+        g.path[i] = path[i];
     }
     g.path[i] = '\0';
 
     begin(bd);
     code = mount_fat32(&fr);
     if (code != AM_STORAGE_OK) {
-        return fail(env, "config", code, fr);
+        return fail(env, tag, code, fr);
     }
     fr = open_read();
     if (fr != FR_OK) {
         code = (fr == FR_NO_FILE || fr == FR_NO_PATH) ? AM_STORAGE_ERR_ABSENT : AM_STORAGE_ERR_OPEN;
-        return fail(env, "config", code, fr);
+        return fail(env, tag, code, fr);
     }
-    if (g.fil.obj.objsize > (FSIZE_t)cap) {
+    if (g.fil.obj.objsize > (FSIZE_t)cap || (want != 0u && g.fil.obj.objsize != (FSIZE_t)want)) {
+        *out_len = (g.fil.obj.objsize > (FSIZE_t)0xFFFFFFFFu) ? 0xFFFFFFFFu : (uint32_t)g.fil.obj.objsize;
         cleanup_close();
-        return fail(env, "config", AM_STORAGE_ERR_SIZE, fr);   /* refused whole, nothing read */
+        return fail(env, tag, AM_STORAGE_ERR_SIZE, fr);   /* refused whole, nothing read */
     }
     size = (uint32_t)g.fil.obj.objsize;
     fr = f_read(&g.fil, buf, (UINT)size, &br);
     if (g.seam_error != AM_STORAGE_OK || fr != FR_OK || br != (UINT)size) {
         code = (g.seam_error != AM_STORAGE_OK) ? g.seam_error : AM_STORAGE_ERR_READ;
         cleanup_close();
-        return fail(env, "config", code, fr);
+        return fail(env, tag, code, fr);
     }
     fr = close_file();
     if (fr != FR_OK) {
-        return fail(env, "config", AM_STORAGE_ERR_CLOSE, fr);
+        return fail(env, tag, AM_STORAGE_ERR_CLOSE, fr);
     }
     g.bd = NULL;
     *out_len = size;
     return AM_STORAGE_OK;
 }
+
+uint32_t am_storage_last_fr(void)
+{
+    return g_last_fr;
+}
+
+#ifdef AM_EXT_DRIVES
+/* spec 2.2 (ADR-0092 D2.2): THE CONFIGURATION'S READ, at the card's first stop; any size up to `cap` (read_whole, want 0). */
+int am_storage_read_config(const am_storage_blockdev_t *bd,
+                           const am_storage_env_t *env,
+                           uint8_t *buf, uint32_t cap, uint32_t *out_len)
+{
+    return read_whole(bd, env, AM_STORAGE_XD_CONFIG, "config", buf, cap, 0u, out_len);
+}
 #endif /* AM_EXT_DRIVES */
+
+/* R0592 (ADR-0097 D3, KS-2.1, KS-2.2): THE KICKSTART ROM'S READ, before the machine is composed; exactly `want` bytes or AM_STORAGE_ERR_SIZE
+ * with the file's own size in *out_len, nothing read. The unit hashes nothing and decides nothing about identity (am_kickstart_rom owns it). */
+int am_storage_read_rom(const am_storage_blockdev_t *bd,
+                        const am_storage_env_t *env,
+                        uint8_t *buf, uint32_t cap, uint32_t want, uint32_t *out_len)
+{
+    return read_whole(bd, env, AM_STORAGE_KS_ROM, "rom", buf, cap, want, out_len);
+}
 /* ==================================================================== */
 /* §6: the spellings                                                     */
 /* ==================================================================== */
@@ -1689,10 +1720,10 @@ const char *am_storage_error_name(int code)
         "write",
         "short-write",
         "sync",
-        "close"
+        "close",
+        "absent"      /* R0592: leaves the AM_EXT_DRIVES guard (the Kickstart ROM's refusal); its place in the enum is unchanged */
 #ifdef AM_EXT_DRIVES
         ,
-        "absent",
         "no-identity"
 #endif
     };

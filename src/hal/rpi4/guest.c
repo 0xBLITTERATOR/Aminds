@@ -753,14 +753,24 @@ unsigned guest_play_music(am_machine_t *m,
  * R0449 - THE KICKSTART STAGE. The real System ROM, executed from reset on
  * the target, under the shipped governor, until power-off.
  *
- * kickstart_image.h is GENERATED at configure time into the build directory
- * (src/hal/rpi4/CMakeLists.txt, after the placement and sha256 checks) and
- * carries the ROM's bytes; it exists only in an ignored directory or outside
- * every work tree (milestone rule 1). Nothing in this block is compiled into
- * an image configured without AMINDS_KICKSTART_ROM.
+ * R0592 (ADR-0097 D2, D5, RATIFIED by Francesco 2026-12-15; spec KS-6.3, KS-6.4): no image embeds the ROM. The generated header
+ * kickstart_image.h and its symbol are gone (ADR-0097, KS-4.1); the bytes are the card's, read and recognised by main.c's ROM step
+ * before the machine is composed and handed in by guest_set_kickstart_rom. Nothing in this block is compiled into an image configured
+ * without AMINDS_KICKSTART_ROM (now a boolean: the Kickstart image).
  */
-#include "kickstart_image.h"
 #include "aminds/am_cia.h"
+
+/* R0592 (KS-6.3): the card's ROM, set once by main.c's ROM step on OK (the guest_set_machine_profile shape); read only by the composition */
+static const uint8_t *g_ks_rom;
+static uint32_t g_ks_rom_size;
+static const char *g_ks_rom_sha;
+
+void guest_set_kickstart_rom(const uint8_t *rom, uint32_t size, const char sha256_hex[65])
+{
+    g_ks_rom = rom;
+    g_ks_rom_size = size;
+    g_ks_rom_sha = sha256_hex;
+}
 
 /* Finding 5: the stage's UNIQUE banner. Under -flto the runner may be
  * inlined away, so Gate 4 proves this block present or absent by grepping
@@ -849,7 +859,6 @@ int guest_run_kickstart(am_machine_t *m,
                         void (*on_boundary)(void *),
                         void (*on_status)(void *, uint64_t), void *ctx)
 {
-    static const char sha[] = KICKSTART_ROM_SHA256;
     uint64_t steps = 0;
     uint64_t next_status = KS_STATUS_CCK;
     uint64_t mark_cck;
@@ -867,6 +876,11 @@ int guest_run_kickstart(am_machine_t *m,
 #ifdef AMINDS_SMP_BARRIER
     smp_bar_part_a(pmu_ok);   /* R0536 (ADR-0075 D6): the boot micro-benchmark, before the machine exists; the governor is primed after it (on_start) */
 #endif
+    /* R0592 (KS-6.3): defence - the stage can never run ROM-less (main.c's ROM step hands the card's ROM in on OK before this call) */
+    if (g_ks_rom == NULL) {
+        uart0_puts("[R0449 KS] [FAIL] no ROM handed in\n");
+        return 4;
+    }
 #ifdef AM_EXT_DRIVES
     /* R0571 (ADR-0092 D3.2; spec 3.2): the composition with the profile the boot stop chose from /aminds/drives.txt */
     if (am_machine_init_with_profile(m, g_ks_profile != NULL ? g_ks_profile : &am_machine_profile_a500_pal) != AM_OK) {
@@ -886,8 +900,7 @@ int guest_run_kickstart(am_machine_t *m,
     /* R0522 (ADR-0070 D2): the load and the reset were one `if` expression;
      * split, so the hash image can attach its line between them. Both
      * branches print the line the combined test printed. */
-    if (am_memory_load_rom(&m->memory, k_kickstart_rom,
-                           (uint32_t)KICKSTART_ROM_SIZE) != AM_OK) {
+    if (am_memory_load_rom(&m->memory, g_ks_rom, g_ks_rom_size) != AM_OK) {
         uart0_puts("[R0449 KS] [FAIL] ROM load or reset\n");
         (void)am_machine_shutdown(m);
         return 4;
@@ -912,12 +925,12 @@ int guest_run_kickstart(am_machine_t *m,
      * unprinted until Francesco rules on them (state file §3, m-13). The
      * sha is the one CMake verified the file against at configure time. */
     uart0_puts("\n" KS_BANNER " ROM ");
-    put_dec_width((uint64_t)KICKSTART_ROM_SIZE, 0);
+    put_dec_width((uint64_t)g_ks_rom_size, 0);
     uart0_puts(" bytes, sha256 ");
-    for (i = 0; i < 16 && sha[i] != '\0'; i++) {
-        uart0_putc(sha[i]);
+    for (i = 0; i < 16 && g_ks_rom_sha[i] != '\0'; i++) {
+        uart0_putc(g_ks_rom_sha[i]);
     }
-    uart0_puts("... (checked at configure time), reset PC=$");
+    uart0_puts("... (checked at run time), reset PC=$");
     ks_put_hex(m->cpu.pc, 8);
     uart0_puts("\n");
 

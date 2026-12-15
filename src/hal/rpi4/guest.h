@@ -80,6 +80,16 @@ void guest_set_present_log(struct am_present_log *log);
 void guest_set_machine_profile(const am_machine_profile_t *p);
 #endif
 
+#ifdef AMINDS_KICKSTART
+/*
+ * R0592 (ADR-0097 D5, KS-6.3, RATIFIED by Francesco 2026-12-15, "a: ratifico (Recommended)"): THE ROM THE KICKSTART STAGE LOADS, read from the card
+ * and recognised by main.c's ROM step before the composition (the guest_set_machine_profile shape). Called once, on OK only; the bytes are the card's
+ * (the buffer main.c owns), `sha256_hex` the 64 hex characters of their digest, printed in the opening banner's 16-hex prefix. The stage hands them to
+ * am_memory_load_rom unchanged (KS-6.4) and never learns where they came from. Without a call guest_run_kickstart returns 4.
+ */
+void guest_set_kickstart_rom(const uint8_t *rom, uint32_t size, const char sha256_hex[65]);
+#endif
+
 /*
  * R0532 (ADR-0072 A1.D3): the log's copy range, the lines and periods the board's
  * display sink reads. Installed once by main.c beside guest_set_present_log;
@@ -108,8 +118,8 @@ unsigned guest_play_music(am_machine_t *m,
 #ifdef AMINDS_KICKSTART
 /*
  * R0449 - THE KICKSTART STAGE (release document scope item 3; compiled only
- * into the image configured with AMINDS_KICKSTART_ROM). Loads the embedded
- * Kickstart 1.3 rev 34.5 ROM, resets the machine and steps it FOR EVER under
+ * into the image configured with AMINDS_KICKSTART_ROM). Loads the ROM the card gave
+ * (R0592: guest_set_kickstart_rom; no image embeds it), resets the machine and steps it FOR EVER under
  * the paced governor with the display and audio sinks attached - no keyboard
  * (finding 1), no guest seed, no HOSTSTUB stop, no step cap. Returns only on
  * failure (a failing step prints its PC first); the caller then halts.

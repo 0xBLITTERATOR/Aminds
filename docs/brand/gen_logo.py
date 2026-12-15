@@ -76,10 +76,15 @@ for ink,name in ((INK_DARK,"su-scuro"),(INK_LIGHT,"su-chiaro")):
 mono=[(INK_LIGHT,pts) for c,pts in symbol_polys()]
 files["aminds-symbol-mono.svg"]=svg(120,120,poly_svg(mono[:-1]),"Aminds")
 OUT=os.path.dirname(os.path.abspath(__file__))
-for n,s in files.items(): open(os.path.join(OUT,n),"w").write(s)
+# R0592 (ADR-0097 D6, KS-8.4): the SVG-writing loop runs only for the documented no-argument invocation, so that `--social` and an import
+# (tools/gen_splash_logo.py) write nothing into docs/brand/. The no-argument behaviour is unchanged byte for byte.
+if __name__ == "__main__":
+    import sys as _sys
+    if len(_sys.argv) == 1:
+        for n,s in files.items(): open(os.path.join(OUT,n),"w").write(s)
 
 # Raster check: polygons by scanline, strokes by distance.
-def raster(path,W,H,bg,draws,scale):
+def raster_rows(W,H,bg,draws,scale):
     img=[[bg]*W for _ in range(H)]
     for kind,data in draws:
         if kind=='poly':
@@ -108,6 +113,11 @@ def raster(path,W,H,bg,draws,scale):
                             if p[1]<=x<=p[1]+p[3] and p[2]<=y<=p[2]+p[4]: hit=True; img[yy][xx]=rgb(PIXEL); hit=False; break
                         if hit: break
                     if hit: img[yy][xx]=rgb(col)
+    return img
+
+# R0592 (KS-8.4): raster() = raster_rows() + the PNG encoder, exactly the former text.
+def raster(path,W,H,bg,draws,scale):
+    img=raster_rows(W,H,bg,draws,scale)
     raw=b''.join(b'\x00'+bytes(sum(r,())) for r in img)
     ch=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
     open(path,'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',W,H,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b''))
