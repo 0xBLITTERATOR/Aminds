@@ -16,3 +16,8 @@ Release on GitHub - his words and the questions as put (2026-12-16 / 2026-12-17)
      a: nel repository privato (Recommended) - Dopo il congelamento: README nuovo, Release con kernel8-r0592-shipped.img (1.010.380 byte, sha256 339a3fcf…), config.txt e SHA256SUMS, tag sul commit di congelamento. La vede solo chi ha accesso. Se il token di git non basta, la crei tu dal sito con i file che preparo.
      b: prima renderla pubblica - Niente Release ora: preparo la verifica del materiale non nostro (o un export pulito dei soli sorgenti) per una pubblicazione, poi la Release.
    His answer, verbatim: "a: nel repository privato (Recommended)"
+
+5. Done (2026-12-17), after R0592's freeze (main fast-forwarded to a12506b9) and the README commit 016e8329:
+   tag r0592-shipped (annotated) on a12506b9; GitHub Release id 485585057, https://github.com/0xBLITTERATOR/Aminds/releases/tag/r0592-shipped (private repository), created with the API using git's stored credential (the token never printed or written).
+   Assets, with GitHub's own digests equal to the delivered files: kernel8-r0592-shipped.img 1,010,380 bytes sha256:339a3fcf47b47655160bacda084a8199dfe4ec1e1d17c9e3e81dbc873392ebe4;
+   config.txt 6,218 bytes sha256:511c0bb633eca0bf8cdbdfeb40883be8c7c228031ad8468e2709ae2dbaa215c1; SHA256SUMS 169 bytes sha256:df92d445d5a6583c182c0d24a2f2bbb86321b1cd2282ea11497d07b7042cd215. The firmware is not attached.
