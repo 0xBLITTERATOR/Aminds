@@ -1,3 +1,10 @@
+# La scheda dal 2026-12-16 (R0592, Kickstart dalla SD): vale per OGNI immagine, di serie, bench o di ricerca
+
+Nessuna immagine contiene più la ROM: la macchina la legge dalla scheda. **Preparazione della scheda (O4 del Gate 4 di R0592):** metti la Kickstart 1.3 (262.144 byte, la tua `Kickstart_v1.3_Rev_34.005_A500.rom`) come **`/aminds/ROM/Kickstart_A500.ROM`** (la cartella `/aminds/ROM/`, il nome esatto, le maiuscole come scritte), accanto a `/aminds/disks`. Senza quel file la macchina mostra il logo e "Kickstart ROM not found" e si ferma (anche questa è una prova valida: la riga 2 della seduta di R0592). La ROM resta tua e non entra mai nel repository né in un'immagine.
+
+**Le righe nuove del log**, tutte con il prefisso `[KSROM] ` (prima del banner `=== Aminds ... Kickstart 1.3 cold start ===`, che non cambia): `[KSROM] path=/aminds/ROM/Kickstart_A500.ROM`, poi **`[KSROM] ok size=262144 sha256=<64 hex> rom="..." read_us=<n> hash_us=<n>`** se va bene (misurati: circa 206.000 e 3.405 us, circa 0,21 s in più all'accensione), oppure **una sola** riga `[KSROM] REFUSED card <init|mount|not-fat32> detail=...`, `REFUSED absent fr=...` (il file manca), `REFUSED size=<n> want=262144`, `REFUSED unknown size=262144 sha256=<64 hex>` (una ROM che non è nell'elenco) o `REFUSED read code=... lba=...`, seguita da **`[KSROM] STOPPED: no Kickstart ROM - the machine is not started. Halting.`**; dopo un rifiuto non esce né il banner né `[XD]`. Il lettore delle righe è `releases/R0592_Kickstart_From_SD/tests/target/read_rows_r0592.sh` (specifica KS-9, `specs/kickstart_from_sd.txt`); `tools/board_compare.sh` confronta il `sha256` intero con quello della ROM sul PC.
+
+
 # Cosa serve da Francesco — 2026-12-02: nessuna seduta in attesa
 
 **R0577 (P6, l'immagine di serie passa all'USB del Pi) è congelata e unita a `main` il 2026-12-02**, con la tua risposta: "a: congela e unisci (Recommended)". Sulle due decisioni che il congelamento ti chiedeva hai risposto: R-USB-PAD-REAL (joystick di altre marche) "a: basta, resta annotato (Recommended)" e R-USB-PAD-IDENT (un joystick sconosciuto che cambia identità) "a: resta annotato (Recommended)": restano nel registro come rischi aperti.
@@ -3040,7 +3047,7 @@ cd /home/francesco/projects/Aminds
 git pull
 cmake -B build-rpi4-kickstart -S src/hal/rpi4 \
       -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake" \
-      -DAMINDS_KICKSTART_ROM=/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom \
+      -DAMINDS_KICKSTART_ROM=ON \
       -DAMINDS_IMAGE_NAME=r0518-bench \
       -DAMINDS_DISK_IMAGE="State of the Art (Spaceballs).adf" \
       -DAMINDS_VSYNC_PROBE=OFF -DAMINDS_VSYNC_ALIGN=OFF

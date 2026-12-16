@@ -35,9 +35,9 @@ Raspberry Pi 4 Model B Rev. 1.5, `arm_boost=1`, the CPU at 1.8 GHz. Real time on
 
 ## Kickstart, diskettes and the licence
 
-Kickstart and diskettes are the user's own and are never distributed (Manifest 1.9). The shipped image contains the Kickstart 1.3 ROM and is therefore not handed out. The Workbench diskette is on the SD card, not in the image. Whoever has only the sources supplies their own Kickstart and diskettes.
+Kickstart and diskettes are the user's own and are never distributed (Manifest 1.9). The shipped image of Aminds 1.0 (`kernel8-r0591-shipped.img`) contains the Kickstart 1.3 ROM and is therefore not handed out. From R0592 (2026-12-16) the shipped image no longer contains the ROM: it reads `/aminds/ROM/Kickstart_A500.ROM` from the SD card (`kernel8-r0592-shipped.img`, ADR-0097); 1.0 itself is unchanged and is the rollback. The Workbench diskette is on the SD card, not in the image. Whoever has only the sources supplies their own Kickstart and diskettes.
 
-Aminds' own sources and documents are released under the GNU General Public License, version 3 only (GPL-3.0-only), Copyright (C) 2026 0xBLITTERATOR; see `LICENSE` and `NOTICE` (decided 2026-12-15, Manifest 1.9.1, ADR-0096). The licence covers the sources, not the image: the image contains the Kickstart ROM and is still never handed out.
+Aminds' own sources and documents are released under the GNU General Public License, version 3 only (GPL-3.0-only), Copyright (C) 2026 0xBLITTERATOR; see `LICENSE` and `NOTICE` (decided 2026-12-15, Manifest 1.9.1, ADR-0096). The licence covers the sources, not the image: Aminds 1.0's image contains the Kickstart ROM and is still never handed out (R0592's image holds no ROM; whether it is handed out is his alone, R-KS-HANDOUT).
 
 ## Build from source
 

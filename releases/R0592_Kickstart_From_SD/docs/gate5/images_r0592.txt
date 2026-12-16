@@ -1,0 +1,4 @@
+# R0592 board images from 5468ff1a5141031eb7acabb4a4a7dbeb0d1d34ce (build_r0592_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0592-spooky r0592-f "spooky_town_fixed.adf" 1010396 924e42c619f515e80dab8f232300ce61dbe60366b9bf89beedc355bd1adc2722 elf ddb1ebfe7de3d86be2006d787f619a1158fd91393e31b9726a5c888ecd5586e0
+H build-r0592-h r0592-h "Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf" 979984 9bdfb955ae89adfe0fcadd4cadf4c8f7620286dc0a7c7f523527dfb805c85e31 elf f420b56e9d20c2be0319837fb1599365e28f4c990e61a2662fc0f9c7076ddb4a
+F build-r0592-shipped r0592-f "Wb13_1.adf" 1010380 339a3fcf47b47655160bacda084a8199dfe4ec1e1d17c9e3e81dbc873392ebe4 elf 92ce0207bf63cb41abadfc9ae52f863e5ba7acee630f74e263414dfa5cefeb4d

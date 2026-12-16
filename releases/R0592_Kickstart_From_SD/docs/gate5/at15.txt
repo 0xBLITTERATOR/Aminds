@@ -1,0 +1,13 @@
+=== R0592 AT-15: no consumer depends on the ROM or passes its path ===
+  [PASS] AT-15 the derivation finds 47 consumers (a vacuous pass is refused below 30)
+  [PASS] AT-15(a) no `AMINDS_KICKSTART_ROM=<path>` in any recipe script (no whitelist)
+  [PASS] AT-15(b) no class C, D or S script tests the ROM's presence or SKIPs on its absence
+  [PASS] AT-15(c) every class H script equals the base's text
+  [PASS] AT-15(d) class I follows KS-5.3: thirteen retirements are comments, the OFF-identity rows are registered
+  [PASS] AT-15(e) every consumer is in docs/gate3/inventory_final.txt with its class
+  [PASS] AT-15(M) M1 KILLED by rule (a)
+  [PASS] AT-15(M) M2 KILLED by rule (b)
+  [PASS] AT-15(M) M3 KILLED by rule (c)
+  [PASS] AT-15(M) M4 KILLED by rule (d)
+  [PASS] AT-15(M) M5 KILLED by rule (e)
+R0592 AT-15: ALL CHECKS PASS

@@ -1,0 +1,40 @@
+=== R0592 build_r0592_images.sh from 5468ff1a5141 (a clean clone outside every work tree); aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203 ===
+[WARN] safe_rmtree refuses /home/francesco/aminds-build/r0592-g5/images.build/build-r0592-spooky
+  [PASS] F build-r0592-spooky: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0592-f; disk=spooky_town_fixed.adf; disk-menu=on
+  [PASS] F build-r0592-spooky: tools/check_rpi4_boot_image.sh (46 PASS; .bss is 19778080 bytes (g_machine 5099392)
+[WARN] safe_rmtree refuses /home/francesco/aminds-build/r0592-g5/images/kernel8-r0592-spooky
+  [PASS] kernel8-r0592-spooky/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0592-spooky.img), plus the first comment line
+  [PASS] kernel8-r0592-spooky/config.txt carries arm_boost=1 (R0587, the 1.8 GHz the sitting is read at)
+[WARN] safe_rmtree refuses /home/francesco/aminds-build/r0592-g5/images.build/build-r0592-h
+  [PASS] H build-r0592-h: configure 'R0546 flip: OFF R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON R0522 board hash image: ON'; name r0592-h; disk=Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf; disk-menu=on; board-hash=on id=5468ff1a5141
+  [PASS] H build-r0592-h: tools/check_rpi4_boot_image.sh (46 PASS; .bss is 20263856 bytes (g_machine 5099392)
+[WARN] safe_rmtree refuses /home/francesco/aminds-build/r0592-g5/images/kernel8-r0592-h
+  [PASS] kernel8-r0592-h/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0592-h.img), plus the first comment line
+  [PASS] kernel8-r0592-h/config.txt carries arm_boost=1 (R0587, the 1.8 GHz the sitting is read at)
+[WARN] safe_rmtree refuses /home/francesco/aminds-build/r0592-g5/images.build/build-r0592-shipped
+  [PASS] F build-r0592-shipped: configure 'R0546 flip: ON, cut: ON, cal: OFF R0542 cores: ON R0564 disk menu: ON R0568 usb host: ON R0573 usb kbd: ON R0574 usb ptr: ON R0576 usb pad: ON'; name r0592-f; disk=Wb13_1.adf; disk-menu=on
+  [PASS] F build-r0592-shipped: tools/check_rpi4_boot_image.sh (46 PASS; .bss is 19778096 bytes (g_machine 5099392)
+[WARN] safe_rmtree refuses /home/francesco/aminds-build/r0592-g5/images/kernel8-r0592-shipped
+  [PASS] kernel8-r0592-shipped/config.txt: src/hal/rpi4/config.txt with only kernel= changed (kernel=kernel8-r0592-shipped.img), plus the first comment line
+  [PASS] kernel8-r0592-shipped/config.txt carries arm_boost=1 (R0587, the 1.8 GHz the sitting is read at)
+  [PASS] tools/check_no_rom_in_image.sh on the h image: verbatim only: the image holds no verbatim, non-uniform 4,096-byte window of the ROM, at any alignment; a transformed co
+  [PASS] tools/check_no_rom_in_image.sh on the shipped image: verbatim only: the image holds no verbatim, non-uniform 4,096-byte window of the ROM, at any alignment; a transformed co
+  [PASS] tools/check_no_rom_in_image.sh on the spooky image: verbatim only: the image holds no verbatim, non-uniform 4,096-byte window of the ROM, at any alignment; a transformed co
+  [PASS] check_not_shipped_r0589: OK: no "unpaced=on" in kernel8.img (sha256 339a3fcf47b47655...)
+[WARN] safe_rmtree refuses /home/francesco/aminds-build/r0592-g5/images.build/build-r0592-cmp
+  [PASS] build-r0592-cmp: refexport_new --version is 5468ff1a5141..., the H images' identity
+  [PASS] build-r0592-cmp: refexport_xd --version is 5468ff1a5141..., the H images' identity
+  [INFO] check_cck_structure.sh strict, the shipped image against R0591's F ELF: rc 1: check_cck_structure: FAIL
+  [PASS] SHA256SUMS (relative paths): sha256sum -c OK
+# R0592 board images from 5468ff1a5141031eb7acabb4a4a7dbeb0d1d34ce (build_r0592_images.sh): arm dir name "disk" bytes sha256 elf elf-sha256
+F build-r0592-spooky r0592-f "spooky_town_fixed.adf" 1010396 924e42c619f515e80dab8f232300ce61dbe60366b9bf89beedc355bd1adc2722 elf ddb1ebfe7de3d86be2006d787f619a1158fd91393e31b9726a5c888ecd5586e0
+H build-r0592-h r0592-h "Blade Warrior (1989)(ImageWorks)[cr FLT][t Goonies].adf" 979984 9bdfb955ae89adfe0fcadd4cadf4c8f7620286dc0a7c7f523527dfb805c85e31 elf f420b56e9d20c2be0319837fb1599365e28f4c990e61a2662fc0f9c7076ddb4a
+F build-r0592-shipped r0592-f "Wb13_1.adf" 1010380 339a3fcf47b47655160bacda084a8199dfe4ec1e1d17c9e3e81dbc873392ebe4 elf 92ce0207bf63cb41abadfc9ae52f863e5ba7acee630f74e263414dfa5cefeb4d
+--- SHA256SUMS
+9bdfb955ae89adfe0fcadd4cadf4c8f7620286dc0a7c7f523527dfb805c85e31  kernel8-r0592-h/kernel8-r0592-h.img
+339a3fcf47b47655160bacda084a8199dfe4ec1e1d17c9e3e81dbc873392ebe4  kernel8-r0592-shipped/kernel8-r0592-shipped.img
+924e42c619f515e80dab8f232300ce61dbe60366b9bf89beedc355bd1adc2722  kernel8-r0592-spooky/kernel8-r0592-spooky.img
+e0d079f9ff2669177cdcce2ca9916b04609d5b78085555b226cd045445dad807  kernel8-r0592-h/config.txt
+511c0bb633eca0bf8cdbdfeb40883be8c7c228031ad8468e2709ae2dbaa215c1  kernel8-r0592-shipped/config.txt
+38a512c87bfcaa5e596382d50406a352a7e6699aa123bcb371c52bd1d18823ec  kernel8-r0592-spooky/config.txt
+R0592 IMAGES: ALL CHECKS PASS

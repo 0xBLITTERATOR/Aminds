@@ -1,0 +1,8 @@
+rom: size=262144 sha256=ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53 (pinned)
+rom longest uniform run: length=150 at offset=35985
+image: size=1213180 sha256=f7a9033483a7ff567269c209548415afa2c49713cf6de6c073783c821d3852ad
+image longest uniform run: length=1836 at offset=212
+rom aligned 32-byte chunks indexed: 8179 non-uniform of 8192; image offsets with a chunk hit: 8370; anchors tried: 9312
+FOUND verbatim non-uniform window: image offset=891632 length=262144 rom offset=0
+RESULT: 1 verbatim run(s) of 4,096 bytes or more found - NEVER deliver this image
+verbatim only: the image holds no verbatim, non-uniform 4,096-byte window of the ROM, at any alignment; a transformed copy (compressed, XORed, byte-swapped, even/odd split, interleaved) is not excluded by this tool.
