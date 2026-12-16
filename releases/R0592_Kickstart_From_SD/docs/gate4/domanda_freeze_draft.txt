@@ -1,0 +1,15 @@
+R0592 - domanda di congelamento (bozza, 2026-12-16; da ricontrollare con un agente nuovo prima di arrivare a lui)
+
+PREMESSE (ognuna da verificare)
+P1 Le quattro righe della seduta sono PASS: riga 1 Oracolo PASS su 4070 campi; riga 2 REFUSED absent + STOPPED (dopo la correzione del lettore CR LF); riga 3 [KSROM] ok; riga 4 regola L in 74 finestre su 74, boost attivo. Le sue risposte: "1: SI; 2: Si".
+P2 La verifica completa e' passata all'undicesimo giro (d1378812, rc 0, 5831 s); i commit successivi toccano solo documenti e i due script di lettura della seduta, che la verifica non esegue.
+P3 L'ADR-0097 ratificato (C7) prevede gia' una nuova immagine consegnata kernel8-r0592-shipped (sha256 339a3fcf...), con i due controlli di consegna (check_not_shipped_r0589 OK; check_no_rom_in_image OK, controllo su r0591-shipped preso).
+P4 Il rollback e' kernel8-r0591-shipped.img (Aminds 1.0, contiene la ROM, parte senza /aminds/ROM). Il tag aminds-1.0 resta dov'e' (658dc471).
+P5 Al congelamento: merge di r0592-gate0 in main; la base di check_cck_structure passa a r0592-spooky (KS-7.4, precedente R0591); nel registro si aprono 9 righe (R-KS-CARD, -LIST, -DELIVERY, -HANDOUT, -TIME, -LOOK, -LAYOUT, -FATFS, -OPTNAME) e se ne chiude 1 (R-BAR-GUESTSYNTAX); si rilegge la pagina dei problemi noti di FatFs (R-KS-FATFS); CLAUDE.md voce 1 aggiornata; nessuna nuova versione con nome.
+P6 Dare via un'immagine senza ROM resta una sua decisione separata (R-KS-HANDOUT), non inclusa.
+P7 Lettura dalla SD: circa 0,21 s in piu' all'accensione (read_us ~206.000, hash_us ~3.405).
+
+DOMANDA
+"R0592 (Kickstart dalla SD): congelo?"
+ a: congela (Recommended) - entra in main; l'immagine consegnata diventa kernel8-r0592-shipped (senza ROM dentro, la legge da /aminds/ROM); Aminds 1.0 resta r0591-shipped ed e' il rollback.
+ b: non ancora - resta sul ramo, l'immagine consegnata resta r0591-shipped.

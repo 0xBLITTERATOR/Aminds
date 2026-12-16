@@ -1,0 +1,7 @@
+R0592 - his answer to the freeze question (2026-12-16), put by AskUserQuestion exactly as in domanda_freeze_corretta.txt:
+  Q: "R0592 (Kickstart dalla SD): le quattro righe sono passate e mi hai detto sì a logo e Workbench. Congelo? Conseguenza: da qui la macchina consegnata parte solo con /aminds/ROM/Kickstart_A500.ROM sulla SD."
+     a: congela (Recommended) - Entra in main; l'immagine consegnata diventa kernel8-r0592-shipped (senza ROM, la legge dalla SD). Aminds 1.0 resta r0591-shipped (tag invariato) ed è il rollback.
+     b: non ancora - Resta sul ramo; l'immagine consegnata resta r0591-shipped.
+  His answer, verbatim: "a: congela (Recommended)"
+Gate 4 review dispositions by the coordinator (recorded before the freeze): O3 accepted as a recorded deviation (the .bss bound must cover the real 262,144-byte buffer; CD4's pinned text untouched);
+R-KS-LAYOUT's KS-5.7 obligation met by row 4 (rule L 74/74 with boost), no waiver needed; R-KS-LOOK his eye "SI".

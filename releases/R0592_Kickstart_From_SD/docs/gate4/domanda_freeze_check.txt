@@ -1,0 +1,40 @@
+R0592 freeze question - independent check of domanda_freeze_draft.txt (fresh agent, 2026-12-16)
+
+P1 CONFIRMED. Re-ran the readers on the root-owned captures (sha256 prefixes match sitting_reading.txt): rows 1, 2, 3 PASS (read_rows_r0592.sh); rule_l_reader.py --expect-boost: 74 windows, 0 fail,
+   RULE L HOLDS, EXPECT-BOOST HOLDS (median pmu 9,002,684,684). board_compare_row1.txt: PASS over 4070 fields, EXIT 0 (one 15-byte cut tail not compared; draft omits that, harmless).
+   His answers "1: SI; 2: Si" are verbatim in sitting_reading.txt. Wording nit: the Oracle row ran on the H image (r0592-h), not on the shipped F image; the shipped F ran rows 2 and 3.
+P2 CONFIRMED. verify11.rc: rc=0 dur=5831 head=d1378812; verify_record.txt says the same. git diff --stat d1378812 HEAD = 9 files, all docs/gate3, docs/gate4 and the two scripts
+   tests/target/read_rows_r0592.sh and inject_sitting_r0592.sh. grep over every CMakeLists.txt/.cmake/.sh: neither script is referenced outside itself. Branch tip is feefdb20; main = merge-base dd7689d3 (main has not moved, so a merge is clean).
+   Caveat: verify was not run on the freeze head itself; the claim rests on "no verify line reads these files" (grep-supported; no generic glob over tests/target found).
+P3 CONFIRMED with one gap. ADR-0097 C7 (line 98-99) promises kernel8-r0592-shipped plus check_not_shipped_r0589 and check_no_rom_in_image. SHA256SUMS: 339a3fcf47b4...ebe4, matches. gate3_record.txt s5: both checks pass on the shipped
+   image at d1378812. GAP: the KS-11.4 control on kernel8-r0591-shipped (exit 1, verbatim run found) is recorded in docs/gate3/no_rom_tool_controls.txt run at 05c216f8 and on dev-f/kernel8.img, not on the final
+   shipped image at d1378812. KS-11.4 says "run at the freeze on the real image"; the freeze commit must re-run (a) on kernel8-r0592-shipped.img and (b) on r0591-shipped and record the two lines. Draft wording "controllo preso" is too strong.
+P4 CONFIRMED. kernel8-r0591-shipped/ exists, SHA256SUMS f7a90334...; tag aminds-1.0 is an annotated tag (object fc3610ab) peeling to 658dc4716d52 = 658dc471, same image sha in its message.
+   The draft says the machine "parte senza /aminds/ROM": consistent with the tag text. (Not re-verified by a board run, which is his alone.)
+P5 MOSTLY CONFIRMED. ADR-0097 REGISTER ROWS lines 111-120 list exactly nine: R-KS-CARD, -LIST, -DELIVERY, -HANDOUT, -TIME, -LOOK, -LAYOUT, -FATFS, -OPTNAME. R-BAR-GUESTSYNTAX is OPEN on main in
+   STANDING_REGISTER_STATE.md:78 and closes per C5/KS-12/AT-8. KS-7.4: base moves in the freeze commit to the DIFFERS image (gate3_record s5: SC1 DIFFERS 3604->3644). The draft names the base as "r0592-spooky"; KS-7.4 says
+   "the base moves ... (R0591's precedent)" and the DIFFERS output was measured on the shipped F image against R0591's F base; sitting_reading says R0591's base was the sat F Spooky image. Which image becomes the base (the Spooky
+   image sat on the board, 924e42c6, vs the shipped F) is not decided in the spec text I read: state it explicitly. R-KS-FATFS re-read of the FatFs known-problems page is required (ADR line 50, spec KS-12): CONFIRMED.
+   "CLAUDE.md voce 1 aggiornata": ADR C9 says so, and docs/aminds_1_0.md:38 (the "image contains the ROM" sentence) is also stale and is not named in the draft.
+P6 CONFIRMED. R-KS-HANDOUT is his alone; ADR D8/spec s14 say the tool proves the property only, licence of other contents not researched.
+P7 CONFIRMED. read_us 207,099 / 205,926 / 206,253, hash_us 3,405-3,406 (sitting_reading.txt; I re-read the f-rom capture: read_us=205926 hash_us=3405). "circa 0,21 s" correct; it is outside machine time (boot stop).
+
+OPTIONS: a and b are accurately described. "resta r0591-shipped" for b is true.
+
+OMITTED, material or worth stating
+1. Is it a decision? ADR-0097 is ratified and C7 already plans the new shipped image; Gate 5/freeze follows Gate 4 PASS. Under the current stop rule ("no release starts without his order") this release is ordered and open, so the freeze
+   is arguably in its run, but changing the delivered image is ADR C7's reach and Aminds 1.0's image is replaced as "the shipped image"; asking is reasonable and cheap. The draft should say it is a confirmation, not a new decision.
+2. Items the owner still has to rule on (gate3_record s9, sitting_reading "Open for the freeze"): O1 R-KS-LAYOUT: g_machine moves -262,656 bytes, NOT a multiple of 64 KiB, so that row's own trigger (KS-12) is literally met;
+   Spooky rule L held (74/74, lowest lead 2,729 us at t=325), so a waiver/acceptance (R0460 precedent) is what is being asked. The draft lists the row but not this. O3 the .bss bound's KS term (d1378812) edits tools/check_rpi4_boot_image.sh,
+   which the spec called unchanged: needs his ratification or the freeze noting it as deviation D8. O4 NEXT_BENCH_SITTING.md:3043 and the [KSROM] log grammar not yet written (D12): a freeze step. O5 scratch cleanup under aminds-build/r0592-g3.
+3. Consequence of a: the shipped machine no longer boots without a readable card holding the exact file (ADR C1, R-KS-CARD); the shipped image can no longer be the "Aminds 1.0 image" bit-for-bit, so the page docs/aminds_1_0.md and the
+   "image contains Kickstart (Manifest 1.9)" statement change. The draft mentions the file but not the dead-card consequence. config.txt: only the kernel= line and the header comment differ from r0591's; arm_boost=1 retained (sha 511c0bb6... vs 911739a1...): the draft could give the config sha.
+4. Every freeze delivering a *-shipped image also runs check_not_shipped_r0589.sh (done) and records the new standing R-KS-DELIVERY line.
+5. Consequence of b: nothing is lost, branch stays; the Gate 3/4 evidence is pinned to d1378812 images in aminds-build/r0592-g3/images/out (not copied to aminds-target-images except the shipped/ folder), cleanup O5 would have to wait.
+6. The row-2 reader defect (CR LF) was found and fixed after the sitting; the draft says so briefly. Fine. The images in kernel8-r0592-shipped were not rebuilt after that fix (the reader is not in the image).
+
+SUMMARY OF CORRECTIONS
+- P3: the old-image control (KS-11.4 b) and the new-image run were recorded at 05c216f8 on a dev image; re-run both on the final images at the freeze (the shipped-image PASS at d1378812 is in gate3_record s5).
+- P5: say which image becomes check_cck_structure's base; add docs/aminds_1_0.md:38 to the stale pages.
+- Add the open items O1 (R-KS-LAYOUT trigger literally met, ask waiver), O3, O4, and the dead-card consequence of option a. Note main has not moved (clean merge).
+- P1 nit: the Oracle row ran on the H image. All other figures CONFIRMED.
