@@ -2,8 +2,8 @@
 #
 # check_consumers_r0592.sh - R0592 AT-15 (ADR-0097 KS-5; Gate 2 F1): NO CONSUMER DEPENDS ON THE ROM OR PASSES ITS PATH. Runs docs/gate2/f1_inventory.py's own derivation (the scripts the verify
 # target and ctest run, one hop included) on the final tree and asserts mechanically:
-#   (a) no recipe script has, on a non-comment line, `AMINDS_KICKSTART_ROM=` followed by anything but ON or OFF - except the ONE whitelisted line, the base side of check_cck_structure.sh's cbuild
-#       (`"-DAMINDS_KICKSTART_ROM=${4}"`, KS-5.2 K); R0592's own tests (the refusal of a path is theirs to type) are outside this rule;
+#   (a) no recipe script has, on a non-comment line, `AMINDS_KICKSTART_ROM=` followed by anything but ON or OFF - [no whitelist since R0592's freeze: the base of check_cck_structure.sh moved to an
+#       R0592 image, so its cbuild types ON on both sides (KS-5.2 K; the one whitelisted line `"-DAMINDS_KICKSTART_ROM=${4}"` is gone)]; R0592's own tests (the refusal of a path is theirs to type) are outside this rule;
 #   (b) no class C, D or S script tests the ROM file's presence or prints a SKIP for its absence (a non-comment line with ROM and "not present", "is required", `-f "${ROM}"`, or `skip(`);
 #   (c) every class H script's text equals the base's (git diff dd7689d3 empty) - the host replays read the ROM by path, unchanged - except R0592's own;
 #   (d) class I follows KS-5.3: the thirteen retired ctest lines are comments naming ADR-0097 and no add_test of those names exists; check_off_identity_r0592.sh is registered in ctest and verify;
@@ -45,7 +45,7 @@ def analyse(root):
         for n, l in code_lines(p):
             for m in re.finditer(r"AMINDS_KICKSTART_ROM=(\S*)", l):
                 v = m.group(1)
-                if re.match(r"^\"?(ON|OFF)\b", v) or v.startswith("${4}") and p.endswith("check_cck_structure.sh"): continue
+                if re.match(r"^\"?(ON|OFF)\b", v): continue
                 if re.match(r"^(<|\.\.\.|\$\{?[A-Za-z_]*\}?\"?\)?$)", v) and False: continue
                 P["a"].append("%s:%d: %s" % (p, n, l.strip()[:110]))
     cls = dict((p, c) for c, p in rows)
@@ -71,7 +71,7 @@ def analyse(root):
 print("=== R0592 AT-15: no consumer depends on the ROM or passes its path ===")
 rows, P = analyse(ROOT)
 ok(len(rows) > 30, "AT-15", "the derivation finds %d consumers (a vacuous pass is refused below 30)" % len(rows))
-for r, d in (("a", "no `AMINDS_KICKSTART_ROM=<path>` in any recipe script (but the one whitelisted cbuild line)"), ("b", "no class C, D or S script tests the ROM's presence or SKIPs on its absence"),
+for r, d in (("a", "no `AMINDS_KICKSTART_ROM=<path>` in any recipe script (no whitelist)"), ("b", "no class C, D or S script tests the ROM's presence or SKIPs on its absence"),
              ("c", "every class H script equals the base's text"), ("d", "class I follows KS-5.3: thirteen retirements are comments, the OFF-identity rows are registered"),
              ("e", "every consumer is in docs/gate3/inventory_final.txt with its class")):
     ok(not P[r], "AT-15(%s)" % r, d + ("" if not P[r] else ": " + "; ".join(P[r][:4])))

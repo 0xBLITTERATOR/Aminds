@@ -34,7 +34,7 @@
 # ctest r0563_cck_structure and r0563_cck_structure_selftest, and verify beside R0559's check_audio_loop_split.sh. The mode --verify builds
 # both ELFs itself (below) and NEVER fails on a shape difference: it prints PASS or DIFFERS and exits 0. A release whose F image reads DIFFERS
 # must put a Spooky Town rule-L row (its F image; lead_min_us >= -5,000 us in every window, rule_l_reader.py on his capture) in its sitting
-# plan, and its run sheet must say so, citing this check's output. What does fail (exit 2): a missing or unusable input - the ROM, the board
+# plan, and its run sheet must say so, citing this check's output. What does fail (exit 2): a missing or unusable input - the board
 # toolchain, the base commit, a build, the F configuration's configure lines, or a base that the pinned compiler does not rebuild to the
 # pinned bytes - because a check that cannot read must not read as PASS.
 # Run by hand earlier: on A3 as sat it FAILS at SC1; on the research variant V2a it PASSES (docs/gate3_a3/evidence/
@@ -144,12 +144,20 @@
 #    t = 1385, none negative, worst t = 325 +3,018 us). This base IS the sat F-spooky image's bytes; the shipped bytes are the Wb13_1.adf-named F (f7a90334...,
 #    kernel8-r0591-shipped.img), which differ from it only in the disk name's string (16 bytes shorter), and this script run in strict mode, shipped ELF 5e71e7c8...
 #    against this base's ELF, reads PASS. There is no P base. releases/R0591_Custom_Mirror/docs/gate5_freeze.txt section 6.]
+#   [2026-12-16, R0592's freeze: moved again, to R0592's own F Spooky Town image, name r0592-f, disk spooky_town_fixed.adf, built from the code commit d1378812
+#    (the freeze commit's src/ include/ tools/ third_party/ are d1378812's: git diff d1378812 <freeze commit> on them is empty), kernel8.img 924e42c6..., ELF ddb1ebfe...
+#    (item 4 (g) (ii): this check read DIFFERS for R0592's images against R0591's base, strict, SC1 enter_one_cck.part.0 3,604 -> 3,644 instructions, 289 in changed
+#    regions (KS-7.4; the ROM step and the guest, ADR-0097); the sitting (arm_boost=1, 1.8 GHz) carried the Spooky Town rule-L row on this code and rule L held: 74 windows
+#    to t = 370, none negative, lowest lead_min_us 2,729 at t = 325). This base IS the sat F-spooky image's bytes; the shipped bytes are the Wb13_1.adf-named F
+#    (kernel8-r0592-shipped.img, 339a3fcf...), which differ from it only in the disk name's string (16 bytes shorter). The image embeds no ROM, so from this base on
+#    the base side of cbuild types ON too and this script touches no ROM at all (KS-5.2 K, KS-5.3). There is no P base.
+#    releases/R0592_Kickstart_From_SD/docs/gate5_freeze.txt section 6.]
 # Usage: bash check_cck_structure.sh [--img <candidate kernel8.img>] <shipped-base.elf> <candidate.elf>     (strict: exit 1 on a difference)
 #        bash check_cck_structure.sh --verify                                                                 (report-only, above)
 #        bash check_cck_structure.sh --selftest     (1) the comparator on synthetic listings; (2) the mutant: in a scratch copy of the tree,
 #            derive_ipl's body replaced by A3's wrapper (the edit must occur exactly once, exit 3 otherwise: a vacuous mutant); --verify on
 #            it must report DIFFERS at SC1 and exit 0.
-# Environment: RPI4_TOOLCHAIN_BIN (default the project's aarch64-none-elf toolchain); AMINDS_KICKSTART_ROM (read in place); CCK_ROOT,
+# Environment: RPI4_TOOLCHAIN_BIN (default the project's aarch64-none-elf toolchain); CCK_ROOT,
 #   CCK_GIT, CCK_BASE_CACHE, CCK_J (build jobs, default 3), TMPDIR.
 set -u
 TCB="${RPI4_TOOLCHAIN_BIN:-${HOME}/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin}"
@@ -174,13 +182,16 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # [2026-12-13, R0586's freeze: these were 9ebca7a59ddcd85e29ed146456437ccca7898e72 (R0585's merged commit),
 #  d4d2844f9e9a776e6a843c56f2476fb0931e63cc72b9dbfaac867374a8850b9d (R0585's F Spooky image), a95acd53179822ecf99b47dee600e3a8806c1d69f60dbd571cdeb51f15af2294
 #  (its ELF) and the name r0585-f. Moved by D-A3.8 item 4 (g) (header).]
+# [2026-12-16, R0592's freeze: these were 71b111a2f8258259940d5d83beb79da3ca6cd3a4 (R0591's merged commit),
+#  bdb2c4945bf627f915a111e2c1aa9308e0102105bcab4e4cb642dcf6e17dd1c9 (R0591's F Spooky image), 5842f5fb5e0386cdce0b961447d543f835f4d391351c7ade6e9ab189ca99eaa5
+#  (its ELF) and the name r0591-f. Moved by D-A3.8 item 4 (g) (header).]
 # [2026-12-14, R0591's freeze: these were 1666050794b4b2eb936867e55efd2645472f0ab5 (R0586's merged commit),
 #  7b46b9dd11f1a10d8f71177b30b07e9c6f2151b6265b5aa83632cd4dbffb9a46 (R0586's F Spooky image), 52b9b2a4db41324b4384084a226dfc0dcc70b6079565fbd19eba86dc7a2d47f1
 #  (its ELF) and the name r0586-f. Moved by D-A3.8 item 4 (g) (header).]
-BASE_COMMIT=71b111a2f8258259940d5d83beb79da3ca6cd3a4   # R0591's merged commit; its src/ include/ tools/ third_party/ are the code commit f31c71a9's
-BASE_IMG=bdb2c4945bf627f915a111e2c1aa9308e0102105bcab4e4cb642dcf6e17dd1c9      # R0591's F recipe on spooky_town_fixed.adf, built from 71b111a2 (= the sat F-spooky image)
-BASE_ELF=5842f5fb5e0386cdce0b961447d543f835f4d391351c7ade6e9ab189ca99eaa5      # its ELF
-BASE_NAME=r0591-f                                                               # the base's F recipe's name (R0591's shipped recipe)
+BASE_COMMIT=d13788126d22f508a6c7f639f832111eceb1105e   # R0592's code commit (the freeze commit cannot name itself); its src/ include/ tools/ third_party/ are the freeze commit's
+BASE_IMG=924e42c619f515e80dab8f232300ce61dbe60366b9bf89beedc355bd1adc2722      # R0592's F recipe on spooky_town_fixed.adf, built from d1378812 (= the sat F-spooky image)
+BASE_ELF=ddb1ebfe7de3d86be2006d787f619a1158fd91393e31b9726a5c888ecd5586e0      # its ELF
+BASE_NAME=r0592-f                                                               # the base's F recipe's name (R0592's shipped recipe)
 BASE_GCC="aarch64-none-elf-gcc (Arm GNU Toolchain 15.2.Rel1 (Build arm-15.86)) 15.2.1 20251203"
 X="$(mktemp -d "${TMPDIR:-/tmp}/r0563_cck.XXXXXX")"; trap 'rm -rf "${X}"' EXIT
 
@@ -259,15 +270,14 @@ PY
 
 # --verify: build the pinned base and the tree under test, compare, REPORT (D-A3.8 item 4; his Q2 b). Exit 0 on PASS and on DIFFERS; exit 2
 # when an input is missing or unusable.
-# [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 (KS-5.2 class K): the ROM is on the card, not in the image. cbuild takes the spelling of the
-#  option as its fourth argument: the BASE side (a pre-R0592 commit, whose CMake still takes the ROM's path and refuses =ON as a path-less value) keeps
-#  "${ROM}" and so still reads the ROM, in place, to rebuild the pinned base; the CANDIDATE side (this tree) types ON. The ROM precondition moved INTO the
-#  base-rebuild branch below, reached only when CCK_BASE_CACHE misses: with a cache hit this script touches no ROM. It is the ONE script that names the ROM's
-#  path after R0592, and only for the pre-R0592 base; when the base moves to an R0592-or-later image the base side types ON too and the precondition goes.]
-cbuild() {   # cbuild <source tree> <dir> <name> <the option's value>: the F configuration on Spooky Town, as build_r0563_v2a_image.sh types it
+# [Amended by ADR-0097 (R0592), RATIFIED by Francesco 2026-12-15 (KS-5.2 class K): the ROM is on the card, not in the image. cbuild took the spelling of the
+#  option as its fourth argument. Until R0592's freeze the BASE side (a pre-R0592 commit, whose CMake took the ROM's path and refused =ON) kept the path and read the
+#  ROM in place; at R0592's freeze (2026-12-16) the base moved to an R0592 image, so cbuild types ON for both sides (the fourth argument is gone), the ROM variable and the ROM precondition went, and
+#  this script names no ROM path at all (KS-5.2 K, KS-5.3).]
+cbuild() {   # cbuild <source tree> <dir> <name>: the F configuration on Spooky Town, as build_r0563_v2a_image.sh types it
     local w
     cmake -B "${X}/$2" -S "$1/src/hal/rpi4" -DCMAKE_TOOLCHAIN_FILE="$1/tools/rpi4-baremetal.toolchain.cmake" "-DAMINDS_IMAGE_NAME=$3" \
-        "-DAMINDS_KICKSTART_ROM=${4}" -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf > "${X}/$2.cfg.log" 2>&1 \
+        -DAMINDS_KICKSTART_ROM=ON -DAMINDS_DISK_IMAGE=spooky_town_fixed.adf > "${X}/$2.cfg.log" 2>&1 \
         || { echo "  [FAIL] configure $2: $(grep -m1 -iE 'error' "${X}/$2.cfg.log")"; return 2; }
     cmake --build "${X}/$2" -j"${CCK_J:-3}" > "${X}/$2.build.log" 2>&1 || { echo "  [FAIL] build $2: $(grep -m1 -E 'error' "${X}/$2.build.log")"; return 2; }
     for w in "R0546 flip: ON, cut: ON, cal: OFF" "R0542 cores: ON" "R0564 disk menu: ON"; do
@@ -278,7 +288,6 @@ verify_mode() {
     local ROOT GIT C1 d x gok=1 V=0 BE BI ge gi
     ROOT="$(cd "${CCK_ROOT:-${HERE}/../../../..}" && pwd)" || { echo "  [FAIL] no tree to check"; return 2; }
     GIT="${CCK_GIT:-${ROOT}}"
-    ROM="${AMINDS_KICKSTART_ROM:-/home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom}"
     echo "=== R0563 check_cck_structure --verify (REPORT-ONLY, D-A3.8 (A3.3) item 4): tree ${ROOT}; base ${BASE_COMMIT:0:12} (sat ${BASE_IMG:0:16}...) ==="
     case "${X}" in "${ROOT}"/*) echo "  [FAIL] the scratch directory must be outside the tree"; return 2;; esac
     d="${X}"; while [ "${d}" != / ]; do [ -e "${d}/.git" ] && { echo "  [FAIL] the scratch directory ${X} is inside a work tree (${d})"; return 2; }; d="$(dirname "${d}")"; done
@@ -294,11 +303,10 @@ verify_mode() {
         BE="${CCK_BASE_CACHE}/aminds_rpi4_boot.elf"; BI="${CCK_BASE_CACHE}/kernel8.img"
         echo "  [PASS] the base: the cached ELF and kernel8.img in ${CCK_BASE_CACHE} are the pinned bytes (ELF ${BASE_ELF:0:16}..., image ${BASE_IMG:0:16}...)"
     else
-        [ -f "${ROM}" ] || { echo "  [FAIL] the Kickstart ROM is required for the pre-R0592 base's rebuild (the base's CMake embeds it; read in place) and not present: ${ROM}"; return 2; }
         mkdir -p "${X}/base-src"
         git -C "${GIT}" archive "${BASE_COMMIT}" -- src include tools third_party | tar -x -C "${X}/base-src" \
             || { echo "  [FAIL] cannot extract the base commit ${BASE_COMMIT} from ${GIT}"; return 2; }
-        cbuild "${X}/base-src" base "${BASE_NAME}" "${ROM}" || return 2
+        cbuild "${X}/base-src" base "${BASE_NAME}" || return 2
         BE="${X}/base/aminds_rpi4_boot.elf"; BI="${X}/base/kernel8.img"
         ge="$(sha256sum < "${BE}" | cut -d' ' -f1)"; gi="$(sha256sum < "${BI}" | cut -d' ' -f1)"
         if [ "${gi}" = "${BASE_IMG}" ] && [ "${ge}" = "${BASE_ELF}" ]; then
@@ -310,7 +318,7 @@ verify_mode() {
         else echo "  [DIFFERS] the base rebuilt by this compiler is not the sat image (kernel8.img ${gi:0:16}...): expected with another compiler"; fi
     fi
     # (b) the candidate
-    cbuild "${ROOT}" cand r0563a3-f ON || return 2
+    cbuild "${ROOT}" cand r0563a3-f || return 2
     echo "  [info] the candidate (name r0563a3-f, spooky_town_fixed.adf): kernel8.img $(sha256sum < "${X}/cand/kernel8.img" | cut -d' ' -f1), ELF $(sha256sum < "${X}/cand/aminds_rpi4_boot.elf" | cut -d' ' -f1)"
     "${OBJDUMP}" -d "${BE}" > "${X}/base.dis" && "${OBJDUMP}" -d "${X}/cand/aminds_rpi4_boot.elf" > "${X}/cand.dis" || { echo "  [FAIL] objdump failed"; return 2; }
     python3 -I "${X}/cmp.py" "${X}/base.dis" "${X}/cand.dis" DIFFERS || V=1
