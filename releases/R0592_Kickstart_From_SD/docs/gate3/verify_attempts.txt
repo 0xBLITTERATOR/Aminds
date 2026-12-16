@@ -36,3 +36,7 @@ Diagnostic run after attempt 9 (every frozen-view reader and every verify item a
   Found and fixed (next commit): R0536 mutate_smp_bar.sh (not in verify; its copy list lacked R0592's declared dir, and M29's anchor in guest.c did not allow R0592's no-ROM defence block; now 84 of 85 killed, M37 the accepted survivor of R0541 Gate 5).
   Found and fixed (next commit): tools/check_r0463_line_spelling.sh (IS in verify, after check_r2_draw; would have failed attempt 10): R0592 adds the code absent (26 storage codes), main.c holds two am_sd_rpi4_error_name calls, "config" is spelled once in the shared read_whole.
   Run and passing: mutate_r2_fh.sh, run_clean_cells (ctest), mutate_clean_cells (ctest), check_clean_core2.py and --selftest, inject_s1_r0582.py, mutate_read_s1_r0582.sh, check_fatfs_vendoring.sh, check_r0463_line_spelling.sh.
+
+10 head e5e1d973  rc=0   5821 s  PASS (log sha256 436495247fed9ec194ff30c5a7f91fa99108be3867e617ba9d068865760e3628). Run after his answer "a: prova i rimasti, poi il 10" and after every remaining verify item was run singly (all passed).
+   The image build that followed found a new cause (not a verify cause): the H image's .bss (20,263,848) exceeded tools/check_rpi4_boot_image.sh's bound; fixed in d1378812 (deviation D8).
+11 head d1378812  rc=0   5831 s  PASS (log sha256 be00635d488a61a3eb785e931ba2084ccc9d24303454187627c59e549ca1b3bd). The verified source head; the later commits change only documents and the sitting reader scripts (tests/target), none read by verify.

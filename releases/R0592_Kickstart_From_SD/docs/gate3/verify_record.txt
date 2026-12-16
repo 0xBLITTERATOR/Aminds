@@ -1,0 +1,10 @@
+R0592 Gate 3 - THE VERIFY RECORD (the root `verify` target, in a clean clone of the branch, the whole target under .timing.lock taken once outside)
+head      d13788126d22f508a6c7f639f832111eceb1105e (branch r0592-gate0)
+recipe    releases/R0590_State_of_the_Art_Acceptance/docs/gate3/verify_record.txt (local branch r0583-gate0-prerebase 67965c5d fetched); build dir verify-clone/build; cmake --build . --target verify -j3, nice 19
+rc        0
+duration  5831 s (97 min)
+counts    [PASS] 40,176 lines; [SKIP] 5 lines; "[FAIL]" appears on 415 lines, every one inside a "[PASS] ... KILLED" mutant row (the same 415 and 40,176 as attempt 10): no check failed
+log       /home/francesco/aminds-build/r0592-g3/verify11.log (4.5 MB), sha256 be00635d488a61a3eb785e931ba2084ccc9d24303454187627c59e549ca1b3bd
+Previous: attempt 10 at e5e1d973, rc 0, 5821 s, log sha256 436495247fed9ec194ff30c5a7f91fa99108be3867e617ba9d068865760e3628. Attempts 1-9 failed for the causes in verify_attempts.txt.
+Source identity: the commits after d1378812 (19db8d4e and the Gate 3 documents) touch only docs/gate3 and tests/target/{read_rows,inject_sitting}_r0592.sh, which no verify line reads.
+Known flakes (R0536 T10/T11, R0541 T-WAKE-LAT, T-TEARDOWN, r0542_bf_e2e/mutate_bf.sh) did not fire. The tracked .pyc of R0574 was not rewritten (git status clean).

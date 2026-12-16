@@ -1,0 +1,77 @@
+R0592 "Kickstart from SD" - GATE 3 RECORD (acceptance tests plus implementation). Gate 3 agent, Claude Sonnet 5.5, 2026-12-13 to 2026-12-16. Worktree /home/francesco/aminds-build/r0592-gate0-wt, branch r0592-gate0.
+Authority: Manifest v2.2, ADR-0097 (RATIFIED 2026-12-15, "a: ratifico (Recommended)"; OI-10 "a: ritirali (Recommended)"; messages "a: inglese (Recommended)"), specs/kickstart_from_sd.txt revision 2.
+The ROM was read in place by path in tests; it is nowhere in the tree; the known list holds only the size and the sha256 (ee05862d...). Board validation was not attempted (Francesco's alone).
+
+1. WHAT WAS DONE
+  - the reader: am_storage_read_rom (one f_read of 262,144 bytes through the shared read_whole), the known list (src/hal/am_kickstart_rom.c), the five refusals (CARD, ABSENT, SIZE, UNKNOWN, READ) with their [KSROM] UART lines, the logo and the
+    English message on the screen (am_stop_screen, am_fb_rpi4_stop_screen), the UART flush and the return to boot.S's wfe loop; boot order in kernel_main: ks_rom_step(ks_card_stop()) before the machine is composed, then ks_xd_boot_stop (XD only).
+  - no image embeds the ROM: kickstart_image.h and k_kickstart_rom are gone; AMINDS_KICKSTART_ROM is a boolean and a path value is refused at the head of src/hal/rpi4/CMakeLists.txt with KS-4.4's text.
+  - tools/check_no_rom_in_image.sh (KS-11) and its selftest and mutants; board_compare's full-digest check of the [KSROM] ok line (selftest 34 of 34).
+  - the consumers (46+ scripts, classes C D S K A Y) amended where each assertion lives (inventory_final.txt); class I (identity by bytes against pre-R0592 images) retired under KS-5.3 with comments naming ADR-0097, replaced by
+    check_off_identity_r0592.sh (four OFF configurations built at dd7689d3 and at the tree, kernel8.img and ELF cmp-identical: plain 658,212 bytes, smp-off 637,060, substrate 643,308).
+  - the frozen-view chain: the twenty-ninth layer (R0592_DECLARED, nine patches, pinned by sha256, comes off first in pre_r0542).
+  - tests: AT-1..AT-16 under tests/host (AT-1 390 checks, AT-2 463 and 500, AT-3 determinism, AT-4 218 checks 7 of 7 mutants, AT-5 1409 checks 9 of 9 mutants, AT-6 M1-M4, AT-7 M1-M2, AT-8 M1-M2, AT-9 34 of 34, AT-10, AT-11, AT-12,
+    AT-13 through check_ks_boot.sh and mutants K1-K6, AT-15 rules a-e and mutants M1-M5, AT-16 nine patches and three mutants, B7), all wired into the root CMakeLists (ctest and verify).
+  - images (below), nm record, sitting reader and failure injections, Italian run sheet.
+
+2. COMMITS (branch r0592-gate0, oldest of this Gate first; full list: git log)
+  cb9b0159, 0a0d55d0, 05c216f8, 04c377e5 (earlier segments); 3a5b27b4 (consumer edits, board_compare); class-I retirements and OFF guards; f98e7748 (frozen layer, B7, AT-6/7/8/11/16); 0c31a40c (AT-15, inventory, image script);
+  f5cb1d21 (storage out_len); then the XD driver extraction fix, test_ks_determinism define, echo texts (twice), recipe flocks, inventory regeneration, USB structure readers; d9367c8f; 9e4ab62d (frozen-view readers, mutate_smp_bar);
+  b5de16dd (check_r0463_line_spelling); e5e1d973 (the verify question, his answer); d1378812 (the .bss bound); 19db8d4e (sitting reader, injections, nm record, run sheet).
+
+3. DEVIATIONS FROM THE SPEC (each with its evidence; none touches his decisions)
+  D1  The frozen layer covers NINE files, not eight: tests/check_smp_release.sh is the ninth (B12 and F3 found it). check_frozen_layer_r0592.sh pins nine patches.
+  D2  AM_STORAGE_KS_ROM is defined in am_storage_rpi4.h (the path string lives once, in the header).
+  D3  An extra accessor am_storage_last_fr() (the fr= of the absent line, KS-6.2); under AMINDS_KICKSTART only.
+  D4  check_no_rom_in_image.sh has a second anchor kind in its controls (docs/gate3/no_rom_tool_controls.txt).
+  D5  The READ refusal's lba is the first LBA of the failing call (the driver's last_error.lba), stated in the line as lba=.
+  D6  A new OFF-identity script replaces the OFF rows of the retired class-I scripts; the OFF-image bytes had to be protected with #ifdef AMINDS_KICKSTART guards on the new includes in main.c and on the storage code
+      (the first run of check_off_identity_r0592.sh found real changes in the OFF image bytes; fixed, all four rows PASS).
+  D7  A size refusal sets *out_len to the file size only when want != 0 (R0571's configuration call keeps out_len 0; AT-2 row 7 says len == 0 for want 0).
+  D8  The .bss bound of tools/check_rpi4_boot_image.sh gained a KS_SIZE term (g_ks_rom_buf, nm -S), on its own line after BSS_MAX so CD4's pinned text and the R0543/R0571 mutants that anchor on that line are untouched.
+      Spec KS-5.7 said the +262,144 "fits with ample room"; true for the F images, FALSE for the H image (board hash, flip off): its .bss is 20,263,848 against the old bound 20,196,916. Found by the image build, not by verify.
+  D9  tools/check_r0463_line_spelling.sh amended where it lives: the storage table is the 25 codes then absent (enum 26), main.c holds two am_sd_rpi4_error_name calls (the stage's and the ROM step's), "config" is spelled once
+      in the shared read_whole. A consumer the inventory could not see (it is read by verify only).
+  D10 R0536's mutate_smp_bar.sh (not in verify) needed R0592's declared dir in its scratch copy list and M29's anchor to follow the no-ROM defence block (it ends 84 of 85 killed; M37 the accepted survivor of R0541 Gate 5).
+  D11 Slips, recorded: one sed -i on a comment line of releases/R0571_External_Drives_Board/tests/host/check_xd_boot.sh (the rule is edit by exact replacement; the content was a comment, byte-verified afterwards);
+      and the diagnostic batches of 2026-12-15 evening ran some mutation scripts without the outer flock (no timing tests among them; all passed).
+  D12 Not done: NEXT_BENCH_SITTING.md:3043 and the log-grammar [KSROM] additions (no check pins them; the checks pass). CD2 and CD3 of check_cores_default.sh were not run in my individual passes (CD2_ONLY=none); they run in verify.
+
+4. VERIFY: ten attempts, the history in verify_attempts.txt; the record of the passing one in verify_record.txt. Attempt 10 (head e5e1d973) rc 0; because the image build then found D8, attempt 11 is run on d1378812 (see verify_record.txt).
+
+5. IMAGES (built by tests/target/build_r0592_images.sh at d13788126d22, a clean clone; /home/francesco/aminds-build/r0592-g3/images/out/; NOT copied to the delivery directory)
+  kernel8-r0592-h.img        979,992 bytes   9ff064d497a8fb335526c14e3c131b533c95dbf5710f411745761ad16009fc66
+  kernel8-r0592-shipped.img  1,010,380 bytes 339a3fcf47b47655160bacda084a8199dfe4ec1e1d17c9e3e81dbc873392ebe4
+  kernel8-r0592-spooky.img   1,010,396 bytes 924e42c619f515e80dab8f232300ce61dbe60366b9bf89beedc355bd1adc2722
+  checks: check_rpi4_boot_image.sh 46 PASS on each; check_no_rom_in_image.sh PASS on all three (no verbatim 4,096-byte non-uniform window of the ROM at any alignment); check_not_shipped_r0589.sh OK on the shipped;
+  refexport_new and refexport_xd at id d1378812 (build-r0592-cmp, kept for the sitting's board_compare); SHA256SUMS (relative) OK.
+  check_cck_structure.sh strict, shipped against R0591's F ELF (base 5842f5fb...): FAIL = SC1 enter_one_cck.part.0 STRUCTURE DIFFERS, 3604 -> 3644 instructions, 289 in changed regions (SC3 informational: guest_run_kickstart,
+  ks_field changed; am_bus_cpu_cycle same). KS-7.4: a DIFFERS verdict adds the rule-L row (built: kernel8-r0592-spooky) and "the base moves in this release's freeze commit (R0591's precedent)". Recorded, not re-based by me:
+  the move of the base belongs to the freeze (Gate 5). The output is /home/francesco/aminds-build/r0592-g3/images/out/cck_shipped_vs_r0591base.txt. This is a finding for Francesco: the machine's hot function changed structure.
+  AT-14 arithmetic: no k_kickstart_rom symbol in either ELF (R0591's shipped had 1). File: 1,213,180 (R0591 shipped) -> 1,010,380 = -202,800 = -262,144 + 59,344 (splash table 54,000, font, new code). .bss (__bss_end - __bss_start):
+  19,509,760 -> 19,778,096 = +268,336 = +262,144 (g_ks_rom_buf) + 6,192 of new statics. The H image .bss 20,263,848.
+
+6. R-KS-LAYOUT (docs/gate3/nm_layout.txt; R0591's shipped ELF against R0592's shipped ELF)
+  g_machine moves -262,656 bytes (0x40080): NOT a multiple of 64 KiB (mod 65,536 = 65,024, i.e. -512 off a multiple). g_store, g_xrgb_lut, g_port, g_audio move -262,592; g_xd_medium, g_disk_medium -262,456; g_disk_io, g_pres_log,
+  g_disk_select, g_xd_io -262,464; the late bss symbols move +65,536 (g_panel, g_usb_cells, usbh_*, g_smp_stack: multiples) or +65,544 (g_pq_class, g_dispatch_index: not). 18 moved symbols are not multiples of 64 KiB.
+  Per KS-5.7 this is BROUGHT TO FRANCESCO WITH THE EVIDENCE and the optional Spooky rule-L row is proposed (kernel8-r0592-spooky, row 4 of the sheet), or his waiver recorded.
+
+7. SITTING TABLE (kernel / nome log / esito da verificare; the readable form is run_sheet_it.txt)
+  | kernel8-r0592-h.img       | r0592-h-rom.log    | [KSROM] ok sha256=ee05862d..., banner "(checked at run time)", no REFUSED; board_compare PASS on the same number of fields as the last H sitting, no [BK] |
+  | kernel8-r0592-shipped.img | r0592-f-norom.log  | the logo and "Kickstart ROM not found" on the screen AND [KSROM] REFUSED absent, the full STOPPED line, no banner, no [XD]; TV blank/garbled with the UART right = screen path failed (recorded, not retried) |
+  | kernel8-r0592-shipped.img | r0592-f-rom.log    | Workbench 1.3 as with R0591's shipped; [KSROM] ok; the absent screen again = the file was not put back under the exact name |
+  | kernel8-r0592-spooky.img  | r0592-spooky.log   | OPTIONAL: rule L as in the R0591 sitting |
+  Foreseeable failures, each injected on the PC and distinguishable (tests/target/inject_sitting_r0592.sh, 22 cases, exit 0): the five refusals read as their own token on row 1 and row 2 (WRONG-CAUSE-card|size|unknown|read|absent),
+  the file still there (FILE-STILL-THERE), not put back (NOT-PUT-BACK), STOPPED cut (NO-STOPPED), banner or [XD] after the refusal, banner at configure time, digest cut, no [KSROM] line. The refusals themselves, their UART lines and
+  their screens: AT-2, AT-4, AT-5 (screen path rendered and compared, 9 of 9 mutants). The only thing the PC cannot decide is the TV (R-KS-LOOK, his eye).
+
+8. MUTANTS KILLED (the spec's "spec mutants must be killed")
+  AT-4 7 of 7; AT-5 9 of 9; AT-6 M1-M4; AT-7 M1-M2; AT-8 M1-M2; AT-12 seven mutants; AT-15 M1-M5; AT-16 three; B7 K1-K6; check_off_identity (the four rows each distinguish); board_compare selftest cases;
+  mutate_smp_bar 84 of 85 (M37 accepted); the older mutation scripts that anchor on edited text were re-run in verify.
+
+9. OPEN ITEMS FOR FRANCESCO / THE FREEZE
+  O1  R-KS-LAYOUT: g_machine and others move by other than a multiple of 64 KiB (section 6): the Spooky row (4) or his waiver.
+  O2  check_cck_structure.sh DIFFERS (section 5): the freeze moves the base to R0592's F image (KS-7.4); his decision if he wants the rule-L row sat.
+  O3  The .bss bound's KS term (D8) is a change to a tools script the spec called unchanged; ratified by ADR-0097's reach? Recorded for the Gate 4 review.
+  O4  NEXT_BENCH_SITTING.md and the log grammar additions (D12) for Gate 4/5.
+  O5  Clean up: scratch trees under /home/francesco/aminds-build/r0592-g3 (off-identity, at11, host-build, verify-clone, images.build) after Gate 4.
