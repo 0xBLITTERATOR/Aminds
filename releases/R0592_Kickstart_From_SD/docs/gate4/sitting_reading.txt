@@ -1,0 +1,22 @@
+R0592 Gate 4 - reading of the sitting of 2026-12-16 (his "avvii completati"). Read by the coordinator after he closed the sitting; the captures are root-owned with NULs, read through tr -d '\0'.
+
+CAPTURES (logs/, sha256)
+  r0592-h-rom.log     c8586349fedeaa6f5d5f5185f235de610f4f9c2340e887cc5b3a330d8bb0e1d2   kernel8-r0592-h.img (9ff064d4...), ROM on the card
+  r0592-f-norom.log   557ca579795061c36cfce1f2b26ba7d0ff398b8e55a22eb42d6011bcc8e52382   kernel8-r0592-shipped.img (339a3fcf...), file removed
+  r0592-f-rom.log     34dff5ea70e9d1c039d123f2b530befdbc10ead67253f8d2db57416693a06cb1   kernel8-r0592-shipped.img, file put back
+  r0592-spooky.log    108c6e83405504e80dbff044f65dd8b0a5c8ea85e4858046504148b3c5c7de50   kernel8-r0592-spooky.img (924e42c6...), Spooky Town
+
+ROW 1  read_rows_r0592.sh 1: PASS ([KSROM] ok size=262144 sha256=ee05862d8102a084...c113ca53, banner "(checked at run time)", no REFUSED).
+       board_compare_exit.sh (refexport_new/xd and oracle at id d1378812, Blade Warrior): PASS over 4070 fields, EXIT 0; one cut tail (power-off, 15 bytes) not compared.
+       Output: board_compare_row1.txt. Epsilon = 0 with the ROM read from the card.
+ROW 2  read_rows_r0592.sh 2, first run: FAIL NO-STOPPED. Cause: the reader's anchored pattern '... Halting\.$' against a capture whose lines end CR LF; the board's line is complete
+       ("[KSROM] STOPPED: no Kickstart ROM - the machine is not started. Halting." followed by CR, the last line of the capture). With CR removed: PASS.
+       A TEST-AUTHORING DEFECT of the reader, not of the board: Gate 3's 22 injections wrote LF-only captures, so the sitting-failure-modes rule did not cover the capture's own line ends.
+       Fixed: the reader normalises the capture (CR and NUL removed) into a private copy; inject_sitting_r0592.sh gains five CR LF cases (27 cases, exit 0); the reader at the previous
+       commit fails three of them (row2 good CR LF -> NO-STOPPED; two -> NO-KSROM), so the new cases bite. Re-read: PASS ([KSROM] REFUSED absent fr=5, the complete STOPPED line, no banner, no [XD]).
+       The screen (the logo and "Kickstart ROM not found") is his eye's: ASKED (R-KS-LOOK).
+ROW 3  read_rows_r0592.sh 3: PASS ([KSROM] ok, same digest, banner). Workbench 1.3 on the screen is his eye's: ASKED.
+ROW 4  rule_l_reader.py --expect-boost: 74 windows (t = 5..370), 0 fail rule L, 0 late fields, RULE L (restated) HOLDS; EXPECT-BOOST HOLDS (median pmu cyc 9,002,684,684).
+       Lowest lead_min_us 2,729 at t = 325. The DIFFERS verdict of check_cck_structure (KS-7.4) and the layout move of R-KS-LAYOUT (g_machine -262,656 bytes) did not cost the margin.
+
+R-KS-TIME (the boot stop, outside machine time): read_us 207,099 / 205,926 / 206,253 (rows 1, 3, 4), hash_us 3,405-3,406. About 0.21 s added to power-on before the machine starts.

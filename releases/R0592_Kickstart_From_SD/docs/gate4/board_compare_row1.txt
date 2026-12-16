@@ -1,0 +1,4 @@
+cut tail (power-off), not compared: 15 bytes, first characters '[BH] 4070 4070 '
+BF: 4070 lines equal, 1 not compared
+PASS over 4070 fields (script 10321 events, host 4072 fields)
+EXIT 0

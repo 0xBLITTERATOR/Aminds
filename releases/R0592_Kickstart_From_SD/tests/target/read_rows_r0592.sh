@@ -12,6 +12,10 @@
 set -u
 row="${1:?usage: read_rows_r0592.sh <row 1|2|3> <capture>}"; cap="${2:?usage}"
 [ -f "${cap}" ] || { echo "FAIL NO-CAPTURE ${cap}"; exit 1; }
+# Gate 4 (2026-12-16): a real picocom capture ends its lines with CR LF and carries NUL bytes; the anchored STOPPED pattern read the board's complete line as cut (NO-STOPPED on
+# r0592-f-norom.log). The capture is normalised (CR and NUL removed) into a private copy before any pattern is applied; the injections now include CR LF cases.
+N="$(mktemp "${TMPDIR:-/tmp}/r0592_cap.XXXXXX")"; trap 'python3 -I -B -c "import os,sys;os.unlink(sys.argv[1])" "${N}" 2>/dev/null' EXIT
+tr -d '\r\000' < "${cap}" > "${N}"; cap="${N}"
 ks=$(grep -a -c '^\[KSROM\] ' "${cap}" || true)
 okl=$(grep -a -m1 '^\[KSROM\] ok ' "${cap}" || true)
 ref=$(grep -a -m1 '^\[KSROM\] REFUSED ' "${cap}" || true)

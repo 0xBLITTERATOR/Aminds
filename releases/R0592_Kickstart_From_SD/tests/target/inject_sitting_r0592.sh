@@ -16,6 +16,11 @@ c() {   # c <name> <row> <want: PASS|FAIL token> <capture text>
     local out; out=$(bash "${R}" "$2" "${T}/cap" 2>&1)
     case "${out}" in "$3"*) echo "  [PASS] ${1}: ${out}";; *) echo "  [FAIL] ${1}: got '${out}', want '$3'"; BAD=$((BAD+1));; esac
 }
+crl() { # crl <name> <row> <want> <capture text>: the same, written as a real picocom capture is (CR LF line ends, a NUL byte); Gate 4 2026-12-16, after the reader read row 2's complete line as cut
+    printf '%s\n' "$4" | python3 -I -B -c "import sys;d=sys.stdin.buffer.read().replace(b'\n',b'\r\n');sys.stdout.buffer.write(b'\x00'+d)" > "${T}/cap"
+    local out; out=$(bash "${R}" "$2" "${T}/cap" 2>&1)
+    case "${out}" in "$3"*) echo "  [PASS] ${1}: ${out}";; *) echo "  [FAIL] ${1}: got '${out}', want '$3'"; BAD=$((BAD+1));; esac
+}
 echo "=== R0592 sitting-failure injection: rows 1-3, one synthetic capture per foreseen failure ==="
 c "row1 good" 1 "PASS" "${OK}
 ${BAN}"
@@ -65,6 +70,17 @@ ${BAN}"
 c "row3 the file not put back" 3 "FAIL NOT-PUT-BACK" "[KSROM] REFUSED absent fr=4
 ${STOP}"
 c "row3 unknown" 3 "FAIL WRONG-CAUSE-unknown" "[KSROM] REFUSED unknown size=262144 sha256=${D}
+${STOP}"
+crl "row1 good, CR LF" 1 "PASS" "${OK}
+${BAN}"
+crl "row2 good, CR LF" 2 "PASS" "[KSROM] path=/aminds/ROM/Kickstart_A500.ROM
+[KSROM] REFUSED absent fr=5
+${STOP}"
+crl "row2 STOPPED line cut, CR LF" 2 "FAIL NO-STOPPED" "[KSROM] REFUSED absent fr=5
+[KSROM] STOPPED: no Kickstart ROM - the machine is not star"
+crl "row3 good, CR LF" 3 "PASS" "${OK}
+${BAN}"
+crl "row3 the file not put back, CR LF" 3 "FAIL NOT-PUT-BACK" "[KSROM] REFUSED absent fr=5
 ${STOP}"
 [ "${BAD}" -eq 0 ] && { echo "inject_sitting_r0592: every case as declared; the screen path (TV) is his eye's, recorded as R-KS-LOOK"; exit 0; }
 echo "inject_sitting_r0592: ${BAD} case(s) not as declared"; exit 1
