@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+# Read-only. For every source file, find verbatim runs shared with the image.
+# Method: index every 32-byte substring of the image (all offsets); for each
+# source file take its 32-byte chunks at every 16-byte step (any 512-byte window
+# of the source contains >= 30 of them), keep non-trivial chunks (>=4 distinct
+# byte values), look up, extend the match both ways, and report the longest shared
+# run per file. Prints only counts / offsets / lengths, never bytes.
+import sys, os
+img = open(sys.argv[1], 'rb').read()
+K = 32
+idx = {}
+for i in range(len(img) - K + 1):
+    idx.setdefault(img[i:i+K], []).append(i)
+print("image bytes", len(img), "distinct 32-byte keys", len(idx))
+
+def longest(src):
+    best = (0, -1, -1)
+    n = len(src)
+    covered_to = -1
+    for s in range(0, n - K + 1, 16):
+        if s < covered_to:
+            continue
+        ch = src[s:s+K]
+        if len(set(ch)) < 4:
+            continue
+        for io in idx.get(ch, ()):
+            # extend
+            a = 0
+            while s - a - 1 >= 0 and io - a - 1 >= 0 and src[s-a-1] == img[io-a-1]:
+                a += 1
+            b = K
+            while s + b < n and io + b < len(img) and src[s+b] == img[io+b]:
+                b += 1
+            L = a + b
+            if L > best[0]:
+                best = (L, s - a, io - a)
+            covered_to = max(covered_to, s + b)
+    return best
+
+def nonuniform_window_ok(src, off, L, w):
+    # does the shared run contain a non-uniform w-byte window?
+    run = src[off:off+L]
+    if L < w:
+        return False
+    for i in range(0, L - w + 1, max(1, w // 8)):
+        if len(set(run[i:i+w])) > 1:
+            return True
+    return False
+
+paths = []
+for root, _, files in os.walk(sys.argv[2]):
+    for f in files:
+        paths.append(os.path.join(root, f))
+paths.sort()
+tot = 0; hit512 = 0; hit4096 = 0; maxrun = 0; maxfile = None
+for p in paths:
+    try:
+        src = open(p, 'rb').read()
+    except Exception as e:
+        print("ERR", p, e); continue
+    L, so, io = longest(src)
+    tot += 1
+    if L > maxrun:
+        maxrun, maxfile = L, (p, so, io)
+    if nonuniform_window_ok(src, so, L, 512):
+        hit512 += 1; print("HIT512", p, "run", L, "src_off", so, "img_off", io)
+    if nonuniform_window_ok(src, so, L, 4096):
+        hit4096 += 1; print("HIT4096", p, "run", L, "src_off", so, "img_off", io)
+print("files scanned", tot, "files with a nonuniform 512-window", hit512, "with 4096-window", hit4096)
+print("longest shared run over all files", maxrun, maxfile)

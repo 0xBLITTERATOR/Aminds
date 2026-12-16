@@ -1,0 +1,14 @@
+Domanda Release GitHub (bozza, 2026-12-16; da ricontrollare con un agente nuovo)
+
+PREMESSE
+P1 Il controllo (handout_inventory.txt) dice: nell'immagine kernel8-r0592-shipped.img solo codice nostro (71 oggetti) e FatFs (BSD a 1 clausola, nessun obbligo di nota in binario); niente libgcc/newlib; logo e font nostri; nessuna finestra di 512 o 4096 byte della ROM o di una delle 225 ADF; nessun percorso /home o dato personale nelle stringhe; la musica "valkyries" non e' nell'immagine.
+P2 Il repository GitHub e' privato: una Release li' la vedono solo le persone con accesso al repository, che hanno anche i sorgenti.
+P3 Per una Release pubblica la GPL-3 (sezione 6) chiede i sorgenti corrispondenti offerti dallo stesso posto: servirebbe il repository pubblico, che a sua volta richiede la verifica del materiale non nostro (23 pagine di manuale, il PDF del glossario A500, circa 156 immagini, la storia git) - gia' segnalata da ADR-0096.
+P4 Il firmware del Pi (start4.elf, fixup4.dat) ha la licenza Broadcom, non GPL: non lo allego, metto il link al repository ufficiale e gli sha256 dei file provati (fw-2026-10-06).
+P5 La Release si fa dopo il congelamento, con un tag sul commit di main che contiene l'immagine (aminds-1.0 sta su un commit precedente e resta li').
+P6 Lo strumento gh non e' installato: la Release la creo con l'API di GitHub usando le credenziali che git gia' usa per il push (credential.helper store); il token non viene mai stampato ne' scritto altrove.
+
+DOMANDA
+"Il controllo dell'immagine e' pulito: solo codice nostro e FatFs, nessun pezzo di ROM o di ADF, nessun dato personale. Il repository pero' e' privato. Dove metto la Release?"
+ a: Release nel repository privato (Recommended) - dopo il congelamento: README nuovo, Release con kernel8-r0592-shipped.img, config.txt e SHA256SUMS, tag r0592-shipped. La vedono solo quelli con accesso al repository. Renderlo pubblico resta un tuo passo, dopo la verifica del materiale non nostro.
+ b: prima pubblico - non faccio la Release ora; preparo la verifica del materiale non nostro per rendere pubblico il repository, poi la Release.

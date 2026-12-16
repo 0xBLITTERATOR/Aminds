@@ -1,0 +1,18 @@
+Release on GitHub - his words and the questions as put (2026-12-16 / 2026-12-17)
+
+1. His request, verbatim: "ok nel frattempo riscrivi tutto su github. inludendo le istruzioni ed una immagine"
+
+2. Clarifying question (AskUserQuestion, no figures or premises beyond the request, so no check record):
+   Q: ""Riscrivi tutto su GitHub, includendo le istruzioni ed una immagine": per "immagine" intendi una figura nel README o il file kernel da scaricare?"
+     a: una figura (Recommended) - Riscrivo il README (oggi parla ancora di milestone chiuse) con le istruzioni per preparare la SD e mettere la ROM in /aminds/ROM, e una figura nostra: il logo, o lo schermo "Kickstart ROM not found" disegnato dal nostro codice. Nessuna immagine kernel da scaricare.
+     b: il kernel da scaricare - Come a, più kernel8-r0592-shipped.img (senza ROM) allegato a una Release GitHub. È la decisione R-KS-HANDOUT: prima verifico cosa c'è dentro l'immagine oltre al nostro codice e ti porto il risultato.
+     c: tutte e due - La figura nel README e il kernel allegato a una Release, con la stessa verifica preliminare di b.
+   His answer, verbatim: "b: il kernel da scaricare"
+
+3. The image-contents check: handout_inventory.txt (scan script scan_windows.py.txt). Verdict: our code (71 objects) and FatFs only, no verbatim ROM or ADF window, no personal data; the valkyries music guest is not in the image.
+
+4. The release question: draft domanda_release_draft.txt, its check domanda_release_check.txt, the corrected question domanda_release_corretta.txt. As put:
+   Q: "Controllo dell'immagine pulito: solo codice nostro e FatFs, nessuna copia letterale di ROM o ADF, nessun dato personale. Un sì risponde alla riga R-KS-HANDOUT (dare via l'immagine senza ROM). Il repository è privato: dove metto la Release?"
+     a: nel repository privato (Recommended) - Dopo il congelamento: README nuovo, Release con kernel8-r0592-shipped.img (1.010.380 byte, sha256 339a3fcf…), config.txt e SHA256SUMS, tag sul commit di congelamento. La vede solo chi ha accesso. Se il token di git non basta, la crei tu dal sito con i file che preparo.
+     b: prima renderla pubblica - Niente Release ora: preparo la verifica del materiale non nostro (o un export pulito dei soli sorgenti) per una pubblicazione, poi la Release.
+   His answer, verbatim: "a: nel repository privato (Recommended)"

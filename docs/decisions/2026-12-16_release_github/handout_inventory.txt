@@ -1,0 +1,179 @@
+HANDOUT INVENTORY of kernel8-r0592-shipped.img  (register row R-KS-HANDOUT)
+Read-only investigation, 2026-12-16.
+
+Image: /home/francesco/aminds-target-images/kernel8-r0592-shipped/kernel8-r0592-shipped.img
+  size 1,010,380 bytes, sha256 339a3fcf47b47655160bacda084a8199dfe4ec1e1d17c9e3e81dbc873392ebe4
+  (identical to .../r0592-g3/images/out.build/build-r0592-shipped/kernel8.img; also listed in SHA256SUMS)
+ELF: /home/francesco/aminds-build/r0592-g3/images/out.build/build-r0592-shipped/aminds_rpi4_boot.elf
+  (size: text 1,008,537, data 8, bss 19.7 MB; sections .text.boot, .text, .rodata 0x1c1e1 = 115 KB, .data 8 bytes)
+Built from commit d13788126d22f508a6c7f639f832111eceb1105e (r0592-g3/code_commit.txt).
+  git diff d1378812..HEAD on src/ include/ third_party/ is empty in the gate0 worktree, so that worktree's sources are the image's sources.
+Configure options (CMakeCache.txt of the shipped build): AMINDS_KICKSTART_ROM=ON (means: read ROM from the card, nothing embedded), AMINDS_DISK_IMAGE=Wb13_1.adf
+  (a FILE NAME only), DISK_MENU, EXT_DRIVES, FLIP_CORE, SMP, SMP_CORES, USB_HOST/KBD/PTR/PAD/PAD2 = ON; AMINDS_BRINGUP_STAGES=OFF; BUILD_TYPE empty (no -g).
+  Compile/link flags: -O3 -mcpu=cortex-a72 -flto -mno-outline-atomics, link -nostdlib -T src/hal/rpi4/link.ld
+  (src/hal/rpi4/CMakeLists.txt:84-85; link.txt of the build dir).
+Toolchain: Arm GNU Toolchain 15.2.rel1 aarch64-none-elf (tools/rpi4-baremetal.toolchain.cmake).
+
+======================================================================
+1. WHAT IS LINKED  -> CLEAR
+======================================================================
+The link line (CMakeFiles/aminds_rpi4_boot.dir/link.txt) names 73 objects. Nothing else: no -l, no libgcc, no libc, no newlib, no crt files.
+  - Toolchain runtime: NONE. The link is -nostdlib; nm shows no libgcc helper symbol (__udiv*, __aarch64_* atomics are off by -mno-outline-atomics);
+    memcpy/memset come from the project's own src/hal/rpi4/freestanding.c. So the GCC Runtime Library Exception and newlib's licences do not arise
+    for this binary. (The compiler is GPL, but compiler output is not covered by the compiler's licence; no runtime code is copied in.)
+  - Project code (71 of the 73 objects; the other 2 are FatFs, below):
+      src/hal/rpi4/: boot.S uart0.c mmu.c freestanding.c guest.c am_fb_rpi4.c am_audio_rpi4.c am_pwm_dma_rpi4.c am_audio_rs_window.c main.c kbd_input.c
+        am_disk_select.c am_sd_rpi4.c am_storage_rpi4.c am_sha256.c am_disk_menu.c am_splash_logo.c am_menu_font.c pcie_rpi4.c usb_*.c smp_*.S/c
+        am_hid_select.c board_cores.c am_pmu_rpi4.c
+      src/hal/: am_input_bridge.c am_input_port.c am_disk_io.c am_disk_swap.c am_xd_config.c am_kickstart_rom.c am_stop_screen.c usbhid/*.c
+      src/machine/: am_bus am_chipset am_cia am_denise am_paula am_kbd_model am_pointing_model am_cpu am_drive am_machine am_memory am_timing am_cores
+        .c, am_den_neon.S, am_pa_neon.S
+    The strings sha256 in sources: am_sha256.c is the project's own (k_sha256_k table is the public FIPS 180-4 constants).
+    The 68000 core (am_cpu.c, k_opcode_table 36,336 bytes) is project-written; it only CITES Musashi in comments ("confirmed against Musashi's own ...",
+    am_cpu.c ~2939, 9964, 10260; include/aminds/am_cpu.h:233-262). ADR-0096 line 23 records "Code from Musashi, WinUAE, vAmiga, Emu68, Circle and Linux
+    is cited, never copied". No Musashi/MAME text or copyright line is in src/ (grep of 'copyright' in src/ include/ gives zero hits).
+  - third_party/ (the only third-party code linked): FatFs R0.16 with patch 2, by ChaN: third_party/fatfs/ff.c and ffunicode.c linked
+    (ff.h, diskio.h, ffconf.h headers; ffconf.h edited by the project: FF_USE_LFN 1, FF_FS_NORTC 1, CODEPAGE 437, marked "AMINDS: CHANGED").
+      Licence text: third_party/fatfs/LICENSE.txt and the header of every FatFs source file; recorded in NOTICE.
+      Terms: 1-clause BSD-style: source redistribution must keep the copyright notice and disclaimer; for BINARY form the licence text itself says
+      redistributions "such as embedded code, binary library and any forms without source code, do not need to include about FatFs in the documentation"
+      and that "FatFs is compatible with the most of open source software licenses include GNU GPL". So binary redistribution under GPL-3.0-only is
+      permitted and no notice is required in the binary form; as the project ships the source too, the notice stays in the source files. Provenance and
+      pinning: third_party/fatfs/README.aminds.txt (ff16.zip + ff16p1/p2 diffs, hashes), PIN.sha256, ADR-0060.
+    Data tables from FatFs in .rodata: uc437 (256 B), ExCvt (128 B), cvt1/cvt2 (498 B, 188 B), the CP437 / Unicode folding tables: part of FatFs, same licence.
+  - MCL68 (MIT, tests/mcl68/) is tests only: not linked. TinyUSB / Pico SDK: not in the repository, not linked (firmware/rp2040 is a separate project, not in this image).
+  - No Raspberry Pi firmware, no Circle, no Linux code is linked. The USB host (usb_xhci.c etc.) is the project's own code.
+  Verdict: CLEAR. Only advisory: the project's own source files carry no per-file SPDX or copyright header (0 files contain "SPDX"); the notice lives in
+  LICENSE and NOTICE at the repository root. GPL-3 allows this (the licence applies to the whole work), but a GPL "Appropriate Legal Notices"
+  line printed at startup is not required (see item 6).
+
+======================================================================
+2. EMBEDDED DATA BLOBS > 1 KB  -> CLEAR (no PROBLEM found)
+======================================================================
+Sizes from nm -S --size-sort of the ELF (everything >= 576 bytes in .rodata/.data):
+  am_splash_logo       54,000 B (+ 8-colour palette)  the boot-screen Aminds logo, 450 x 120 index bytes. src/hal/rpi4/am_splash_logo.c, GENERATED by
+                       tools/gen_splash_logo.py from docs/brand/gen_logo.py ("generated from numbers ... no third-party art, no hand-drawn pixels",
+                       header of the file). Ours. Colours are OCS $RGB values, not anyone's art.
+  k_opcode_table       36,336 B   the 68000 opcode table of am_cpu.c (project code, "Generated ONCE by tools/gen_move_rows.py and committed").
+                       Facts about the instruction set from the MC68000 Programmer's Reference Manual (the project's Ground Truth); not copied from Musashi.
+  am_menu_font            816 B   (below 1 KB, listed for completeness) the F12 menu font, 102 glyphs 8x8. Source of truth: src/hal/rpi4/am_menu_font.txt
+                       "THE DRAWING"; generated by tools/gen_menu_font.py. R0564 history: ea34ec81 "the disk menu's font drawn by the project (96 glyphs)";
+                       6dd61844 "the 45 coinciding glyphs redrawn under Francesco's A; font_compare.py --require-min-distance; PASSES at distance 2" -- i.e.
+                       the font was deliberately checked to differ from a reference font (Topaz/others) and redrawn where it coincided. Ours. NOT topaz bytes.
+  k_timing_move_bw/l      576 B each: 68000 timing cells (from the MC68000 manual's tables, project data).
+  uc437, ExCvt, cvt1, cvt2: FatFs tables (above).
+  k_sha256_k              256 B: SHA-256 round constants (FIPS 180-4, public).
+  am_ksrom_known           56 B : the list of accepted Kickstart ROM hashes (hashes only; nothing of the ROM).
+  .data is 8 bytes. Nothing else of size.
+Other things asked for:
+  - Guest program images (guest_image.h 547 B, _busy.h 854 B, _scale.h 676 B, _valkyries.h 6,640 B): NOT in the shipped image. Evidence: (a) nm of the
+    ELF shows no k_guest_image* symbol; (b) a search of the image for 32-byte samples from the start and the middle of each of the four guests finds nothing;
+    (c) main.c:4711 and :5190 -- scale and music are built in only with -DAMINDS_BRINGUP_STAGES=ON, which is OFF in this build; guest.c is linked but LTO
+    dropped the guests. CORRECTION to the register row R-KS-HANDOUT: its wording "the music guest in the image" is wrong for this image (the boot banner
+    still prints "music=on", main.c/CMakeLists.txt:487-489, a label of the build option, not evidence of content).
+    For the record, the valkyries guest is anyway ours: tests/execution/valkyries.c: "Wagner's Walkurenritt (1856, public domain), in this project's own
+    four-voice reduction (tools/valkyries_score.py)", waveforms are four tiny hand-listed 16/32-byte tables (k_saw16 etc.); no sample, no MOD file.
+  - Kickstart / Workbench / ADF content: none (scans in item 3). "Wb13_1.adf" appears only as a file-name string, loaded from /aminds/disks on the card.
+  - Fonts of the Amiga (topaz): none; the only font is am_menu_font above.
+  - AmigaOS strings: none (item 4). Raspberry Pi firmware or devicetree blobs: none embedded. Colour tables: only the logo's 8 colours and OCS-register constants.
+  Verdict: CLEAR.
+
+======================================================================
+3. MECHANICAL SCANS  -> CLEAR
+======================================================================
+  a) bash tools/check_no_rom_in_image.sh <img>: exit 0. Output: "RESULT: no verbatim non-uniform 4,096-byte window of the ROM found"; ROM pinned
+     sha256 ee05862d8102a08436ac4056da7d549db31625c7d47b24dfb7b3c9a5c113ca53; 8179 non-uniform chunks indexed; image chunk hits 0. (The tool states a
+     transformed copy -- compressed, XORed, byte-swapped, interleaved -- is not excluded.)
+  b) My own script (scratchpad scan_windows.py, python3 -I, read-only): index of every 32-byte substring at every offset of the image (821,579 distinct);
+     for each source file, 32-byte chunks every 16 bytes with >= 4 distinct byte values looked up, hits extended both ways. Any 512-byte or 4,096-byte window
+     of a source file, at any alignment, contains such chunks, so a verbatim 512-window would be found.
+       ROM /home/francesco/Amiga_ROM/Kickstart_v1.3_Rev_34.005_A500.rom: 0 hits (no shared 32-byte non-trivial chunk at all); 512-windows 0; 4096-windows 0.
+       225 .adf files under /home/francesco/Amiga_Floppy (all files there; 194 MB): 512-byte non-uniform windows 0; 4,096-byte windows 0.
+       Longest verbatim run shared with any ADF: 97 bytes ("Shadow Warrior.adf", offset 52650; image offset 953301): a common 68000 code/table idiom, far
+       below any copyrightable-extent concern and below the 512 threshold.
+     Not excluded: transformed copies (not expected: nothing in the build reads a ROM or ADF; CMakeLists.txt:32 refuses a ROM path, "No image embeds a ROM").
+  c) Build evidence: out/no_rom_shipped.txt (the freeze's own run) and out/not_shipped_r0589.txt exist beside the image.
+  Verdict: CLEAR.
+
+======================================================================
+4. strings -n 8 (624 strings)  -> CLEAR
+======================================================================
+Searched for: home, francesco, user names, e-mail '@', file names of sources (.c .h .S .py), /tmp, build-directory names (r0592_img.Ve1lAU, aminds-build),
+copyright, (c), commodore, amiga, workbench, topaz, licence, escom, cbm, motorola, musashi, bsd, chan, http, www, .com, game/demo titles
+(valk, wagner, spooky, capricorn, state of the art), 0xBLITTERATOR.
+  - Personal data: NONE. No /home path, no user or machine name, no e-mail, no build-tree path, no source file name from __FILE__ (the only ".c" hit is
+    the text "the run did not end through guest.c" in a message). No author name or handle either (so the image carries no copyright line of its own).
+  - Copyright notices of third parties: NONE. No Commodore/Amiga/Motorola text, no game or demo titles.
+  - Strings that name Amiga things (nominative references only): "Kickstart ROM not found", "Kickstart 1.3 rev 34.5 A500", "Put the file Kickstart_A500.ROM
+    in the folder /aminds/ROM on the SD card", "Aminds runs only these ROMs:", "/aminds/ROM/Kickstart_A500.ROM", "/aminds/disks", "/aminds/drives.txt",
+    "Wb13_1.adf", "DSKCHANGE ... (Table 8-5)" (a reference to the Hardware Reference Manual table number). All are names/paths, none is copied text.
+  - Build/config line "layout=default kickstart=yes music=on ... ext-drives=on ..." (the boot banner's configuration label).
+  Verdict: CLEAR. (Privacy: the build used no -g and no __FILE__ asserts that survive; nothing of /home/francesco is in the binary.)
+
+======================================================================
+5. WHAT THE USER NEEDS ON THE SD CARD  -> UNKNOWN as to the project's decision; one PROBLEM if firmware were bundled
+======================================================================
+The image is a bare-metal kernel the Pi 4 firmware loads. A card needs (from the project's own records: NEXT_BENCH_SITTING.md:197 and similar,
+"firmware fw-2026-10-06/, config.txt da main, nessun armstub*.bin"; /home/francesco/aminds-target-images/fw-2026-10-06/ holds fixup4.dat 5,510 B and
+start4.elf 2,298,912 B, start4.elf sha256 560ead37044d8493...):
+  FAT32 boot partition:
+    - start4.elf, fixup4.dat  (Raspberry Pi firmware; Broadcom/Raspberry Pi proprietary)   -> tell the user to FETCH from github.com/raspberrypi/firmware
+      (boot/ folder; the project tested the 2026-10-06 build "fw-2026-10-06"; the 1080p50 / max_framebuffer_height / scaling_kernel lines are
+      documented as depending on the firmware: config.txt comments, R-PA-FW-CAP, R-SCALEK-UNSRC). The Pi 4 EEPROM bootloader is on the board, not the card.
+      The project may name the exact files and the tested firmware date; it should NOT ship them (see licence below).
+      (Possibly bcm2711-rpi-4-b.dtb too: the project's own firmware folder has only start4.elf and fixup4.dat, so it is not needed in the tested setup.)
+    - config.txt (project's own text, in the image folder, sha256 511c0bb633eca0bf8cdbdfeb40883be8c7c228031ad8468e2709ae2dbaa215c1; it is ours and
+      quotes only short phrases of Raspberry Pi documentation with commit pins) -> SHIP with the image.
+    - kernel8-r0592-shipped.img (named in config.txt "kernel=") -> SHIP (the Release asset).
+  Also on the card, from the user, never from the project:
+    - /aminds/ROM/Kickstart_A500.ROM   (user's own Kickstart 1.3 rev 34.5 A500, 262,144 bytes, sha256 ee05862d...)
+    - /aminds/disks/Wb13_1.adf (the power-on diskette: user's own Workbench 1.3 copy) and any other ADFs; optional /aminds/drives.txt.
+Licence of the firmware (read from raspberrypi/firmware boot/LICENCE.broadcom, 1,594 bytes, fetched 2026-12-16):
+  "Redistribution and use in binary form, without modification, are permitted provided that ... This software may only be used for the purposes of
+  developing for, running or using a Raspberry Pi device ...; Redistributions must reproduce the above copyright notice and the following disclaimer in
+  the documentation and/or other materials provided with the distribution; Neither the name of Broadcom Corporation nor the names of its suppliers may
+  be used to endorse or promote products ... without specific prior written permission."
+  So: redistributing start4.elf/fixup4.dat unmodified in binary is allowed IF the licence text is reproduced and the use restriction (Raspberry Pi devices
+  only) is respected; it is NOT GPL, not open source, and combining it in one downloadable bundle with a GPL-3 image would be "mere aggregation" at best,
+  with extra conditions. Safest: do not bundle; link to the official firmware repository and name the tested file hashes. UNKNOWN: whether the owner wants
+  to bundle (his decision); my recommendation is to fetch, not ship.
+
+======================================================================
+6. GPL-3 OBLIGATIONS FOR DISTRIBUTING THE BINARY  -> PROBLEM (blocking until the source is reachable)
+======================================================================
+  - LICENSE (GPLv3 full text, 35,149 B) and NOTICE exist; ADR-0096 and Manifest 1.9.1 record GPL-3.0-only, Copyright (C) 2026 0xBLITTERATOR.
+  - PROBLEM: the GitHub repository is PRIVATE (ADR-0096 line 25; CLAUDE.md item 1). GPLv3 section 6 requires that whoever conveys the object code also
+    conveys the Corresponding Source: accompanying it, or (6(d)) offering access to it from the same place, for as long as the binary is offered.
+    A Release asset on a private repository is not downloadable by others; on a public repository, the Release page and its tag are "the same place".
+    So the Release can only be made when (or at the same moment as) the repository, or at least a source archive of tag/commit d13788126d22f508a6c7f639f832111eceb1105e
+    is public. (Releasing the image binary without public source would breach section 6 for every recipient.)
+  - Which source: commit d13788126d22f508a6c7f639f832111eceb1105e (r0592-g3/code_commit.txt). Tag it (e.g. aminds-1.0 is on the earlier closure commit;
+    r0592's code commit differs: the R0592 image is NOT the aminds-1.0 tag's image, since 1.0 = r0591-shipped). Tag the R0592 commit and cite it in the Release text.
+  - Build recipe (section 1's "scripts used to control compilation"): the repository has it spread out: tools/rpi4-baremetal.toolchain.cmake (toolchain path
+    $HOME/.local/opt/arm-gnu-toolchain-15.2.rel1-aarch64-aarch64-none-elf/bin), src/hal/rpi4/CMakeLists.txt, and the exact configure line of the shipped
+    image in releases/R0592_Kickstart_From_SD/tests/target/build_r0592_images.sh:44-46,83:
+       cmake -B <dir> -S src/hal/rpi4 -DCMAKE_TOOLCHAIN_FILE=<absolute path>/tools/rpi4-baremetal.toolchain.cmake -DAMINDS_IMAGE_NAME=r0592-f
+             -DAMINDS_KICKSTART_ROM=ON -DAMINDS_DISK_IMAGE=Wb13_1.adf     then cmake --build <dir>  (-Wall -Wextra -Werror)
+    The CMakeCache confirms these are the only non-default ON options. README.md has no build section (0 mentions of "reproduc"); a short BUILDING text
+    stating toolchain (Arm GNU Toolchain 15.2.rel1 aarch64-none-elf), the cmake line, and the expected sha256 339a3fcf... would meet the "build recipe" duty
+    and make the binary verifiable. Whether the build is byte-reproducible from a clean tree under another path/user is not tested here (no __FILE__
+    or path strings are in the image, which helps; CMAKE_TOOLCHAIN_FILE needs an absolute path).
+  - Notices: keep LICENSE and NOTICE in the source; the binary needs no FatFs notice (item 1). GPLv3 section 5(d) concerns interactive user interfaces
+    displaying Appropriate Legal Notices; the boot screen shows only a logo/banner: a line "GPL-3.0-only, source at <URL>" on the stop screen or in
+    the Release text is advisable, not strictly required here.
+  - Not part of the image but part of the repository that would become public (ADR-0096 line 25, "domanda_check.txt P5"): 23 copied manual pages under
+    releases/R0529_Disk_Swap_Amiga_Time/docs/gate0_scratch/nodes/, "docs/A500_R6 Glossary 1989.pdf", about 156 image files some of which are frames of
+    third-party titles, and the git history. Publishing source for the GPL duty means publishing these unless they are removed from the tree/history.
+    This is the real obstacle to point 6: it is separate from the image but gates the source publication that GPL section 6 needs.
+
+======================================================================
+SUMMARY
+======================================================================
+1 linked code: CLEAR (own code + FatFs 1-clause BSD; no libgcc/newlib; Musashi etc. cited only).
+2 data blobs: CLEAR (logo and font generated/drawn by the project; opcode table ours; guest images, incl. valkyries, are NOT in this image -- the register
+  row's wording is wrong).
+3 scans: CLEAR (ROM: 0 hits; 225 ADFs: 0 windows of 512 or 4096; longest shared run 97 bytes).
+4 strings: CLEAR (no paths, names, e-mails, third-party notices).
+5 card contents: UNKNOWN -- his choice; recommend fetching start4.elf/fixup4.dat from raspberrypi/firmware (LICENCE.broadcom: binary redistribution
+  allowed only with licence text and for Raspberry Pi use; not GPL), shipping only the image + config.txt.
+6 GPL-3: PROBLEM until the source (commit d1378812 tag) is public; the repository is private and contains material that is not ours (P5 list).

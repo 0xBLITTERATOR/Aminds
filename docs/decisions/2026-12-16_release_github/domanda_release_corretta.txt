@@ -1,0 +1,8 @@
+Domanda Release GitHub, versione corretta dopo domanda_release_check.txt (2026-12-16)
+Correzioni: P1 "nessuna copia letterale" (non esclude copie trasformate); P3 il titolare non e' vincolato dalla propria licenza, FatFs non impone nulla, la Release privata va bene; per una pubblica basta anche un export pulito dei soli sorgenti, non per forza tutto il repository; P5 il tag va sul commit di congelamento (codice d13788126d22), R0592 non e' ancora su main;
+P6 non verificato se il token puo' creare Release; se non puo', la Release la crea lui dal sito con i file preparati. Aggiunte: un si' risponde a R-KS-HANDOUT (la cui frase sulla musica e' sbagliata: non e' nell'immagine); vanno corrette le frasi "l'immagine non si consegna mai" in CLAUDE.md, STANDING_REGISTER_STATE.md, docs/aminds_1_0.md (valgono per 1.0 che contiene la ROM); immagine 1.010.380 byte, sha256 339a3fcf...; la ricostruzione da un albero pulito al congelamento e' in corso; tag e Release vanno scritti come se fossero pubblici.
+
+DOMANDA (come posta)
+"Controllo dell'immagine pulito: solo codice nostro e FatFs, nessuna copia letterale di ROM o ADF, nessun dato personale. Un sì risponde alla riga R-KS-HANDOUT (dare via l'immagine senza ROM). Il repository è privato: dove metto la Release?"
+ a: nel repository privato (Recommended) - Dopo il congelamento: README nuovo, Release con kernel8-r0592-shipped.img (1.010.380 byte, sha256 339a3fcf…), config.txt e SHA256SUMS, tag sul commit di congelamento. La vede solo chi ha accesso. Se il token di git non basta, la crei tu dal sito con i file che preparo.
+ b: prima renderla pubblica - Niente Release ora: preparo la verifica del materiale non nostro (o un export pulito dei soli sorgenti) per una pubblicazione, poi la Release.
